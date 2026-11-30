@@ -71,14 +71,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Kategorien und Herkunft – mit Permalink und Lizenzhinweis, ohne Anmeldung (60 Anfragen pro Minute). Texte zum
   Erklären werden nicht gespeichert. Einschalten in den Einstellungen bzw. mit `GLOSSARY_MCP`; Anleitung auf der
   Entwicklerseite.
-- **Begriff melden aus Erweiterung und Einbindung (#480):** In der Browser-Erweiterung ein Wort markieren und mit
+- **Begriff melden aus Erweiterung und Einbindung (#480, #400):** In der Browser-Erweiterung ein Wort markieren und mit
   Rechtsklick «An EduKSX-Glossary senden»; in der Erklärbox «Erklärung falsch?». Vor dem Senden zeigt ein Dialog, was
   übertragen wird (nur Wort, freiwilliger Kommentar und Adresse der Seite ohne Abfrage). Geht auch ohne Anmeldung;
   angemeldete Personen erkennt die Erweiterung. Alles landet als Kandidat in der neuen Seite Administration ›
   Kandidaten (als Entwurf anlegen, erledigt, verwerfen) – nichts wird ohne Redaktion sichtbar. Schutz durch Abruflimit,
   Sperrliste und einen Schalter, der nur das anonyme Melden sperrt. Für Webseiten mit Einbindung: `data-report="true"`
   bzw. `<glossary-search report>`, wenn die Webseite in den Einstellungen eingetragen ist (Einbindung 1.1.0,
-  Web-Komponenten 1.1.0).
+  Web-Komponenten 1.1.0). In Firefox fragt die Erweiterung beim ersten Melden nach der Zustimmung zur Datenübertragung
+  (optionale Datenerhebung «Website-Inhalte» und «Browserverlauf»); ohne Zustimmung sendet sie nichts. Store-Texte und
+  Datenschutzangaben für Chrome, Edge und Firefox entsprechend nachgeführt.
 
 ### Geändert
 

@@ -75,6 +75,44 @@ async function updateSites(
 
 const MENU_ID = 'gls-report';
 
+/** Firefox (#400): Daten beim Melden nur mit Zustimmung (`data_collection_permissions`, ab Firefox 140). */
+const DATA_COLLECTION = ['websiteContent', 'browsingActivity'];
+type FirefoxPermissions = {
+    contains(p: { data_collection: string[] }): Promise<boolean>;
+    request(p: { data_collection: string[] }): Promise<boolean>;
+};
+function firefoxPermissions(): FirefoxPermissions | null {
+    const fx = (
+        globalThis as { browser?: { permissions?: FirefoxPermissions } }
+    ).browser;
+    return fx?.permissions !== undefined &&
+        navigator.userAgent.includes('Firefox')
+        ? fx.permissions
+        : null;
+}
+
+/** Zustimmung erfragen – nur direkt im Klick-Handler aufrufen (Firefox verlangt eine Nutzeraktion). */
+function askDataCollection(): Promise<boolean> {
+    const fx = firefoxPermissions();
+    if (fx === null) {
+        return Promise.resolve(true);
+    }
+    // ältere Firefox ohne Datenzustimmung: nichts zu fragen
+    return fx.request({ data_collection: DATA_COLLECTION }).catch(() => true);
+}
+
+async function mayCollect(): Promise<boolean> {
+    const fx = firefoxPermissions();
+    if (fx === null) {
+        return true;
+    }
+    try {
+        return await fx.contains({ data_collection: DATA_COLLECTION });
+    } catch {
+        return true;
+    }
+}
+
 /** Kontextmenü «An EduKSX-Glossary senden» (#480): nur für markierten Text. */
 function createMenu(): void {
     chrome.contextMenus.removeAll(() => {
@@ -123,7 +161,12 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
         return;
     }
     const tabId = tab.id;
+    // Firefox: Zustimmung sofort im Klick erfragen, sonst gilt es nicht als Nutzeraktion
+    const allowed = askDataCollection();
     void (async () => {
+        if (!(await allowed)) {
+            return;
+        }
         // nur der markierte Text, gekürzt; die Seite selbst wird nicht gelesen (activeTab durch den Klick)
         await chrome.scripting.executeScript({
             target: { tabId },
@@ -187,6 +230,14 @@ chrome.runtime.onMessage.addListener(
         }
         if (message.type === 'report-send') {
             void (async () => {
+                if (!(await mayCollect())) {
+                    respond({
+                        ok: false,
+                        text: 'Senden ist in Firefox noch nicht erlaubt: Begriff markieren, mit Rechtsklick «An EduKSX-Glossary senden» wählen und zustimmen.',
+                    });
+
+                    return;
+                }
                 const { origin } = await getSettings();
                 try {
                     respond(

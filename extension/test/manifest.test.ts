@@ -15,7 +15,10 @@ const manifest = JSON.parse(
         gecko: {
             id: string;
             strict_min_version: string;
-            data_collection_permissions?: { required: string[] };
+            data_collection_permissions?: {
+                required: string[];
+                optional?: string[];
+            };
         };
     };
 };
@@ -38,12 +41,14 @@ describe('Manifest der Browser-Erweiterung (#153)', () => {
         expect(manifest.content_scripts).toBeUndefined();
     });
 
-    it('erklärt für Firefox, dass keine Daten erhoben werden (#386)', () => {
+    it('erklärt für Firefox: nichts Pflicht, Melden nur mit Zustimmung (#386, #400)', () => {
         const gecko = manifest.browser_specific_settings.gecko;
         expect(gecko.id).toBe('glossary@eduksx.ch');
         // Pflicht für neue Add-ons auf addons.mozilla.org, wirkt ab Firefox 140
+        // Melden (#480) überträgt markierten Text und Adresse der Seite: nur nach Zustimmung beim ersten Senden
         expect(gecko.data_collection_permissions).toEqual({
             required: ['none'],
+            optional: ['websiteContent', 'browsingActivity'],
         });
         expect(gecko.strict_min_version).toBe('140.0');
     });
