@@ -103,7 +103,7 @@ an Links ins Glossary, ohne Kennung.
   Nutzung ausserhalb des einzigen Zwecks, nicht für Kreditwürdigkeit) bestätigen.
 - **Edge:** dieselben Angaben; Datenschutzerklärung `https://glossary.eduksx.ch/datenschutz`.
 - **Firefox:** `data_collection_permissions` mit `required: ["none"]` und `optional: ["websiteContent",
-"browsingActivity"]`. Beim ersten «An EduKSX-Glossary senden» fragt Firefox nach der Zustimmung; ohne Zustimmung
+  "browsingActivity"]`. Beim ersten «An EduKSX-Glossary senden» fragt Firefox nach der Zustimmung; ohne Zustimmung
   sendet die Erweiterung nichts (#400).
 
 **Firefox:** Die Datenzustimmung gilt ab Firefox 140 (`strict_min_version`). Für die
