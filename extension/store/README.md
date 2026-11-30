@@ -53,9 +53,13 @@ Chrome Web Store: Item `pglomjiinimdmmdfefchcghjahhkokmf`, öffentlich nach der 
 > • Für Websites, die Sie oft besuchen, «Auf dieser Website immer» wählen.
 > • In den Einstellungen lassen sich die erste Fundstelle, ausgeschriebene Bezeichnungen und Kategorien wählen.
 >
+> • Fehlt ein Begriff oder ist eine Erklärung falsch: Wort markieren, Rechtsklick «An EduKSX-Glossary senden». Die
+> Redaktion prüft jede Meldung.
+>
 > Datenschutz: Inhalte der besuchten Seiten verlassen den Browser nicht. Die Erweiterung lädt höchstens einmal täglich
-> den öffentlichen Index von glossary.eduksx.ch und sucht lokal. Sie setzt keine Cookies, zeichnet nichts auf und
-> braucht kein Konto.
+> den öffentlichen Index von glossary.eduksx.ch und sucht lokal. Nur wenn Sie selbst einen Begriff melden und im Dialog
+> bestätigen, gehen das markierte Wort, Ihr freiwilliger Kommentar und die Adresse der Seite an glossary.eduksx.ch.
+> Die Erweiterung setzt keine Cookies, zeichnet nichts auf und braucht kein Konto.
 >
 > Die Begriffe stammen aus dem EduKSX-Glossary (glossary.eduksx.ch, Daten unter CC BY 4.0).
 
@@ -90,12 +94,18 @@ bzw. falsch erklärte Begriffe dem Glossary melden.
 
 **Datennutzung** (Chrome «Data usage», Edge sinngemäss): Beim Hervorheben werden **keine** Daten erhoben. Nur wenn der
 Nutzer ausdrücklich «An EduKSX-Glossary senden» bzw. «Erklärung falsch?» wählt und im Dialog bestätigt, gehen das
-markierte Wort, ein freiwilliger Kommentar und die Adresse der Seite ohne Abfrage an glossary.eduksx.ch (#480). **ZU
-PRÜFEN vor dem Einreichen:** in Chrome «Website content» (markierter Text) und «Web history» (Adresse der Seite)
-ankreuzen; in Firefox `data_collection_permissions` um `optional: ["websiteContent", "websiteActivity"]` ergänzen
-und vor dem ersten Senden um Zustimmung bitten. Die Bestätigungen (kein Verkauf an Dritte, keine Nutzung ausserhalb
-des Zwecks, keine Kreditwürdigkeit) bestätigen.
+markierte Wort, ein freiwilliger Kommentar und die Adresse der Seite an glossary.eduksx.ch (#480). Ist der Nutzer im
+Glossary angemeldet, wird die Meldung seinem Konto zugeordnet. Die Zählung der Aufrufe (#495) hängt nur «via=erweiterung»
+an Links ins Glossary, ohne Kennung.
 
-**Firefox:** Das Manifest erklärt `data_collection_permissions: { required: ["none"] }`, gilt ab Firefox 140. Für die
+- **Chrome** (Datenschutzpraktiken): ankreuzen **«Website-Inhalte»** (markierter Text, Kommentar) und **«Webprotokoll»**
+  (Adresse der Seite beim Melden); alle übrigen Kategorien nein. Die drei Bestätigungen (kein Verkauf an Dritte, keine
+  Nutzung ausserhalb des einzigen Zwecks, nicht für Kreditwürdigkeit) bestätigen.
+- **Edge:** dieselben Angaben; Datenschutzerklärung `https://glossary.eduksx.ch/datenschutz`.
+- **Firefox:** `data_collection_permissions` mit `required: ["none"]` und `optional: ["websiteContent",
+  "browsingActivity"]`. Beim ersten «An EduKSX-Glossary senden» fragt Firefox nach der Zustimmung; ohne Zustimmung
+  sendet die Erweiterung nichts (#400).
+
+**Firefox:** Die Datenzustimmung gilt ab Firefox 140 (`strict_min_version`). Für die
 Prüfung gilt: Quellcode im Repository, Build mit `npm ci && node scripts/build-extension.mjs` (Node 22). Dieser Hinweis
 steht auch in `amo-metadata.json`.
