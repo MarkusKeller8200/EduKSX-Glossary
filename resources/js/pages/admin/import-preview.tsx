@@ -135,6 +135,7 @@ export default function ImportPreview({
             ),
     );
     const [ungeprueft, setUngeprueft] = useState(false);
+    const [nurUeberschrieben, setNurUeberschrieben] = useState(false);
     // nur ein Feld zugleich bearbeiten (viele Eingabefelder auf einmal blockieren den Browser)
     const [offenesFeld, setOffenesFeld] = useState<string | null>(null);
     const neueListen = [...listen.Kategorien, ...listen.Herkunft];
@@ -169,6 +170,12 @@ export default function ImportPreview({
 
     const wert = (p: Zeile, f: string): string =>
         werte[p.zeile]?.[f] ?? p.werte[f] ?? p.aenderungen[f] ?? '';
+
+    // #527: geändertes Feld war vorher befüllt → «geändert» (überschrieben), sonst «neu»
+    const ueberschrieben = (p: Zeile, f: string): boolean =>
+        p.art === 'geaendert' &&
+        f in p.aenderungen &&
+        (p.vorher[f] ?? '').trim() !== '';
 
     const felder = (p: Zeile): string[] => {
         if (alleFelder || (bearbeiten && p.art === 'fehler')) {
@@ -325,11 +332,31 @@ export default function ImportPreview({
                                                     className={`text-muted-foreground ${geaendert ? '' : 'opacity-70'}`}
                                                 >
                                                     {f}
+                                                    {p.art === 'geaendert' &&
+                                                    geaendert ? (
+                                                        <span
+                                                            className={`ml-1 rounded px-1 text-[10px] font-medium ${ueberschrieben(p, f) ? 'bg-warning-soft text-foreground' : 'bg-muted text-foreground'}`}
+                                                        >
+                                                            {ueberschrieben(
+                                                                p,
+                                                                f,
+                                                            )
+                                                                ? 'geändert'
+                                                                : 'neu'}
+                                                        </span>
+                                                    ) : null}
                                                 </dt>
                                                 <dd
                                                     translate="no"
                                                     className={`min-w-0 break-words whitespace-pre-wrap ${feldAus ? 'text-muted-foreground line-through' : geaendert ? '' : 'text-muted-foreground'}`}
                                                 >
+                                                    {p.art === 'geaendert' &&
+                                                    geaendert &&
+                                                    ueberschrieben(p, f) ? (
+                                                        <span className="block text-muted-foreground line-through">
+                                                            {p.vorher[f]}
+                                                        </span>
+                                                    ) : null}
                                                     {bearbeiten &&
                                                     (geaendert ||
                                                         p.art === 'fehler' ||
@@ -390,14 +417,6 @@ export default function ImportPreview({
                                                     ) : (
                                                         wert(p, f) || '–'
                                                     )}
-                                                    {p.art === 'geaendert' &&
-                                                    geaendert &&
-                                                    alleFelder ? (
-                                                        <span className="block text-muted-foreground">
-                                                            bisher:{' '}
-                                                            {p.vorher[f] || '–'}
-                                                        </span>
-                                                    ) : null}
                                                 </dd>
                                             </div>
                                         );
@@ -498,6 +517,13 @@ export default function ImportPreview({
                     }}
                 />
                 <Schalter
+                    id="nur-ueberschrieben"
+                    label="Nur Zeilen mit überschriebenen Werten"
+                    hinweis="wo der Import bestehende Inhalte ersetzt"
+                    checked={nurUeberschrieben}
+                    onChange={setNurUeberschrieben}
+                />
+                <Schalter
                     id="detailauswahl"
                     label="Detailauswahl"
                     hinweis="einzelne Felder nicht importieren"
@@ -571,7 +597,15 @@ export default function ImportPreview({
                 <DataGrid
                     id="admin.import-preview"
                     caption="Vorschau des Imports"
-                    rows={plan}
+                    rows={
+                        nurUeberschrieben
+                            ? plan.filter((p) =>
+                                  Object.keys(p.aenderungen).some((f) =>
+                                      ueberschrieben(p, f),
+                                  ),
+                              )
+                            : plan
+                    }
                     getRowId={(p: Zeile) => String(p.zeile)}
                     empty="Keine Änderungen – alles ist schon auf diesem Stand."
                     columns={columns}
