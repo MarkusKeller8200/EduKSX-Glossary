@@ -39,6 +39,7 @@ type Begriff = {
     kurz: string | null;
     beschreibung: string | null;
     url: string | null;
+    links?: { url: string; titel: string | null }[];
     kategorien: string[];
     herkunft: { label: string; name: string; url: string | null }[];
     status: string;
@@ -245,6 +246,23 @@ export default function Term({ begriff: b }: { begriff: Begriff }) {
                             </a>
                         ) : null}
                     </Feld>
+                    {(b.links ?? []).length > 0 ? (
+                        <Feld titel="Weitere Links">
+                            <ul className="space-y-1">
+                                {(b.links ?? []).map((l) => (
+                                    <li key={l.url}>
+                                        <a
+                                            href={l.url}
+                                            className="break-all text-link underline underline-offset-4"
+                                            rel="noopener noreferrer"
+                                        >
+                                            {l.titel ?? l.url}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Feld>
+                    ) : null}
                     <Feld titel="Gültig ab">{b.gueltig_ab}</Feld>
                     <Feld titel="Gültig bis">{b.gueltig_bis}</Feld>
                     <Feld titel="Revision">V{b.revision}</Feld>

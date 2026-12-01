@@ -30,6 +30,13 @@ final class Format
                 $lines[] = $label.': '.$value;
             }
         }
+        // Weitere Links (#536)
+        foreach ((array) ($t['links'] ?? []) as $link) {
+            $link = (array) $link;
+            if ((string) ($link['url'] ?? '') !== '') {
+                $lines[] = 'Weiterer Link: '.(($link['title'] ?? '') !== '' && $link['title'] !== null ? $link['title'].' – ' : '').$link['url'];
+            }
+        }
         $lines[] = 'Daten: EduKSX-Glossary, CC BY 4.0';
 
         return implode("\n", $lines);

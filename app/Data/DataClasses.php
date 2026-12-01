@@ -332,6 +332,14 @@ final class DataClasses
             'term_id' => DataClass::Internal,
             'category_id' => DataClass::Internal,
         ],
+        // Weitere Links (#536): öffentlich wie der Hauptlink
+        'term_links' => [
+            'id' => DataClass::Internal,
+            'term_id' => DataClass::Internal,
+            'url' => DataClass::Public,
+            'title' => DataClass::Public,
+            'sort_order' => DataClass::Public,
+        ],
         'term_organization_overrides' => [
             'id' => DataClass::Internal,
             'organization_id' => DataClass::Internal,

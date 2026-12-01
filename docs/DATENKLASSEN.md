@@ -408,6 +408,16 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `term_id` | intern |
 | `category_id` | intern |
 
+## `term_links`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `term_id` | intern |
+| `url` | öffentlich |
+| `title` | öffentlich |
+| `sort_order` | öffentlich |
+
 ## `term_organization_overrides`
 
 | Spalte | Klasse |

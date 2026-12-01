@@ -26,7 +26,7 @@ final class Purposes
             'recipients' => 'öffentlich (Website, API, Change-Feed, Exporte, GitHub Pages, MCP-Server für KI-Assistenten)',
             'retention' => 'dauerhaft; Begriffe werden zurückgezogen statt gelöscht; Personenbezug im Journal bei Kontolöschung entfernt',
             'tables' => [
-                'terms', 'term_aliases', 'term_categories', 'term_sources', 'term_translations', 'term_relations',
+                'terms', 'term_aliases', 'term_categories', 'term_sources', 'term_translations', 'term_relations', 'term_links',
                 'categories', 'category_translations', 'sources', 'source_translations', 'term_revisions',
                 'term_publication_events', 'publication_releases', 'duplicate_decisions',
             ],

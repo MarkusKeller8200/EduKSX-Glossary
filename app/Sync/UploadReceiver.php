@@ -118,6 +118,8 @@ final class UploadReceiver
             'valid_from' => $data['valid_from'] ?? null,
             'valid_until' => $data['valid_until'] ?? null,
             'translations' => (array) ($data['translations'] ?? []),
+            // Weitere Links (#536): fehlt der Schlüssel, hat die Quelle keine (Abbild ohne leere Liste)
+            'links' => (array) ($data['links'] ?? []),
         ];
         if (! $withoutRelations) {
             $values['relations'] = (array) ($data['relations'] ?? []);
