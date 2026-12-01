@@ -1,0 +1,72 @@
+name: zap
+
+# Automatischer Sicherheitsscan (DAST) mit OWASP ZAP gegen test (#532, Sicherheitsnachweis #351).
+# Baseline = passiv (liest nur), wöchentlich und von Hand. Full Scan = aktiv (greift an), nur von Hand und nur gegen
+# test – nie gegen prod. Bericht als Artefakt; Befunde ab «Mittel» lassen den Lauf scheitern, ausser sie stehen
+# begründet in .zap/regeln.tsv (IGNORE).
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      art:
+        description: 'baseline (passiv) oder full (aktiv, nur test)'
+        type: choice
+        options: [baseline, full]
+        default: baseline
+      ziel:
+        description: 'Adresse (nur test oder dev)'
+        type: choice
+        options: ['https://glossary-test.eduksx.ch', 'https://glossary-dev.markussx.ch']
+        default: 'https://glossary-test.eduksx.ch'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zap
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ART: ${{ inputs.art || 'baseline' }}
+      ZIEL: ${{ inputs.ziel || 'https://glossary-test.eduksx.ch' }}
+      # Optional: Kopfzeile, mit der Cloudflare den Scan durchlässt (WAF-Regel «Skip» auf diese Kopfzeile)
+      SCAN_HEADER: ${{ secrets.ZAP_SCAN_HEADER }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Scan
+        run: |
+          set -u
+          case "$ZIEL" in
+            https://glossary-test.eduksx.ch|https://glossary-dev.markussx.ch) ;;
+            *) echo "::error::Ziel nicht erlaubt: $ZIEL"; exit 1 ;;
+          esac
+          mkdir -p bericht && cp .zap/regeln.tsv bericht/
+          chmod -R a+rwx bericht
+          extra=""
+          if [ -n "$SCAN_HEADER" ]; then
+            extra="-config replacer.full_list(0).description=scan -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=X-Zap-Scan -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$SCAN_HEADER"
+          fi
+          skript=zap-baseline.py
+          [ "$ART" = "full" ] && skript=zap-full-scan.py
+          # -I: Warnungen brechen nicht ab, bewertet wird unten anhand des JSON-Berichts
+          docker run --rm -v "$PWD/bericht:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            $skript -t "$ZIEL" -c regeln.tsv -r bericht.html -J bericht.json -w bericht.md -I -j \
+            ${extra:+-z "$extra"} || echo "ZAP beendet mit Code $?"
+          test -s bericht/bericht.json
+
+      - name: Bewerten
+        run: python3 .zap/bewerten.py bericht/bericht.json .zap/regeln.tsv >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bericht
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-${{ env.ART }}-${{ github.run_number }}
+          path: bericht/
+          retention-days: 90
