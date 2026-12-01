@@ -1,0 +1,7 @@
+# Secret-Scan in der CI (#538): Regeln von Gitleaks, dazu begründete Ausnahmen.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Testdaten: Passwörter, Tokens und Schlüssel in Tests sind erfunden und nur für die Tests (#538)"
+paths = ['''^tests/''']

@@ -54,6 +54,29 @@ jobs:
           npm ls --omit=dev --all --json --long > npm-tree.json || true
           node scripts/license-report.mjs composer-licenses.json npm-tree.json > license-report.md
 
+      - name: Bekannte Lücken in Abhängigkeiten (#538)
+        # scheitert ab Stufe «hoch»; begründete Ausnahmen in composer.json (config.audit.ignore) bzw. hier dokumentieren
+        run: |
+          composer audit --no-dev --ignore-severity=low --ignore-severity=medium --abandoned=report
+          npm audit --omit=dev --audit-level=high
+
+      - name: Eingecheckte Geheimnisse (#538)
+        # Gitleaks über die neuen Commits (PR bzw. Push); Ausnahmen begründet in .gitleaks.toml
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
+          echo '79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  /tmp/gitleaks.tgz' | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE" 2> /dev/null; then
+            range="$BASE..$HEAD_SHA"
+          else
+            range="--max-count=1 $HEAD_SHA"
+          fi
+          echo "Bereich: $range"
+          /tmp/gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts="$range" .
+
       - name: Version und CHANGELOG prüfen
         run: python3 .github/blueprint/release.py check
 
