@@ -79,12 +79,12 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V7 Fehler und Protokollierung
 
-| Abschnitt            | Status  | Nachweis                                                                                                                                            |
-| -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 7.1 Inhalt           | erfüllt | Protokollformat und Maskierung aus `eduksx/core` (`Logging`), keine Passwörter oder Token im Protokoll                                              |
-| 7.2 Ereignisse       | erfüllt | Kontoaktionen im Audit (`UserAudit`), Servicekonten (`ServiceAccountAudit`), Datenänderungen (`data_changes`), Mail-Protokoll (`MailProtokollTest`) |
-| 7.3 Schutz           | erfüllt | Audit-Einträge und Revisionen unveränderlich (`PentestMatrixTest::test_pt12_…`); Löschung nur über das Löschkonzept                                 |
-| 7.4 Fehlerbehandlung | erfüllt | `APP_DEBUG` im Betrieb aus (`ConfigCheck`), eigene Fehlerseiten, API mit Problem Details                                                            |
+| Abschnitt            | Status    | Nachweis                                                                                                                                            |
+| -------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7.1 Inhalt           | erfüllt   | Protokollformat und Maskierung aus `eduksx/core` (`Logging`), keine Passwörter oder Token im Protokoll                                              |
+| 7.2 Ereignisse       | erfüllt   | Kontoaktionen im Audit (`UserAudit`), Servicekonten (`ServiceAccountAudit`), Datenänderungen (`data_changes`), Mail-Protokoll (`MailProtokollTest`) |
+| 7.3 Schutz           | erfüllt   | Audit-Einträge und Revisionen unveränderlich (`PentestMatrixTest::test_pt12_…`); Löschung nur über das Löschkonzept                                 |
+| 7.4 Fehlerbehandlung | teilweise | CSP-Bericht auf test mit 500 → #541; sonst: `APP_DEBUG` im Betrieb aus (`ConfigCheck`), eigene Fehlerseiten, API mit Problem Details                |
 
 ## V8 Datenschutz
 
@@ -96,10 +96,10 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V9 Kommunikation
 
-| Abschnitt            | Status  | Nachweis                                                                                                               |
-| -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 9.1 TLS gegen aussen | Betrieb | TLS über Cloudflare und Caddy; `APP_URL` mit `https://` Pflicht (`ConfigCheck`); HSTS über den Proxy → ZAP-Scan (#532) |
-| 9.2 TLS intern       | Betrieb | Datenbank und Dienste im Docker-Netz des Stacks, SSH nur über VPN (Ops-Repo)                                           |
+| Abschnitt            | Status    | Nachweis                                                                                                                                                       |
+| -------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 9.1 TLS gegen aussen | teilweise | TLS über Cloudflare und Caddy; `APP_URL` mit `https://` Pflicht (`ConfigCheck`); HSTS auf HTML-Seiten (`SecurityHeaders`), fehlt auf statischen Dateien → #542 |
+| 9.2 TLS intern       | Betrieb   | Datenbank und Dienste im Docker-Netz des Stacks, SSH nur über VPN (Ops-Repo)                                                                                   |
 
 ## V10 Schadcode
 
@@ -133,13 +133,13 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V14 Konfiguration
 
-| Abschnitt                       | Status    | Nachweis                                                                                                                                                     |
-| ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 14.1 Build und Auslieferung     | erfüllt   | Reproduzierbarer Build über GitHub Actions, Image signiert, Ausrollen über Komodo (test stündlich, prod im Wartungsfenster)                                  |
-| 14.2 Abhängigkeiten             | teilweise | Lockfiles, Dependabot; Lücken- und Secret-Scan → #538                                                                                                        |
-| 14.3 Keine Hinweise auf Interna | erfüllt   | `APP_DEBUG` aus, Serverversion entfernt (#396)                                                                                                               |
-| 14.4 Sicherheits-Header         | teilweise | `SecurityHeaders` aus `eduksx/core` (X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff); CSP noch Report-Only (#397); HSTS am Proxy → ZAP (#532) |
-| 14.5 HTTP-Anfragen              | erfüllt   | Nur benötigte Methoden je Route, Host-Prüfung über `APP_URL`/`GLOSSARY_HOST` (`RedirectFormerHostTest`)                                                      |
+| Abschnitt                       | Status    | Nachweis                                                                                                                                                             |
+| ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14.1 Build und Auslieferung     | erfüllt   | Reproduzierbarer Build über GitHub Actions, Image signiert, Ausrollen über Komodo (test stündlich, prod im Wartungsfenster)                                          |
+| 14.2 Abhängigkeiten             | teilweise | Lockfiles, Dependabot; Lücken- und Secret-Scan → #538                                                                                                                |
+| 14.3 Keine Hinweise auf Interna | erfüllt   | `APP_DEBUG` aus, Serverversion entfernt (#396)                                                                                                                       |
+| 14.4 Sicherheits-Header         | teilweise | `SecurityHeaders` aus `eduksx/core` (X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff); CSP noch Report-Only (#397); HSTS auf statischen Dateien → #542 |
+| 14.5 HTTP-Anfragen              | erfüllt   | Nur benötigte Methoden je Route, Host-Prüfung über `APP_URL`/`GLOSSARY_HOST` (`RedirectFormerHostTest`)                                                              |
 
 ## Offene Punkte
 
@@ -148,5 +148,6 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 | `no-store` für angemeldete Seiten                                  | #537  |
 | Lücken- und Secret-Scan in der CI                                  | #538  |
 | CSP erzwingen                                                      | #397  |
-| HSTS und TLS live prüfen                                           | #532  |
+| HSTS für statische Dateien                                         | #542  |
+| CSP-Bericht auf test (500)                                         | #541  |
 | Bedrohungsmodell je Funktion, Mails bei Passwort- und 2FA-Änderung | #351  |

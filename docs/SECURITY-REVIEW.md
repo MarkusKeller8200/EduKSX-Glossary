@@ -39,12 +39,13 @@ PostgreSQL). `PentestMatrixTest` = `tests/Feature/Pentest/PentestMatrixTest.php`
 
 ## 2. Befunde
 
-| Nr.  | Schwere   | Befund                                                                                                                                                                     | Stand         |
-| ---- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| B-01 | niedrig   | Angemeldete Seiten senden `Cache-Control: no-cache, private` statt `no-store` (ASVS 8.2.1). Kein gemeinsamer Cache betroffen, aber der Browser darf sie zwischenspeichern. | #537          |
-| B-02 | niedrig   | Kein Abhängigkeiten- und Secret-Scan in der CI (`composer audit`, `npm audit`, Gitleaks). Dependabot ist aktiv.                                                            | #538          |
-| B-03 | Hinweis   | Die CSP läuft noch im Report-Only-Modus (`GLOSSARY_CSP_ENFORCE`).                                                                                                          | bekannt, #397 |
-| B-04 | zu prüfen | HSTS setzt nicht die Anwendung, sondern der Proxy (Caddy bzw. Cloudflare). Prüft der ZAP-Scan gegen test.                                                                  | #532          |
+| Nr.  | Schwere | Befund                                                                                                                                                                     | Stand         |
+| ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| B-01 | niedrig | Angemeldete Seiten senden `Cache-Control: no-cache, private` statt `no-store` (ASVS 8.2.1). Kein gemeinsamer Cache betroffen, aber der Browser darf sie zwischenspeichern. | #537          |
+| B-02 | niedrig | Kein Abhängigkeiten- und Secret-Scan in der CI (`composer audit`, `npm audit`, Gitleaks). Dependabot ist aktiv.                                                            | #538          |
+| B-03 | Hinweis | Die CSP läuft noch im Report-Only-Modus (`GLOSSARY_CSP_ENFORCE`).                                                                                                          | bekannt, #397 |
+| B-04 | niedrig | Statische Dateien (`/build/assets`) ohne `Strict-Transport-Security` und `Permissions-Policy`; die HTML-Seiten haben beide (erster ZAP-Scan).                              | #542          |
+| B-05 | mittel  | `POST /csp-bericht` antwortet auf test mit 500, wenn ein Browser einen echten Bericht schickt; lokal 204 (erster ZAP-Scan). CSP-Verstösse gehen verloren.                  | #541          |
 
 Bei der automatisierten Prüfung fanden sich keine Lücken in den Punkten PT-01 bis PT-14.
 
@@ -53,9 +54,9 @@ Bei der automatisierten Prüfung fanden sich keine Lücken in den Punkten PT-01 
 Workflow `zap` (Actions › zap › Run workflow): Baseline (passiv) wöchentlich und von Hand, Full Scan (aktiv) nur von
 Hand. Bericht als Artefakt. Ausnahmen mit Begründung in `.zap/regeln.tsv`.
 
-| Datum | Art      | Ergebnis                                                               |
-| ----- | -------- | ---------------------------------------------------------------------- |
-| –     | Baseline | noch nicht gelaufen (Einrichtung siehe PENTEST-SELBST.md, Abschnitt 2) |
+| Datum      | Art                                                          | Ergebnis                                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01.12.2026 | Baseline gegen test, ohne Cloudflare-Ausnahme (103 Adressen) | 0 hoch; mittel: CSP (10055, bis #397 begründet ausgenommen), CORS `*` auf der öffentlichen API-Doku (10098, gewollt); niedrig: B-04, B-05, `XSRF-TOKEN` ohne HttpOnly (gewollt, das Frontend liest es), «private IP» in gebündeltem Fremdcode (Fehlalarm) |
 
 ## 4. Pentest selbst durchgeführt
 
