@@ -113,6 +113,55 @@ final class CandidateService
         });
     }
 
+    /**
+     * Kandidat aus «Text prüfen» (#435, Kanal «text»): nur das Wort, nie der Text oder eine Adresse. Gleiches Wort zählt
+     * hoch statt einen zweiten Eintrag anzulegen. Null bei gesperrtem oder ungültigem Wort.
+     */
+    public function collect(string $word, string $channel = 'text'): ?TermCandidate
+    {
+        $word = trim((string) preg_replace('/\s+/u', ' ', strip_tags($word)));
+        if ($word === '' || mb_strlen($word) > self::MAX_WORD || self::blocked($word) || ! in_array($channel, ['text', 'search'], true)) {
+            return null;
+        }
+        $normalized = mb_substr(self::normalize($word), 0, self::MAX_WORD);
+
+        return DB::transaction(function () use ($word, $normalized, $channel): TermCandidate {
+            $candidate = TermCandidate::query()->where('normalized', $normalized)->where('kind', 'missing')->whereNull('term_id')
+                ->orderByRaw("case when status = 'new' then 0 else 1 end")->lockForUpdate()->first();
+            if ($candidate === null) {
+                $candidate = new TermCandidate([]);
+                $candidate->word = $word;
+                $candidate->normalized = $normalized;
+                $candidate->kind = 'missing';
+                $candidate->channel = $channel;
+            } else {
+                $candidate->count++;
+            }
+            $candidate->last_seen_at = now()->toImmutable();
+            $candidate->save();
+
+            return $candidate;
+        });
+    }
+
+    /**
+     * Entschiedene Wörter (#435): normalisiertes Wort → Status («rejected», «alias», «accepted»), damit Verworfenes in
+     * «Text prüfen» nicht mehr auftaucht.
+     *
+     * @param  list<string>  $words
+     * @return array<string, string>
+     */
+    public static function decided(array $words): array
+    {
+        $normalized = array_values(array_unique(array_map(fn (string $w): string => mb_substr(self::normalize($w), 0, self::MAX_WORD), $words)));
+        if ($normalized === []) {
+            return [];
+        }
+
+        return TermCandidate::query()->whereIn('normalized', $normalized)->where('kind', 'missing')->whereNull('term_id')
+            ->where('status', '!=', 'new')->pluck('status', 'normalized')->all();
+    }
+
     /** Verwerfen (kommt nicht wieder) bzw. als erledigt markieren. */
     public function decide(TermCandidate $candidate, string $status, ?string $reason, User $user, ?Term $result = null): void
     {

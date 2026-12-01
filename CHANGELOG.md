@@ -11,6 +11,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Einsammeln: Text aus Datei prüfen (#434):** «Text prüfen» nimmt neben eingefügtem Text auch eine Datei an (Text,
   Markdown, CSV, Webseite als HTML oder Word als .docx). Die Datei wird nur gelesen und nicht gespeichert; Text aus einem
   PDF wie bisher kopieren und einfügen.
+- **Einsammeln: Kandidaten merken (#435):** Unbekannte Kürzel aus «Text prüfen» landen als Kandidaten in Administration ›
+  Kandidaten (nur das Wort mit Zähler, nie der Text); weitere Funde zählen hoch. Verworfene erscheinen in «Text prüfen»
+  nicht mehr. Neu lässt sich ein Kandidat als Alias eines bestehenden Begriffs erledigen; «Als Entwurf anlegen» markiert
+  ihn beim Speichern als erledigt.
 
 ### Geändert
 
