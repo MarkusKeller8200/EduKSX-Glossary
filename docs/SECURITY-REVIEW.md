@@ -41,7 +41,7 @@ PostgreSQL). `PentestMatrixTest` = `tests/Feature/Pentest/PentestMatrixTest.php`
 
 | Nr.  | Schwere | Befund                                                                                                                                                                     | Stand         |
 | ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| B-01 | niedrig | Angemeldete Seiten senden `Cache-Control: no-cache, private` statt `no-store` (ASVS 8.2.1). Kein gemeinsamer Cache betroffen, aber der Browser darf sie zwischenspeichern. | #537          |
+| B-01 | niedrig | Angemeldete Seiten senden `Cache-Control: no-cache, private` statt `no-store` (ASVS 8.2.1). Kein gemeinsamer Cache betroffen, aber der Browser darf sie zwischenspeichern. | behoben, #537 |
 | B-02 | niedrig | Kein Abhängigkeiten- und Secret-Scan in der CI (`composer audit`, `npm audit`, Gitleaks). Dependabot ist aktiv.                                                            | #538          |
 | B-03 | Hinweis | Die CSP läuft noch im Report-Only-Modus (`GLOSSARY_CSP_ENFORCE`).                                                                                                          | bekannt, #397 |
 | B-04 | niedrig | Statische Dateien (`/build/assets`) ohne `Strict-Transport-Security` und `Permissions-Policy`; die HTML-Seiten haben beide (erster ZAP-Scan).                              | #542          |

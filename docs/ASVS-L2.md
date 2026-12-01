@@ -88,11 +88,11 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V8 Datenschutz
 
-| Abschnitt                                       | Status    | Nachweis                                                                                                                                                                           |
-| ----------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 8.1 Allgemein                                   | erfüllt   | Öffentliche Ausgaben nur veröffentlichte Daten ohne Personenbezug (`PublicBoundaryTest`), Positivliste der Felder                                                                  |
-| 8.2.1 Kein Zwischenspeichern geschützter Seiten | teilweise | Angemeldete Seiten `private`, Export `no-store` (`test_pt14_…`); `no-store` für alle angemeldeten Seiten → #537                                                                    |
-| 8.3 Personendaten                               | erfüllt   | «Meine Daten» (`MeineDatenTest`), Kontolöschung mit Anonymisierung (`AnonymisierungTest`), Löschfristen (`glossary:loeschfristen`), Statistik ohne Personenbezug (`StatistikTest`) |
+| Abschnitt                                       | Status  | Nachweis                                                                                                                                                                           |
+| ----------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 8.1 Allgemein                                   | erfüllt | Öffentliche Ausgaben nur veröffentlichte Daten ohne Personenbezug (`PublicBoundaryTest`), Positivliste der Felder                                                                  |
+| 8.2.1 Kein Zwischenspeichern geschützter Seiten | erfüllt | Angemeldete Seiten `no-store, private` (Middleware `NoStoreWhenAuthenticated`, #537), Export `no-store` (`test_pt14_…`)                                                            |
+| 8.3 Personendaten                               | erfüllt | «Meine Daten» (`MeineDatenTest`), Kontolöschung mit Anonymisierung (`AnonymisierungTest`), Löschfristen (`glossary:loeschfristen`), Statistik ohne Personenbezug (`StatistikTest`) |
 
 ## V9 Kommunikation
 
@@ -145,7 +145,6 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 | Punkt                                                              | Issue |
 | ------------------------------------------------------------------ | ----- |
-| `no-store` für angemeldete Seiten                                  | #537  |
 | Lücken- und Secret-Scan in der CI                                  | #538  |
 | CSP erzwingen                                                      | #397  |
 | HSTS für statische Dateien                                         | #542  |

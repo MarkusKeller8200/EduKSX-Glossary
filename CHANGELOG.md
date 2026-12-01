@@ -18,6 +18,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Angemeldete Seiten nicht zwischenspeichern (#537):** Mit Anmeldung senden alle Seiten `Cache-Control: no-store,
+  private`, damit der Browser sie z. B. auf einem geteilten Schul-PC nicht aufbewahrt. Öffentliche Seiten und die API
+  ohne Anmeldung bleiben unverändert.
 - **Suchen ohne Treffer ohne mögliche Personendaten (#449):** Eingaben mit «@», mehr als fünf Ziffern oder mehr als
   vier Wörtern werden nicht mehr gespeichert (z. B. Mailadressen, Telefon- oder AHV-Nummern, ganze Sätze). «Gesucht»
   in Einsammeln zeigt nur Suchen, die mindestens zweimal vorkamen.

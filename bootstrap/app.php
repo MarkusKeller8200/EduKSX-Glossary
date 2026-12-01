@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NoIndexUnlessPublic;
+use App\Http\Middleware\NoStoreWhenAuthenticated;
 use App\Http\Middleware\RedirectFormerHost;
 use App\Http\Middleware\RequirePrivacyAcknowledgement;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -54,6 +55,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            // angemeldete Seiten nicht zwischenspeichern (#537)
+            NoStoreWhenAuthenticated::class,
         ]);
 
         // Schreibende API mit Token eines Servicekontos (#47)
