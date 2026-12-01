@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Entwicklungs-Sync auf SQLite (#555):** Grosse Uploads brachen mit «database is locked» ab, sobald ein anderer
+  Schreibvorgang (z. B. die Sicherung) dazwischenkam; Transaktionen holen die Sperre jetzt sofort und warten. Der
+  Vergleich zeigt zudem Begriffe mit gleichem Inhalt, die nur auf einer Seite veröffentlicht sind («nur Status
+  verschieden»), und schlägt vor, sie auch dort zu veröffentlichen.
 - **Erweiterung in den Stores (#551):** Firefox Add-ons lehnte die Kategorien ab («Other» nicht zusammen mit einer
   anderen); jetzt nur «Language Support». Lehnt ein Store ab, steht seine Begründung im Protokoll des Ablaufs «stores».
 

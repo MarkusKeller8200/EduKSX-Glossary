@@ -45,7 +45,9 @@ return [
             'busy_timeout' => env('DB_BUSY_TIMEOUT', 5000),
             'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // IMMEDIATE (#555): Schreib-Transaktionen holen die Sperre sofort und warten bis busy_timeout. Mit DEFERRED
+            // meldet SQLite «database is locked» ohne zu warten, wenn ein anderer Schreiber (Litestream, Zähler) dazwischenkommt.
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

@@ -305,6 +305,43 @@ final class EntwicklungsSyncTest extends TestCase
         $this->assertArrayHasKey($c->id, $peer->base['terms']);
     }
 
+    public function test_gleicher_inhalt_aber_dort_entwurf_wird_veroeffentlicht(): void
+    {
+        // #555: Upload brach nach dem Anlegen ab – dort gleicher Inhalt, aber noch Entwurf
+        $this->role('development');
+        $state = app(ContentState::class);
+        $a = $this->begriff('AA');
+        $here = $state->state();
+        $remote = $here;
+        $remote['terms'][$a->id][3] = false;
+        $peer = SyncPeer::query()->create(['name' => 'test', 'url' => 'https://test.example', 'token' => 'glossary_sa_abc']);
+        $peer->base = ['terms' => $here['terms'], 'categories' => $here['categories'], 'sources' => $here['sources']];
+        $peer->save();
+        $uploaded = null;
+        $this->fakeRemote('test', ['glossary:sync.read', 'glossary:sync.write', 'glossary:sync.publish'], $remote, $uploaded);
+
+        $sync = app(DevSync::class);
+        $row = $sync->compare($peer)['rows'][0];
+        $this->assertSame(['status', 'push'], [$row['state'], $row['direction']]);   // veröffentlicht gewinnt
+        $this->assertSame([true, false], [$row['here']['published'], $row['there']['published']]);
+
+        $summary = $sync->sync($peer, [['type' => 'term', 'id' => $a->id, 'direction' => 'push']], $this->admin());
+        $this->assertSame(1, $summary['pushed']);
+        $this->assertTrue($uploaded['terms'][0]['publish']);
+        $this->assertSame([], $sync->compare($peer->refresh())['rows']);
+
+        // umgekehrt: hier Entwurf, dort veröffentlicht → herüber
+        $remote['terms'][$a->id][3] = true;
+        app(GlossaryService::class)->unpublish($a->refresh(), null);
+        $this->assertSame('pull', $sync->compare($peer->refresh())['rows'][0]['direction']);
+    }
+
+    public function test_sqlite_transaktionen_sofort_mit_sperre(): void
+    {
+        // #555: DEFERRED meldete «database is locked», ohne busy_timeout abzuwarten
+        $this->assertSame('IMMEDIATE', config('database.connections.sqlite.transaction_mode'));
+    }
+
     public function test_konflikt_wird_markiert_und_nichts_geloescht(): void
     {
         $this->role('development');

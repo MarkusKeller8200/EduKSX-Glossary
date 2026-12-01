@@ -129,7 +129,9 @@ final class DevSync
             $here = $local[$list][$c['id']] ?? null;
             $there = $remote[$list][$c['id']] ?? null;
             // nur, was sich (noch) unterscheidet und auf der Quellseite vorhanden ist
-            if (ContentState::hashOf($here, $list === 'terms') === ContentState::hashOf($there, $list === 'terms')) {
+            if (ContentState::hashOf($here, $list === 'terms') === ContentState::hashOf($there, $list === 'terms')
+                // bei Begriffen zählt auch der Status (#555)
+                && ($list !== 'terms' || (bool) ($here[3] ?? false) === (bool) ($there[3] ?? false))) {
                 continue;
             }
             if ($c['direction'] === 'push' && $here !== null) {
@@ -268,6 +270,8 @@ final class DevSync
     public static function suggest(string $state, ?string $hereAt, ?string $thereAt, bool $push, bool $pull): string
     {
         $direction = match ($state) {
+            // nur der Status ist verschieden (#555): Richtung setzt rows() – die veröffentlichte Seite gewinnt
+            'status' => 'skip',
             'only_here', 'changed_here' => 'push',
             'only_there', 'changed_there' => 'pull',
             default => match (true) {
@@ -313,6 +317,10 @@ final class DevSync
             $there = $remote['terms'][$id] ?? null;
             $baseHash = ContentState::hashOf(((array) ($base['terms'] ?? []))[$id] ?? null, true);
             $state = self::classify(ContentState::hashOf($here, true), ContentState::hashOf($there, true), $baseHash);
+            // gleicher Inhalt, aber nur auf einer Seite veröffentlicht (#555): z. B. Upload nach dem Anlegen abgebrochen
+            if ($state === 'same' && $here !== null && $there !== null && (bool) ($here[3] ?? false) !== (bool) ($there[3] ?? false)) {
+                $state = 'status';
+            }
             if ($state === 'same') {
                 continue;
             }
@@ -325,7 +333,10 @@ final class DevSync
                 'type' => 'term', 'id' => (string) $id, 'title' => $titles[$id] ?? null, 'state' => $state,
                 'here' => $here === null ? null : ['at' => $hereAt, 'published' => (bool) ($here[3] ?? false), 'revision' => (int) $here[0]],
                 'there' => $there === null ? null : ['at' => $thereAt, 'published' => (bool) ($there[3] ?? false), 'revision' => (int) $there[0]],
-                'direction' => self::suggest($state, $hereAt, $thereAt, $push, $pull),
+                'direction' => $state === 'status'
+                    // veröffentlicht gewinnt: die Seite mit dem Entwurf bekommt den Status der anderen
+                    ? ((bool) ($here[3] ?? false) ? ($push ? 'push' : 'skip') : ($pull ? 'pull' : 'skip'))
+                    : self::suggest($state, $hereAt, $thereAt, $push, $pull),
                 'synced_before' => $baseHash !== null,
             ];
         }

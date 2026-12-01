@@ -54,6 +54,7 @@ const ZUSTAND: Record<string, string> = {
     changed_there: 'dort geändert',
     conflict: 'Konflikt',
     different: 'unterschiedlich',
+    status: 'nur Status verschieden',
 };
 
 const FILTER: { wert: string; label: string; passt: (z: Zeile) => boolean }[] =
@@ -68,9 +69,12 @@ const FILTER: { wert: string; label: string; passt: (z: Zeile) => boolean }[] =
             wert: 'geaendert',
             label: 'Geändert',
             passt: (z) =>
-                ['changed_here', 'changed_there', 'different'].includes(
-                    z.state,
-                ),
+                [
+                    'changed_here',
+                    'changed_there',
+                    'different',
+                    'status',
+                ].includes(z.state),
         },
         {
             wert: 'konflikt',
