@@ -93,7 +93,7 @@ class ListController extends Controller
                     'label' => $i->label, 'description' => $i->description, 'url' => $i->url, 'note' => $i->note, 'color' => $i->color,
                     'sort_order' => $i->sort_order, 'begriffe' => (int) $i->getAttribute('terms_count'),
                     // Prüfintervall (#436), nur Kategorien
-                    'review_interval_months' => $i instanceof Category ? $i->review_interval_months : null,
+                    'review_interval_months' => $i->getAttribute('review_interval_months'),
                     'translations' => $this->translationForm($i),
                     'lock_version' => $i->lock_version,
                 ])->all();
