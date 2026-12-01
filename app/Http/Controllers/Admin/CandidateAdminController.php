@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Candidates\CandidateService;
 use App\Http\Controllers\Controller;
+use App\Models\Term;
 use App\Models\TermCandidate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class CandidateAdminController extends Controller
 
     public function index(Request $request): Response
     {
-        $status = in_array($request->query('status'), ['new', 'accepted', 'rejected'], true) ? (string) $request->query('status') : 'new';
+        $status = in_array($request->query('status'), ['new', 'accepted', 'alias', 'rejected'], true) ? (string) $request->query('status') : 'new';
         $rows = TermCandidate::query()->with('term:id,official_abbreviation,official_name,code')->where('status', $status)
             ->orderByDesc('count')->orderByDesc('last_seen_at')->limit(500)->get()
             ->map(fn (TermCandidate $c): array => [
@@ -45,13 +46,28 @@ class CandidateAdminController extends Controller
     public function decide(Request $request, TermCandidate $candidate): RedirectResponse
     {
         $data = $request->validate([
-            'entscheid' => ['required', 'in:accepted,rejected'],
+            'entscheid' => ['required', 'in:accepted,rejected,alias'],
             'grund' => ['nullable', 'string', 'max:500'],
+            // Alias (#435): Kürzel oder Code des bestehenden Begriffs
+            'begriff' => ['required_if:entscheid,alias', 'nullable', 'string', 'max:60'],
         ]);
+        $target = null;
+        if ($data['entscheid'] === 'alias') {
+            $key = trim((string) $data['begriff']);
+            $target = Term::query()->current()->where(fn ($q) => $q->where('code', strtoupper($key))
+                ->orWhereRaw('lower(official_abbreviation) = ?', [mb_strtolower($key)]))->first();
+            if ($target === null) {
+                return back()->withErrors(['entscheid' => "Kein Begriff mit Kürzel oder Code «{$key}» gefunden."]);
+            }
+        }
         try {
-            $this->candidates->decide($candidate, (string) $data['entscheid'], $data['grund'] ?? null, $this->currentUser($request));
+            $this->candidates->decide($candidate, (string) $data['entscheid'], $data['grund'] ?? null, $this->currentUser($request), $target);
         } catch (InvalidArgumentException $e) {
             return back()->withErrors(['entscheid' => $e->getMessage()]);
+        }
+        if ($target !== null) {
+            return redirect()->route('admin.terms.edit', $target)
+                ->with('status', "«{$candidate->word}» als Alias gemerkt – jetzt im Begriff unter «Alias» eintragen und speichern.");
         }
 
         return back()->with('status', $data['entscheid'] === 'rejected' ? "«{$candidate->word}» verworfen – kommt nicht wieder." : "«{$candidate->word}» erledigt.");

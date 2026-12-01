@@ -17,6 +17,8 @@ type Kandidat = {
     count: number;
     long_form: string | null;
     context: string;
+    kandidat?: string | null;
+    status?: string;
 };
 type Regel = {
     key: string;
@@ -27,10 +29,19 @@ type Regel = {
 };
 
 /** Link zum vorausgefüllten Begriffsformular (Entwurf). */
-function entwurf(abk: string, name: string | null, notiz: string): string {
+function entwurf(
+    abk: string,
+    name: string | null,
+    notiz: string,
+    kandidat?: string | null,
+): string {
     const p = new URLSearchParams({ official_abbreviation: abk, note: notiz });
     if (name) {
         p.set('official_name', name);
+    }
+    if (kandidat) {
+        // #435: beim Speichern wird der Kandidat als erledigt markiert
+        p.set('kandidat', kandidat);
     }
 
     return `/admin/begriffe/neu?${p.toString()}`;
@@ -50,7 +61,11 @@ export default function Curation({
     dateitypen,
 }: {
     text: string;
-    ergebnis: { known: Bekannt[]; candidates: Kandidat[] } | null;
+    ergebnis: {
+        known: Bekannt[];
+        candidates: Kandidat[];
+        verworfen?: number;
+    } | null;
     gesucht: { suche: string; anzahl: number; zuletzt: string }[];
     pruefbedarf: Regel[];
     maxLaenge: number;
@@ -188,6 +203,21 @@ export default function Curation({
                                     Nicht im Glossary (
                                     {ergebnis.candidates.length})
                                 </h2>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Die Kürzel werden als Kandidaten gemerkt
+                                    (nur das Wort mit Zähler, nie der Text) und
+                                    erscheinen unter{' '}
+                                    <Link
+                                        href="/admin/kandidaten"
+                                        className="underline"
+                                    >
+                                        Kandidaten
+                                    </Link>
+                                    .
+                                    {ergebnis.verworfen
+                                        ? ` ${ergebnis.verworfen} früher verworfene ausgeblendet.`
+                                        : ''}
+                                </p>
                                 {ergebnis.candidates.length === 0 ? (
                                     <p className="mt-2 text-sm text-muted-foreground">
                                         Keine unbekannten Kürzel gefunden.
@@ -227,6 +257,7 @@ export default function Curation({
                                                             k.abbreviation,
                                                             k.long_form,
                                                             'Aus «Einsammeln – Text prüfen»',
+                                                            k.kandidat,
                                                         )}
                                                     >
                                                         Als Entwurf anlegen

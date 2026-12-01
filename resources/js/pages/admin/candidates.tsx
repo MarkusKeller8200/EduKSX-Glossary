@@ -21,6 +21,14 @@ const STATUS: Record<string, string> = {
     new: 'Neu',
     accepted: 'Erledigt',
     rejected: 'Verworfen',
+    alias: 'Alias',
+};
+
+const KANAL: Record<string, string> = {
+    extension: 'Erweiterung',
+    embed: 'Einbindung',
+    text: 'Text prüfen',
+    search: 'Suche',
 };
 
 /**
@@ -36,6 +44,20 @@ export default function Candidates({
     kandidaten: Kandidat[];
     anzahl: number;
 }) {
+    const alsAlias = (k: Kandidat) => {
+        // #435: Kürzel bzw. Code des bestehenden Begriffs, zu dem das Wort als Alias gehört
+        const begriff = window.prompt(
+            `«${k.wort}» ist ein Alias von welchem Begriff? Kürzel oder Code eingeben:`,
+        );
+        if (begriff === null || begriff.trim() === '') {
+            return;
+        }
+        router.post(
+            `/admin/kandidaten/${k.id}/entscheid`,
+            { entscheid: 'alias', begriff: begriff.trim() },
+            { preserveScroll: true },
+        );
+    };
     const entscheiden = async (k: Kandidat, entscheid: string) => {
         if (
             entscheid === 'rejected' &&
@@ -101,9 +123,7 @@ export default function Candidates({
                                 </Badge>
                                 <Badge variant="secondary">{k.anzahl}×</Badge>
                                 <span className="text-muted-foreground">
-                                    {k.kanal === 'embed'
-                                        ? 'Einbindung'
-                                        : 'Erweiterung'}
+                                    {KANAL[k.kanal] ?? k.kanal}
                                     {k.angemeldet ? ' · angemeldet' : ''}
                                     {k.zuletzt
                                         ? ` · ${new Date(k.zuletzt).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })}`
@@ -137,6 +157,15 @@ export default function Candidates({
                                                 }
                                             >
                                                 Erledigt
+                                            </Button>
+                                        ) : null}
+                                        {k.art === 'missing' ? (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => alsAlias(k)}
+                                            >
+                                                Als Alias …
                                             </Button>
                                         ) : null}
                                         <Button

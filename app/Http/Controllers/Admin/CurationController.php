@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Candidates\CandidateService;
 use App\Curation\FileText;
 use App\Curation\QualityCheck;
 use App\Curation\TextScanner;
@@ -19,6 +20,8 @@ use Inertia\Response;
  */
 class CurationController extends Controller
 {
+    public function __construct(private readonly CandidateService $candidates) {}
+
     public function index(Request $request): Response
     {
         return $this->page(null, '');
@@ -47,7 +50,33 @@ class CurationController extends Controller
             $text = $fromFile;
         }
 
-        return $this->page(TextScanner::scan($text), $text, $hinweis);
+        return $this->page($this->collect(TextScanner::scan($text)), $text, $hinweis);
+    }
+
+    /**
+     * Unbekannte Kürzel als Kandidaten merken (#435): nur das Wort mit Zähler, nie der Text. Verworfene erscheinen nicht
+     * mehr; jeder Kandidat bekommt seine ID, damit «Als Entwurf anlegen» ihn als erledigt markiert.
+     *
+     * @param  array{known: list<array<string, mixed>>, candidates: list<array<string, mixed>>}  $result
+     * @return array{known: list<array<string, mixed>>, candidates: list<array<string, mixed>>, verworfen: int}
+     */
+    private function collect(array $result): array
+    {
+        $decided = CandidateService::decided(array_map(fn (array $c): string => (string) $c['abbreviation'], $result['candidates']));
+        $candidates = [];
+        $rejected = 0;
+        foreach ($result['candidates'] as $c) {
+            $status = $decided[CandidateService::normalize((string) $c['abbreviation'])] ?? 'new';
+            if ($status === 'rejected') {
+                $rejected++;
+
+                continue;
+            }
+            $candidate = $this->candidates->collect((string) $c['abbreviation']);
+            $candidates[] = $c + ['kandidat' => $candidate !== null && $candidate->status === 'new' ? $candidate->id : null, 'status' => $status];
+        }
+
+        return ['known' => $result['known'], 'candidates' => $candidates, 'verworfen' => $rejected];
     }
 
     /** @param  array<string, mixed>|null  $result */

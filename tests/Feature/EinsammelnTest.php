@@ -60,10 +60,40 @@ final class EinsammelnTest extends TestCase
         $this->post('/admin/einsammeln/text', ['text' => self::TEXT])->assertOk()
             ->assertInertia(fn (Assert $p) => $p->component('admin/curation')->has('ergebnis.candidates', 6));
         foreach ($before as $table => $count) {
-            if (! in_array($table, ['sessions', 'cache', 'cache_locks'], true)) {
+            // #435: nur die Kandidaten (Wort und Zähler) werden gemerkt, nie der Text
+            if (! in_array($table, ['sessions', 'cache', 'cache_locks', 'term_candidates'], true)) {
                 $this->assertSame($count, DB::table($table)->count(), "{$table}: nichts gespeichert");
             }
         }
+        $words = DB::table('term_candidates')->orderBy('word')->pluck('word')->all();
+        $this->assertCount(6, $words);
+        $this->assertSame(['text'], DB::table('term_candidates')->distinct()->pluck('channel')->all());
+        $this->assertNull(DB::table('term_candidates')->whereNotNull('first_url')->value('id'));
+        $this->assertStringNotContainsString('Liebe Eltern', json_encode(DB::table('term_candidates')->get()));
+    }
+
+    public function test_kandidaten_zaehlen_hoch_und_verworfenes_kommt_nicht_wieder(): void
+    {
+        // #435
+        $this->actingAs($this->userWithRoles([Role::ADMIN], 'red@schule.example'));
+        $this->post('/admin/einsammeln/text', ['text' => self::TEXT])->assertOk();
+        $this->post('/admin/einsammeln/text', ['text' => self::TEXT])->assertOk();
+        $this->assertSame(6, DB::table('term_candidates')->count());
+        $this->assertSame(2, (int) DB::table('term_candidates')->where('word', 'SSD')->value('count'));
+
+        $ssd = (string) DB::table('term_candidates')->where('word', 'SSD')->value('id');
+        $this->post("/admin/kandidaten/{$ssd}/entscheid", ['entscheid' => 'rejected'])->assertRedirect();
+        $this->post('/admin/einsammeln/text', ['text' => self::TEXT])->assertOk()
+            ->assertInertia(fn (Assert $p) => $p->has('ergebnis.candidates', 5)->where('ergebnis.verworfen', 1)
+                ->where('ergebnis.candidates', fn ($c): bool => collect($c)->every(fn (array $k): bool => $k['abbreviation'] !== 'SSD' && is_string($k['kandidat']))));
+
+        // als Alias eines bestehenden Begriffs
+        $this->begriff('SL', 'Schulleitung');
+        $bf = (string) DB::table('term_candidates')->where('word', 'BF')->value('id');
+        $this->post("/admin/kandidaten/{$bf}/entscheid", ['entscheid' => 'alias', 'begriff' => 'xx'])->assertSessionHasErrors('entscheid');
+        $this->post("/admin/kandidaten/{$bf}/entscheid", ['entscheid' => 'alias', 'begriff' => 'sl'])->assertRedirect();
+        $this->assertSame('alias', DB::table('term_candidates')->where('id', $bf)->value('status'));
+        $this->assertNotNull(DB::table('term_candidates')->where('id', $bf)->value('result_term_id'));
     }
 
     public function test_text_aus_datei_html_und_word(): void
