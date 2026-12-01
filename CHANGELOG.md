@@ -24,6 +24,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **CI: Abhängigkeiten- und Secret-Scan (#538):** Die Prüfung scheitert bei bekannten Lücken ab Stufe «hoch» in
   Composer- oder npm-Paketen und bei eingecheckten Geheimnissen in neuen Commits (Gitleaks); Ausnahmen begründet in
   `.gitleaks.toml`. Symfony-Pakete auf die aktuellen Patch-Versionen angehoben.
+- **Sicherheits-Kopfzeilen auch für statische Dateien (#542):** Der Webserver im Image setzt `Strict-Transport-Security`
+  (nur über HTTPS) und `Permissions-Policy` auch für Skripte, Schriften und Bilder unter `/build`.
 - **Suchen ohne Treffer ohne mögliche Personendaten (#449):** Eingaben mit «@», mehr als fünf Ziffern oder mehr als
   vier Wörtern werden nicht mehr gespeichert (z. B. Mailadressen, Telefon- oder AHV-Nummern, ganze Sätze). «Gesucht»
   in Einsammeln zeigt nur Suchen, die mindestens zweimal vorkamen.

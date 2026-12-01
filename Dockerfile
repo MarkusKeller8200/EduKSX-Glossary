@@ -38,7 +38,7 @@ FROM php:8.5-apache AS app
 # PostgreSQL (#191, #357)
 # Apache-Konfiguration «zz-glossary.conf»: nach security.conf von Debian laden, sonst gilt dort «ServerTokens OS»
 # (#396). Kopfzeilen, die auch eduksx/core setzt, genau einmal: die Kopie aus PHP entfernen und für alle Antworten
-# (auch statische Dateien und Fehler) setzen.
+# (auch statische Dateien und Fehler) setzen. HSTS nur über HTTPS (hinter dem Proxy: X-Forwarded-Proto), #542.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpq-dev sqlite3 \
     && rm -rf /var/lib/apt/lists/* \
@@ -56,7 +56,12 @@ RUN apt-get update \
         'Header always set X-Content-Type-Options "nosniff"' \
         'Header onsuccess unset Referrer-Policy' \
         'Header always set Referrer-Policy "strict-origin-when-cross-origin"' \
+        'Header onsuccess unset Permissions-Policy' \
+        'Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"' \
+        'Header onsuccess unset Strict-Transport-Security' \
+        'Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{req:X-Forwarded-Proto} =~ /^https$/ || %{HTTPS} =~ /^on$/"' \
         > /etc/apache2/conf-enabled/zz-glossary.conf \
+    && apache2ctl -t \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf '%s\n' \
         'expose_php=Off' \

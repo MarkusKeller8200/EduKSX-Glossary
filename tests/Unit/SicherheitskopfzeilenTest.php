@@ -58,9 +58,12 @@ final class SicherheitskopfzeilenTest extends TestCase
         // nach security.conf von Debian geladen, sonst gilt «ServerTokens OS»
         $this->assertStringContainsString('/etc/apache2/conf-enabled/zz-glossary.conf', $dockerfile);
         $this->assertStringContainsString("'ServerTokens Prod'", $dockerfile);
-        foreach (['X-Content-Type-Options', 'Referrer-Policy'] as $header) {
+        // auch für statische Dateien (#542)
+        foreach (['X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security'] as $header) {
             $this->assertStringContainsString("'Header onsuccess unset {$header}'", $dockerfile);
             $this->assertStringContainsString("'Header always set {$header} ", $dockerfile);
         }
+        // HSTS nur über HTTPS, sonst sperrt es selbst gehostete Instanzen im Schulnetz aus
+        $this->assertMatchesRegularExpression('/Strict-Transport-Security "[^"]+" "expr=%\\{req:X-Forwarded-Proto\\}/', $dockerfile);
     }
 }
