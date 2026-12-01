@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Erweiterung in den Stores (#551):** Firefox Add-ons lehnte die Kategorien ab («Other» nicht zusammen mit einer
+  anderen); jetzt nur «Language Support». Lehnt ein Store ab, steht seine Begründung im Protokoll des Ablaufs «stores».
+
 ## [0.18.0] – 2026-12-01
 
 ### Geändert
