@@ -56,6 +56,31 @@ class SucheOhneTrefferTest extends TestCase
         $this->assertSame(0, DB::table('search_misses')->count());
     }
 
+    public function test_keine_moeglichen_personendaten(): void
+    {
+        // #449: Mailadressen, Nummern und ganze Sätze werden nicht gespeichert
+        foreach (['max.muster@schule.ch', '079 123 45 67', 'AHV 756.1234.5678.97', 'warum hat mein kind heute frei'] as $q) {
+            $this->postJson('/suche/ohne-treffer', ['q' => $q])->assertNoContent();
+        }
+        $this->assertSame(0, DB::table('search_misses')->count());
+
+        // Fachbegriffe mit wenigen Ziffern bleiben erlaubt
+        $this->postJson('/suche/ohne-treffer', ['q' => 'Gemeinden 2030'])->assertNoContent();
+        $this->postJson('/suche/ohne-treffer', ['q' => 'LP21 Modullehrplan'])->assertNoContent();
+        $this->assertSame(['gemeinden 2030', 'lp21 modullehrplan'], DB::table('search_misses')->orderBy('query')->pluck('query')->all());
+    }
+
+    public function test_gesucht_erst_ab_mehreren_suchen(): void
+    {
+        SearchMisses::record('einmal');
+        SearchMisses::record('zweimal');
+        SearchMisses::record('zweimal');
+
+        $this->actingAs($this->admin())->get('/admin/einsammeln')
+            ->assertInertia(fn (Assert $p) => $p->component('admin/curation')
+                ->has('gesucht', 1)->where('gesucht.0.suche', 'zweimal'));
+    }
+
     public function test_auswertung_nur_mit_recht(): void
     {
         $this->actingAs($this->userWithRoles(['user'], 'u@example.org'))->get('/admin/suchen-ohne-treffer')->assertForbidden();

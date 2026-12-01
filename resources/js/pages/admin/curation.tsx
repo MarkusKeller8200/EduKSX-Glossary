@@ -229,8 +229,11 @@ export default function Curation({
             {tab === 'gesucht' ? (
                 <section className="mt-6">
                     <p className="text-sm text-muted-foreground">
-                        Häufigste Suchen ohne Treffer der letzten 90 Tage (ohne
-                        Personenbezug). Alle Einträge unter{' '}
+                        Häufigste Suchen ohne Treffer der letzten 90 Tage, die
+                        mindestens zweimal vorkamen (ohne Personenbezug;
+                        Eingaben mit «@», längeren Zahlen oder mehr als vier
+                        Wörtern werden gar nicht gespeichert). Alle Einträge
+                        unter{' '}
                         <Link
                             href="/admin/suchen-ohne-treffer"
                             className="underline"

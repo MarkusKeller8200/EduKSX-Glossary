@@ -6,6 +6,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Suchen ohne Treffer ohne mögliche Personendaten (#449):** Eingaben mit «@», mehr als fünf Ziffern oder mehr als
+  vier Wörtern werden nicht mehr gespeichert (z. B. Mailadressen, Telefon- oder AHV-Nummern, ganze Sätze). «Gesucht»
+  in Einsammeln zeigt nur Suchen, die mindestens zweimal vorkamen.
+
 ## [0.18.1] – 2026-12-01
 
 ### Behoben

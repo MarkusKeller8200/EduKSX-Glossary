@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Curation\QualityCheck;
 use App\Curation\TextScanner;
 use App\Http\Controllers\Controller;
+use App\Search\SearchMisses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -36,7 +37,8 @@ class CurationController extends Controller
         return Inertia::render('admin/curation', [
             'text' => $text,
             'ergebnis' => $result,
-            'gesucht' => DB::table('search_misses')->orderByDesc('count')->orderByDesc('last_seen_at')->limit(30)
+            // nur, was mehrmals gesucht wurde (#449): einzelne Eingaben könnten persönlich sein
+            'gesucht' => DB::table('search_misses')->where('count', '>=', SearchMisses::MIN_SHOWN)->orderByDesc('count')->orderByDesc('last_seen_at')->limit(30)
                 ->get(['query', 'count', 'last_seen_at'])
                 ->map(function (object $row): array {
                     $m = (array) $row;
