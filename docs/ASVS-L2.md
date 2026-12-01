@@ -103,10 +103,10 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V10 Schadcode
 
-| Abschnitt                        | Status    | Nachweis                                                                                                                                       |
-| -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10.3 Integrität der Auslieferung | erfüllt   | Image signiert (cosign) mit Herkunftsnachweis (`.github/workflows/image.yml`), Einbindung mit SRI (`EmbedTest::test_entwickler_seite_mit_sri`) |
-| 10.3.2 Abhängigkeiten            | teilweise | Dependabot wöchentlich, Lizenzbericht; Lücken-Scan in der CI fehlt → #538                                                                      |
+| Abschnitt                        | Status  | Nachweis                                                                                                                                       |
+| -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10.3 Integrität der Auslieferung | erfüllt | Image signiert (cosign) mit Herkunftsnachweis (`.github/workflows/image.yml`), Einbindung mit SRI (`EmbedTest::test_entwickler_seite_mit_sri`) |
+| 10.3.2 Abhängigkeiten            | erfüllt | Dependabot wöchentlich, Lizenzbericht; CI scheitert bei Lücken ab «hoch» (`composer audit`, `npm audit`, #538)                                 |
 
 ## V11 Geschäftslogik
 
@@ -136,7 +136,7 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 | Abschnitt                       | Status    | Nachweis                                                                                                                                                             |
 | ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 14.1 Build und Auslieferung     | erfüllt   | Reproduzierbarer Build über GitHub Actions, Image signiert, Ausrollen über Komodo (test stündlich, prod im Wartungsfenster)                                          |
-| 14.2 Abhängigkeiten             | teilweise | Lockfiles, Dependabot; Lücken- und Secret-Scan → #538                                                                                                                |
+| 14.2 Abhängigkeiten             | erfüllt   | Lockfiles, Dependabot; CI mit Lücken-Scan und Gitleaks (`.gitleaks.toml`, #538)                                                                                      |
 | 14.3 Keine Hinweise auf Interna | erfüllt   | `APP_DEBUG` aus, Serverversion entfernt (#396)                                                                                                                       |
 | 14.4 Sicherheits-Header         | teilweise | `SecurityHeaders` aus `eduksx/core` (X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff); CSP noch Report-Only (#397); HSTS auf statischen Dateien → #542 |
 | 14.5 HTTP-Anfragen              | erfüllt   | Nur benötigte Methoden je Route, Host-Prüfung über `APP_URL`/`GLOSSARY_HOST` (`RedirectFormerHostTest`)                                                              |
@@ -145,7 +145,6 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 | Punkt                                                              | Issue |
 | ------------------------------------------------------------------ | ----- |
-| Lücken- und Secret-Scan in der CI                                  | #538  |
 | CSP erzwingen                                                      | #397  |
 | HSTS für statische Dateien                                         | #542  |
 | CSP-Bericht auf test (500)                                         | #541  |
