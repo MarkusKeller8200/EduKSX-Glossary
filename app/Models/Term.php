@@ -55,6 +55,7 @@ use Illuminate\Support\Str;
  * @property string|null $research_basis Recherche (#479): ai_assisted, human_reviewed oder leer
  * @property CarbonImmutable|null $reviewed_at letzte Prüfung durch einen Menschen (#479, #436)
  * @property string|null $reviewed_by_id
+ * @property CarbonImmutable|null $review_due_at nächste fällige Prüfung (#436, Prüfintervall)
  */
 class Term extends Model
 {
@@ -103,6 +104,7 @@ class Term extends Model
             'revision' => 'integer',
             'merged_at' => 'immutable_datetime',
             'reviewed_at' => 'immutable_datetime',
+            'review_due_at' => 'immutable_date',
         ];
     }
 

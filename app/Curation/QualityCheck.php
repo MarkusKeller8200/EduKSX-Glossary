@@ -6,7 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Prüfbedarf bestehender Begriffe (Konzept Einsammeln P1, Prototyp): feste Regeln über veröffentlichte, nicht
+ * Prüfbedarf bestehender Begriffe (Konzept Einsammeln P1 und P2, #436): feste Regeln über veröffentlichte, nicht
  * zusammengeführte Begriffe. Nichts wird gespeichert; die Liste entsteht bei jedem Aufruf.
  */
 final class QualityCheck
@@ -24,6 +24,9 @@ final class QualityCheck
     {
         $old = now()->subMonths(self::MONTHS);
         $rules = [
+            // Prüfintervall (#436): nächste Prüfung erreicht; ohne Datum 24 Monate nach der letzten Prüfung bzw. Änderung
+            ['faellig', 'Prüfung fällig', 'Inhalt prüfen: ist er noch richtig, genügt «Geprüft, unverändert»; sonst bearbeiten (setzt die nächste Prüfung ebenfalls).',
+                fn (Builder $q) => ReviewSchedule::whereDue($q), 'review_due_at'],
             ['ohne-kurzbeschreibung', 'Ohne Kurzbeschreibung', 'Die Kurzbeschreibung erscheint in Suche, Einbindung und Tooltip.',
                 fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNull('t.short_description')->orWhere('t.short_description', '')), null],
             ['kurzbeschreibung-lang', 'Kurzbeschreibung länger als '.self::SHORT_MAX.' Zeichen', 'Für Tooltips kürzen, Details in die Beschreibung.',
@@ -38,8 +41,6 @@ final class QualityCheck
             ['abgelaufen', 'Gültig bis überschritten, aber aktiv', 'Begriff zurückziehen oder Gültigkeit verlängern.',
                 fn (Builder $q) => $q->where('t.is_active', true)->whereNotNull('t.valid_until')->where('t.valid_until', '<', now()->toDateString()),
                 'valid_until'],
-            ['unveraendert', 'Seit '.self::MONTHS.' Monaten unverändert', 'Inhalt prüfen; ist er noch richtig, genügt künftig «geprüft, unverändert» (Stufe 2).',
-                fn (Builder $q) => $q->where('t.updated_at', '<', $old), 'updated_at'],
             ['ohne-kategorie', 'Ohne Kategorie', 'Kategorien helfen beim Filtern und bei der Zuständigkeit (Paten).',
                 fn (Builder $q) => $q->whereNotExists(fn (Builder $s) => $s->selectRaw('1')->from('term_categories as tc')->whereColumn('tc.term_id', 't.id')), null],
         ];
@@ -50,7 +51,7 @@ final class QualityCheck
             $where($query);
             $count = (clone $query)->count();
             $items = $query->orderBy('t.official_abbreviation')->orderBy('t.official_name')->limit(self::LIMIT)
-                ->get(['t.id', 't.official_abbreviation', 't.official_name', 't.valid_until', 't.updated_at']);
+                ->get(['t.id', 't.official_abbreviation', 't.official_name', 't.valid_until', 't.updated_at', 't.review_due_at']);
             $out[] = [
                 'key' => $key,
                 'label' => $label,

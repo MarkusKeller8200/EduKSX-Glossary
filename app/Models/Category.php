@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $note
  * @property string|null $color
  * @property int $sort_order
+ * @property int|null $review_interval_months Prüfintervall der Begriffe (#436), leer = Vorgabe 24 Monate
  * @property int $lock_version
  * @property CarbonImmutable|null $deleted_at
  * @property string|null $deleted_by_id
@@ -36,7 +37,7 @@ class Category extends Model
     protected $table = 'categories';
 
     /** @var list<string> */
-    protected $fillable = ['key', 'abbreviation', 'name', 'label', 'description', 'url', 'note', 'color', 'sort_order'];
+    protected $fillable = ['key', 'abbreviation', 'name', 'label', 'description', 'url', 'note', 'color', 'sort_order', 'review_interval_months'];
 
     /** @return BelongsToMany<Term, $this> */
     public function terms(): BelongsToMany

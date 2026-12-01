@@ -31,6 +31,8 @@ type Begriff = Record<string, unknown> & {
     relations: { type: string; term_id: string }[];
     recherche: string | null;
     geprueft_am: string | null;
+    /** Prüfintervall (#436): nächste fällige Prüfung (JJJJ-MM-TT) */
+    naechste_pruefung?: string | null;
     geprueft_von: string | null;
 };
 
@@ -166,10 +168,13 @@ export default function TermShow({
     const darfVeroeffentlichen = can(auth, 'publish');
     // Recherche bestätigen (#479): ab Moderator/in
     const darfPruefen = can(auth, 'moderate');
+    // Prüfintervall (#436): dieselbe Aktion ist «Geprüft, unverändert» (ohne neue Revision)
     const pruefen = async () => {
         if (
             await confirmAction(
-                'Inhalt geprüft? Das Badge «KI-unterstützt recherchiert» wird durch «Von Mensch geprüft» ersetzt.',
+                b.recherche === 'ai_assisted'
+                    ? 'Inhalt geprüft? Das Badge «KI-unterstützt recherchiert» wird durch «Von Mensch geprüft» ersetzt.'
+                    : 'Inhalt geprüft und noch richtig? Es entsteht keine neue Revision; die nächste Prüfung wird nach dem Intervall fällig.',
             )
         ) {
             post(`/admin/begriffe/${b.id}/recherche-geprueft`);
@@ -247,6 +252,15 @@ export default function TermShow({
                                 geprüft von {b.geprueft_von}
                             </span>
                         ) : null}
+                        {b.naechste_pruefung ? (
+                            <span className="text-muted-foreground">
+                                nächste Prüfung{' '}
+                                {b.naechste_pruefung
+                                    .split('-')
+                                    .reverse()
+                                    .join('.')}
+                            </span>
+                        ) : null}
                         {!b.is_active ? (
                             <StateBadge state="inactive">inaktiv</StateBadge>
                         ) : null}
@@ -271,13 +285,15 @@ export default function TermShow({
                                 Bearbeiten
                             </Link>
                         </Button>
-                        {darfPruefen && b.recherche === 'ai_assisted' ? (
+                        {darfPruefen && !b.zusammengefuehrt_in ? (
                             <Button
                                 variant="outline"
                                 disabled={sending}
                                 onClick={pruefen}
                             >
-                                Als geprüft bestätigen
+                                {b.recherche === 'ai_assisted'
+                                    ? 'Als geprüft bestätigen'
+                                    : 'Geprüft, unverändert'}
                             </Button>
                         ) : null}
                         {b.ungespeichert ? (

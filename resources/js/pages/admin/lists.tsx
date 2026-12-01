@@ -24,6 +24,8 @@ type Eintrag = {
     note: string | null;
     color: string | null;
     sort_order: number;
+    /** Prüfintervall in Monaten (#436), nur Kategorien; leer = 24 */
+    review_interval_months?: number | null;
     begriffe: number;
     translations: Record<Sprache, ListUebersetzung>;
     lock_version: number;
@@ -50,6 +52,7 @@ type Werte = {
     url: string;
     color: string;
     sort_order: string;
+    review_interval_months: string;
     translations: Record<Sprache, ListUebersetzung>;
     lock_version: number;
 };
@@ -306,6 +309,7 @@ function Formular({
         url: eintrag?.url ?? '',
         color: eintrag?.color ?? '',
         sort_order: String(eintrag?.sort_order ?? ''),
+        review_interval_months: String(eintrag?.review_interval_months ?? ''),
         translations: eintrag?.translations ?? {
             fr: LEER,
             it: LEER,
@@ -367,6 +371,12 @@ function Formular({
             {feld('label', 'Label (kurz)')}
             {feld('url', 'URL')}
             {feld('sort_order', 'Reihenfolge')}
+            {liste === 'kategorien'
+                ? feld(
+                      'review_interval_months',
+                      'Prüfintervall in Monaten (leer = 24)',
+                  )
+                : null}
             <fieldset className="space-y-1 sm:col-span-3">
                 <legend className="text-sm font-medium">Farbe</legend>
                 {/* Farben direkt als Labels in ihrer Farbe (#107) – Radio-Gruppe, mit Tastatur bedienbar */}

@@ -31,6 +31,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `lock_version` | intern |
 | `deleted_at` | intern |
 | `deleted_by_id` | intern |
+| `review_interval_months` | intern |
 
 ## `category_translations`
 
@@ -548,6 +549,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `research_basis` | öffentlich |
 | `reviewed_at` | öffentlich |
 | `reviewed_by_id` | intern |
+| `review_due_at` | intern |
 
 ## `usage_counts`
 
