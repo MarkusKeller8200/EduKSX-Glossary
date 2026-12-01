@@ -1,3 +1,5 @@
 # ZAP-Regeln (#532): Regel-ID<TAB>IGNORE|WARN|FAIL<TAB>Begründung
 # IGNORE nur mit Begründung und Issue; der Workflow «zap» bewertet Befunde ab «Mittel», die hier nicht auf IGNORE stehen.
 10038	IGNORE	CSP läuft bis zur Umstellung im Report-Only-Modus (Content-Security-Policy-Report-Only), Erzwingen in #397 – danach diese Zeile entfernen
+10055	IGNORE	CSP: Die erzwungene Kopfzeile enthält bis zur Umstellung nur frame-ancestors, frame-src, object-src und base-uri; die vollständige Richtlinie läuft als Report-Only – Erzwingen in #397, danach diese Zeile entfernen
+10098	IGNORE	Access-Control-Allow-Origin: * nur auf /api/docs und /api/openapi.json – öffentliche Daten ohne Anmeldung, gewollt für Werkzeuge anderer Domains
