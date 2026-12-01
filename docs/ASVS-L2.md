@@ -145,7 +145,6 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 | Punkt                                                              | Issue |
 | ------------------------------------------------------------------ | ----- |
-| `no-store` für angemeldete Seiten                                  | #537  |
 | Lücken- und Secret-Scan in der CI                                  | #538  |
 | CSP erzwingen                                                      | #397  |
 | HSTS für statische Dateien                                         | #542  |
