@@ -53,6 +53,7 @@ yarn-error.log
 /npm-tree.json
 /license-report.md
 /extension/dist
+/extension/dist-edge
 /extension/*.zip
 
 # EduKSX-Icons kommen aus @eduksx/ui (scripts/eduksx-icons.mjs)

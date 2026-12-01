@@ -21,6 +21,10 @@ Firefox (ab 140).
 node scripts/build-extension.mjs   # → extension/dist und extension/eduksx-glossary-extension-<Version>.zip
 ```
 
+Zusätzlich entsteht `extension/eduksx-glossary-extension-<Version>-edge.zip` für Edge Add-ons (#545): gleicher Code, im
+Manifest nur `background.service_worker` und ohne `browser_specific_settings`. Edge lehnt `background.scripts` bei
+Manifest V3 ab, Firefox braucht es (`extension/edge-manifest.mjs`).
+
 Die Version kommt aus `VERSION` (App-Version, nur X.Y.Z; der Zusatz einer Beta steht in `version_name`). Die Version in
 `extension/manifest.json` ist nur ein Platzhalter. Die Icons kommen beim Bauen aus `@eduksx/ui`
 (`icons/png/<grösse>/eduksx-glossary-tile-dark.png`, Repo EduKSX-UI); das Repo hält keine eigenen Kopien.

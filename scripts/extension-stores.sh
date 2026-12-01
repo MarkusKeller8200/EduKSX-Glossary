@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Browsererweiterung in die Stores laden (#386). Aufruf aus .github/workflows/extension.yml (Job «stores»):
 #
-#   scripts/extension-stores.sh <erweiterung.zip> <quellcode.zip>
+#   scripts/extension-stores.sh <erweiterung.zip> <quellcode.zip> [<erweiterung-edge.zip>]
+#
+# Edge erhält eine eigene ZIP ohne «background.scripts» (#545); fehlt sie, nimmt Edge die gemeinsame.
 #
 # Jeder Store läuft nur, wenn seine Zugangsdaten gesetzt sind (Umgebungsvariablen, siehe extension/store/README.md);
 # sonst wird er mit einem Hinweis übersprungen. Ein Fehler in einem Store bricht die anderen nicht ab, der Lauf endet
@@ -10,6 +12,7 @@ set -uo pipefail
 
 ZIP="${1:?ZIP der Erweiterung fehlt}"
 SOURCE="${2:?Quellcode-Archiv fehlt}"
+EDGE_ZIP="${3:-$ZIP}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 fehler=0
 
@@ -66,7 +69,7 @@ edge() {
 
     # Antwort 202 mit «Location: <operationID>»
     local op status
-    op=$(curl -sS -D - -o /dev/null "${auth[@]}" -H 'Content-Type: application/zip' -X POST -T "$ZIP" "$base/draft/package" \
+    op=$(curl -sS -D - -o /dev/null "${auth[@]}" -H 'Content-Type: application/zip' -X POST -T "$EDGE_ZIP" "$base/draft/package" \
         | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}' | sed 's#.*/##')
     [ -n "$op" ] || { fehlschlag "Edge Add-ons" "Upload abgelehnt"; return; }
     status=InProgress

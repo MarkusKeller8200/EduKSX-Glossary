@@ -76,8 +76,10 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node scripts/build-extension.mjs
           git archive --format=zip --output=extension/quellcode.zip HEAD
-          zip=$(ls extension/eduksx-glossary-extension-*.zip)
+          # gemeinsame ZIP (Chrome, Firefox, Download); die Edge-ZIP (#545) geht nur in den Store
+          zip=$(ls extension/eduksx-glossary-extension-*.zip | grep -v -- '-edge\.zip$')
           cp "$zip" extension/eduksx-glossary-extension.zip
+          cp extension/eduksx-glossary-extension-*-edge.zip extension/eduksx-glossary-extension-edge.zip
           gh release upload "$TAG" "$zip" extension/eduksx-glossary-extension.zip --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Paket für die Stores aufbewahren
@@ -87,6 +89,7 @@ jobs:
           name: erweiterung
           path: |
             extension/eduksx-glossary-extension.zip
+            extension/eduksx-glossary-extension-edge.zip
             extension/quellcode.zip
           retention-days: 7
 
@@ -129,4 +132,4 @@ jobs:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
           AMO_LICENSE: ${{ vars.AMO_LICENSE }}
-        run: scripts/extension-stores.sh "$PWD/paket/eduksx-glossary-extension.zip" "$PWD/paket/quellcode.zip"
+        run: scripts/extension-stores.sh "$PWD/paket/eduksx-glossary-extension.zip" "$PWD/paket/quellcode.zip" "$PWD/paket/eduksx-glossary-extension-edge.zip"

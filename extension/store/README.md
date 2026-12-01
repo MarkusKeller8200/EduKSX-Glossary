@@ -26,7 +26,8 @@ Umgebung **`browser-stores`**: Dort lässt sich zusätzlich eine Freigabe vor je
 `LICENSE` in der ZIP). Variable `AMO_LICENSE` = `MIT`.
 
 Ablauf bei jedem Release: Der Workflow hängt die ZIP an das Release (#385) und lädt sie danach in jeden eingerichteten
-Store. Chrome und Edge reichen sie zur Prüfung ein und veröffentlichen sie danach. Firefox erhält zusätzlich den
+Store. Edge erhält eine eigene ZIP ohne `background.scripts` (#545), die Edge sonst ablehnt. Chrome und Edge reichen
+sie zur Prüfung ein und veröffentlichen sie danach. Firefox erhält zusätzlich den
 Quellcode des Tags, weil der Code gebündelt und verkleinert ist. Betas erreichen die Stores nicht: Der Workflow nimmt
 nur das neueste Release, und Betas sind Vorabversionen. Von Hand: Actions › extension › «Run workflow».
 
