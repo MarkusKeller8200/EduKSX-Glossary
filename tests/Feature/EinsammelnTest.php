@@ -6,9 +6,11 @@ use App\Curation\QualityCheck;
 use App\Curation\TextScanner;
 use App\Glossary\GlossaryService;
 use App\Models\Role;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
+use ZipArchive;
 
 /** Einsammeln und Prüfen (Konzept docs/KONZEPT-EINSAMMELN.md, Stufe 1, Prototyp). */
 final class EinsammelnTest extends TestCase
@@ -62,6 +64,28 @@ final class EinsammelnTest extends TestCase
                 $this->assertSame($count, DB::table($table)->count(), "{$table}: nichts gespeichert");
             }
         }
+    }
+
+    public function test_text_aus_datei_html_und_word(): void
+    {
+        // #434: Datei hochladen statt einfügen; nichts wird gespeichert
+        $this->actingAs($this->userWithRoles([Role::ADMIN], 'red@schule.example'));
+        $html = '<html><head><style>.x{}</style><script>var SHP=1;</script></head><body><p>'.e(self::TEXT).'</p></body></html>';
+        $this->post('/admin/einsammeln/text', ['datei' => UploadedFile::fake()->createWithContent('brief.html', $html)])->assertOk()
+            ->assertInertia(fn (Assert $p) => $p->component('admin/curation')->has('ergebnis.candidates', 6)->where('text', fn (string $t): bool => ! str_contains($t, 'var SHP')));
+
+        $docx = tempnam(sys_get_temp_dir(), 'docx');
+        $zip = new ZipArchive;
+        $zip->open($docx, ZipArchive::OVERWRITE);
+        $paragraphs = implode('', array_map(fn (string $line): string => '<w:p><w:r><w:t>'.htmlspecialchars($line).'</w:t></w:r></w:p>', explode("\n", self::TEXT)));
+        $zip->addFromString('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'.$paragraphs.'</w:body></w:document>');
+        $zip->close();
+        $this->post('/admin/einsammeln/text', ['datei' => new UploadedFile($docx, 'brief.docx', null, null, true)])->assertOk()
+            ->assertInertia(fn (Assert $p) => $p->has('ergebnis.candidates', 6));
+
+        $this->post('/admin/einsammeln/text', ['datei' => UploadedFile::fake()->create('brief.pdf', 10, 'application/pdf')])
+            ->assertSessionHasErrors('datei');
+        $this->post('/admin/einsammeln/text', [])->assertSessionHasErrors('text');
     }
 
     public function test_entwurf_vorausgefuellt_und_pruefbedarf(): void

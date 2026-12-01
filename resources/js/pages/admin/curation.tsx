@@ -37,7 +37,7 @@ function entwurf(abk: string, name: string | null, notiz: string): string {
 }
 
 /**
- * Einsammeln und Prüfen (Konzept docs/KONZEPT-EINSAMMELN.md, Stufe 1 – Prototyp): Text prüfen, Gesucht, Prüfbedarf.
+ * Einsammeln und Prüfen (Konzept docs/KONZEPT-EINSAMMELN.md, Stufe 1, #434): Text prüfen (auch aus Datei), Gesucht, Prüfbedarf.
  * Der eingefügte Text wird nicht gespeichert.
  */
 export default function Curation({
@@ -46,19 +46,29 @@ export default function Curation({
     gesucht,
     pruefbedarf,
     maxLaenge,
+    hinweis,
+    dateitypen,
 }: {
     text: string;
     ergebnis: { known: Bekannt[]; candidates: Kandidat[] } | null;
     gesucht: { suche: string; anzahl: number; zuletzt: string }[];
     pruefbedarf: Regel[];
     maxLaenge: number;
+    hinweis?: string | null;
+    dateitypen?: string[];
 }) {
-    const form = useForm({ text });
+    const form = useForm<{ text: string; datei: File | null }>({
+        text,
+        datei: null,
+    });
     const [tab, setTab] = useState<'text' | 'gesucht' | 'pruefen'>('text');
     const [offen, setOffen] = useState<string | null>(null);
     const pruefen = (e: FormEvent) => {
         e.preventDefault();
-        form.post('/admin/einsammeln/text', { preserveScroll: true });
+        form.post('/admin/einsammeln/text', {
+            preserveScroll: true,
+            forceFormData: form.data.datei !== null,
+        });
     };
     const tabs = [
         { key: 'text' as const, label: 'Text prüfen', icon: FileSearch },
@@ -126,13 +136,40 @@ export default function Curation({
                             onChange={(e) =>
                                 form.setData('text', e.target.value)
                             }
-                            required
+                            required={form.data.datei === null}
                         />
+                        <div className="grid gap-1">
+                            <Label htmlFor="datei">
+                                oder Datei hochladen (
+                                {(dateitypen ?? []).join(', ')})
+                            </Label>
+                            <input
+                                id="datei"
+                                type="file"
+                                accept={(dateitypen ?? [])
+                                    .map((t) => `.${t}`)
+                                    .join(',')}
+                                className="text-sm"
+                                onChange={(e) =>
+                                    form.setData(
+                                        'datei',
+                                        e.target.files?.[0] ?? null,
+                                    )
+                                }
+                            />
+                            <InputError message={form.errors.datei} />
+                        </div>
                         <p className="text-xs text-muted-foreground">
-                            Der Text wird nur für die Prüfung verwendet und
-                            nicht gespeichert. Höchstens{' '}
-                            {maxLaenge.toLocaleString('de-CH')} Zeichen.
+                            Text bzw. Datei werden nur für die Prüfung verwendet
+                            und nicht gespeichert. Höchstens{' '}
+                            {maxLaenge.toLocaleString('de-CH')} Zeichen; Text
+                            aus einem PDF bitte kopieren und einfügen.
                         </p>
+                        {hinweis ? (
+                            <p className="text-sm text-amber-700 dark:text-amber-400">
+                                {hinweis}
+                            </p>
+                        ) : null}
                         <InputError message={form.errors.text} />
                         <div>
                             <Button type="submit" disabled={form.processing}>

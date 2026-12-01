@@ -6,6 +6,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Einsammeln: Text aus Datei prüfen (#434):** «Text prüfen» nimmt neben eingefügtem Text auch eine Datei an (Text,
+  Markdown, CSV, Webseite als HTML oder Word als .docx). Die Datei wird nur gelesen und nicht gespeichert; Text aus einem
+  PDF wie bisher kopieren und einfügen.
+
 ### Geändert
 
 - **Suchen ohne Treffer ohne mögliche Personendaten (#449):** Eingaben mit «@», mehr als fünf Ziffern oder mehr als
