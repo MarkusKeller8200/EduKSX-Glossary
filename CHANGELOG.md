@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Erweiterung für Edge Add-ons (#545):** Der Build erzeugt zusätzlich ein Paket für Edge
+  (`eduksx-glossary-extension-<Version>-edge.zip`), weil Edge das für Firefox nötige `background.scripts` ablehnt. Der
+  Ablauf «stores» lädt dieses Paket in Edge Add-ons; Chrome, Firefox und der Download am Release bleiben unverändert.
 - **Einstellungen über eduksx/core 0.4 (#523):** Die Einstellungen laufen über den Baustein von Core (Vorrang
   Umgebung → Administration → Vorgabe unverändert). Änderungen stehen zusätzlich in der Historie `data_changes`; das
   Protokoll in der Administration zeigt sie wie bisher. «GitHub-Repository» ist ein Text mit Muster «Besitzer/Repository».
