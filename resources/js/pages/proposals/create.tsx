@@ -13,6 +13,8 @@ type Werte = {
     short_description: string;
     description: string;
     url: string;
+    /** Weitere Links (#536) als «Titel | URL; URL» */
+    links: string;
     alternative_aliases: string[];
     categories: string[];
 };
@@ -44,6 +46,7 @@ export default function ProposalCreate({
             short_description: werte.short_description ?? '',
             description: werte.description ?? '',
             url: werte.url ?? '',
+            links: werte.links ?? '',
             alternative_aliases: Array.isArray(werte.alternative_aliases)
                 ? werte.alternative_aliases.join('; ')
                 : '',
@@ -134,6 +137,11 @@ export default function ProposalCreate({
                     />
                 </div>
                 {text('url', 'Mit https:// – z. B. amtliche Quelle.', 255)}
+                {text(
+                    'links',
+                    'Weitere Quellen als «Titel | https://…», mehrere mit Strichpunkt trennen; Titel optional.',
+                    5000,
+                )}
                 {text(
                     'alternative_aliases',
                     'Mehrere mit Strichpunkt trennen.',

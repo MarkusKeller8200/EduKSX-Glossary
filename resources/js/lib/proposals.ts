@@ -38,7 +38,19 @@ export function wertText(
 ): string {
     if (Array.isArray(value)) {
         return value.length
-            ? value.map((v) => labels[String(v)] ?? String(v)).join('; ')
+            ? value
+                  .map((v) =>
+                      // Weitere Links (#536): «Titel | URL»
+                      v !== null && typeof v === 'object' && 'url' in v
+                          ? [
+                                (v as { title?: string | null }).title,
+                                String((v as { url: unknown }).url),
+                            ]
+                                .filter(Boolean)
+                                .join(' | ')
+                          : (labels[String(v)] ?? String(v)),
+                  )
+                  .join('; ')
             : '–';
     }
     const s =

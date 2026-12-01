@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Glossary\ExcelFormat;
 use App\Models\Category;
 use App\Models\Proposal;
 use App\Models\ProposalEvent;
@@ -30,9 +31,12 @@ class ProposalController extends Controller
         // Listenfelder immer als Liste: ältere Abbilder (vor DEC-020) kennen z. B. alternative_aliases nicht (#133)
         foreach (array_keys(ProposalService::FIELDS) as $field) {
             $v = $snapshot[$field] ?? null;
-            $werte[$field] = in_array($field, ProposalService::LIST_FIELDS, true)
-                ? (is_array($v) ? array_values(array_map('strval', $v)) : [])
-                : (is_scalar($v) ? (string) $v : '');
+            $werte[$field] = match (true) {
+                // Weitere Links (#536) als Text wie im Excel: «Titel | URL; URL»
+                $field === 'links' => ExcelFormat::linksText(array_map(fn (mixed $l): array => ['url' => (string) (((array) $l)['url'] ?? ''), 'title' => ((array) $l)['title'] ?? null], (array) ($v ?? []))),
+                in_array($field, ProposalService::LIST_FIELDS, true) => is_array($v) ? array_values(array_map('strval', $v)) : [],
+                default => is_scalar($v) ? (string) $v : '',
+            };
         }
 
         return Inertia::render('proposals/create', [
