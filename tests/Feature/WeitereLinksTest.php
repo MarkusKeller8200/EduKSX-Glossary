@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Glossary\ExcelFormat;
 use App\Glossary\GlossaryService;
+use App\Models\Role;
 use App\Models\Term;
+use App\Proposals\ProposalService;
 use Tests\TestCase;
 
 /** Hauptlink und weitere Links je Begriff (#536). */
@@ -77,5 +79,29 @@ final class WeitereLinksTest extends TestCase
         $this->getJson('/api/v1/terms/'.$term->slug)->assertOk()
             ->assertJsonPath('data.url', self::ALT)
             ->assertJsonPath('data.links', [['url' => self::NEU, 'title' => 'Gemeindewahlen']]);
+    }
+
+    public function test_vorschlag_mit_weiteren_links(): void
+    {
+        $glossary = app(GlossaryService::class);
+        $term = $glossary->publish($this->begriff(), null);
+        $user = $this->userWithRoles([Role::USER], 'vorschlag@example.org', twoFactor: false);
+        $proposal = app(ProposalService::class)->submit($term->refresh(), ['links' => 'Gemeindewahlen | '.self::NEU], null, $user);
+        $this->assertSame([['url' => self::NEU, 'title' => 'Gemeindewahlen']], $proposal->changes['links']);
+
+        $this->actingAs($this->admin());
+        $this->post("/admin/vorschlaege/{$proposal->id}/annehmen", ['felder' => ['links']])->assertRedirect();
+        $this->assertSame([['url' => self::NEU, 'title' => 'Gemeindewahlen']], $this->links($term));
+    }
+
+    public function test_zusammenfuehren_behaelt_alle_links(): void
+    {
+        $glossary = app(GlossaryService::class);
+        $a = $this->begriff();
+        $b = $glossary->save(null, ['official_name' => 'Ersatzwahl (alt)', 'url' => self::NEU, 'links' => [['url' => 'https://c.example/z', 'title' => 'C']]], null, true);
+        $merged = $glossary->merge($a, [$b], [], null, true);
+
+        $this->assertSame(self::ALT, $merged->url);
+        $this->assertSame([self::NEU, 'https://c.example/z'], array_column($this->links($merged), 'url'));
     }
 }

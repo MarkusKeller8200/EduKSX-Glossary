@@ -322,9 +322,16 @@ final class GlossaryService
             $data[$field] = $value instanceof DateTimeInterface ? $value->format('Y-m-d') : $value;
         }
 
-        $categories = $sources = $official = $alternative = $search = $relations = [];
+        $categories = $sources = $official = $alternative = $search = $relations = $links = [];
         foreach ($all as $term) {
-            $term->loadMissing(['categories', 'sources', 'aliases', 'termRelations']);
+            $term->loadMissing(['categories', 'sources', 'aliases', 'termRelations', 'links']);
+            // Links aller Begriffe (#536): Hauptlinks, die nicht gewählt sind, und alle weiteren Links bleiben erhalten
+            if ((string) $term->url !== '') {
+                $links[] = ['url' => (string) $term->url, 'title' => null];
+            }
+            foreach ($term->links as $link) {
+                $links[] = ['url' => (string) $link->url, 'title' => $link->title];
+            }
             foreach ($term->categories as $category) {
                 $categories[] = (string) $category->key;
             }
@@ -378,6 +385,7 @@ final class GlossaryService
             $relations = array_values(array_filter($relations, fn (array $r): bool => $r['type'] !== RelationType::Successor->value || $r['term_id'] === $keep));
         }
         $data['relations'] = $relations;
+        $data['links'] = array_values(array_filter($links, fn (array $l): bool => $l['url'] !== (string) ($data['url'] ?? '')));
 
         $context = ['merged_from' => array_map(fn (Term $t): string => $t->id, $others), 'choices' => $choices];
 

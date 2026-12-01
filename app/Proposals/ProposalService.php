@@ -2,6 +2,7 @@
 
 namespace App\Proposals;
 
+use App\Glossary\ExcelFormat;
 use App\Glossary\GlossaryService;
 use App\Glossary\Journal;
 use App\Glossary\OfficialFieldLocked;
@@ -35,7 +36,8 @@ final class ProposalService
         'official_name' => 'Bezeichnung',
         'short_description' => 'Kurzbeschreibung',
         'description' => 'Beschreibung',
-        'url' => 'URL',
+        'url' => 'Hauptlink',
+        'links' => 'Weitere Links',
         'alternative_aliases' => 'Alternative Schreibweisen',
         'categories' => 'Kategorien',
     ];
@@ -285,6 +287,12 @@ final class ProposalService
                 continue;
             }
             $v = $values[$field];
+            if ($field === 'links') {
+                // Weitere Links (#536): Liste aus {url, title}, «Titel | URL»-Texten oder ein Text wie im Excel
+                $out[$field] = self::links($v);
+
+                continue;
+            }
             if (in_array($field, self::LIST_FIELDS, true)) {
                 $list = is_array($v) ? $v : explode(';', (string) $v);
                 $list = array_values(array_unique(array_filter(array_map(fn (mixed $x): string => trim((string) $x), $list), fn (string $x): bool => $x !== '')));
@@ -314,11 +322,39 @@ final class ProposalService
         return $out;
     }
 
-    /** Vergleichbarer Wert: Listen sortiert, Texte getrimmt, leer = ''. */
+    /**
+     * Weitere Links eines Vorschlags prüfen (#536).
+     *
+     * @return list<array{url: string, title: string|null}>
+     */
+    private static function links(mixed $value): array
+    {
+        $items = is_array($value) ? $value : ExcelFormat::links((string) $value);
+        $out = [];
+        foreach ($items as $item) {
+            $item = is_array($item) ? $item : (ExcelFormat::links((string) $item)[0] ?? ['url' => '', 'title' => null]);
+            $url = trim((string) ($item['url'] ?? ''));
+            $title = trim((string) ($item['title'] ?? ''));
+            if ($url === '') {
+                continue;
+            }
+            if (preg_match('#^https?://\S+$#i', $url) !== 1 || mb_strlen($url) > 500 || mb_strlen($title) > 120) {
+                throw new InvalidArgumentException("Weiterer Link «{$url}»: mit http:// oder https:// beginnen, Titel höchstens 120 Zeichen.");
+            }
+            $out[$url] ??= ['url' => $url, 'title' => $title === '' ? null : $title];
+        }
+        if (count($out) > 30) {
+            throw new InvalidArgumentException('Höchstens 30 weitere Links.');
+        }
+
+        return array_values($out);
+    }
+
+    /** Vergleichbarer Wert: Listen sortiert, Texte getrimmt, leer = ''; Links als «Titel | URL». */
     private function norm(mixed $value): string
     {
         if (is_array($value)) {
-            $list = array_map('strval', $value);
+            $list = array_map(fn (mixed $v): string => is_array($v) ? trim(((string) ($v['title'] ?? '') !== '' ? $v['title'].' | ' : '').($v['url'] ?? '')) : (string) $v, $value);
             sort($list);
 
             return implode("\n", $list);

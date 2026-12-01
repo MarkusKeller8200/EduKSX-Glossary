@@ -1007,7 +1007,8 @@
                     "type": "string"
                   },
                   "changes": {
-                    "type": "object"
+                    "type": "object",
+                    "description": "Vorgeschlagene Felder: official_abbreviation, official_name, short_description, description, url (Hauptlink), links (weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»), alternative_aliases, categories"
                   },
                   "reason": {
                     "type": "string",
