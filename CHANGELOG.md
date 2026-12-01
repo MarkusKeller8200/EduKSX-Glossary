@@ -43,6 +43,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Sicherheitsnachweis (#530, #531, #532, #533):** Pentest-Matrix PT-01 bis PT-14 als automatisierte Tests
+  (`tests/Feature/Pentest`), Nachweisliste nach OWASP ASVS Level 2 (`docs/ASVS-L2.md`), Übersicht und Befunde in
+  `docs/SECURITY-REVIEW.md`, Anleitung für den Pentest mit kostenlosen Werkzeugen (`docs/PENTEST-SELBST.md`) und
+  automatischer Scan mit OWASP ZAP gegen test (Workflow `zap`, wöchentlich und von Hand).
 - **Badge zur Recherche (#479):** Begriffe, die mit KI-Unterstützung recherchiert wurden, zeigen «KI-unterstützt
   recherchiert» auf der Begriffsseite, in der Einbindung und in der Browser-Erweiterung, in Liste, Tabelle und Kacheln
   kurz «KI». Moderator/innen bestätigen mit «Als geprüft bestätigen»; danach steht auf der Begriffsseite «Von Mensch

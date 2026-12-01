@@ -1,0 +1,3 @@
+# ZAP-Regeln (#532): Regel-ID<TAB>IGNORE|WARN|FAIL<TAB>Begründung
+# IGNORE nur mit Begründung und Issue; der Workflow «zap» bewertet Befunde ab «Mittel», die hier nicht auf IGNORE stehen.
+10038	IGNORE	CSP läuft bis zur Umstellung im Report-Only-Modus (Content-Security-Policy-Report-Only), Erzwingen in #397 – danach diese Zeile entfernen
