@@ -239,7 +239,7 @@ class ExcelImportTest extends TestCase
 
         $this->assertSame('ID', ExcelFormat::header()[0]);
         // Format Version 2 (DEC-020): ohne eigene Spalten und «Intern genutzt in», mit «Alternative Schreibweisen»
-        $this->assertCount(29, ExcelFormat::header());   // 16 + Recherche (#479) + 12 Übersetzungsspalten (#291)
+        $this->assertCount(30, ExcelFormat::header());   // 16 + Recherche (#479) + Weitere Links (#536) + 12 Übersetzungsspalten (#291)
         $this->assertContains('Alternative Schreibweisen', ExcelFormat::header());
     }
 

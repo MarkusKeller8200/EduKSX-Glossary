@@ -380,7 +380,8 @@ export default function TermShow({
                     return v === '' ? null : (
                         <div key={key} className="contents">
                             <dt className="text-muted-foreground">
-                                {labels[key] ?? key}
+                                {labels[key] ??
+                                    (key === 'links' ? 'Weitere Links' : key)}
                             </dt>
                             <dd className="whitespace-pre-line" translate="no">
                                 {v}

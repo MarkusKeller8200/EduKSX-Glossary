@@ -77,7 +77,8 @@ recherchieren und importfertig aufzubereiten.
    neu anlegen, sondern in einer separaten Liste mit dem vorhandenen Code nennen.
 3. Erstelle eine Tabelle mit genau diesen Spalten in dieser Reihenfolge (erste Zeile = Spaltennamen):
    ID; Kategorien; Abkürzung offiziell; Aliase offiziell; Alternative Schreibweisen; Bezeichnung offiziell;
-   Kurzbeschreibung; Beschreibung; URL; Notiz; Herkunft; Status; Suchbegriffe; Gültig ab; Gültig bis; Aktiv; Recherche
+   Kurzbeschreibung; Beschreibung; URL; Weitere Links; Notiz; Herkunft; Status; Suchbegriffe; Gültig ab; Gültig bis;
+   Aktiv; Recherche
    - ID leer lassen (neuer Begriff).
    - Mehrfachwerte mit «; » trennen. Datum als JJJJ-MM-TT. Aktiv: ja. Status: aktuell, historisch oder zu prüfen.
    - Recherche: immer «KI-unterstützt».
@@ -113,6 +114,7 @@ Begriffe, Zeilen **mit ID** ändern den Begriff mit dieser ID. Gelöscht wird ni
 | Kurzbeschreibung | Text, höchstens 160 Zeichen | Kantonale Fachstelle für die Volksschule | empfohlen |
 | Beschreibung | Text, mehrzeilig | Das Volksschulamt ist zuständig für … | nein |
 | URL | Adresse mit http:// oder https:// | https://www.zh.ch/vsa | nein |
+| Weitere Links | Liste «Titel \| Adresse» mit Strichpunkt getrennt, Titel optional | Verordnung \| https://www.zhlex.zh.ch/; https://www.zh.ch/vsa | nein |
 | Notiz | Text, mehrzeilig | Bezeichnung mit VSA klären | nein |
 | Herkunft | Liste; Excel: Labels mit Strichpunkt | VSA | empfohlen |
 | Status | Excel: aktuell \| historisch \| zu prüfen; API: current \| historical \| under_review | aktuell | ja (Vorgabe aktuell) |
@@ -128,6 +130,7 @@ Begriffe, Zeilen **mit ID** ändern den Begriff mit dieser ID. Gelöscht wird ni
 - **Status:** aktuell | historisch | zu prüfen (leer = «aktuell»).
 - **Aktiv:** ja | nein (leer = ja).
 - **Recherche:** KI-unterstützt (der Import setzt nur diesen Wert; «geprüft» ändert nichts).
+- **Weitere Links:** «Titel | Adresse», mehrere mit «;» getrennt, Titel optional; «URL» bleibt der Hauptlink.
 - **Datum:** JJJJ-MM-TT (auch TT.MM.JJJJ).
 - **Offizielle Spalten** («Abkürzung offiziell», «Aliase offiziell», «Bezeichnung offiziell») bei bestehenden Begriffen nur mit dem Recht «Offizielle Felder ändern».
 - CSV: UTF-8, Trennzeichen Semikolon, gleiche Spaltennamen.

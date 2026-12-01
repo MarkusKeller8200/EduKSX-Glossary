@@ -109,7 +109,8 @@ recherchieren und importfertig aufzubereiten.
    neu anlegen, sondern in einer separaten Liste mit dem vorhandenen Code nennen.
 3. Erstelle eine Tabelle mit genau diesen Spalten in dieser Reihenfolge (erste Zeile = Spaltennamen):
    ID; Kategorien; Abkürzung offiziell; Aliase offiziell; Alternative Schreibweisen; Bezeichnung offiziell;
-   Kurzbeschreibung; Beschreibung; URL; Notiz; Herkunft; Status; Suchbegriffe; Gültig ab; Gültig bis; Aktiv; Recherche
+   Kurzbeschreibung; Beschreibung; URL; Weitere Links; Notiz; Herkunft; Status; Suchbegriffe; Gültig ab; Gültig bis;
+   Aktiv; Recherche
    - ID leer lassen (neuer Begriff).
    - Mehrfachwerte mit «; » trennen. Datum als JJJJ-MM-TT. Aktiv: ja. Status: aktuell, historisch oder zu prüfen.
    - Recherche: immer «KI-unterstützt».
@@ -196,6 +197,12 @@ Begriffe, Zeilen <strong>mit ID</strong> ändern den Begriff mit dieser ID. Gel�
 <td>nein</td>
 </tr>
 <tr>
+<td>Weitere Links</td>
+<td>Liste «Titel | Adresse» mit Strichpunkt getrennt, Titel optional</td>
+<td>Verordnung | <a href="https://www.zhlex.zh.ch/;">https://www.zhlex.zh.ch/;</a> <a href="https://www.zh.ch/vsa">https://www.zh.ch/vsa</a></td>
+<td>nein</td>
+</tr>
+<tr>
 <td>Notiz</td>
 <td>Text, mehrzeilig</td>
 <td>Bezeichnung mit VSA klären</td>
@@ -251,6 +258,7 @@ Begriffe, Zeilen <strong>mit ID</strong> ändern den Begriff mit dieser ID. Gel�
 <li><strong>Status:</strong> aktuell | historisch | zu prüfen (leer = «aktuell»).</li>
 <li><strong>Aktiv:</strong> ja | nein (leer = ja).</li>
 <li><strong>Recherche:</strong> KI-unterstützt (der Import setzt nur diesen Wert; «geprüft» ändert nichts).</li>
+<li><strong>Weitere Links:</strong> «Titel | Adresse», mehrere mit «;» getrennt, Titel optional; «URL» bleibt der Hauptlink.</li>
 <li><strong>Datum:</strong> JJJJ-MM-TT (auch TT.MM.JJJJ).</li>
 <li><strong>Offizielle Spalten</strong> («Abkürzung offiziell», «Aliase offiziell», «Bezeichnung offiziell») bei bestehenden Begriffen nur mit dem Recht «Offizielle Felder ändern».</li>
 <li>CSV: UTF-8, Trennzeichen Semikolon, gleiche Spaltennamen.</li>

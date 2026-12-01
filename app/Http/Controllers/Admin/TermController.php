@@ -43,7 +43,6 @@ class TermController extends Controller
         'short_description' => 'Kurzbeschreibung',
         'description' => 'Beschreibung',
         'url' => 'Hauptlink',
-        'links' => 'Weitere Links',
         'note' => 'Notiz',
         'categories' => 'Kategorien',
         'sources' => 'Herkunft',
