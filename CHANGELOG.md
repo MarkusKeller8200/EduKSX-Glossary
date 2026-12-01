@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.18.0] – 2026-12-01
+
 ### Geändert
 
 - **Erweiterung für Edge Add-ons (#545):** Der Build erzeugt zusätzlich ein Paket für Edge
