@@ -3,10 +3,12 @@ name: extension
 # Browser-Erweiterung (#385) als Anhang des neuesten GitHub-Release: «eduksx-glossary-extension-<Version>.zip» und
 # dieselbe Datei als «eduksx-glossary-extension.zip», damit die Seite «Für Entwickler» immer auf
 # …/releases/latest/download/eduksx-glossary-extension.zip verlinken kann. Läuft stündlich (und von Hand) und hängt die
-# Erweiterung an, wenn sie beim Release noch fehlt – gebaut aus dem Stand des Tags, Version = App-Version.
+# Erweiterung an, wenn sie beim Release noch fehlt – gebaut aus dem Stand des Tags, mit der eigenen Version der
+# Erweiterung aus extension/manifest.json (#568).
 # Kein workflow_run, damit nie fremder Code in einem Kontext mit Schreibrecht ausgecheckt wird (wie license-report.yml).
-# Danach lädt der Job «stores» dieselbe ZIP in Chrome Web Store, Edge Add-ons und Firefox Add-ons (#386) – je Store nur,
-# wenn dessen Zugangsdaten eingetragen sind (extension/store/README.md).
+# Danach lädt der Job «stores» dieselbe ZIP in Chrome Web Store, Edge Add-ons und Firefox Add-ons (#386) – nur, wenn
+# die Version der Erweiterung neuer ist als beim vorherigen Release (#568), und je Store nur, wenn dessen Zugangsdaten
+# eingetragen sind (extension/store/README.md).
 on:
   schedule:
     - cron: '41 * * * *'
@@ -34,6 +36,8 @@ jobs:
     outputs:
       neu: ${{ steps.release.outputs.skip != 'true' }}
       tag: ${{ steps.release.outputs.tag }}
+      # nur mit neuer Version der Erweiterung in die Stores (#568)
+      stores: ${{ steps.version.outputs.stores }}
     steps:
       - name: Release ohne Erweiterung?
         id: release
@@ -60,6 +64,7 @@ jobs:
         with:
           ref: refs/tags/${{ steps.release.outputs.tag }}
           persist-credentials: false
+          fetch-depth: 0 # vorheriges Release für den Vergleich der Version (#568)
 
       - name: Setup Node
         if: steps.release.outputs.skip != 'true'
@@ -82,6 +87,30 @@ jobs:
           cp extension/eduksx-glossary-extension-*-edge.zip extension/eduksx-glossary-extension-edge.zip
           gh release upload "$TAG" "$zip" extension/eduksx-glossary-extension.zip --repo "$GITHUB_REPOSITORY" --clobber
 
+      - name: Neue Version der Erweiterung? (#568)
+        id: version
+        if: steps.release.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          ERNEUT: ${{ inputs.erneut }}
+        run: |
+          # Eine neue Version der Erweiterung gibt es nur bei neuer Funktion oder Fehlerbehebung an ihr; sonst hängt die
+          # ZIP nur am Release (Download), und die Stores bleiben, wie sie sind.
+          vorher="$(git tag --list 'v*' --sort=-v:refname | grep -v -- '-' | grep -A1 -x "$TAG" | sed -n 2p)"
+          if [ "$ERNEUT" = "true" ] || [ -z "$vorher" ] || [ ! -f scripts/extension-version.mjs ]; then
+            echo "stores=true" >> "$GITHUB_OUTPUT"
+            echo "In die Stores (erneut, erstes Release oder Stand vor #568)."
+          else
+            info="$(node scripts/extension-version.mjs "$vorher")"
+            echo "Vergleich mit $vorher: $info"
+            if [ "$(node -e 'console.log(JSON.parse(process.argv[1]).neu)' "$info")" = "true" ]; then
+              echo "stores=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "stores=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Erweiterung unverändert gegenüber $vorher – kein Upload in die Stores."
+            fi
+          fi
+
       - name: Paket für die Stores aufbewahren
         if: steps.release.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
@@ -95,7 +124,7 @@ jobs:
 
   stores:
     needs: paket
-    if: needs.paket.outputs.neu == 'true'
+    if: needs.paket.outputs.neu == 'true' && needs.paket.outputs.stores == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Umgebung mit den Secrets der Stores; dort lässt sich eine Freigabe vor dem Upload verlangen

@@ -7,6 +7,7 @@ const manifest = JSON.parse(
     readFileSync(resolve(import.meta.dirname, '../manifest.json'), 'utf8'),
 ) as {
     manifest_version: number;
+    version: string;
     permissions: string[];
     host_permissions: string[];
     optional_host_permissions: string[];
@@ -24,6 +25,19 @@ const manifest = JSON.parse(
 };
 
 describe('Manifest der Browser-Erweiterung (#153)', () => {
+    it('hat eine eigene Version X.Y.Z (#568)', () => {
+        expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
+        expect(manifest.version).not.toBe('0.0.0');
+    });
+
+    it('zeigt die Version im Menü (#567)', () => {
+        const popup = readFileSync(
+            resolve(import.meta.dirname, '../popup.html'),
+            'utf8',
+        );
+        expect(popup).toContain('id="version"');
+    });
+
     it('ist Manifest V3 mit minimalen Berechtigungen', () => {
         expect(manifest.manifest_version).toBe(3);
         // contextMenus (#480): «An EduKSX-Glossary senden» für markierten Text

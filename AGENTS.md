@@ -20,6 +20,9 @@ Projekt: EduKSX-Glossary.
   dessen PR-Checkliste in die Beschreibung übernehmen.
 - **API nach Standard (DEC-038):** Änderungen an der API folgen `docs/KONZEPT-API.md` und dem dort verlinkten
   API-Standard der Plattform (EduKSX-Architektur); gemeinsame Bausteine aus `eduksx/core`, nicht neu im Glossary.
+- **Browsererweiterung nur bei Änderungen neu (Chat 01.12.2026, #568):** Eine neue Version der Erweiterung
+  (`extension/manifest.json`) wird nur erstellt, wenn an der Erweiterung eine neue Funktion hinzukommt oder ein Fehler
+  behoben wird – nicht bei jedem Release des Glossary. Nur dann geht sie in die Stores (Chrome, Edge, Firefox).
 - **CHANGELOG je Thema ein Eintrag:** Folge-Issues im selben Release ergänzen den bestehenden Eintrag (Nummern
   zusammen, z. B. «Fusszeile (#102, #125)») statt einen zweiten anzulegen; keine Leerzeilen zwischen Einträgen.
 

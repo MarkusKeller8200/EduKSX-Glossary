@@ -16,6 +16,10 @@ async function init(): Promise<void> {
     const settings = await getSettings();
 
     $('site').textContent = site ?? 'Diese Seite kann nicht durchsucht werden.';
+    // installierte Version (#567)
+    const manifest = chrome.runtime.getManifest();
+    $('version').textContent =
+        `Version ${manifest.version_name ?? manifest.version}`;
     $<HTMLAnchorElement>('open').href = settings.origin;
     $<HTMLInputElement>('names').checked = settings.names;
     $<HTMLInputElement>('firstOnly').checked = settings.firstOnly;

@@ -23,6 +23,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Browsererweiterung mit eigener Version (#567, #568, #569):** Die Erweiterung erhält nur noch eine neue Version, wenn
+  an ihr eine Funktion hinzukommt oder ein Fehler behoben wird; nur dann geht sie in die Stores. Das Menü zeigt die
+  installierte Version. Behoben: «An EduKSX-Glossary senden» funktionierte in den Store-Versionen nicht, weil eine Datei
+  im Paket fehlte. Version der Erweiterung: 0.19.0.
 - **Angemeldete Seiten nicht zwischenspeichern (#537):** Mit Anmeldung senden alle Seiten `Cache-Control: no-store,
   private`, damit der Browser sie z. B. auf einem geteilten Schul-PC nicht aufbewahrt. Öffentliche Seiten und die API
   ohne Anmeldung bleiben unverändert.
