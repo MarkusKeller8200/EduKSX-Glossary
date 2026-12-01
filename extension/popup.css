@@ -63,6 +63,15 @@ legend {
 a {
     color: #0272ad;
 }
+.links {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+.version {
+    color: #5f6b7a;
+    font-size: 12px;
+}
 @media (prefers-color-scheme: dark) {
     body {
         background: #1c2128;
@@ -73,5 +82,8 @@ a {
     }
     a {
         color: #58a6ff;
+    }
+    .version {
+        color: #9da7b3;
     }
 }

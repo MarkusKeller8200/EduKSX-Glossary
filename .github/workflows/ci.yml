@@ -104,6 +104,12 @@ jobs:
       - name: Browser-Erweiterung bauen (#153)
         run: node scripts/build-extension.mjs
 
+      - name: Version der Erweiterung (#568)
+        # Hinweis, wenn sich die Erweiterung seit dem letzten Release geändert hat, ihre Version aber nicht
+        run: |
+          base="$(git tag --list 'v*' --sort=-v:refname | grep -v -- '-' | head -n 1)"
+          if [ -n "$base" ]; then node scripts/extension-version.mjs "$base" --pruefen; fi
+
       - name: Run CI Checks
         run: |
           set -o pipefail

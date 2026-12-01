@@ -5,8 +5,8 @@
  * bzw. zur Verteilung über die Geräteverwaltung. Kein Code aus dem Netz (MV3), alles gebündelt.
  * Zusätzlich extension/eduksx-glossary-extension-<Version>-edge.zip für Edge Add-ons (#545, siehe edge-manifest.mjs).
  *
- * Version = App-Version aus VERSION (#385). Die Stores nehmen nur Zahlen (X.Y.Z), deshalb fällt der Zusatz einer Beta
- * bzw. eines Developer-Builds weg; er steht in «version_name» (Chrome/Edge zeigen ihn an).
+ * Version = eigene Version der Erweiterung in extension/manifest.json (#568). Sie steigt nur, wenn sich an der
+ * Erweiterung etwas ändert (neue Funktion oder Fehlerbehebung); nur dann lädt der Workflow «extension» in die Stores.
  *
  *   node scripts/build-extension.mjs
  */
@@ -30,16 +30,10 @@ const dist = resolve(src, 'dist');
 const manifest = JSON.parse(
     readFileSync(resolve(src, 'manifest.json'), 'utf8'),
 );
-const appVersion = readFileSync(resolve(root, 'VERSION'), 'utf8').trim();
-const numeric = /^(\d+\.\d+\.\d+)/.exec(appVersion)?.[1];
-if (!numeric) {
-    throw new Error(`VERSION «${appVersion}» hat nicht die Form X.Y.Z`);
-}
-manifest.version = numeric;
-if (appVersion !== numeric) {
-    manifest.version_name = appVersion;
-} else {
-    delete manifest.version_name;
+if (!/^\d+\.\d+\.\d+$/.test(manifest.version) || manifest.version === '0.0.0') {
+    throw new Error(
+        `Version «${manifest.version}» in extension/manifest.json hat nicht die Form X.Y.Z`,
+    );
 }
 
 rmSync(dist, { recursive: true, force: true });
@@ -81,24 +75,14 @@ for (const old of readdirSync(src).filter((f) => f.endsWith('.zip'))) {
     rmSync(resolve(src, old), { force: true });
 }
 
-/** Packt einen Build-Ordner als ZIP nach extension/<name>. */
+/**
+ * Packt einen Build-Ordner als ZIP nach extension/<name> – alle Dateien des Ordners, damit nichts fehlt, was die
+ * Erweiterung zur Laufzeit lädt (z. B. report.js für «An EduKSX-Glossary senden», #569).
+ */
 function pack(dir, name) {
     execFileSync(
         'python3',
-        [
-            '-m',
-            'zipfile',
-            '-c',
-            resolve(src, name),
-            'manifest.json',
-            'background.js',
-            'content.js',
-            'popup.js',
-            'popup.html',
-            'popup.css',
-            'icons',
-            'LICENSE',
-        ],
+        ['-m', 'zipfile', '-c', resolve(src, name), ...readdirSync(dir).sort()],
         { cwd: dir },
     );
 }
@@ -118,5 +102,5 @@ const zipEdge = `eduksx-glossary-extension-${manifest.version}-edge.zip`;
 pack(distEdge, zipEdge);
 
 console.log(
-    `✓ extension/dist, extension/${zip} und extension/${zipEdge} (Version ${manifest.version_name ?? manifest.version})`,
+    `✓ extension/dist, extension/${zip} und extension/${zipEdge} (Version ${manifest.version})`,
 );

@@ -25,8 +25,11 @@ Zusätzlich entsteht `extension/eduksx-glossary-extension-<Version>-edge.zip` f�
 Manifest nur `background.service_worker` und ohne `browser_specific_settings`. Edge lehnt `background.scripts` bei
 Manifest V3 ab, Firefox braucht es (`extension/edge-manifest.mjs`).
 
-Die Version kommt aus `VERSION` (App-Version, nur X.Y.Z; der Zusatz einer Beta steht in `version_name`). Die Version in
-`extension/manifest.json` ist nur ein Platzhalter. Die Icons kommen beim Bauen aus `@eduksx/ui`
+**Version (#568):** Die Erweiterung hat eine eigene Version in `extension/manifest.json` (X.Y.Z), unabhängig von der
+App-Version. Sie wird **nur erhöht, wenn an der Erweiterung eine neue Funktion hinzukommt oder ein Fehler behoben wird**
+(neue Funktion: zweite Stelle, Fehlerbehebung: dritte Stelle). Nur dann lädt der Workflow `extension` in die Stores; sonst
+hängt die ZIP nur am Release. Die CI weist darauf hin, wenn sich die Erweiterung seit dem letzten Release geändert hat,
+die Version aber nicht (`scripts/extension-version.mjs`). Das Menü zeigt die installierte Version (#567). Die Icons kommen beim Bauen aus `@eduksx/ui`
 (`icons/png/<grösse>/eduksx-glossary-tile-dark.png`, Repo EduKSX-UI); das Repo hält keine eigenen Kopien.
 
 **Herunterladen (#385):** Der Workflow `extension.yml` hängt die ZIP an jedes neue GitHub-Release
@@ -38,10 +41,10 @@ Die Version kommt aus `VERSION` (App-Version, nur X.Y.Z; der Zusatz einer Beta s
 
 ## Veröffentlichen (Projektverantwortliche Person)
 
-Automatisch mit jedem Release, sobald die Store-Konten und Secrets eingerichtet sind (#386). Texte, Bilder,
+Automatisch mit dem Release, wenn die Version der Erweiterung neu ist (#386, #568). Texte, Bilder,
 Datenschutzangaben und die Einrichtung stehen in [`store/README.md`](store/README.md). Von Hand:
 
-1. Version kommt mit dem Release (App-Version), bauen.
+1. Version in `extension/manifest.json` erhöhen (nur bei neuer Funktion oder Fehlerbehebung), bauen.
 2. ZIP hochladen: [Chrome Web Store](https://chrome.google.com/webstore/devconsole),
    [Edge-Add-ons](https://partner.microsoft.com/dashboard/microsoftedge),
    [Firefox Add-ons](https://addons.mozilla.org/developers/) (ID `glossary@eduksx.ch`).
