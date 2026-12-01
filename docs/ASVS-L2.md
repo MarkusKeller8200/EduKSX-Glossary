@@ -96,10 +96,10 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V9 Kommunikation
 
-| Abschnitt            | Status    | Nachweis                                                                                                                                                       |
-| -------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 9.1 TLS gegen aussen | teilweise | TLS über Cloudflare und Caddy; `APP_URL` mit `https://` Pflicht (`ConfigCheck`); HSTS auf HTML-Seiten (`SecurityHeaders`), fehlt auf statischen Dateien → #542 |
-| 9.2 TLS intern       | Betrieb   | Datenbank und Dienste im Docker-Netz des Stacks, SSH nur über VPN (Ops-Repo)                                                                                   |
+| Abschnitt            | Status  | Nachweis                                                                                                                                                                              |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 9.1 TLS gegen aussen | erfüllt | TLS über Cloudflare und Caddy; `APP_URL` mit `https://` Pflicht (`ConfigCheck`); HSTS auf allen Antworten über HTTPS (`SecurityHeaders`, Apache im Image für statische Dateien, #542) |
+| 9.2 TLS intern       | Betrieb | Datenbank und Dienste im Docker-Netz des Stacks, SSH nur über VPN (Ops-Repo)                                                                                                          |
 
 ## V10 Schadcode
 
@@ -133,19 +133,18 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V14 Konfiguration
 
-| Abschnitt                       | Status    | Nachweis                                                                                                                                                             |
-| ------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 14.1 Build und Auslieferung     | erfüllt   | Reproduzierbarer Build über GitHub Actions, Image signiert, Ausrollen über Komodo (test stündlich, prod im Wartungsfenster)                                          |
-| 14.2 Abhängigkeiten             | erfüllt   | Lockfiles, Dependabot; CI mit Lücken-Scan und Gitleaks (`.gitleaks.toml`, #538)                                                                                      |
-| 14.3 Keine Hinweise auf Interna | erfüllt   | `APP_DEBUG` aus, Serverversion entfernt (#396)                                                                                                                       |
-| 14.4 Sicherheits-Header         | teilweise | `SecurityHeaders` aus `eduksx/core` (X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff); CSP noch Report-Only (#397); HSTS auf statischen Dateien → #542 |
-| 14.5 HTTP-Anfragen              | erfüllt   | Nur benötigte Methoden je Route, Host-Prüfung über `APP_URL`/`GLOSSARY_HOST` (`RedirectFormerHostTest`)                                                              |
+| Abschnitt                       | Status    | Nachweis                                                                                                                                                                     |
+| ------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14.1 Build und Auslieferung     | erfüllt   | Reproduzierbarer Build über GitHub Actions, Image signiert, Ausrollen über Komodo (test stündlich, prod im Wartungsfenster)                                                  |
+| 14.2 Abhängigkeiten             | erfüllt   | Lockfiles, Dependabot; CI mit Lücken-Scan und Gitleaks (`.gitleaks.toml`, #538)                                                                                              |
+| 14.3 Keine Hinweise auf Interna | erfüllt   | `APP_DEBUG` aus, Serverversion entfernt (#396)                                                                                                                               |
+| 14.4 Sicherheits-Header         | teilweise | `SecurityHeaders` aus `eduksx/core` (X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff), im Image auch für statische Dateien (#542); CSP noch Report-Only (#397) |
+| 14.5 HTTP-Anfragen              | erfüllt   | Nur benötigte Methoden je Route, Host-Prüfung über `APP_URL`/`GLOSSARY_HOST` (`RedirectFormerHostTest`)                                                                      |
 
 ## Offene Punkte
 
 | Punkt                                                              | Issue |
 | ------------------------------------------------------------------ | ----- |
 | CSP erzwingen                                                      | #397  |
-| HSTS für statische Dateien                                         | #542  |
 | CSP-Bericht auf test (500)                                         | #541  |
 | Bedrohungsmodell je Funktion, Mails bei Passwort- und 2FA-Änderung | #351  |
