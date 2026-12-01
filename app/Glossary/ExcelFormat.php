@@ -293,10 +293,10 @@ final class ExcelFormat
         return $out;
     }
 
-    /** @param  list<array{url: string, title: string|null}>  $links */
+    /** @param  array<array{url: string, title: mixed}>  $links */
     public static function linksText(array $links): string
     {
-        return implode('; ', array_map(fn (array $l): string => ($l['title'] ?? '') !== '' ? $l['title'].' | '.$l['url'] : $l['url'], $links));
+        return implode('; ', array_map(fn (array $l): string => (string) ($l['title'] ?? '') !== '' ? $l['title'].' | '.$l['url'] : $l['url'], $links));
     }
 
     /** @return list<string> */

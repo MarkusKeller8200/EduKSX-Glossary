@@ -711,7 +711,7 @@ final class GlossaryService
     private function syncLinks(Term $term, array $links): void
     {
         $term->links()->delete();
-        foreach (array_values($links) as $n => $link) {
+        foreach ($links as $n => $link) {
             $term->links()->create(['url' => $link['url'], 'title' => $link['title'], 'sort_order' => $n]);
         }
     }
