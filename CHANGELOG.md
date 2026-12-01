@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.18.1] – 2026-12-01
+
 ### Behoben
 
 - **Entwicklungs-Sync auf SQLite (#555):** Grosse Uploads brachen mit «database is locked» ab, sobald ein anderer
