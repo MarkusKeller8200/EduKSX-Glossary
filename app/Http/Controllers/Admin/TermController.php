@@ -147,6 +147,7 @@ class TermController extends Controller
                 // Recherche (#479): Badge, Datum und prüfende Person (nur in der Redaktion)
                 'recherche' => $term->research_basis,
                 'geprueft_am' => $term->reviewed_at?->toIso8601String(),
+                'naechste_pruefung' => $term->review_due_at?->toDateString(),   // Prüfintervall (#436)
                 'geprueft_von' => $term->reviewed_by_id !== null ? User::query()->whereKey($term->reviewed_by_id)->value('name') : null,
                 'zusammengefuehrt_in' => ($target = $term->mergeTarget()) !== null
                     ? ['id' => $target->id, 'titel' => $target->title()]
@@ -305,9 +306,12 @@ class TermController extends Controller
         if ($term->merged_into_id !== null) {
             return back()->withErrors(['recherche' => 'Begriff wurde zusammengeführt.']);
         }
-        $this->glossary->confirmReview($term, $this->currentUserOrNull($request));
+        $wasAi = $term->research_basis === ResearchBasis::AiAssisted->value;
+        $term = $this->glossary->confirmReview($term, $this->currentUserOrNull($request));
+        // Prüfintervall (#436): dieselbe Aktion ist «geprüft, unverändert»
+        $next = $term->review_due_at?->format('d.m.Y');
 
-        return back()->with('status', 'Als «Von Mensch geprüft» bestätigt.');
+        return back()->with('status', ($wasAi ? 'Als «Von Mensch geprüft» bestätigt.' : 'Geprüft, unverändert.').($next !== null ? " Nächste Prüfung am {$next}." : ''));
     }
 
     public function unpublish(Request $request, Term $term): RedirectResponse

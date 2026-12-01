@@ -32,6 +32,8 @@ final class DataClasses
             'lock_version' => DataClass::Internal,
             'deleted_at' => DataClass::Internal,
             'deleted_by_id' => DataClass::Internal,
+            // Prüfintervall (#436)
+            'review_interval_months' => DataClass::Internal,
         ],
         'category_translations' => [
             'id' => DataClass::Internal,
@@ -447,6 +449,8 @@ final class DataClasses
             'research_basis' => DataClass::Public,
             'reviewed_at' => DataClass::Public,
             'reviewed_by_id' => DataClass::Internal,
+            // Prüfintervall (#436): nächste fällige Prüfung, nur für die Redaktion
+            'review_due_at' => DataClass::Internal,
         ],
         // Statistik ohne Cookies (#495): Tageszähler ohne Personenbezug
         'usage_counts' => [

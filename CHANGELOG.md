@@ -15,6 +15,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Kandidaten (nur das Wort mit Zähler, nie der Text); weitere Funde zählen hoch. Verworfene erscheinen in «Text prüfen»
   nicht mehr. Neu lässt sich ein Kandidat als Alias eines bestehenden Begriffs erledigen; «Als Entwurf anlegen» markiert
   ihn beim Speichern als erledigt.
+- **Einsammeln: Prüfintervall (#436):** Jeder Begriff hat eine nächste Prüfung, Vorgabe 24 Monate, je Kategorie in den
+  Listen einstellbar (bei mehreren Kategorien gilt das kürzeste Intervall). Fällige Begriffe stehen in Einsammeln ›
+  Prüfbedarf. «Geprüft, unverändert» (ab Moderation) schiebt die nächste Prüfung ohne neue Revision und steht im
+  Verlauf; jede neue Revision setzt sie ebenfalls neu. Bisherige Begriffe ohne Datum gelten 24 Monate nach der letzten
+  Prüfung bzw. Änderung als fällig.
 
 ### Geändert
 

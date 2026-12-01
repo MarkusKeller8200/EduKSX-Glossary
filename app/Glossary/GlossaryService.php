@@ -2,6 +2,7 @@
 
 namespace App\Glossary;
 
+use App\Curation\ReviewSchedule;
 use App\Data\DataChanges;
 use App\Enums\Locale;
 use App\Enums\RelationType;
@@ -158,6 +159,8 @@ final class GlossaryService
                 'actor_type' => Journal::actorType($author),
                 'context' => ($journal = array_diff_key($context, ['links_explicit' => true])) === [] ? null : $journal,
             ]);
+            // Prüfintervall (#436): eine neue Revision gilt als Prüfung, die nächste ist nach dem Intervall fällig
+            ReviewSchedule::schedule($term);
 
             return $term->refresh();
         });
@@ -165,19 +168,22 @@ final class GlossaryService
 
     /**
      * Recherche als von einem Menschen geprüft bestätigen (#479): ersetzt das Badge «KI-unterstützt», setzt Datum und
-     * prüfende Person, ohne neue Revision; Eintrag in der Historie (data_changes).
+     * prüfende Person, ohne neue Revision; Eintrag in der Historie (data_changes). Zugleich «geprüft, unverändert»
+     * des Prüfintervalls (#436): die nächste Prüfung ist nach dem Intervall fällig.
      */
     public function confirmReview(Term $term, ?User $reviewer): Term
     {
         return DB::transaction(function () use ($term, $reviewer): Term {
-            $before = ['research_basis' => $term->research_basis, 'reviewed_at' => $term->reviewed_at?->toIso8601String()];
+            $before = ['research_basis' => $term->research_basis, 'reviewed_at' => $term->reviewed_at?->toIso8601String(), 'review_due_at' => $term->review_due_at?->toDateString()];
             $term->research_basis = ResearchBasis::HumanReviewed->value;
             $term->reviewed_at = CarbonImmutable::now();
             $term->reviewed_by_id = $reviewer?->id;
+            $term->review_due_at = $due = ReviewSchedule::nextDue($term);
             $term->save();
             DataChanges::write('terms', $term->id, 'updated', [
                 'research_basis' => ['old' => $before['research_basis'], 'new' => $term->research_basis],
                 'reviewed_at' => ['old' => $before['reviewed_at'], 'new' => $term->reviewed_at->toIso8601String()],
+                'review_due_at' => ['old' => $before['review_due_at'], 'new' => $due->toDateString()],
             ]);
 
             return $term;

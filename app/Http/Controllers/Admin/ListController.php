@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Curation\ReviewSchedule;
 use App\Enums\Locale;
 use App\Glossary\ListTransfer;
 use App\Http\Controllers\Controller;
@@ -91,6 +92,8 @@ class ListController extends Controller
                     'id' => $i->id, 'key' => $i->key, 'abbreviation' => $i->abbreviation, 'name' => $i->name,
                     'label' => $i->label, 'description' => $i->description, 'url' => $i->url, 'note' => $i->note, 'color' => $i->color,
                     'sort_order' => $i->sort_order, 'begriffe' => (int) $i->getAttribute('terms_count'),
+                    // Prüfintervall (#436), nur Kategorien
+                    'review_interval_months' => $i instanceof Category ? $i->review_interval_months : null,
                     'translations' => $this->translationForm($i),
                     'lock_version' => $i->lock_version,
                 ])->all();
@@ -160,7 +163,7 @@ class ListController extends Controller
     {
         $table = (new $model)->getTable();
 
-        return $request->validate([
+        $rules = [
             'key' => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9-]+$/', Rule::unique($table, 'key')->ignore($ignoreId)],
             'abbreviation' => ['nullable', 'string', 'max:30'],
             'name' => ['required', 'string', 'max:255'],
@@ -175,7 +178,13 @@ class ListController extends Controller
             'translations.*.name' => ['nullable', 'string', 'max:255'],
             'translations.*.label' => ['nullable', 'string', 'max:60'],
             'translations.*.description' => ['nullable', 'string', 'max:2000'],
-        ]);
+        ];
+        if ($model === Category::class) {
+            // Prüfintervall (#436): leer = Vorgabe 24 Monate
+            $rules['review_interval_months'] = ['nullable', 'integer', 'min:1', 'max:'.ReviewSchedule::MAX_MONTHS];
+        }
+
+        return $request->validate($rules);
     }
 
     /**

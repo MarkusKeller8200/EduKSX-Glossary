@@ -1,10 +1,11 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ClipboardCheck, FileSearch, SearchX, Sparkles } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { can } from '@/lib/access';
 
 type Bekannt = {
     abbreviation: string;
@@ -77,6 +78,22 @@ export default function Curation({
         datei: null,
     });
     const [tab, setTab] = useState<'text' | 'gesucht' | 'pruefen'>('text');
+    // Prüfintervall (#436): «Geprüft, unverändert» ab Moderator/in, ohne neue Revision
+    const { auth } = usePage().props;
+    const darfPruefen = can(auth, 'moderate');
+    const [sendet, setSendet] = useState<string | null>(null);
+    const unveraendert = (id: string) => {
+        setSendet(id);
+        router.post(
+            `/admin/begriffe/${id}/recherche-geprueft`,
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => setSendet(null),
+            },
+        );
+    };
     const [offen, setOffen] = useState<string | null>(null);
     const pruefen = (e: FormEvent) => {
         e.preventDefault();
@@ -408,6 +425,23 @@ export default function Curation({
                                                                 .reverse()
                                                                 .join('.')}
                                                         </span>
+                                                    ) : null}
+                                                    {r.key === 'faellig' &&
+                                                    darfPruefen ? (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            disabled={
+                                                                sendet !== null
+                                                            }
+                                                            onClick={() =>
+                                                                unveraendert(
+                                                                    t.id,
+                                                                )
+                                                            }
+                                                        >
+                                                            Geprüft, unverändert
+                                                        </Button>
                                                     ) : null}
                                                     <Link
                                                         href={`/admin/begriffe/${t.id}/bearbeiten`}
