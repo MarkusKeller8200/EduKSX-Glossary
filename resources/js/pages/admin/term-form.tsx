@@ -99,7 +99,7 @@ export default function TermForm({
     const text = (
         field: Exclude<
             keyof Werte,
-            'translations' | 'relations' | 'lock_version'
+            'translations' | 'relations' | 'lock_version' | 'links'
         >,
         label: string,
         hint?: string,
