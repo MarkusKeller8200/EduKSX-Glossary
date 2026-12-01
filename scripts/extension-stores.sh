@@ -25,8 +25,13 @@ http() {
     out=$(mktemp)
     status=$(curl -sS -o "$out" -w '%{http_code}' "$@") || { rm -f "$out"; return 1; }
     cat "$out"
+    if [ "$status" -ge 400 ]; then
+        # Begründung des Stores ins Protokoll (#551); die Antwort enthält keine Zugangsdaten
+        echo "HTTP $status: $(head -c 2000 "$out" | tr -s '\n' ' ')" >&2
+        rm -f "$out"
+        return 1
+    fi
     rm -f "$out"
-    [ "$status" -lt 400 ] || { echo " (HTTP $status)" >&2; return 1; }
 }
 
 chrome() {

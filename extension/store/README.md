@@ -64,8 +64,8 @@ Chrome Web Store: Item `pglomjiinimdmmdfefchcghjahhkokmf`, öffentlich nach der 
 >
 > Die Begriffe stammen aus dem EduKSX-Glossary (glossary.eduksx.ch, Daten unter CC BY 4.0).
 
-**Kategorie:** Chrome «Tools» bzw. «Bildung», Edge «Productivity», Firefox «Language Support» / «Other» – beim
-Einreichen wählen.
+**Kategorie:** Chrome «Tools» bzw. «Bildung», Edge «Productivity», Firefox «Language Support» (AMO erlaubt «Other»
+nicht zusammen mit einer anderen Kategorie, #551).
 
 **Sprache:** Deutsch (Schweiz). **Website:** `https://glossary.eduksx.ch/entwickler`. **Support:**
 `https://glossary.eduksx.ch/hilfe`. **Datenschutzerklärung:** `https://glossary.eduksx.ch/datenschutz`.

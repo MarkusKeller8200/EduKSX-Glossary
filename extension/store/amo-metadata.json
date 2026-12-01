@@ -1,6 +1,6 @@
 {
     "categories": {
-        "firefox": ["language-support", "other"]
+        "firefox": ["language-support"]
     },
     "summary": {
         "de": "Erklärt Abkürzungen und Begriffe aus Schule und Verwaltung direkt auf Webseiten. Die Suche läuft nur im Browser."
