@@ -63,7 +63,7 @@ final class EinstellungenUebersichtTest extends TestCase
         $this->post('/admin/einstellungen/geheim/metrics.token', ['aktion' => 'entfernen'])->assertRedirect();
         Settings::flush();
         $this->get('/metrics')->assertNotFound();
-        $log = UserAudit::query()->where('action', 'settings.changed')->get()->pluck('new_values')->all();
+        $log = UserAudit::query()->where('action', 'settings.changed')->orderBy('id')->get()->pluck('new_values')->all();
         $this->assertSame(['gesetzt', 'erneuert', 'entfernt'], array_column($log, 'new'));
         $this->assertStringNotContainsString($token, json_encode($log));
     }
