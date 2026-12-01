@@ -42,7 +42,7 @@ class TermController extends Controller
         'official_name' => 'Bezeichnung offiziell',
         'short_description' => 'Kurzbeschreibung',
         'description' => 'Beschreibung',
-        'url' => 'URL',
+        'url' => 'Hauptlink',
         'note' => 'Notiz',
         'categories' => 'Kategorien',
         'sources' => 'Herkunft',
@@ -343,6 +343,9 @@ class TermController extends Controller
             'short_description' => ['nullable', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:20000'],
             'url' => ['nullable', 'string', 'max:500'],
+            'links' => ['array', 'max:30'],
+            'links.*.url' => ['nullable', 'string', 'max:500'],
+            'links.*.title' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:20000'],
             'categories' => ['array'],
             'categories.*' => ['string'],
@@ -367,13 +370,15 @@ class TermController extends Controller
         unset($data['ki_unterstuetzt']);
         $data['research_basis'] = $request->boolean('ki_unterstuetzt') ? ResearchBasis::AiAssisted->value : null;
         $data['relations'] ??= [];
+        $data['links'] ??= [];
         $term?->assertLockVersion($request->input('lock_version'));   // optimistisches Sperren (#286)
         $data['categories'] ??= [];
         $data['sources'] ??= [];
         $data['is_active'] = $request->boolean('is_active');
 
         try {
-            return $this->glossary->save($term, $data, $this->currentUserOrNull($request), Gate::allows('edit-official'));
+            // Weitere Links (#536): das Formular sendet die Links vollständig, auch nach «Zum Hauptlink machen»
+            return $this->glossary->save($term, $data, $this->currentUserOrNull($request), Gate::allows('edit-official'), null, 'updated', ['links_explicit' => true]);
         } catch (OfficialFieldLocked $e) {
             throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
@@ -391,7 +396,7 @@ class TermController extends Controller
         if ($term === null) {
             return [
                 'official_abbreviation' => '', 'official_aliases' => '', 'alternative_aliases' => '', 'official_name' => '',
-                'short_description' => '', 'description' => '', 'url' => '', 'note' => '', 'categories' => [],
+                'short_description' => '', 'description' => '', 'url' => '', 'links' => [], 'note' => '', 'categories' => [],
                 'sources' => [], 'status' => TermStatus::Current->value,
                 'search_terms' => '', 'valid_from' => '', 'valid_until' => '', 'is_active' => true,
                 'translations' => $this->translationForm([]),
@@ -410,6 +415,7 @@ class TermController extends Controller
             'short_description' => (string) $s['short_description'],
             'description' => (string) $s['description'],
             'url' => (string) $s['url'],
+            'links' => array_values(array_map(fn (mixed $l): array => ['url' => (string) (((array) $l)['url'] ?? ''), 'title' => (string) (((array) $l)['title'] ?? '')], (array) ($s['links'] ?? []))),
             'note' => (string) $s['note'],
             'categories' => (array) $s['categories'],
             'sources' => (array) $s['sources'],

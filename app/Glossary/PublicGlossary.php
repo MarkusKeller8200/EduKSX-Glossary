@@ -35,7 +35,7 @@ final class PublicGlossary
     public const PUBLIC_DETAIL_FIELDS = [
         'slug', 'code', 'abkuerzung', 'bezeichnung', 'abkuerzung_offiziell', 'bezeichnung_offiziell', 'aliase',
         'aliase_offiziell', 'alternative', 'suchbegriffe', 'kurz',
-        'beschreibung', 'url', 'kategorien', 'herkunft', 'status', 'gueltig_ab', 'gueltig_bis', 'revision',
+        'beschreibung', 'url', 'links', 'kategorien', 'herkunft', 'status', 'gueltig_ab', 'gueltig_bis', 'revision',
         'veroeffentlicht', 'andere', 'beziehungen', 'mehrdeutig', 'permalink', 'recherche', 'geprueft_am', 'verlauf',
     ];
 
@@ -160,6 +160,8 @@ final class PublicGlossary
             'kurz' => $s['short_description'],
             'beschreibung' => $s['description'],
             'url' => $s['url'],
+            // Weitere Links (#536)
+            'links' => array_values(array_map(fn (mixed $l): array => ['url' => (string) (((array) $l)['url'] ?? ''), 'titel' => ((array) $l)['title'] ?? null], (array) ($s['links'] ?? []))),
             'kategorien' => $this->mapLabels($categories, $s['categories']),
             'herkunft' => $sources->map(fn (Source $source): array => [
                 'label' => $source->displayLabel(),

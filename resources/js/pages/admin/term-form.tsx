@@ -18,6 +18,7 @@ type Werte = {
     short_description: string;
     description: string;
     url: string;
+    links: WeitererLink[];
     note: string;
     categories: string[];
     sources: string[];
@@ -35,6 +36,9 @@ type Werte = {
 };
 
 type Beziehung = { type: string; term_id: string };
+
+/** Weiterer Link (#536); der Hauptlink steht in «url». */
+type WeitererLink = { url: string; title: string };
 
 type Sprache = 'fr' | 'it' | 'en';
 type Uebersetzung = {
@@ -95,7 +99,7 @@ export default function TermForm({
     const text = (
         field: Exclude<
             keyof Werte,
-            'translations' | 'relations' | 'lock_version'
+            'translations' | 'relations' | 'lock_version' | 'links'
         >,
         label: string,
         hint?: string,
@@ -225,9 +229,127 @@ export default function TermForm({
                             }
                         />
                     </Feld>
-                    {text('url', 'URL (Quelle)', 'Mit http:// oder https://', {
-                        type: 'url',
-                    })}
+                    {text(
+                        'url',
+                        'Hauptlink (Quelle)',
+                        'Mit http:// oder https://. Erscheint in der Erklärbox, der Erweiterung und der API als «url».',
+                        {
+                            type: 'url',
+                        },
+                    )}
+                    <div className="grid gap-2">
+                        <Label>Weitere Links</Label>
+                        <p className="text-sm text-muted-foreground">
+                            Gültige weitere Quellen, optional mit Titel. «Zum
+                            Hauptlink machen» tauscht mit dem Hauptlink.
+                        </p>
+                        {form.data.links.map((l, i) => (
+                            <div
+                                key={i}
+                                className="grid gap-2 sm:grid-cols-[1fr_2fr_auto_auto]"
+                            >
+                                <Input
+                                    aria-label={`Titel des weiteren Links ${i + 1}`}
+                                    placeholder="Titel (optional)"
+                                    maxLength={120}
+                                    value={l.title}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'links',
+                                            form.data.links.map((x, j) =>
+                                                j === i
+                                                    ? {
+                                                          ...x,
+                                                          title: e.target.value,
+                                                      }
+                                                    : x,
+                                            ),
+                                        )
+                                    }
+                                />
+                                <Input
+                                    aria-label={`Adresse des weiteren Links ${i + 1}`}
+                                    type="url"
+                                    placeholder="https://…"
+                                    value={l.url}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'links',
+                                            form.data.links.map((x, j) =>
+                                                j === i
+                                                    ? {
+                                                          ...x,
+                                                          url: e.target.value,
+                                                      }
+                                                    : x,
+                                            ),
+                                        )
+                                    }
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={l.url.trim() === ''}
+                                    onClick={() => {
+                                        const alt = form.data.url.trim();
+                                        const rest = form.data.links.filter(
+                                            (_, j) => j !== i,
+                                        );
+                                        form.setData((d) => ({
+                                            ...d,
+                                            url: l.url.trim(),
+                                            links:
+                                                alt === ''
+                                                    ? rest
+                                                    : [
+                                                          {
+                                                              url: alt,
+                                                              title: '',
+                                                          },
+                                                          ...rest,
+                                                      ],
+                                        }));
+                                    }}
+                                >
+                                    Zum Hauptlink machen
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={`Weiteren Link ${i + 1} entfernen`}
+                                    onClick={() =>
+                                        form.setData(
+                                            'links',
+                                            form.data.links.filter(
+                                                (_, j) => j !== i,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    Entfernen
+                                </Button>
+                            </div>
+                        ))}
+                        <div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={form.data.links.length >= 30}
+                                onClick={() =>
+                                    form.setData('links', [
+                                        ...form.data.links,
+                                        { url: '', title: '' },
+                                    ])
+                                }
+                            >
+                                Weiteren Link hinzufügen
+                            </Button>
+                        </div>
+                        <InputError message={errors.links} />
+                    </div>
                     <Feld
                         id="note"
                         label="Notiz (intern, nicht öffentlich)"

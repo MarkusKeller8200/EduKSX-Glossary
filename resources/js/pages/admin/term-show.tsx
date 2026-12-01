@@ -100,6 +100,7 @@ const REIHENFOLGE = [
     'short_description',
     'description',
     'url',
+    'links',
     'note',
     'categories',
     'sources',
@@ -191,6 +192,12 @@ export default function TermShow({
         }
         if (key === 'is_active') {
             return v ? 'ja' : 'nein';
+        }
+        if (key === 'links') {
+            // Weitere Links (#536)
+            return ((v as { url: string; title: string }[] | undefined) ?? [])
+                .map((l) => (l.title ? `${l.title}: ${l.url}` : l.url))
+                .join('\n');
         }
         return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
     };
@@ -373,7 +380,8 @@ export default function TermShow({
                     return v === '' ? null : (
                         <div key={key} className="contents">
                             <dt className="text-muted-foreground">
-                                {labels[key] ?? key}
+                                {labels[key] ??
+                                    (key === 'links' ? 'Weitere Links' : key)}
                             </dt>
                             <dd className="whitespace-pre-line" translate="no">
                                 {v}

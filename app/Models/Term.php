@@ -46,6 +46,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Category> $categories
  * @property-read Collection<int, Source> $sources
  * @property-read Collection<int, TermAlias> $aliases
+ * @property-read Collection<int, TermLink> $links
  * @property-read Collection<int, TermTranslation> $translations
  * @property-read Collection<int, TermRelation> $termRelations
  * @property-read Collection<int, TermRevision> $revisions
@@ -144,6 +145,12 @@ class Term extends Model
     public function aliases(): HasMany
     {
         return $this->hasMany(TermAlias::class);
+    }
+
+    /** @return HasMany<TermLink, $this> Weitere Links (#536), sortiert */
+    public function links(): HasMany
+    {
+        return $this->hasMany(TermLink::class)->orderBy('sort_order')->orderBy('id');
     }
 
     /** @return HasMany<TermRevision, $this> */

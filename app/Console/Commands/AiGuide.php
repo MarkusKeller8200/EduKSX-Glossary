@@ -93,6 +93,7 @@ class AiGuide extends Command
         $lines[] = '- **Status:** '.implode(' | ', TermStatus::labels()).' (leer = «'.TermStatus::Current->label().'»).';
         $lines[] = '- **Aktiv:** ja | nein (leer = ja).';
         $lines[] = '- **Recherche:** '.ResearchBasis::AiAssisted->label().' (der Import setzt nur diesen Wert; «'.ResearchBasis::HumanReviewed->label().'» ändert nichts).';
+        $lines[] = '- **Weitere Links:** «Titel | Adresse», mehrere mit «;» getrennt, Titel optional; «URL» bleibt der Hauptlink.';
         $lines[] = '- **Datum:** JJJJ-MM-TT (auch TT.MM.JJJJ).';
         $lines[] = '- **Offizielle Spalten** ('.implode(', ', array_map(fn (string $c): string => '«'.$c.'»', ExcelFormat::OFFICIAL)).') bei bestehenden Begriffen nur mit dem Recht «Offizielle Felder ändern».';
         $lines[] = '- CSV: UTF-8, Trennzeichen Semikolon, gleiche Spaltennamen.';

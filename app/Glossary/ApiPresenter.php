@@ -28,7 +28,7 @@ final class ApiPresenter
     public const PUBLIC_TERM_FIELDS = [
         'id', 'slug', 'code', 'abbreviation', 'name', 'official_abbreviation', 'official_name', 'official_aliases',
         'alternative_aliases', 'aliases', 'search_terms', 'display_label', 'is_full_term', 'is_ambiguous', 'meaning_count',
-        'short_description', 'description', 'url', 'categories', 'sources', 'status', 'is_active', 'valid_from',
+        'short_description', 'description', 'url', 'links', 'categories', 'sources', 'status', 'is_active', 'valid_from',
         'valid_until', 'translations', 'relations', 'revision', 'published_at', 'updated_at', 'web_url', 'permalink',
         // Recherche (#479): KI-unterstützt bzw. von Mensch geprüft, ohne Personendaten
         'research_basis', 'reviewed_at',
@@ -219,6 +219,8 @@ final class ApiPresenter
             'short_description' => $str('short_description'),
             'description' => $str('description'),
             'url' => $str('url'),
+            // Weitere Links (#536); ältere Abbilder ohne Links → leere Liste
+            'links' => array_values(array_map(fn (mixed $l): array => ['url' => (string) (((array) $l)['url'] ?? ''), 'title' => isset(((array) $l)['title']) ? (string) ((array) $l)['title'] : null], (array) ($s['links'] ?? []))),
             'categories' => $this->refs($this->categories(), $s['categories'] ?? []),
             'sources' => $this->refs($this->sources(), $s['sources'] ?? []),
             'status' => TermStatus::normalize($s['status'] ?? $s['lifecycle_status'] ?? null),

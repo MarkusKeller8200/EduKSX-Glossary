@@ -47,6 +47,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (`tests/Feature/Pentest`), Nachweisliste nach OWASP ASVS Level 2 (`docs/ASVS-L2.md`), Übersicht und Befunde in
   `docs/SECURITY-REVIEW.md`, Anleitung für den Pentest mit kostenlosen Werkzeugen (`docs/PENTEST-SELBST.md`) und
   automatischer Scan mit OWASP ZAP gegen test (Workflow `zap`, wöchentlich und von Hand).
+- **Hauptlink und weitere Links (#536):** Pro Begriff gibt es neben dem Hauptlink («URL») beliebig viele weitere
+  Links mit optionalem Titel. Wird der Hauptlink ersetzt (z. B. per Excel-Import), bleibt der bisherige als weiterer
+  Link erhalten; im Formular macht «Zum Hauptlink machen» einen weiteren Link zum Hauptlink und tauscht. In der
+  Importvorschau sind Links anklickbar, und pro Zeile lässt sich wählen, ob der neue oder der bisherige Link Hauptlink
+  wird. Excel-Spalte «Weitere Links» (`Titel | URL; URL`), API v1 und MCP mit `links`, Begriffsseite mit «Weitere
+  Links».
 - **Badge zur Recherche (#479):** Begriffe, die mit KI-Unterstützung recherchiert wurden, zeigen «KI-unterstützt
   recherchiert» auf der Begriffsseite, in der Einbindung und in der Browser-Erweiterung, in Liste, Tabelle und Kacheln
   kurz «KI». Moderator/innen bestätigen mit «Als geprüft bestätigen»; danach steht auf der Begriffsseite «Von Mensch

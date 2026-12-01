@@ -23,6 +23,7 @@ final class DataModel
         'terms' => 'Begriff (Arbeitsstand); öffentlich ist nur die veröffentlichte Revision',
         'term_revisions' => 'Unveränderliche Revisionen mit Abbild und Änderungsjournal',
         'term_aliases' => 'Offizielle und alternative Schreibweisen, Suchbegriffe',
+        'term_links' => 'Weitere Links eines Begriffs mit Titel und Reihenfolge (Hauptlink in terms.url); Teil der Revision',
         'term_categories' => 'Zuordnung Begriff ↔ Kategorie',
         'term_sources' => 'Zuordnung Begriff ↔ Herkunft mit Prüfdatum und Beleg',
         'term_user_overrides' => 'Meine Darstellung je Konto, mit Freigabe für die Organisation',

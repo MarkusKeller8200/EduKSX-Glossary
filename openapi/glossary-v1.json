@@ -1625,6 +1625,30 @@
             "format": "uri",
             "description": "Quelle"
           },
+          "links": {
+            "type": "array",
+            "description": "Weitere Links (Hauptlink in «url»), in der Reihenfolge der Redaktion",
+            "items": {
+              "type": "object",
+              "required": [
+                "url",
+                "title"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Titel des Links, z. B. «Verordnung»"
+                }
+              }
+            }
+          },
           "categories": {
             "type": "array",
             "items": {

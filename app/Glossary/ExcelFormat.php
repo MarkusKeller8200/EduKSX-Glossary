@@ -8,6 +8,7 @@ use App\Enums\TermStatus;
 use App\Models\Category;
 use App\Models\Source;
 use App\Models\Term;
+use App\Models\TermLink;
 use Carbon\CarbonImmutable;
 
 /**
@@ -30,6 +31,8 @@ final class ExcelFormat
         'Kurzbeschreibung' => 'short_description',
         'Beschreibung' => 'description',
         'URL' => 'url',
+        // Weitere Links (#536): «Titel | URL; URL» – «URL» bleibt der Hauptlink
+        'Weitere Links' => 'links',
         'Notiz' => 'note',
         'Herkunft' => 'sources',
         'Status' => 'status',
@@ -67,6 +70,8 @@ final class ExcelFormat
         'Abkürzung (EN)', 'Bezeichnung (EN)', 'Kurzbeschreibung (EN)', 'Beschreibung (EN)',
         // Recherche (#479), angehängt: bestehende Auswertungen der Spalten bleiben gültig
         'Recherche',
+        // Weitere Links (#536), ebenfalls angehängt
+        'Weitere Links',
     ];
 
     /** Übersetzbare Felder (#282, #291) mit Spaltenname ohne Sprache. */
@@ -104,7 +109,7 @@ final class ExcelFormat
      */
     public static function row(Term $term): array
     {
-        $term->loadMissing(['categories', 'sources', 'aliases', 'translations']);
+        $term->loadMissing(['categories', 'sources', 'aliases', 'translations', 'links']);
         $list = fn (iterable $items): string => implode('; ', array_map(
             fn (Category|Source $i): string => $i->displayLabel(),
             [...$items],
@@ -120,6 +125,7 @@ final class ExcelFormat
             'Kurzbeschreibung' => (string) $term->short_description,
             'Beschreibung' => (string) $term->description,
             'URL' => (string) $term->url,
+            'Weitere Links' => self::linksText($term->links->map(fn (TermLink $l): array => ['url' => (string) $l->url, 'title' => $l->title])->all()),
             'Notiz' => (string) $term->note,
             'Herkunft' => $list($term->sources->sortBy('sort_order')),
             'Status' => Term::STATUS[$term->status] ?? $term->status,
@@ -185,6 +191,7 @@ final class ExcelFormat
                 fn (string $locale, string $field): string => (string) (((array) (((array) ($term['translations'] ?? []))[$locale] ?? []))[$field] ?? ''),
             )),
             (string) ResearchBasis::tryFrom((string) ($term['research_basis'] ?? ''))?->label(),
+            self::linksText(array_map(fn (mixed $l): array => ['url' => (string) (((array) $l)['url'] ?? ''), 'title' => ((array) $l)['title'] ?? null], (array) ($term['links'] ?? []))),
         ];
     }
 
@@ -204,6 +211,7 @@ final class ExcelFormat
             $value = trim($row[$column]);
             $data[$field] = match (true) {
                 in_array($column, self::MULTI, true) => self::list($value),
+                $column === 'Weitere Links' => self::links($value),
                 $column === 'Aktiv' => ! in_array(mb_strtolower($value), ['nein', 'n', 'no', '0', 'false', 'falsch'], true),
                 $column === 'Status' => $value === '' ? TermStatus::Current->value : (TermStatus::fromAny($value) !== null ? TermStatus::normalize($value) : $value),
                 in_array($column, ['Gültig ab', 'Gültig bis'], true) => self::date($value),
@@ -245,6 +253,8 @@ final class ExcelFormat
             } elseif ($column === 'Status') {
                 $case = $value === '' ? TermStatus::Current : TermStatus::fromAny($value);
                 $value = $case !== null ? $case->label() : $value;
+            } elseif ($column === 'Weitere Links') {
+                $value = self::linksText(self::links($value));
             } elseif ($column === 'Recherche') {
                 $value = ResearchBasis::fromAny($value)?->label() ?? $value;
             }
@@ -257,6 +267,36 @@ final class ExcelFormat
         }
 
         return $out;
+    }
+
+    /**
+     * Weitere Links aus «Titel | URL; URL; …» (#536). Getrennt wird nur an «;» vor einem Link, damit «;» im Titel
+     * bleibt; der Titel ist optional.
+     *
+     * @return list<array{url: string, title: string|null}>
+     */
+    public static function links(string $value): array
+    {
+        $out = [];
+        foreach (preg_split('/;\s*(?=(?:[^;|]*\|\s*)?https?:\/\/)/i', trim($value)) ?: [] as $part) {
+            $part = trim($part);
+            if ($part === '') {
+                continue;
+            }
+            if (preg_match('/^(.*?)\s*\|\s*(\S+)$/u', $part, $m) === 1) {
+                $out[] = ['url' => $m[2], 'title' => trim($m[1]) === '' ? null : trim($m[1])];
+            } else {
+                $out[] = ['url' => $part, 'title' => null];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param  array<array{url: string, title: mixed}>  $links */
+    public static function linksText(array $links): string
+    {
+        return implode('; ', array_map(fn (array $l): string => (string) ($l['title'] ?? '') !== '' ? $l['title'].' | '.$l['url'] : $l['url'], $links));
     }
 
     /** @return list<string> */

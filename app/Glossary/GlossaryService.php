@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\PublicationRelease;
 use App\Models\Source;
 use App\Models\Term;
+use App\Models\TermLink;
 use App\Models\TermPublicationEvent;
 use App\Models\TermRevision;
 use App\Models\TermTranslation;
@@ -103,6 +104,12 @@ final class GlossaryService
             }
 
             $before = $creating ? null : $this->snapshot($term);
+            // Hauptlink ersetzt (#536): der bisherige bleibt als weiterer Link; nicht beim Sync (gleicher Stand wie Quelle)
+            if (! $creating && array_key_exists('url', $values) && ($context['via'] ?? null) !== 'sync' && ! isset($context['links_explicit'])) {
+                $values = $this->keepPreviousUrl($term, $values);
+            } elseif (array_key_exists('links', $values) && isset($values['url'])) {
+                $values['links'] = array_values(array_filter($values['links'], fn (array $l): bool => $l['url'] !== $values['url']));
+            }
 
             $term->fill(array_intersect_key($values, array_flip($term->getFillable())));
             // Recherche (#479): «KI-unterstützt» setzt Formular bzw. Import; die Prüfung nur confirmReview()
@@ -129,6 +136,9 @@ final class GlossaryService
             if (array_key_exists('relations', $values)) {
                 $this->syncRelations($term, $values['relations']);
             }
+            if (array_key_exists('links', $values)) {
+                $this->syncLinks($term, $values['links']);
+            }
 
             $term->unsetRelations();
             $after = $this->snapshot($term);
@@ -146,7 +156,7 @@ final class GlossaryService
                 'author_id' => $author?->id,
                 'author_label' => $authorLabel ?? Journal::actorLabel($author),
                 'actor_type' => Journal::actorType($author),
-                'context' => $context === [] ? null : $context,
+                'context' => ($journal = array_diff_key($context, ['links_explicit' => true])) === [] ? null : $journal,
             ]);
 
             return $term->refresh();
@@ -477,6 +487,7 @@ final class GlossaryService
             'valid_until' => $s['valid_until'] ?? null,
             'translations' => (array) ($s['translations'] ?? []),
             'relations' => (array) ($s['relations'] ?? []),
+            'links' => (array) ($s['links'] ?? []),
         ];
 
         return DB::transaction(function () use ($term, $data, $user, $canEditOfficial, $publish, $revision): Term {
@@ -511,7 +522,7 @@ final class GlossaryService
      */
     public function snapshot(Term $term): array
     {
-        $term->loadMissing(['categories', 'sources', 'aliases', 'translations', 'termRelations']);
+        $term->loadMissing(['categories', 'sources', 'aliases', 'translations', 'termRelations', 'links']);
         $aliases = function (string $type) use ($term): array {
             $list = $term->aliases->where('alias_type', $type)->pluck('alias')->map(fn ($a): string => (string) $a)->values()->all();
             sort($list);
@@ -537,6 +548,9 @@ final class GlossaryService
             $snapshot[$field] = $term->{$field};
         }
 
+        // Weitere Links (#536) nur, wenn vorhanden: Abbilder ohne Links bleiben wie bisher (gleiche Prüfsummen)
+        $links = $term->links->map(fn (TermLink $l): array => ['url' => (string) $l->url, 'title' => $l->title])->values()->all();
+
         return [
             'id' => $term->id,
             'slug' => $term->slug,
@@ -552,6 +566,7 @@ final class GlossaryService
             'valid_until' => $term->valid_until?->toDateString(),
             'translations' => $this->translationsOf($term),
             'relations' => $this->relationsOf($term),
+            ...($links === [] ? [] : ['links' => $links]),
         ];
     }
 
@@ -632,6 +647,73 @@ final class GlossaryService
         }
 
         return $out;
+    }
+
+    /**
+     * Weitere Links prüfen (#536): http(s), höchstens 500 Zeichen, Titel höchstens 120, ohne Doppel, höchstens 30.
+     *
+     * @return list<array{url: string, title: string|null}>
+     */
+    private function normalizeLinks(mixed $links): array
+    {
+        $out = [];
+        foreach ((array) $links as $link) {
+            $link = is_array($link) ? $link : ['url' => (string) $link];
+            $url = trim((string) ($link['url'] ?? ''));
+            $title = trim((string) ($link['title'] ?? ''));
+            if ($url === '') {
+                continue;
+            }
+            if (preg_match('#^https?://\S+$#i', $url) !== 1 || mb_strlen($url) > 500) {
+                throw new InvalidArgumentException("Link «{$url}» muss mit http:// oder https:// beginnen (höchstens 500 Zeichen).");
+            }
+            if (mb_strlen($title) > 120) {
+                throw new InvalidArgumentException("Titel des Links «{$title}» höchstens 120 Zeichen.");
+            }
+            $out[$url] ??= ['url' => $url, 'title' => $title === '' ? null : $title];
+        }
+        if (count($out) > 30) {
+            throw new InvalidArgumentException('Höchstens 30 weitere Links je Begriff.');
+        }
+
+        return array_values($out);
+    }
+
+    /**
+     * Neuer Hauptlink (#536): der bisherige wird zum ersten weiteren Link, der neue verschwindet aus den weiteren
+     * (so wird «zum Hauptlink machen» ein Tausch).
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function keepPreviousUrl(Term $term, array $values): array
+    {
+        $old = (string) ($term->url ?? '');
+        $new = (string) ($values['url'] ?? '');
+        if ($old === $new) {
+            if (array_key_exists('links', $values) && $new !== '') {
+                $values['links'] = array_values(array_filter($values['links'], fn (array $l): bool => $l['url'] !== $new));
+            }
+
+            return $values;
+        }
+        $links = $values['links'] ?? $term->links()->get()->map(fn (TermLink $l): array => ['url' => (string) $l->url, 'title' => $l->title])->all();
+        $links = array_values(array_filter($links, fn (array $l): bool => $l['url'] !== $new));
+        if ($old !== '' && ! in_array($old, array_column($links, 'url'), true)) {
+            array_unshift($links, ['url' => $old, 'title' => null]);
+        }
+        $values['links'] = $links;
+
+        return $values;
+    }
+
+    /** @param  list<array{url: string, title: string|null}>  $links */
+    private function syncLinks(Term $term, array $links): void
+    {
+        $term->links()->delete();
+        foreach ($links as $n => $link) {
+            $term->links()->create(['url' => $link['url'], 'title' => $link['title'], 'sort_order' => $n]);
+        }
     }
 
     /** @param  array<string, array<string, string|null>>  $translations */
@@ -716,6 +798,9 @@ final class GlossaryService
 
         if (array_key_exists('translations', $data)) {
             $values['translations'] = $this->normalizeTranslations($data['translations']);
+        }
+        if (array_key_exists('links', $data)) {
+            $values['links'] = $this->normalizeLinks($data['links']);
         }
         // Recherche (#479): nur «KI-unterstützt» lässt sich so setzen; «geprüft» und leer ändern nichts
         if (array_key_exists('research_basis', $data)) {

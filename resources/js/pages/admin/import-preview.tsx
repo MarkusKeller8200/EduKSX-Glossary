@@ -67,6 +67,47 @@ function Schalter({
     );
 }
 
+const LINK_FELDER = ['URL', 'Weitere Links'];
+
+/** «Titel | URL; URL» → Einträge (#536); getrennt nur an «;» vor einem Link. */
+function linkTeile(text: string): { titel: string; url: string }[] {
+    return text
+        .split(/;\s*(?=(?:[^;|]*\|\s*)?https?:\/\/)/i)
+        .map((t) => t.trim())
+        .filter((t) => t !== '')
+        .map((t) => {
+            const m = /^(.*?)\s*\|\s*(\S+)$/.exec(t);
+            return m
+                ? { titel: m[1].trim(), url: m[2] }
+                : { titel: '', url: t };
+        });
+}
+
+/** Links klickbar anzeigen (#536), damit sich vor dem Import prüfen lässt, welcher Hauptlink sein soll. */
+function LinkWert({ text }: { text: string }) {
+    const teile = linkTeile(text);
+    if (teile.length === 0) {
+        return <>–</>;
+    }
+    return (
+        <span className="block space-y-0.5">
+            {teile.map((l) => (
+                <span key={l.url} className="block">
+                    {l.titel ? `${l.titel}: ` : ''}
+                    <a
+                        href={l.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-link underline underline-offset-2"
+                    >
+                        {l.url}
+                    </a>
+                </span>
+            ))}
+        </span>
+    );
+}
+
 /**
  * Vorschau des Excel-Imports: neu, geändert, Fehler – erst «Übernehmen» speichert. Zeilen und Felder abwählen, alle
  * Felder anzeigen und Werte überschreiben (#505).
@@ -136,6 +177,8 @@ export default function ImportPreview({
     );
     const [ungeprueft, setUngeprueft] = useState(false);
     const [nurUeberschrieben, setNurUeberschrieben] = useState(false);
+    // #536: Zeilen, bei denen der bisherige Link Hauptlink bleibt (der neue wird weiterer Link)
+    const [hauptBisher, setHauptBisher] = useState<Set<number>>(new Set());
     // nur ein Feld zugleich bearbeiten (viele Eingabefelder auf einmal blockieren den Browser)
     const [offenesFeld, setOffenesFeld] = useState<string | null>(null);
     const neueListen = [...listen.Kategorien, ...listen.Herkunft];
@@ -155,7 +198,10 @@ export default function ImportPreview({
             const eintrag = {
                 aus: aus.has(p.zeile),
                 felder_aus: detail ? (felderAus[p.zeile] ?? []) : [],
-                werte: bearbeiten ? (werte[p.zeile] ?? {}) : {},
+                werte: {
+                    ...(bearbeiten ? (werte[p.zeile] ?? {}) : {}),
+                    ...(hauptBisher.has(p.zeile) ? bisherAlsHaupt(p) : {}),
+                },
             };
             if (
                 eintrag.aus ||
@@ -166,6 +212,23 @@ export default function ImportPreview({
             }
         }
         return out;
+    };
+
+    /** Bisherigen Link als Hauptlink behalten: neuer Link wird erster weiterer Link (#536). */
+    const bisherAlsHaupt = (p: Zeile): Record<string, string> => {
+        const alt = (p.vorher['URL'] ?? '').trim();
+        const neu = (p.werte['URL'] ?? '').trim();
+        const weitere = linkTeile(
+            p.werte['Weitere Links'] ?? p.vorher['Weitere Links'] ?? '',
+        ).filter((l) => l.url !== alt && l.url !== neu);
+        const liste =
+            neu === '' ? weitere : [{ titel: '', url: neu }, ...weitere];
+        return {
+            URL: alt,
+            'Weitere Links': liste
+                .map((l) => (l.titel ? `${l.titel} | ${l.url}` : l.url))
+                .join('; '),
+        };
     };
 
     const wert = (p: Zeile, f: string): string =>
@@ -354,7 +417,20 @@ export default function ImportPreview({
                                                     geaendert &&
                                                     ueberschrieben(p, f) ? (
                                                         <span className="block text-muted-foreground line-through">
-                                                            {p.vorher[f]}
+                                                            {LINK_FELDER.includes(
+                                                                f,
+                                                            ) ? (
+                                                                <LinkWert
+                                                                    text={
+                                                                        p
+                                                                            .vorher[
+                                                                            f
+                                                                        ] ?? ''
+                                                                    }
+                                                                />
+                                                            ) : (
+                                                                p.vorher[f]
+                                                            )}
                                                         </span>
                                                     ) : null}
                                                     {bearbeiten &&
@@ -414,9 +490,81 @@ export default function ImportPreview({
                                                                     '–'}
                                                             </button>
                                                         )
+                                                    ) : LINK_FELDER.includes(
+                                                          f,
+                                                      ) ? (
+                                                        <LinkWert
+                                                            text={wert(p, f)}
+                                                        />
                                                     ) : (
                                                         wert(p, f) || '–'
                                                     )}
+                                                    {f === 'URL' &&
+                                                    p.art === 'geaendert' &&
+                                                    ueberschrieben(p, f) ? (
+                                                        <span
+                                                            role="radiogroup"
+                                                            aria-label={`Hauptlink für ${p.titel}`}
+                                                            className="mt-1 flex flex-wrap items-center gap-3 text-muted-foreground"
+                                                        >
+                                                            Hauptlink:
+                                                            <label className="flex items-center gap-1">
+                                                                <input
+                                                                    type="radio"
+                                                                    name={`haupt-${p.zeile}`}
+                                                                    checked={
+                                                                        !hauptBisher.has(
+                                                                            p.zeile,
+                                                                        )
+                                                                    }
+                                                                    onChange={() =>
+                                                                        setHauptBisher(
+                                                                            (
+                                                                                alt,
+                                                                            ) => {
+                                                                                const n =
+                                                                                    new Set(
+                                                                                        alt,
+                                                                                    );
+                                                                                n.delete(
+                                                                                    p.zeile,
+                                                                                );
+                                                                                return n;
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                />
+                                                                neuer Link
+                                                            </label>
+                                                            <label className="flex items-center gap-1">
+                                                                <input
+                                                                    type="radio"
+                                                                    name={`haupt-${p.zeile}`}
+                                                                    checked={hauptBisher.has(
+                                                                        p.zeile,
+                                                                    )}
+                                                                    onChange={() =>
+                                                                        setHauptBisher(
+                                                                            (
+                                                                                alt,
+                                                                            ) =>
+                                                                                new Set(
+                                                                                    alt,
+                                                                                ).add(
+                                                                                    p.zeile,
+                                                                                ),
+                                                                        )
+                                                                    }
+                                                                />
+                                                                bisheriger Link
+                                                            </label>
+                                                            <span className="text-xs">
+                                                                (der andere
+                                                                bleibt als
+                                                                weiterer Link)
+                                                            </span>
+                                                        </span>
+                                                    ) : null}
                                                 </dd>
                                             </div>
                                         );
@@ -429,7 +577,16 @@ export default function ImportPreview({
             },
         ],
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [aus, felderAus, werte, alleFelder, detail, bearbeiten, offenesFeld],
+        [
+            aus,
+            felderAus,
+            werte,
+            alleFelder,
+            detail,
+            bearbeiten,
+            offenesFeld,
+            hauptBisher,
+        ],
     );
 
     return (
