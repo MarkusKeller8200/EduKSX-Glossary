@@ -94,7 +94,7 @@ class RevisionCompareController extends Controller
     {
         $von = $revision->author_label;
         if ($von === null && $revision->author_id !== null) {
-            $von = $authors[$revision->author_id] ?? 'Gelöschtes Konto';
+            $von = array_key_exists($revision->author_id, $authors) ? $authors[$revision->author_id] : 'Gelöschtes Konto';
         }
 
         return [
@@ -180,7 +180,7 @@ class RevisionCompareController extends Controller
         $out = [];
         foreach ((array) $value as $item) {
             $out[] = match ($key) {
-                'categories', 'sources' => $names[$key][(string) $item] ?? (string) $item,
+                'categories', 'sources' => array_key_exists((string) $item, $names[$key]) ? $names[$key][(string) $item] : (string) $item,
                 'links' => trim(((string) (((array) $item)['title'] ?? '')).' '.((string) (((array) $item)['url'] ?? ''))),
                 'relations' => (RelationType::tryFrom((string) (((array) $item)['type'] ?? ''))?->label() ?? (string) (((array) $item)['type'] ?? ''))
                     .': '.(Term::query()->find((string) (((array) $item)['term_id'] ?? ''))?->title() ?? '?'),
