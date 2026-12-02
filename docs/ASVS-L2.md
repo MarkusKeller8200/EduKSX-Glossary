@@ -13,29 +13,29 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V1 Architektur, Design und Bedrohungsmodell
 
-| Abschnitt                         | Status    | Nachweis                                                                                                                                                                               |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1 Sicherer Entwicklungsprozess  | erfüllt   | Issues mit Testliste, PR mit CI (Tests SQLite und PostgreSQL, Linter, OpenAPI-Prüfung), `docs/GITHUB-ABLAUF.md`; Konzepte vor der Umsetzung (`docs/KONZEPT*.md`, `docs/ENTSCHEIDE.md`) |
-| 1.1.2 Bedrohungsmodell            | teilweise | `docs/SECURITY-AND-PRIVACY-REQUIREMENTS.md` (Befunde SEC-01 bis SEC-15, Abnahmetests); ein formales Bedrohungsmodell je Funktion fehlt – vor 1.0 im Rahmen von #351 ergänzen           |
-| 1.2 Authentifizierungsarchitektur | erfüllt   | Ein Weg über Laravel-Guard `web`, Servicekonten getrennt (`service.token`), Sync-Endpunkte getrennt von API v1; `docs/KONZEPT-BENUTZER.md`                                             |
-| 1.4 Zugriffskontrolle             | erfüllt   | Rechte zentral über Gates und Rollen (`AccessTest`), Organisationen über `OrganizationService`                                                                                         |
-| 1.5 Eingabe und Ausgabe           | erfüllt   | Validierung im Controller, Ausgaben über Positivliste (`PublicBoundaryTest::test_felder_entsprechen_der_positivliste`)                                                                 |
-| 1.6 Kryptografie                  | erfüllt   | Nur Laravel-Bausteine (AES-256-CBC mit `APP_KEY`, bcrypt), keine eigene Kryptografie                                                                                                   |
-| 1.8 Datenschutz                   | erfüllt   | Datenklassen und Zwecke (`docs/DATENKLASSEN.md`, `app/Data/Purposes.php`, `DatenklassenTest`), Löschkonzept (`docs/LOESCHKONZEPT.md`)                                                  |
-| 1.14 Konfiguration                | erfüllt   | Trennung dev/test/prod, Konfigurationsprüfung (`app/Support/ConfigCheck.php`, `ConfigCheckTest`), `docs/UMGEBUNGSVARIABLEN.md`                                                         |
+| Abschnitt                         | Status  | Nachweis                                                                                                                                                                               |
+| --------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1 Sicherer Entwicklungsprozess  | erfüllt | Issues mit Testliste, PR mit CI (Tests SQLite und PostgreSQL, Linter, OpenAPI-Prüfung), `docs/GITHUB-ABLAUF.md`; Konzepte vor der Umsetzung (`docs/KONZEPT*.md`, `docs/ENTSCHEIDE.md`) |
+| 1.1.2 Bedrohungsmodell            | erfüllt | [BEDROHUNGSMODELL.md](BEDROHUNGSMODELL.md): STRIDE je Funktion mit Massnahme und Nachweis (#351); dazu `docs/SECURITY-AND-PRIVACY-REQUIREMENTS.md` (SEC-01 bis SEC-15)                 |
+| 1.2 Authentifizierungsarchitektur | erfüllt | Ein Weg über Laravel-Guard `web`, Servicekonten getrennt (`service.token`), Sync-Endpunkte getrennt von API v1; `docs/KONZEPT-BENUTZER.md`                                             |
+| 1.4 Zugriffskontrolle             | erfüllt | Rechte zentral über Gates und Rollen (`AccessTest`), Organisationen über `OrganizationService`                                                                                         |
+| 1.5 Eingabe und Ausgabe           | erfüllt | Validierung im Controller, Ausgaben über Positivliste (`PublicBoundaryTest::test_felder_entsprechen_der_positivliste`)                                                                 |
+| 1.6 Kryptografie                  | erfüllt | Nur Laravel-Bausteine (AES-256-CBC mit `APP_KEY`, bcrypt), keine eigene Kryptografie                                                                                                   |
+| 1.8 Datenschutz                   | erfüllt | Datenklassen und Zwecke (`docs/DATENKLASSEN.md`, `app/Data/Purposes.php`, `DatenklassenTest`), Löschkonzept (`docs/LOESCHKONZEPT.md`)                                                  |
+| 1.14 Konfiguration                | erfüllt | Trennung dev/test/prod, Konfigurationsprüfung (`app/Support/ConfigCheck.php`, `ConfigCheckTest`), `docs/UMGEBUNGSVARIABLEN.md`                                                         |
 
 ## V2 Authentifizierung
 
-| Abschnitt                             | Status    | Nachweis                                                                                                                                                                                                            |
-| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.1 Passwörter                        | erfüllt   | Mindestens 12 Zeichen, im Betrieb mit Gross-/Kleinbuchstaben, Zahl, Sonderzeichen und Prüfung gegen bekannte Lecks (`AppServiceProvider`, `Password::defaults`); `AuthTest::test_zu_kurzes_passwort_wird_abgelehnt` |
-| 2.2 Schutz vor Angriffen              | erfüllt   | Begrenzer: Anmeldung 10/min, Code 10/min, Registrierung und Passwort vergessen 5/min (`routes/web.php`); `PentestMatrixTest::test_pt07_…`                                                                           |
-| 2.2.3 Benachrichtigung bei Änderungen | teilweise | Mail bei E-Mail-Änderung (`EmailAendernTest`); Mail bei Passwortänderung und neuem zweitem Faktor prüfen – Teil von #351                                                                                            |
-| 2.4 Speicherung von Passwörtern       | erfüllt   | bcrypt über Laravel (`hashed`-Cast im Modell `User`)                                                                                                                                                                |
-| 2.5 Wiederherstellung                 | erfüllt   | Passwort-Link mit Ablauf (`PasswordLinkTest`), Wiederherstellungscodes nur einmal (`AuthTest::test_wiederherstellungscode_gilt_einmal`), 2FA-Zurücksetzen per signiertem Link (`ZweiterFaktorZuruecksetzenTest`)    |
-| 2.7/2.8 Zweiter Faktor (TOTP)         | erfüllt   | Pflicht ab Moderator und für Organisations-Admins (`SecurityTest::test_privilegierte_rechte_nur_mit_zweitem_faktor`), Geheimnis verschlüsselt (`User::casts`)                                                       |
-| 2.10 Servicekonten                    | erfüllt   | Token nur als SHA-256-Hash, mit Ablauf, Widerruf und Scopes (`ServiceAccountTest`), kein Browser-Login                                                                                                              |
-| SSO (Microsoft)                       | erfüllt   | Keine automatische Verknüpfung über E-Mail, Aussteller und Subject getrennt (`SsoTest`)                                                                                                                             |
+| Abschnitt                             | Status  | Nachweis                                                                                                                                                                                                            |
+| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1 Passwörter                        | erfüllt | Mindestens 12 Zeichen, im Betrieb mit Gross-/Kleinbuchstaben, Zahl, Sonderzeichen und Prüfung gegen bekannte Lecks (`AppServiceProvider`, `Password::defaults`); `AuthTest::test_zu_kurzes_passwort_wird_abgelehnt` |
+| 2.2 Schutz vor Angriffen              | erfüllt | Begrenzer: Anmeldung 10/min, Code 10/min, Registrierung und Passwort vergessen 5/min (`routes/web.php`); `PentestMatrixTest::test_pt07_…`                                                                           |
+| 2.2.3 Benachrichtigung bei Änderungen | erfüllt | Mail bei Änderung von E-Mail (`EmailAendernTest`), Passwort und zweitem Faktor (`SicherheitshinweisMailTest`, #351), neuen Wiederherstellungscodes und entferntem zweitem Faktor                                    |
+| 2.4 Speicherung von Passwörtern       | erfüllt | bcrypt über Laravel (`hashed`-Cast im Modell `User`)                                                                                                                                                                |
+| 2.5 Wiederherstellung                 | erfüllt | Passwort-Link mit Ablauf (`PasswordLinkTest`), Wiederherstellungscodes nur einmal (`AuthTest::test_wiederherstellungscode_gilt_einmal`), 2FA-Zurücksetzen per signiertem Link (`ZweiterFaktorZuruecksetzenTest`)    |
+| 2.7/2.8 Zweiter Faktor (TOTP)         | erfüllt | Pflicht ab Moderator und für Organisations-Admins (`SecurityTest::test_privilegierte_rechte_nur_mit_zweitem_faktor`), Geheimnis verschlüsselt (`User::casts`)                                                       |
+| 2.10 Servicekonten                    | erfüllt | Token nur als SHA-256-Hash, mit Ablauf, Widerruf und Scopes (`ServiceAccountTest`), kein Browser-Login                                                                                                              |
+| SSO (Microsoft)                       | erfüllt | Keine automatische Verknüpfung über E-Mail, Aussteller und Subject getrennt (`SsoTest`)                                                                                                                             |
 
 ## V3 Sitzungen
 
@@ -79,12 +79,12 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V7 Fehler und Protokollierung
 
-| Abschnitt            | Status    | Nachweis                                                                                                                                            |
-| -------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 7.1 Inhalt           | erfüllt   | Protokollformat und Maskierung aus `eduksx/core` (`Logging`), keine Passwörter oder Token im Protokoll                                              |
-| 7.2 Ereignisse       | erfüllt   | Kontoaktionen im Audit (`UserAudit`), Servicekonten (`ServiceAccountAudit`), Datenänderungen (`data_changes`), Mail-Protokoll (`MailProtokollTest`) |
-| 7.3 Schutz           | erfüllt   | Audit-Einträge und Revisionen unveränderlich (`PentestMatrixTest::test_pt12_…`); Löschung nur über das Löschkonzept                                 |
-| 7.4 Fehlerbehandlung | teilweise | CSP-Bericht auf test mit 500 → #541; sonst: `APP_DEBUG` im Betrieb aus (`ConfigCheck`), eigene Fehlerseiten, API mit Problem Details                |
+| Abschnitt            | Status  | Nachweis                                                                                                                                            |
+| -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7.1 Inhalt           | erfüllt | Protokollformat und Maskierung aus `eduksx/core` (`Logging`), keine Passwörter oder Token im Protokoll                                              |
+| 7.2 Ereignisse       | erfüllt | Kontoaktionen im Audit (`UserAudit`), Servicekonten (`ServiceAccountAudit`), Datenänderungen (`data_changes`), Mail-Protokoll (`MailProtokollTest`) |
+| 7.3 Schutz           | erfüllt | Audit-Einträge und Revisionen unveränderlich (`PentestMatrixTest::test_pt12_…`); Löschung nur über das Löschkonzept                                 |
+| 7.4 Fehlerbehandlung | erfüllt | `APP_DEBUG` im Betrieb aus (`ConfigCheck`), eigene Fehlerseiten, API mit Problem Details; CSP-Bericht auf test wieder 204 (#541)                    |
 
 ## V8 Datenschutz
 
@@ -143,8 +143,6 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## Offene Punkte
 
-| Punkt                                                              | Issue |
-| ------------------------------------------------------------------ | ----- |
-| CSP erzwingen                                                      | #397  |
-| CSP-Bericht auf test (500)                                         | #541  |
-| Bedrohungsmodell je Funktion, Mails bei Passwort- und 2FA-Änderung | #351  |
+| Punkt         | Issue |
+| ------------- | ----- |
+| CSP erzwingen | #397  |

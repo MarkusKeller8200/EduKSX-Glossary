@@ -23,6 +23,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Sicherheitshinweise per Mail (#351):** Nach einer Passwortänderung, einem zurückgesetzten Passwort und dem
+  Einrichten des zweiten Faktors erhält das Konto einen Hinweis per Mail – wer das nicht selbst veranlasst hat, kann
+  sofort reagieren. Dazu ein Bedrohungsmodell je Funktion in der Dokumentation.
 - **Branches aufräumen (#571):** Nach dem Merge eines Pull Requests wird sein Branch automatisch gelöscht; jeden
   Sonntag räumt ein Ablauf liegengebliebene, bereits gemergte Branches auf.
 - **Browsererweiterung mit eigener Version (#567, #568, #569):** Die Erweiterung erhält nur noch eine neue Version, wenn

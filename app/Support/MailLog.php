@@ -28,6 +28,7 @@ final class MailLog
         'TwoFactorResetLink' => 'Zweiten Faktor zurücksetzen',
         'TwoFactorRemoved' => 'Hinweis: zweiter Faktor entfernt',
         'RecoveryCodesRenewed' => 'Hinweis: neue Wiederherstellungscodes',
+        'SecurityNotice' => 'Hinweis: Passwort bzw. zweiter Faktor geändert',
         'ConfirmAccountDeletion' => 'Konto löschen bestätigen',
         'InvitationAccepted' => 'Hinweis: Einladung angenommen',
         'DomainMembersJoined' => 'Hinweis: Konten der Domain aufgenommen',

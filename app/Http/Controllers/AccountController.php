@@ -10,6 +10,7 @@ use App\Access\Sso\MicrosoftLogin;
 use App\Data\PersonalData;
 use App\Enums\InstitutionKind;
 use App\Glossary\TwoFactor;
+use App\Mail\SecurityNotice;
 use App\Models\OrganizationMember;
 use App\Models\RoleRequest;
 use App\Models\User;
@@ -245,6 +246,8 @@ class AccountController extends Controller
         }
         $request->session()->regenerate();
         Audit::log($user, $user, 'account.password');
+        // Hinweis per Mail (#351, ASVS 2.2.3)
+        SecurityNotice::sendTo($user, SecurityNotice::PASSWORD_CHANGED);
 
         return back()->with('status', 'Passwort geändert. Andere Sitzungen wurden abgemeldet.');
     }

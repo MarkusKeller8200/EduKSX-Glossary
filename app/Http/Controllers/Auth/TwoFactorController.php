@@ -6,6 +6,7 @@ use App\Access\Audit;
 use App\Glossary\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Mail\RecoveryCodesRenewed;
+use App\Mail\SecurityNotice;
 use App\Models\User;
 use App\Support\MailSetup;
 use App\Support\Totp;
@@ -111,6 +112,8 @@ class TwoFactorController extends Controller
         }
 
         Audit::log($user, $user, 'mfa.enabled');
+        // Hinweis per Mail (#351, ASVS 2.2.3)
+        SecurityNotice::sendTo($user, SecurityNotice::TWO_FACTOR_ENABLED);
 
         return redirect()->route('account.two-factor')
             ->with('recovery_codes', $codes)

@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Mail;
+
+use App\Models\User;
+use App\Support\MailSetup;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+/**
+ * Hinweis an das Konto nach einer sicherheitsrelevanten Änderung (#351, ASVS 2.2.3): Passwort geändert oder
+ * zurückgesetzt, zweiter Faktor eingerichtet. Wer das nicht selbst veranlasst hat, soll sofort reagieren.
+ */
+class SecurityNotice extends Mailable implements ShouldQueue
+{
+    use Queueable;
+
+    public const PASSWORD_CHANGED = 'password_changed';
+
+    public const PASSWORD_RESET = 'password_reset';
+
+    public const TWO_FACTOR_ENABLED = 'two_factor_enabled';
+
+    private const TEXTS = [
+        self::PASSWORD_CHANGED => ['Passwort geändert', 'Das Passwort Ihres Kontos wurde geändert. Andere Sitzungen wurden abgemeldet.'],
+        self::PASSWORD_RESET => ['Passwort zurückgesetzt', 'Das Passwort Ihres Kontos wurde über den Link per Mail neu gesetzt. Alle Sitzungen wurden abgemeldet.'],
+        self::TWO_FACTOR_ENABLED => ['Zweiter Faktor eingerichtet', 'Für Ihr Konto wurde ein zweiter Faktor (Authenticator-App) eingerichtet.'],
+    ];
+
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300];
+
+    public function __construct(public string $kind) {}
+
+    /** Hinweis senden, wenn der Mailversand eingerichtet ist; ein Fehler beim Versand bricht die Aktion nicht ab. */
+    public static function sendTo(User $user, string $kind): void
+    {
+        if (! MailSetup::configured()) {
+            return;
+        }
+        try {
+            Mail::to($user->email)->send(new self($kind));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: (self::TEXTS[$this->kind][0] ?? 'Sicherheitshinweis').' – '.config('app.name'));
+    }
+
+    public function content(): Content
+    {
+        return new Content(markdown: 'mail.security-notice', with: [
+            'title' => self::TEXTS[$this->kind][0] ?? 'Sicherheitshinweis',
+            'text' => self::TEXTS[$this->kind][1] ?? '',
+            'url' => url('/konto'),
+        ]);
+    }
+}
