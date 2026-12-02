@@ -150,10 +150,14 @@ class RevisionCompareController extends Controller
             $rows[] = ['key' => $key, 'feld' => $label, 'art' => in_array($key, self::LONG, true) ? 'text' : 'wert', 'a' => $va, 'b' => $vb, 'geaendert' => $va !== $vb];
         }
         // Übersetzungen je Sprache und Feld
+        $ta = (array) ($a['translations'] ?? []);
+        $tb = (array) ($b['translations'] ?? []);
         foreach (Locale::translated() as $locale) {
+            $la = (array) ($ta[$locale] ?? []);
+            $lb = (array) ($tb[$locale] ?? []);
             foreach (TermController::TRANSLATION_LABELS as $field => $label) {
-                $va = $this->text(((array) ((array) ($a['translations'] ?? []))[$locale] ?? [])[$field] ?? null);
-                $vb = $this->text(((array) ((array) ($b['translations'] ?? []))[$locale] ?? [])[$field] ?? null);
+                $va = $this->text($la[$field] ?? null);
+                $vb = $this->text($lb[$field] ?? null);
                 $rows[] = ['key' => "translations.{$locale}.{$field}", 'feld' => $label.' ('.strtoupper($locale).')',
                     'art' => in_array($field, ['short_description', 'description'], true) ? 'text' : 'wert', 'a' => $va, 'b' => $vb, 'geaendert' => $va !== $vb];
             }
