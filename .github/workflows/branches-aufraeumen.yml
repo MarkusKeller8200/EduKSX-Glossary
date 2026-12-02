@@ -1,0 +1,75 @@
+# Branches aufräumen (#571): Nach dem Merge eines Pull Requests wird sein Branch gelöscht. Zusätzlich räumt der Ablauf
+# jeden Sonntag liegengebliebene Branches auf.
+#
+# Gelöscht wird nur ein Branch, dessen Pull Request gemergt ist UND der seither keinen neuen Commit hat (Stand des
+# Branches = Stand beim Merge). Nie gelöscht: main, gh-pages, release*, geschützte Branches und Branches ohne gemergten
+# Pull Request (z. B. offene Arbeit oder Konzepte). Freigabe durch den Projektverantwortlichen im Chat am 02.12.2026.
+name: branches-aufraeumen
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      probelauf:
+        description: 'Nur anzeigen, nichts löschen'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: branches-aufraeumen
+  cancel-in-progress: false
+
+jobs:
+  aufraeumen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # nach dem Schliessen nur bei Merge und nur für Branches dieses Repos (keine Forks)
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.merged == true &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    steps:
+      - name: Gemergte Branches löschen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PROBELAUF: ${{ inputs.probelauf }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          if [ "$EVENT" = "pull_request" ]; then
+            branches="$HEAD_REF"
+          else
+            branches="$(gh api "repos/$repo/branches?per_page=100" --paginate --jq '.[] | select(.protected | not) | .name')"
+          fi
+          geloescht=0
+          for b in $branches; do
+            case "$b" in
+              main|gh-pages|release*) echo "· $b: ausgenommen"; continue ;;
+            esac
+            sha="$(gh api "repos/$repo/branches/$b" --jq .commit.sha 2>/dev/null || true)"
+            if [ -z "$sha" ]; then echo "· $b: nicht mehr vorhanden"; continue; fi
+            # gemergter Pull Request mit genau diesem Stand?
+            pr="$(gh api "repos/$repo/pulls?state=closed&head=${GITHUB_REPOSITORY_OWNER}:$b&per_page=100" \
+              --jq "[.[] | select(.merged_at != null and .head.sha == \"$sha\") | .number][0] // empty")"
+            if [ -z "$pr" ]; then
+              echo "· $b: kein gemergter Pull Request mit diesem Stand – bleibt"
+              continue
+            fi
+            if [ "$PROBELAUF" = "true" ]; then
+              echo "○ $b: würde gelöscht (PR #$pr gemergt)"
+            else
+              gh api -X DELETE "repos/$repo/git/refs/heads/$b" --silent
+              echo "✓ $b: gelöscht (PR #$pr gemergt)"
+              geloescht=$((geloescht + 1))
+            fi
+          done
+          echo "Gelöscht: $geloescht" >> "$GITHUB_STEP_SUMMARY"
