@@ -73,7 +73,9 @@ class PasswordResetController extends Controller
                 $accounts->endSessions($user);
                 Audit::log($user, $user, 'account.password_reset');
                 // Hinweis per Mail (#351, ASVS 2.2.3)
-                Mail::to($user->email)->send(new SecurityNotice(SecurityNotice::PASSWORD_RESET));
+                if (MailSetup::configured()) {
+                    Mail::to($user->email)->send(new SecurityNotice(SecurityNotice::PASSWORD_RESET));
+                }
             },
         );
         if ($status !== Password::PASSWORD_RESET) {
