@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ExcelController;
 use App\Http\Controllers\Admin\ListController;
 use App\Http\Controllers\Admin\OrganizationAdminController;
 use App\Http\Controllers\Admin\ProposalController as AdminProposalController;
+use App\Http\Controllers\Admin\RevisionCompareController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RoleRequestController;
 use App\Http\Controllers\Admin\SearchMissController as AdminSearchMissController;
@@ -220,6 +221,8 @@ Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('
     Route::put('begriffe/{term}', [TermController::class, 'update'])->whereUuid('term')->middleware('can:edit-terms')->name('admin.terms.update');
     Route::patch('begriffe/{term}/feld', [TermController::class, 'updateField'])->whereUuid('term')->middleware('can:edit-terms')->name('admin.terms.field');
     Route::post('begriffe/{term}/veroeffentlichen', [TermController::class, 'publishOne'])->whereUuid('term')->middleware('can:publish')->name('admin.terms.publish-one');
+    // zwei Revisionen vergleichen (#529)
+    Route::get('begriffe/{term}/vergleich', RevisionCompareController::class)->whereUuid('term')->middleware('can:edit-terms')->name('admin.terms.compare');
     Route::post('begriffe/{term}/wiederherstellen', [TermController::class, 'restore'])->whereUuid('term')->middleware('can:edit-terms')->name('admin.terms.restore');
     // Statistik ohne Cookies (#495)
     Route::get('statistik', StatisticsController::class)->middleware('can:edit-terms')->name('admin.statistics');

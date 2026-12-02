@@ -308,6 +308,15 @@ export default function TermShow({
                                 Revision {b.revision} veröffentlichen
                             </Button>
                         ) : null}
+                        {b.ungespeichert && b.veroeffentlicht !== null ? (
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={`/admin/begriffe/${b.id}/vergleich?a=${b.veroeffentlicht}&b=${b.revision}`}
+                                >
+                                    Mit veröffentlichtem Stand vergleichen
+                                </Link>
+                            </Button>
+                        ) : null}
                         {b.ungespeichert &&
                         b.veroeffentlicht !== null &&
                         darfBearbeiten ? (
@@ -472,7 +481,17 @@ export default function TermShow({
                 />
             ) : null}
 
-            <h2 className="mt-10 text-lg font-semibold">Verlauf</h2>
+            <div className="mt-10 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-semibold">Verlauf</h2>
+                {verlauf.length > 1 ? (
+                    <Link
+                        href={`/admin/begriffe/${b.id}/vergleich`}
+                        className="text-sm text-link underline-offset-4 hover:underline"
+                    >
+                        Revisionen vergleichen
+                    </Link>
+                ) : null}
+            </div>
             {pruefungen.length > 0 ? (
                 <ul className="mt-3 space-y-1 text-sm">
                     {pruefungen.map((p) => (
@@ -511,6 +530,14 @@ export default function TermShow({
                                     V{e.revision} ·{' '}
                                     {datum(e.veroeffentlicht_am)}
                                 </Badge>
+                            ) : null}
+                            {e.revision !== b.revision ? (
+                                <Link
+                                    href={`/admin/begriffe/${b.id}/vergleich?a=${e.revision}&b=${b.revision}`}
+                                    className="text-xs text-link underline-offset-4 hover:underline"
+                                >
+                                    mit V{b.revision} vergleichen
+                                </Link>
                             ) : null}
                             {darfBearbeiten &&
                             !b.zusammengefuehrt_in &&
