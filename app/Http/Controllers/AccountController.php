@@ -23,7 +23,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -248,9 +247,7 @@ class AccountController extends Controller
         $request->session()->regenerate();
         Audit::log($user, $user, 'account.password');
         // Hinweis per Mail (#351, ASVS 2.2.3)
-        if (MailSetup::configured()) {
-            Mail::to($user->email)->send(new SecurityNotice(SecurityNotice::PASSWORD_CHANGED));
-        }
+        SecurityNotice::sendTo($user, SecurityNotice::PASSWORD_CHANGED);
 
         return back()->with('status', 'Passwort geändert. Andere Sitzungen wurden abgemeldet.');
     }

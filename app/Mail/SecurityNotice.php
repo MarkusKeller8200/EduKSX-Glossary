@@ -2,11 +2,15 @@
 
 namespace App\Mail;
 
+use App\Models\User;
+use App\Support\MailSetup;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * Hinweis an das Konto nach einer sicherheitsrelevanten Änderung (#351, ASVS 2.2.3): Passwort geändert oder
@@ -34,6 +38,19 @@ class SecurityNotice extends Mailable implements ShouldQueue
     public array $backoff = [60, 300];
 
     public function __construct(public string $kind) {}
+
+    /** Hinweis senden, wenn der Mailversand eingerichtet ist; ein Fehler beim Versand bricht die Aktion nicht ab. */
+    public static function sendTo(User $user, string $kind): void
+    {
+        if (! MailSetup::configured()) {
+            return;
+        }
+        try {
+            Mail::to($user->email)->send(new self($kind));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
 
     public function envelope(): Envelope
     {

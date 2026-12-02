@@ -113,9 +113,7 @@ class TwoFactorController extends Controller
 
         Audit::log($user, $user, 'mfa.enabled');
         // Hinweis per Mail (#351, ASVS 2.2.3)
-        if (MailSetup::configured()) {
-            Mail::to($user->email)->send(new SecurityNotice(SecurityNotice::TWO_FACTOR_ENABLED));
-        }
+        SecurityNotice::sendTo($user, SecurityNotice::TWO_FACTOR_ENABLED);
 
         return redirect()->route('account.two-factor')
             ->with('recovery_codes', $codes)

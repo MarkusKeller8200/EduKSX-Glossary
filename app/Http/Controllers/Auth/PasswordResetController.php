@@ -11,7 +11,6 @@ use App\Support\MailSetup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
@@ -73,9 +72,7 @@ class PasswordResetController extends Controller
                 $accounts->endSessions($user);
                 Audit::log($user, $user, 'account.password_reset');
                 // Hinweis per Mail (#351, ASVS 2.2.3)
-                if (MailSetup::configured()) {
-                    Mail::to($user->email)->send(new SecurityNotice(SecurityNotice::PASSWORD_RESET));
-                }
+                SecurityNotice::sendTo($user, SecurityNotice::PASSWORD_RESET);
             },
         );
         if ($status !== Password::PASSWORD_RESET) {
