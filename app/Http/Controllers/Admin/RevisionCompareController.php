@@ -30,7 +30,7 @@ class RevisionCompareController extends Controller
     {
         $term->load(['revisions', 'publishedRevision']);
         $revisions = $term->revisions->sortBy('revision')->values();
-        $numbers = $revisions->pluck('revision')->map(fn ($n): int => (int) $n)->all();
+        $numbers = array_values($revisions->pluck('revision')->map(fn ($n): int => (int) $n)->all());
         [$defaultA, $defaultB] = $this->defaults($term, $numbers);
         $a = $this->pick($request->query('a'), $numbers, $defaultA);
         $b = $this->pick($request->query('b'), $numbers, $defaultB);

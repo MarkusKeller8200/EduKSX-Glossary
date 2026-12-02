@@ -38,7 +38,10 @@ final class RevisionenVergleichenTest extends TestCase
     {
         $editor = $this->userWithRoles([Role::MODERATOR], 'mod@example.org');
         $term = $this->begriff($editor);
-        $this->actingAs($editor)->get("/admin/begriffe/{$term->id}/vergleich")->assertOk()
+        $response = $this->actingAs($editor)->get("/admin/begriffe/{$term->id}/vergleich")->assertOk();
+        $page = $response->viewData('page');
+        $this->assertNotFalse(json_encode($page), 'JSON: '.json_last_error_msg().' / '.substr((string) $response->getContent(), 0, 300));
+        $response
             ->assertInertia(fn (Assert $p) => $p->component('admin/term-compare')
                 ->where('a.revision', 1)->where('a.ist_veroeffentlicht', true)
                 ->where('b.revision', 3)->where('b.ist_aktuell', true)
