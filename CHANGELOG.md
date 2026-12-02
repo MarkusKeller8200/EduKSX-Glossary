@@ -20,6 +20,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Prüfbedarf. «Geprüft, unverändert» (ab Moderation) schiebt die nächste Prüfung ohne neue Revision und steht im
   Verlauf; jede neue Revision setzt sie ebenfalls neu. Bisherige Begriffe ohne Datum gelten 24 Monate nach der letzten
   Prüfung bzw. Änderung als fällig.
+- **Revisionen vergleichen (#529):** Im Verlauf eines Begriffs lassen sich zwei beliebige Revisionen nebeneinander
+  vergleichen (Vorgabe: veröffentlichter Stand gegen Entwurf). Angezeigt werden nur geänderte Felder, auf Wunsch alle;
+  Wortunterschiede in Beschreibung, Notiz und Übersetzungen sowie hinzugefügte und entfernte Kategorien, Herkünfte, Aliase,
+  Links und Beziehungen sind hervorgehoben. Aus dem Vergleich lässt sich eine Revision wiederherstellen.
 
 ### Geändert
 
