@@ -23,6 +23,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Branches aufräumen (#571):** Nach dem Merge eines Pull Requests wird sein Branch automatisch gelöscht; jeden
+  Sonntag räumt ein Ablauf liegengebliebene, bereits gemergte Branches auf.
 - **Browsererweiterung mit eigener Version (#567, #568, #569):** Die Erweiterung erhält nur noch eine neue Version, wenn
   an ihr eine Funktion hinzukommt oder ein Fehler behoben wird; nur dann geht sie in die Stores. Das Menü zeigt die
   installierte Version. Behoben: «An EduKSX-Glossary senden» funktionierte in den Store-Versionen nicht, weil eine Datei
