@@ -79,7 +79,7 @@ Microsoft-Anmeldung wird für private und organisatorische Microsoft-Konten vorg
 
 ## 7. Externe Dienstleister und internationale Bearbeitung
 
-Wir verwenden Dienstleister ausschliesslich für dokumentierte Zwecke. Die konkrete Konfiguration und Unterauftragsbearbeitung sind vor Publikation zu verifizieren:
+Wir verwenden Dienstleister ausschliesslich für dokumentierte Zwecke. Die konkrete Konfiguration und Unterauftragsbearbeitung sind vor Publikation zu verifizieren (Rollen, Auslandbekanntgaben und Löschkette im Detail: [DATENSCHUTZ-ROLLEN.md](DATENSCHUTZ-ROLLEN.md), #451):
 
 | Anbieter / Dienst                                             | Datenkategorien / Zweck                                                                                                                                                                      | Standort / Prüfung                                              |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |

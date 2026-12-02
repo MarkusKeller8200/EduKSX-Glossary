@@ -39,6 +39,10 @@ zu prüfen (Freigabecheck in [DATENSCHUTZ-ENTWURF.md](DATENSCHUTZ-ENTWURF.md) Ab
 Daten einschliesslich Personendaten; wer ihn erstellt (Recht `system`, im Protokoll vermerkt), bewahrt ihn verschlüsselt
 auf und löscht ihn, sobald er nicht mehr gebraucht wird – spätestens nach 30 Tagen wie die Sicherungen.
 
+**Löschkette (#451):** Was mit einem gelöschten Konto in Protokollen, Sicherungen (vor Update, Litestream, restic) und
+auf dev/test geschieht, steht in [DATENSCHUTZ-ROLLEN.md](DATENSCHUTZ-ROLLEN.md) Abschnitt 4. Die Aufbewahrung der
+Litestream-Replik ist dort noch als offen vermerkt.
+
 ## Nach einer Wiederherstellung
 
 Wird eine Sicherung zurückgespielt, wendet der Dienst vor dem Start das **Löschregister** an (alle seither endgültig
