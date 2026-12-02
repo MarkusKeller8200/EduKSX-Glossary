@@ -1,6 +1,6 @@
 # Sicherheitsnachweis EduKSX-Glossary
 
-Stand 01.12.2026 · Teil von #351 (Sicherheitsnachweis vor 1.0) · Pentest-Matrix aus dem Security-Review vom
+Stand 02.12.2026 · Teil von #351 (Sicherheitsnachweis vor 1.0) · Pentest-Matrix aus dem Security-Review vom
 15.11.2026, Abschnitt 5 (#450).
 
 Der Nachweis besteht aus vier Teilen:
@@ -11,6 +11,7 @@ Der Nachweis besteht aus vier Teilen:
 | Nachweisliste OWASP ASVS Level 2                        | [ASVS-L2.md](ASVS-L2.md)                               | #531  |
 | Automatischer Scan (DAST) mit OWASP ZAP gegen test      | Workflow `zap`, `.zap/regeln.tsv`                      | #532  |
 | Pentest selbst durchführen                              | [PENTEST-SELBST.md](PENTEST-SELBST.md), Ergebnis unten | #533  |
+| Bedrohungsmodell je Funktion                            | [BEDROHUNGSMODELL.md](BEDROHUNGSMODELL.md)             | #351  |
 
 Ein externer Pentest durch eine Firma ist nicht vorgesehen. Den manuellen Teil führt der Projektverantwortliche mit
 kostenlosen Werkzeugen selbst durch (Entscheid im Chat 01.12.2026).
@@ -45,7 +46,7 @@ PostgreSQL). `PentestMatrixTest` = `tests/Feature/Pentest/PentestMatrixTest.php`
 | B-02 | niedrig | Kein Abhängigkeiten- und Secret-Scan in der CI (`composer audit`, `npm audit`, Gitleaks). Dependabot ist aktiv.                                                            | behoben, #538 |
 | B-03 | Hinweis | Die CSP läuft noch im Report-Only-Modus (`GLOSSARY_CSP_ENFORCE`).                                                                                                          | bekannt, #397 |
 | B-04 | niedrig | Statische Dateien (`/build/assets`) ohne `Strict-Transport-Security` und `Permissions-Policy`; die HTML-Seiten haben beide (erster ZAP-Scan).                              | behoben, #542 |
-| B-05 | mittel  | `POST /csp-bericht` antwortet auf test mit 500, wenn ein Browser einen echten Bericht schickt; lokal 204 (erster ZAP-Scan). CSP-Verstösse gehen verloren.                  | #541          |
+| B-05 | mittel  | `POST /csp-bericht` antwortet auf test mit 500, wenn ein Browser einen echten Bericht schickt; lokal 204 (erster ZAP-Scan). CSP-Verstösse gehen verloren.                  | behoben, #541 |
 
 Bei der automatisierten Prüfung fanden sich keine Lücken in den Punkten PT-01 bis PT-14.
 
