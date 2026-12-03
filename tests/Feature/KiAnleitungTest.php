@@ -6,7 +6,6 @@ use App\Console\Commands\AiGuide;
 use App\Glossary\ExcelFormat;
 use App\Support\SpreadsheetReader;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -51,14 +50,17 @@ final class KiAnleitungTest extends TestCase
 
     public function test_adressen_der_eigenen_umgebung(): void
     {
-        // #597: auf dev zeigen Seite, Prompt und Markdown nicht auf die Produktion
-        config(['app.url' => 'https://glossary-dev.example.ch']);
-        URL::forceRootUrl('https://glossary-dev.example.ch');
+        // #597: auf dev zeigen Seite, Prompt und Markdown nicht auf die Produktion, sondern auf die eigene Adresse
+        $this->assertSame('a https://dev.example.ch/mcp b', AiGuide::forOrigin('a '.AiGuide::ORIGIN.'/mcp b', 'https://dev.example.ch/'));
+        $this->assertSame('a '.AiGuide::ORIGIN.' b', AiGuide::forOrigin('a '.AiGuide::ORIGIN.' b', AiGuide::ORIGIN));
+
+        $origin = rtrim(url('/'), '/');
+        $this->assertNotSame(AiGuide::ORIGIN, $origin);
         $this->get('/mit-ki-recherchieren')->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->where('prompt', fn (string $v): bool => str_contains($v, 'https://glossary-dev.example.ch/api/v1/index') && ! str_contains($v, AiGuide::ORIGIN))
-            ->where('html', fn (string $v): bool => str_contains($v, 'https://glossary-dev.example.ch/mcp') && ! str_contains($v, AiGuide::ORIGIN)));
+            ->where('prompt', fn (string $v): bool => str_contains($v, $origin.'/api/v1/index') && ! str_contains($v, AiGuide::ORIGIN))
+            ->where('html', fn (string $v): bool => str_contains($v, $origin.'/mcp') && ! str_contains($v, AiGuide::ORIGIN)));
         $markdown = (string) $this->get('/mit-ki-recherchieren.md')->assertOk()->getContent();
-        $this->assertStringContainsString('https://glossary-dev.example.ch/mit-ki-recherchieren/vorlage.xlsx', $markdown);
+        $this->assertStringContainsString($origin.'/mit-ki-recherchieren/vorlage.xlsx', $markdown);
         $this->assertStringNotContainsString(AiGuide::ORIGIN, $markdown);
     }
 
