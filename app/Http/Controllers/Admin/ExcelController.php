@@ -103,13 +103,16 @@ class ExcelController extends Controller
         try {
             // Spalten des alten Formats mitlesen, um es zu erkennen: es wird nicht mehr unterstützt (DEC-030)
             $table = SpreadsheetReader::read((string) $file->getRealPath(), $file->getClientOriginalName(), [
-                ...ExcelFormat::header(), ...ExcelFormat::OLD_COLUMNS,
+                ...ExcelFormat::header(), ...ExcelFormat::OLD_COLUMNS, ...ExcelFormat::INTRANET_FULL,
             ]);
         } catch (RuntimeException $e) {
             throw ValidationException::withMessages(['datei' => $e->getMessage()]);
         }
         $old = array_values(array_intersect(ExcelFormat::OLD_COLUMNS, $table['header']));
-        if ($old !== []) {
+        // Vollexport des Intranets (#85): erkennbar an den Zusatzspalten; eigene Spalten werden dann ignoriert
+        $full = array_intersect(ExcelFormat::INTRANET_FULL, $table['header']) !== [];
+        $ignored = $full ? array_values(array_intersect([...ExcelFormat::OLD_COLUMNS, 'Intern genutzt in (Schlüssel)'], $table['header'])) : [];
+        if ($old !== [] && ! $full) {
             throw ValidationException::withMessages(['datei' => 'Altes Format des Intranets mit den Spalten «'.implode('», «', $old).'» – wird nicht mehr unterstützt. Vorlage herunterladen oder die Spalten entfernen.']);
         }
         $unknown = array_diff(array_keys(ExcelFormat::COLUMNS), $table['header']);
@@ -127,12 +130,14 @@ class ExcelController extends Controller
             'datei' => mb_substr($file->getClientOriginalName(), 0, 255),
             'format' => ExcelFormat::VERSION,
             'fehlende' => array_values($unknown),
+            'ignoriert' => $ignored,
         ], now()->addMinutes(30));
 
         return Inertia::render('admin/import-preview', [
             'token' => $token,
             'datei' => $file->getClientOriginalName(),
             'fehlendeSpalten' => array_values($unknown),
+            'ignorierteSpalten' => $ignored,
             'auswahl' => null,
             'ki' => false,
             ...$result,
@@ -155,6 +160,7 @@ class ExcelController extends Controller
             'token' => $token,
             'datei' => (string) ($cached['datei'] ?? 'Datei'),
             'fehlendeSpalten' => array_values(array_filter((array) ($cached['fehlende'] ?? []), fn (string $c): bool => ! ($ai && $c === 'Recherche'))),
+            'ignorierteSpalten' => $cached['ignoriert'] ?? [],
             'auswahl' => $choice === [] ? null : $choice,
             'ki' => $ai,
             ...$result,
@@ -189,20 +195,23 @@ class ExcelController extends Controller
             'errors' => $errors === [] ? null : $errors,
         ]);
 
-        return redirect('/admin/begriffe')->with('status', "Import: {$result['neu']} neu, {$result['geaendert']} geändert, {$result['fehler']} übersprungen. Neue Begriffe sind Entwürfe.");
+        $kept = count($result['doppelte']['uebernommen']);
+
+        return redirect('/admin/begriffe')->with('status', "Import: {$result['neu']} neu, {$result['geaendert']} geändert, {$result['fehler']} übersprungen. Neue Begriffe sind Entwürfe."
+            .($kept > 0 ? " {$kept} Gruppen möglicher Doppelter als «mehrdeutig belassen» übernommen." : ''));
     }
 
     /**
      * Zwischengespeicherte Vorschau dieser Person.
      *
-     * @return array{rows: list<array<string, string>>, listen_anlegen: bool, datei?: string, format?: int, fehlende?: list<string>}
+     * @return array{rows: list<array<string, string>>, listen_anlegen: bool, datei?: string, format?: int, fehlende?: list<string>, ignoriert?: list<string>}
      */
     private function cached(Request $request, string $token, bool $pull): array
     {
         $cached = $pull ? Cache::pull(self::CACHE.$token) : Cache::get(self::CACHE.$token);
         abort_if(! is_array($cached) || ($cached['user'] ?? null) !== $this->currentUserOrNull($request)?->id, 404);
 
-        /** @var array{rows: list<array<string, string>>, listen_anlegen: bool, datei?: string, format?: int, fehlende?: list<string>} $cached */
+        /** @var array{rows: list<array<string, string>>, listen_anlegen: bool, datei?: string, format?: int, fehlende?: list<string>, ignoriert?: list<string>} $cached */
         return $cached;
     }
 

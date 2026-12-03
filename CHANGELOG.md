@@ -27,6 +27,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Vollexport des Intranets übernehmen (#85):** Der Excel-Import nimmt den Vollexport des Intranets an: die eigenen
+  Spalten des Intranets werden ignoriert und in der Vorschau genannt, «Doppelte geprüft» wird als «mehrdeutig belassen»
+  übernommen (abweichende Gruppen nur gemeldet), «Erstellt»/«Geändert» stehen im Journal. Felder, die seit dem letzten
+  Import im Glossary geändert wurden, sind in der Vorschau markiert.
 - **Servicekonten: Scopes nachträglich ändern (#554):** Die Berechtigungen eines Servicekontos lassen sich jetzt ändern,
   ohne ein neues Token zu erstellen; bestehende Token erhalten sofort die neuen Rechte. Die Änderung steht im Protokoll.
 - **Trusted Types für den Service Worker (#512):** Die WebApp registriert ihren Service Worker über die eigene Regel

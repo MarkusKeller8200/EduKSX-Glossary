@@ -27,10 +27,14 @@ final class Duplicates
     {
         $dismissed = array_flip(DuplicateDecision::query()->pluck('signature')->all());
 
-        return array_values(array_filter(
-            $this->all(),
-            fn (array $group): bool => ! isset($dismissed[$group['signatur']]),
-        ));
+        $out = [];
+        foreach ($this->all() as $group) {
+            if (! isset($dismissed[$group['signatur']])) {
+                $out[] = ['signatur' => $group['signatur'], 'art' => $group['art'], 'wert' => $group['wert'], 'begriffe' => $group['begriffe']];
+            }
+        }
+
+        return $out;
     }
 
     /** Anzahl Entscheide «mehrdeutig belassen». */
@@ -58,6 +62,51 @@ final class Duplicates
         throw new InvalidArgumentException('Diese Gruppe gibt es nicht mehr – die Liste wurde inzwischen geändert.');
     }
 
+    /**
+     * «Doppelte geprüft» aus dem Intranet übernehmen (#85): Schlüssel `abk:<wert>` bzw. `bez:<wert>` → IDs der Begriffe,
+     * die ihn tragen. Eine Gruppe im Glossary gilt als «mehrdeutig belassen», wenn alle ihre Mitglieder den Schlüssel
+     * tragen (gleich wie im Intranet); hat die Gruppe hier weitere Begriffe, wird sie nur gemeldet.
+     *
+     * @param  array<string, list<string>>  $marks
+     * @return array{uebernommen: list<string>, abweichend: list<string>}
+     */
+    public function adoptChecked(array $marks, ?User $user): array
+    {
+        $want = [];
+        foreach ($marks as $key => $ids) {
+            $kind = match (substr($key, 0, 4)) {
+                'abk:' => 'abbreviation',
+                'bez:' => 'name',
+                default => null,
+            };
+            if ($kind !== null) {
+                $want[$kind.'|'.$this->normalize(substr($key, 4))] = array_flip($ids);
+            }
+        }
+        $dismissed = array_flip(DuplicateDecision::query()->pluck('signature')->all());
+        $adopted = [];
+        $different = [];
+        foreach ($want === [] ? [] : $this->all() as $group) {
+            $hits = array_values(array_intersect_key($want, array_flip($group['schluessel'])));
+            if ($hits === []) {
+                continue;
+            }
+            $members = array_map(fn (array $t): string => (string) $t['id'], $group['begriffe']);
+            $all = false;
+            foreach ($hits as $ids) {
+                $all = $all || array_diff_key(array_flip($members), $ids) === [];
+            }
+            if (! $all) {
+                $different[] = $group['wert'];
+            } elseif (! isset($dismissed[$group['signatur']])) {
+                $this->dismiss($group['signatur'], $user);
+                $adopted[] = $group['wert'];
+            }
+        }
+
+        return ['uebernommen' => $adopted, 'abweichend' => $different];
+    }
+
     /** Alle Entscheide «mehrdeutig belassen» aufheben (Gruppen erscheinen wieder). */
     public function resetDismissed(): int
     {
@@ -67,7 +116,7 @@ final class Duplicates
     /**
      * Alle Gruppen mit mindestens zwei Begriffen.
      *
-     * @return list<array{signatur: string, art: string, wert: string, begriffe: list<array<string, mixed>>}>
+     * @return list<array{signatur: string, art: string, wert: string, begriffe: list<array<string, mixed>>, schluessel: list<string>}>
      */
     private function all(): array
     {
@@ -84,7 +133,7 @@ final class Duplicates
             }
         }
 
-        /** @var array<string, array{art: string, wert: string, schluessel: string, mitglieder: list<Term>}> $groups */
+        /** @var array<string, array{art: string, wert: string, schluessel: string, arten: list<string>, mitglieder: list<Term>}> $groups */
         $groups = [];
         foreach ($buckets as $kind => $byValue) {
             foreach ($byValue as $key => $members) {
@@ -99,10 +148,11 @@ final class Duplicates
                     $groups[$set]['art'] = 'both';
                     $groups[$set]['wert'] = $groups[$set]['wert'].' – '.$value;
                     $groups[$set]['schluessel'] .= '|'.$key;
+                    $groups[$set]['arten'][] = $kind.'|'.$key;
 
                     continue;
                 }
-                $groups[$set] = ['art' => $kind, 'wert' => $value, 'schluessel' => $key, 'mitglieder' => $members];
+                $groups[$set] = ['art' => $kind, 'wert' => $value, 'schluessel' => $key, 'arten' => [$kind.'|'.$key], 'mitglieder' => $members];
             }
         }
 
@@ -113,6 +163,7 @@ final class Duplicates
                 'art' => $group['art'],
                 'wert' => $group['wert'],
                 'begriffe' => array_map(fn (Term $t): array => $this->row($t), $group['mitglieder']),
+                'schluessel' => $group['arten'],
             ];
         }
         usort($out, fn (array $a, array $b): int => [self::ORDER[$a['art']], mb_strtolower($a['wert'])]
