@@ -26,15 +26,15 @@ class SettingsTest extends TestCase
             ->component('admin/settings')->has('einstellungen', count(Settings::DEFINITIONS))
             ->where('einstellungen.0.key', 'retention.inactive_months')->where('einstellungen.0.wert', 24));
 
-        $this->put('/admin/einstellungen', ['werte' => ['source_check.months' => 6, 'privacy.draft_notice' => false, 'links.github_repo' => '']])
+        $this->put('/admin/einstellungen', ['werte' => ['source_check.months' => 6, 'privacy.draft_notice' => true, 'links.github_repo' => '']])
             ->assertRedirect();
         $this->assertSame(6, Settings::int('source_check.months'));
-        $this->assertFalse(Settings::bool('privacy.draft_notice'));
+        $this->assertTrue(Settings::bool('privacy.draft_notice'));   // Vorgabe seit 1.0 aus (#576)
         $this->assertSame(3, UserAudit::query()->where('action', 'settings.changed')->where('actor_id', $dev->id)->count());
 
         // wirkt: Prüfung, Datenschutz, Links
         $this->get('/admin/pruefung')->assertInertia(fn (Assert $p) => $p->where('monate', 6));
-        $this->get('/datenschutz')->assertInertia(fn (Assert $p) => $p->where('entwurf', false));
+        $this->get('/datenschutz')->assertInertia(fn (Assert $p) => $p->where('entwurf', true));
         $this->get('/')->assertInertia(fn (Assert $p) => $p->where('links.githubRepo', null));
 
         // zurück auf die Vorgabe: kein gespeicherter Eintrag mehr
@@ -49,7 +49,7 @@ class SettingsTest extends TestCase
         $this->put('/admin/einstellungen', ['werte' => ['links.pages_url' => 'http://unsicher.example']])->assertSessionHasErrors('werte');
         $this->put('/admin/einstellungen', ['werte' => ['links.github_repo' => 'kein repo']])->assertSessionHasErrors('werte');
         $this->put('/admin/einstellungen', ['werte' => ['unbekannt' => 1]])->assertSessionHasErrors('werte');
-        $this->assertSame(5, Settings::int('retention.audit_years'));
+        $this->assertSame(2, Settings::int('retention.audit_years'));
     }
 
     public function test_ohne_recht_nicht_erreichbar(): void

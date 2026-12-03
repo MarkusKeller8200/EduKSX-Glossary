@@ -52,16 +52,16 @@ return [
     // Papierkorb (#286): Tage bis zur endgültigen Löschung; einstellen nur im Betrieb (Super-Admin)
     'trash_days' => (int) env('GLOSSARY_TRASH_DAYS', 30),
 
-    'privacy_version' => env('GLOSSARY_PRIVACY_VERSION', '1.0-entwurf'),
+    'privacy_version' => env('GLOSSARY_PRIVACY_VERSION', '1.0'),
 
     // Datenschutzerklärung noch Entwurf (Hinweis auf /datenschutz), bis der Freigabecheck erledigt ist (#42)
-    'privacy_draft' => (bool) env('GLOSSARY_PRIVACY_DRAFT', true),
+    'privacy_draft' => (bool) env('GLOSSARY_PRIVACY_DRAFT', false),
 
     // Löschfristen (docs/LOESCHKONZEPT.md, #42)
     'retention' => [
         'inactive_months' => (int) env('GLOSSARY_RETENTION_INACTIVE_MONTHS', 24),
         'notice_days' => 30,
-        'audit_years' => (int) env('GLOSSARY_RETENTION_AUDIT_YEARS', 5),
+        'audit_years' => (int) env('GLOSSARY_RETENTION_AUDIT_YEARS', 2),
     ],
 
     // Spam-Schutz für Formulare (Cloudflare Turnstile, #41); ohne Schlüssel ausgeschaltet (lokal)

@@ -1,12 +1,10 @@
-# Datenschutzerklärung EduKSX-Glossary – konsolidierter Entwurf
+# Datenschutzerklärung EduKSX-Glossary
 
-> **Nicht zur Veröffentlichung freigegeben.** Die folgenden Angaben müssen vor öffentlicher Nutzung anhand tatsächlicher Betriebsdaten, Verträge und Rechtsgrundlagen geprüft werden. Insbesondere sind Betreiber, Anschrift, Kontakt, Datenstandorte und Fristen zu bestätigen. Die anwendbare Schweizer Rechtsordnung hängt auch davon ab, wer die Anwendung rechtlich betreibt; für eine öffentliche Stelle können kantonale Bestimmungen massgeblich sein. Aussagen zur EU-DSGVO gelten nur, soweit diese im Einzelfall anwendbar ist.
-
-**Version:** [1.0] · **Gültig ab:** [Datum] · **Status:** Entwurf vom 07.11.2026, nachgeführt am 11.11.2026 (Betrieb bei Infomaniak) und 15.11.2026 (Stand 0.17.0)
+**Version:** 1.0 · **Gültig ab:** [Datum des Release 0.19.0]
 
 ## 1. Verantwortliche Stelle
 
-Markus Keller (MarKusSXCH, Einzelperson, ohne Handelsregistereintrag), Ohrenberg 13, 8465 Rudolfingen, Schweiz. Datenschutzanliegen: datenschutz@eduksx.ch, allgemeiner Kontakt: info@eduksx.ch. EduKSX-Glossary wird unter der Marke MarKusSXCH angeboten. Verantwortlichkeiten, insbesondere bei Auftragsbearbeitern, werden vertraglich festgelegt. Selbst gehostete Instanzen haben ihre eigenen Betreiber (siehe deren Impressum).
+Markus Keller (MarKusSXCH, Einzelperson, ohne Handelsregistereintrag), Ohrenberg 13, 8465 Rudolfingen, Schweiz. Datenschutzanliegen: datenschutz@eduksx.ch, allgemeiner Kontakt: info@eduksx.ch. EduKSX-Glossary wird unter der Marke MarKusSXCH angeboten. Der Betreiber ist auch für die Daten von Organisationen (Schulen, Gemeinden) mit eigener Darstellung im zentralen Glossary verantwortlich; die Organisation verwaltet ihre Mitglieder im Rahmen der Nutzungsbedingungen. Auftragsbearbeiter sind vertraglich gebunden (Abschnitt 7). Selbst gehostete Instanzen haben ihre eigenen Betreiber (siehe deren Impressum); mit ihnen tauscht das zentrale Glossary keine Personendaten aus. Massgebend ist das Bundesgesetz über den Datenschutz (DSG); Aussagen zur EU-DSGVO gelten nur, soweit diese im Einzelfall anwendbar ist.
 
 ## 2. Zweck und Grundsatz
 
@@ -20,7 +18,8 @@ Bei Zugriffen können IP-Adresse, Zeitpunkt, angefragte URL, Browser-/Client-Ken
 
 ### b) Persönliche Benutzerkonten
 
-- Bei lokaler Anmeldung: Vorname, Nachname, verifizierte E-Mail und Passwort nur als sicherer Hash; bei Edulog können Attribute fehlen und nur soweit nötig ergänzt werden.
+- Bei lokaler Anmeldung: Vorname, Nachname, verifizierte E-Mail und Passwort nur als sicherer Hash.
+- Hinweis-Mails nach sicherheitsrelevanten Änderungen (Passwort, zweiter Faktor, Wiederherstellungscodes, E-Mail-Adresse) an die Adresse des Kontos.
 - Freiwillig: Community-Name, Funktion, Art der Einrichtung (mit Merkmal «Einheitsgemeinde» bei Schulen), Name der Schule, Gemeinde, Organisation oder Behörde.
 - Sicherheit und Betrieb: Rollen, Kontostatus, E-Mail-Bestätigung, Datum der letzten Anmeldung, MFA-Status, verschlüsselte TOTP-Geheimnisse und nur gehashte Wiederherstellungscodes.
 - Externe Anmeldedienste: Anbieter, Ausstellerkennung und stabile pseudonyme beziehungsweise technische Benutzerkennung; weitere Attribute nur soweit erforderlich.
@@ -44,99 +43,99 @@ Gespeichert werden eingereichter Inhalt, betroffener Begriff, Zeitpunkt, Bearbei
 
 Für automatisierte schreibende Integrationen speichern wir Bezeichnung, Zweck, zuständige Person, zugewiesene Rechte, Token-Hashes, Ablauf- und Widerrufsdaten sowie notwendige Zugriffs- und Sicherheitsprotokolle. Die öffentliche Lese-API erfordert kein Servicekonto.
 
+### e) Melden von Begriffen aus Erweiterung und Einbindung
+
+Wer in der Browsererweiterung «An EduKSX-Glossary senden» wählt oder bei einer Erklärung «Erklärung falsch?» meldet, überträgt das markierte Wort, optional einen Kommentar und die Adresse der Seite, auf der gemeldet wurde. Vor dem Senden erscheint ein Hinweis. Ohne Anmeldung wird keine Person gespeichert; für die Begrenzung der Meldungen wird die IP-Adresse nur gekürzt und gehasht kurzzeitig zwischengespeichert, nie dauerhaft. Angemeldete Meldungen sind dem Konto zugeordnet. Das Wort und ein Zähler bleiben als Kandidat für die Redaktion erhalten.
+
+### f) Statistik ohne Personenbezug
+
+Für die Statistik zählen wir pro Tag, wie oft Begriffe, die Suche, die API, die Browsererweiterung, die Einbindung und der MCP-Server genutzt werden. Gespeichert werden nur Tag, Kanal, Art, Gegenstand (z. B. Begriff, bei der Einbindung die Domain der Website) und Anzahl – keine IP-Adressen, keine Cookies, keine Kennung von Browser oder Person. Eine Wiedererkennung von Besuchenden ist damit nicht möglich. Die Zähler werden nach 25 Monaten gelöscht.
+
+### g) KI-Assistenten (MCP-Server)
+
+Ist der MCP-Server eingeschaltet, können KI-Assistenten unter `/mcp` veröffentlichte Begriffe abfragen. Es gelten die Angaben zu Verbindungsdaten (Abschnitt 3 a); die Eingaben der Assistenten werden nicht gespeichert, gezählt wird nur der Name des Werkzeugs.
+
 ## 4. Cookies und lokale Speicherung
 
-Wir verwenden nur technisch notwendige Cookies und speichern vom Besucher selbst gewählte Einstellungen im Browser. Es sind keine Drittanbieter-Cookies zu Werbe- oder Trackingzwecken und keine Nutzungsanalyse vorgesehen. Deshalb zeigt die Website beim ersten Besuch einen Hinweis (keine Einwilligung); kommen später nicht notwendige Cookies dazu, wird daraus eine Einwilligung mit Ablehnen-Möglichkeit. [Rechtliche Einordnung nach DSG bzw. DSGVO/ePrivacy prüfen, #66.]
+Wir verwenden nur technisch notwendige Cookies und speichern vom Besucher selbst gewählte Einstellungen im Browser. Es sind keine Drittanbieter-Cookies zu Werbe- oder Trackingzwecken und keine Nutzungsanalyse vorgesehen. Deshalb zeigt die Website beim ersten Besuch einen Hinweis (keine Einwilligung); kommen später nicht notwendige Cookies dazu, wird daraus eine Einwilligung mit Ablehnen-Möglichkeit.
 
-| Name                             | Art                    | Zweck                                                                                                     | Dauer                                             | Anbieter   |
-| -------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------- |
-| `__Host-eduksx-glossary-session` | Cookie, notwendig      | Sitzung (Anmeldung, Formulare); Präfix `__Host-`: nur über HTTPS, nur für diese Adresse                   | bis zum Schliessen bzw. [120 Minuten] Inaktivität | Glossary   |
-| `XSRF-TOKEN`                     | Cookie, notwendig      | Schutz gegen gefälschte Formulare                                                                         | wie die Sitzung                                   | Glossary   |
-| `remember_web_…`                 | Cookie, notwendig      | «Angemeldet bleiben», nur wenn gewählt                                                                    | bis zum Abmelden, höchstens [400 Tage; prüfen]    | Glossary   |
-| `appearance`                     | Cookie und Browser     | Einstellung hell/dunkel/System                                                                            | 1 Jahr                                            | Glossary   |
-| `view-width`                     | Browser (localStorage) | Ansicht Mobil/Desktop schmal/ganze Breite (#76)                                                           | bis zum Löschen im Browser                        | Glossary   |
-| `cookie-notice`                  | Browser (localStorage) | Hinweis zu Cookies gelesen (mit Fassung)                                                                  | bis zum Löschen im Browser                        | Glossary   |
-| `glossary.ansicht`               | Browser (localStorage) | gewählte Ansicht der Begriffe (Balken, Tabelle, Kacheln)                                                  | bis zum Löschen im Browser                        | Glossary   |
-| `glossary.details`               | Browser (localStorage) | Schalter «Mehr Details» in der Liste                                                                      | bis zum Löschen im Browser                        | Glossary   |
-| `glossary.grid.…`                | Browser (localStorage) | Spaltenbreiten und Sortierung von Tabellen                                                                | bis zum Löschen im Browser                        | Glossary   |
-| `glossary.app-hinweis`           | Browser (localStorage) | Hinweis «App installieren» geschlossen (#240); der Service Worker speichert keine Inhalte zwischen        | bis zum Löschen im Browser                        | Glossary   |
-| `glossary.version`               | Browser (localStorage) | zuletzt gesehener Stand der Anwendung für den Hinweis nach einem Update (#255)                            | bis zum Löschen im Browser                        | Glossary   |
-| Turnstile                        | Cookie/Speicher        | Schutz der Registrierung, nur auf `/registrieren`, **nur falls eingeschaltet** (derzeit nicht vorgesehen) | [prüfen]                                          | Cloudflare |
+| Name                             | Art                    | Zweck                                                                                                     | Dauer                                           | Anbieter   |
+| -------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------- |
+| `__Host-eduksx-glossary-session` | Cookie, notwendig      | Sitzung (Anmeldung, Formulare); Präfix `__Host-`: nur über HTTPS, nur für diese Adresse                   | bis zum Schliessen bzw. 120 Minuten Inaktivität | Glossary   |
+| `XSRF-TOKEN`                     | Cookie, notwendig      | Schutz gegen gefälschte Formulare                                                                         | wie die Sitzung                                 | Glossary   |
+| `remember_web_…`                 | Cookie, notwendig      | «Angemeldet bleiben», nur wenn gewählt                                                                    | bis zum Abmelden, höchstens 400 Tage            | Glossary   |
+| `appearance`                     | Cookie und Browser     | Einstellung hell/dunkel/System                                                                            | 1 Jahr                                          | Glossary   |
+| `view-width`                     | Browser (localStorage) | Ansicht Mobil/Desktop schmal/ganze Breite                                                                 | bis zum Löschen im Browser                      | Glossary   |
+| `cookie-notice`                  | Browser (localStorage) | Hinweis zu Cookies gelesen (mit Fassung)                                                                  | bis zum Löschen im Browser                      | Glossary   |
+| `glossary.ansicht`               | Browser (localStorage) | gewählte Ansicht der Begriffe (Balken, Tabelle, Kacheln)                                                  | bis zum Löschen im Browser                      | Glossary   |
+| `glossary.details`               | Browser (localStorage) | Schalter «Mehr Details» in der Liste                                                                      | bis zum Löschen im Browser                      | Glossary   |
+| `glossary.grid.…`                | Browser (localStorage) | Spaltenbreiten und Sortierung von Tabellen                                                                | bis zum Löschen im Browser                      | Glossary   |
+| `glossary.app-hinweis`           | Browser (localStorage) | Hinweis «App installieren» geschlossen; der Service Worker speichert keine Inhalte zwischen               | bis zum Löschen im Browser                      | Glossary   |
+| `glossary.version`               | Browser (localStorage) | zuletzt gesehener Stand der Anwendung für den Hinweis nach einem Update                                   | bis zum Löschen im Browser                      | Glossary   |
+| Turnstile                        | Cookie/Speicher        | Schutz der Registrierung, nur auf `/registrieren`, **nur falls eingeschaltet** (derzeit nicht eingesetzt) | gemäss Cloudflare                               | Cloudflare |
 
 Die Lesefassung auf GitHub Pages setzt selbst keine Cookies.
 
-**Browsererweiterung und Einbindung:** Die Browsererweiterung und das Script zur Einbindung laden nur den öffentlichen Index der Begriffe (`/api/v1/index`, höchstens täglich) und suchen im Browser. Inhalte der besuchten Seiten, besuchte Adressen oder Kennungen werden nicht an das Glossary übertragen; die Erweiterung speichert ihre Einstellungen und den Index im Browser (`chrome.storage`). Beim Abruf des Index fallen wie bei jedem Zugriff Verbindungsdaten an (Abschnitt 3 a). Werden die Erweiterungen über Stores bezogen, gelten für den Bezug die Hinweise von Google, Microsoft bzw. Mozilla.
+**Browsererweiterung und Einbindung:** Die Browsererweiterung und das Script zur Einbindung laden nur den öffentlichen Index der Begriffe (`/api/v1/index`, höchstens täglich) und suchen im Browser. Inhalte der besuchten Seiten, besuchte Adressen oder Kennungen werden nicht an das Glossary übertragen – ausser beim ausdrücklichen Melden eines Begriffs (Abschnitt 3 e); die Erweiterung speichert ihre Einstellungen und den Index im Browser (`chrome.storage`). Beim Abruf des Index fallen wie bei jedem Zugriff Verbindungsdaten an (Abschnitt 3 a). Werden die Erweiterungen über Stores bezogen, gelten für den Bezug die Hinweise von Google, Microsoft bzw. Mozilla.
 
 ## 5. Lizenzen der Inhalte und des Codes
 
 Die veröffentlichten Begriffe stehen unter **CC BY 4.0**: Sie dürfen sie frei nutzen, verändern und weitergeben, auch kommerziell, wenn Sie die Quelle nennen («EduKSX-Glossary (glossary.eduksx.ch), CC BY 4.0»). Persönliche Angaben aus Konten, Vorschlägen oder der Moderation sind nie Teil dieser Daten. Der Programmcode steht unter **AGPL-3.0**: Wer eine geänderte Fassung im Netz anbietet, legt deren Quellcode offen. Für die Datenbearbeitung ändert die Lizenz nichts; Details unter `/legals`.
 
-## 6. Anmeldung über Microsoft und Edulog
+## 6. Anmeldung über Microsoft
 
-Bei freiwilliger Verwendung eines externen Anmeldedienstes verarbeitet dieser die für die Anmeldung erforderlichen Informationen gemäss seinen eigenen Datenschutzhinweisen. Das Glossary übernimmt nur freigegebene, für den Zugang erforderliche Identitätsattribute. Die sichere Kontozuordnung stützt sich auf bestätigte technische Kennungen, nicht allein auf eine E-Mail-Adresse.
-
-Microsoft-Anmeldung wird für private und organisatorische Microsoft-Konten vorgesehen. Edulog wird **erst nach Föderationsbeitritt und Prüfung** freigeschaltet. Je nach Edulog-Konfiguration können Vorname, Name und E-Mail fehlen; eine pseudonyme Kennung genügt für die technische Identifikation. Die Nutzung durch Lernende oder Minderjährige wird vor Freischaltung gesondert beurteilt.
+Die Anmeldung mit einem Microsoft-Konto ist freiwillig; die Anmeldung mit E-Mail und Passwort bleibt immer möglich. Wählen Sie Microsoft, verarbeitet Microsoft die für die Anmeldung erforderlichen Informationen als eigenständig Verantwortliche gemäss ihren eigenen Datenschutzhinweisen; dabei kann eine Bearbeitung in den USA stattfinden (Microsoft ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert). Das Glossary übernimmt nur die für den Zugang erforderlichen Identitätsattribute. Die Zuordnung zum Konto stützt sich auf bestätigte technische Kennungen (Mandant und Objekt-ID), nicht allein auf eine E-Mail-Adresse.
 
 ## 7. Externe Dienstleister und internationale Bearbeitung
 
-Wir verwenden Dienstleister ausschliesslich für dokumentierte Zwecke. Die konkrete Konfiguration und Unterauftragsbearbeitung sind vor Publikation zu verifizieren (Rollen, Auslandbekanntgaben und Löschkette im Detail: [DATENSCHUTZ-ROLLEN.md](DATENSCHUTZ-ROLLEN.md), #451):
+Wir verwenden Dienstleister ausschliesslich für dokumentierte Zwecke. Auftragsbearbeiter sind vertraglich zur Einhaltung des Datenschutzes verpflichtet.
 
-| Anbieter / Dienst                                             | Datenkategorien / Zweck                                                                                                                                                                      | Standort / Prüfung                                                                                                                 |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Infomaniak (Server)                                           | Hosting von Anwendung, Konten, Datenbank und Betriebsdaten (inkl. Serverlogs)                                                                                                                | Schweiz; Vereinbarung über die Verarbeitung personenbezogener Daten (DPA) als Teil der ANB                                         |
-| Infomaniak Swiss Backup                                       | verschlüsselte Sicherungskopien (Schlüssel nur beim Betreiber)                                                                                                                               | Schweiz; [im Vertrag mit Infomaniak abdecken]                                                                                      |
-| Cloudflare                                                    | nur Namensauflösung (DNS), kein Proxy (geprüft 03.12.2026); Turnstile nur falls eingeschaltet                                                                                                | USA/weltweit; [bei Einsatz als Proxy oder Turnstile neu prüfen]                                                                    |
-| Infomaniak (Mail-Versand)                                     | E-Mail-Adresse, Versand- und Nachrichtenmetadaten, technische Konto-Nachrichten                                                                                                              | Schweiz; [im Vertrag mit Infomaniak abdecken]                                                                                      |
-| Microsoft, nur bei freiwilliger Nutzung der Anmeldung         | Authentifizierungsdaten und angeforderte Attribute                                                                                                                                           | eigenständig verantwortlich; Auslandbearbeitung möglich (Swiss-U.S. Data Privacy Framework); Anmeldung mit Passwort bleibt möglich |
-| Edulog/angeschlossene Identitätsdienste, erst bei Aktivierung | pseudonyme Kennungen und vereinbarte Attribute                                                                                                                                               | [Föderationsbedingungen / konkrete Stellen prüfen]                                                                                 |
-| GitHub                                                        | öffentliche statische Lesefassung; personenbezogene GitHub-Issues nur bei deren Nutzung; Abfrage der neuesten Version durch den Server (höchstens täglich, abschaltbar, keine Personendaten) | [Datenflüsse und Hinweise prüfen]                                                                                                  |
-| jsDelivr / Bunny Fonts                                        | keine – Schrift und API-Doku werden selbst ausgeliefert (#44)                                                                                                                                | entfällt; Zustand bei Änderungen erneut prüfen                                                                                     |
+| Anbieter / Dienst                                     | Datenkategorien / Zweck                                                                                                                                                                            | Standort / Prüfung                                                                                                                 |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Infomaniak (Server)                                   | Hosting von Anwendung, Konten, Datenbank und Betriebsdaten (inkl. Serverlogs)                                                                                                                      | Schweiz; Vereinbarung über die Verarbeitung personenbezogener Daten (DPA) als Teil der ANB                                         |
+| Infomaniak Swiss Backup                               | verschlüsselte Sicherungskopien (Schlüssel nur beim Betreiber)                                                                                                                                     | Schweiz; Vereinbarung über die Verarbeitung personenbezogener Daten                                                                |
+| Cloudflare                                            | nur Namensauflösung (DNS), kein Proxy; Besucherdaten laufen nicht über Cloudflare                                                                                                                  | keine Bekanntgabe von Personendaten                                                                                                |
+| Infomaniak (Mail-Versand)                             | E-Mail-Adresse, Versand- und Nachrichtenmetadaten, technische Konto-Nachrichten                                                                                                                    | Schweiz; Vereinbarung über die Verarbeitung personenbezogener Daten                                                                |
+| Microsoft, nur bei freiwilliger Nutzung der Anmeldung | Authentifizierungsdaten und angeforderte Attribute                                                                                                                                                 | eigenständig verantwortlich; Auslandbearbeitung möglich (Swiss-U.S. Data Privacy Framework); Anmeldung mit Passwort bleibt möglich |
+| GitHub                                                | öffentliche Lesefassung (GitHub Pages) nur mit veröffentlichten Begriffen; Abfrage der neuesten Version durch den Server ohne Personendaten; Issues nur, wenn Sie selbst eines auf GitHub eröffnen | USA; durch das Glossary keine Bekanntgabe von Personendaten                                                                        |
+| jsDelivr / Bunny Fonts                                | keine – Schrift und API-Doku werden selbst ausgeliefert                                                                                                                                            | entfällt                                                                                                                           |
 
-Daten werden weder verkauft noch für fremde Werbung bereitgestellt. Internationale Übermittlungen werden anhand der tatsächlich beteiligten Empfänger und einer im Einzelfall einschlägigen Grundlage abgesichert. Die Verfügbarkeit eines Datenschutzrahmens oder von Standardvertragsklauseln darf **nicht pauschal für jeden Anbieter oder jede Bearbeitung** unterstellt werden.
+Daten werden weder verkauft noch für fremde Werbung bereitgestellt. Internationale Übermittlungen werden anhand der tatsächlich beteiligten Empfänger und einer im Einzelfall einschlägigen Grundlage abgesichert.
 
 ## 8. Aufbewahrung und Löschung
 
-Die tatsächlichen Fristen werden in einem internen, versionierten Löschkonzept je Datenkategorie, Zweck, Fristbeginn und Ausnahmeregel dokumentiert. Derzeit vorgesehen:
+Die Fristen sind in einem internen Löschkonzept je Datenkategorie festgelegt und werden automatisch angewendet:
 
-| Kategorie                                                | Geplante Frist / Auslöser                                                                                                                       | Vor Veröffentlichung zu prüfen                                            |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Unbestätigte Registrierung                               | 7 Tage                                                                                                                                          | Löschjob und Fehlerversand                                                |
-| Inaktives Community-Konto                                | 24 Monate Inaktivität, Benachrichtigung 30 Tage zuvor                                                                                           | Rechtsgrundlage, Wiederaktivierung, Ausnahmen                             |
-| Benutzerkonto auf Löschantrag                            | sofort gesperrt; endgültig gelöscht nach **[30 Tagen]**, in denen es auf Wunsch wiederhergestellt werden kann; auf ausdrücklichen Antrag sofort | Frist rechtlich prüfen; Bestätigung mit Datum der endgültigen Löschung    |
-| Gelöschte Inhalte (Papierkorb)                           | endgültig nach **[30 Tagen]**                                                                                                                   | Frist rechtlich prüfen                                                    |
-| Externe Identitätsverknüpfungen, aktive Sitzungen, Token | bei Löschung/Entkopplung unverzüglich widerrufen oder entfernen                                                                                 | Protokollreste separat behandeln                                          |
-| Persönliche Darstellung von Begriffen                    | mit dem Konto                                                                                                                                   | –                                                                         |
-| Änderungsjournal der Begriffe                            | Name bei Kontolöschung durch «Gelöschtes Konto» ersetzt                                                                                         | Freitexte in Änderungswerten auf Personenbezug prüfen                     |
-| Vorschläge und private Moderationsdaten                  | zweckbezogen begrenzen; keine unbegrenzte Personenbindung                                                                                       | konkrete Frist und redaktioneller Archivbedarf                            |
-| Verlauf von Konten und Organisationen                    | wie Rollen- und Sicherheits-Audits; Personenbezug bei Kontolöschung entfernt                                                                    | zusammen mit der Auditfrist prüfen                                        |
-| Rollen- und Sicherheits-Audits                           | **[vorläufig 5 Jahre]**                                                                                                                         | Erforderlichkeit, Verhältnismässigkeit, Rechtsgrundlage und Umfang prüfen |
-| Serverlogs                                               | 14 Tage, auch in der zentralen Protokollierung                                                                                                  | Umsetzung im Betrieb nachweisen                                           |
-| Suchen ohne Treffer                                      | 90 Tage nach der letzten gleichen Suche                                                                                                         | nur Suchtext und Zähler, keine Person                                     |
-| Sicherungskopien                                         | 30 Tage (verschlüsselt, Schweiz)                                                                                                                | Wiederherstellungsverfahren und ausgenommene Daten                        |
+| Kategorie                                                             | Frist / Auslöser                                                                                                                              |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unbestätigte Registrierung                                            | 7 Tage                                                                                                                                        |
+| Inaktives Community-Konto                                             | 24 Monate ohne Anmeldung; Hinweis per Mail 30 Tage vorher                                                                                     |
+| Benutzerkonto auf Löschantrag                                         | sofort gesperrt; endgültig gelöscht nach **30 Tagen**, in denen es auf Wunsch wiederhergestellt werden kann; auf ausdrücklichen Antrag sofort |
+| Gelöschte Inhalte (Papierkorb)                                        | endgültig nach **30 Tagen**                                                                                                                   |
+| Externe Identitätsverknüpfungen, aktive Sitzungen, Token              | bei Löschung bzw. Entkopplung sofort                                                                                                          |
+| Persönliche Darstellung von Begriffen                                 | mit dem Konto                                                                                                                                 |
+| Änderungsjournal der Begriffe                                         | bleibt; bei Kontolöschung Name durch «Gelöschtes Konto» ersetzt                                                                               |
+| Vorschläge und Moderation                                             | 24 Monate nach Abschluss mit Personenbezug, danach ohne                                                                                       |
+| Gemeldete Kandidaten                                                  | Kommentar und Zuordnung zum Konto 24 Monate nach dem Entscheid; Wort und Zähler bleiben                                                       |
+| Rollen- und Sicherheits-Audits, Verlauf von Konten und Organisationen | **2 Jahre**; Personenbezug bei Kontolöschung entfernt                                                                                         |
+| Mail-Protokoll                                                        | 90 Tage, Adresse nur maskiert                                                                                                                 |
+| Statistik (Tageszähler)                                               | 25 Monate                                                                                                                                     |
+| Suchen ohne Treffer                                                   | 90 Tage nach der letzten gleichen Suche; nur Suchtext und Zähler                                                                              |
+| Serverlogs                                                            | 14 Tage, auch in der zentralen Protokollierung                                                                                                |
+| Sicherungskopien                                                      | 30 Tage (verschlüsselt, Schweiz)                                                                                                              |
 
 Nach Kontolöschung können fachliche Vorschlagsinhalte nur dann ohne Personenbezug verbleiben, wenn nicht nur die Kontoreferenz, sondern auch identifizierende Freitextinhalte und Verknüpfungsmöglichkeiten angemessen berücksichtigt werden. Sicherheitsprotokolle können bei dokumentiertem Bedarf begrenzt fortbestehen. Bei der Wiederherstellung von Backups werden bereits ausgeführte Löschungen und Sperren erneut angewandt.
 
 ## 9. Datenschutz durch Technik
 
-Die Anwendung setzt HTTPS, Passwort-Hashing, verpflichtende MFA für privilegierte Funktionen, serverseitige Berechtigungsprüfungen, sichere Sitzungen, minimale Servicekonto-Scopes, regelmässige Sicherheitsupdates und geprüfte Backups ein. Öffentliche Ansichten, API, Export, Change-Feed, GitHub Pages und später Confluence werden ausschliesslich aus ausdrücklich freigegebenen Datenfeldern erzeugt. Kontodaten, unveröffentlichte Vorschläge, interne Moderation und Auditdaten werden nicht veröffentlicht.
+Die Anwendung setzt HTTPS, Passwort-Hashing, verpflichtende Zwei-Faktor-Anmeldung für privilegierte Funktionen, serverseitige Berechtigungsprüfungen, sichere Sitzungen, minimale Servicekonto-Scopes, regelmässige Sicherheitsupdates und geprüfte Backups ein. Öffentliche Ansichten, API, Export, Change-Feed, GitHub Pages, Index, Einbindung und MCP-Server werden ausschliesslich aus ausdrücklich freigegebenen Datenfeldern erzeugt. Kontodaten, unveröffentlichte Vorschläge, interne Moderation und Auditdaten werden nicht veröffentlicht.
 
 ## 10. Kenntnisnahme, Einwilligung und Rechte
 
 Bei der Registrierung wird die geltende Datenschutzerklärung angezeigt; Version und Zeitpunkt der Kenntnisnahme werden dokumentiert. Dies ist **keine pauschale Einwilligung** in alle Datenbearbeitungen. Wo eine Einwilligung erforderlich ist, wird sie getrennt, informiert, zweckbezogen und nachweisbar eingeholt; ein Widerruf ist mit Wirkung für die Zukunft möglich, soweit keine andere zulässige Grundlage die Bearbeitung trägt.
 
-Betroffene Personen können je nach anwendbarem Recht Auskunft, Berichtigung und unter den gesetzlichen Voraussetzungen Löschung oder Herausgabe ihrer Personendaten verlangen. Eine Herausgabe umfasst auch die eigene persönliche Darstellung von Begriffen. Weitergehende Rechte, Beschwerdestellen und Rechtsbehelfe bestimmen sich nach der tatsächlich anwendbaren Rechtsordnung. Für Anfragen: datenschutz@eduksx.ch. Zuständige Aufsicht: [nach Betreiberstatus und geltendem Recht präzisieren; nicht automatisch nur EDÖB].
+Betroffene Personen können je nach anwendbarem Recht Auskunft, Berichtigung und unter den gesetzlichen Voraussetzungen Löschung oder Herausgabe ihrer Personendaten verlangen. Eine Herausgabe umfasst auch die eigene persönliche Darstellung von Begriffen. Weitergehende Rechte, Beschwerdestellen und Rechtsbehelfe bestimmen sich nach der tatsächlich anwendbaren Rechtsordnung. Für Anfragen: datenschutz@eduksx.ch. Zuständige Aufsichtsbehörde: Eidgenössischer Datenschutz- und Öffentlichkeitsbeauftragter (EDÖB), Feldeggweg 1, 3003 Bern, www.edoeb.admin.ch.
 
 ## 11. Änderungen
 
 Die aktuelle Fassung steht unter `/datenschutz` mit Versionsnummer und Gültigkeitsdatum. Bei wesentlichen Änderungen werden registrierte Personen angemessen informiert. Eine neue Einwilligung wird nur eingeholt, wo dies für eine bestimmte Bearbeitung erforderlich ist.
-
-## 12. Freigabecheck vor Veröffentlichung
-
-- [x] Verantwortliche Stelle, Adresse und Kontakt vollständig (15.11.2026).
-- [ ] Anwendbares Datenschutzrecht und Aufsicht korrekt bestimmt; rechtliche Prüfung erfolgt.
-- [x] Tatsächliches Hosting, Cloudflare, Mailanbieter und Drittdienste dokumentiert (03.12.2026, DATENSCHUTZ-ROLLEN.md).
-- [ ] Verträge, internationale Datenflüsse und Garantien geprüft.
-- [ ] Technische Cookies, Log- und Backupfristen verifiziert.
-- [ ] Edulog nur nach formeller und technischer Freigabe in die Erklärung aufgenommen beziehungsweise als zukünftig markiert.
-- [ ] Löschkonzept samt Auditfrist fachlich/rechtlich geprüft.
-- [ ] Öffentliches Export-/API-Schema gegen Abfluss interner Daten getestet.
