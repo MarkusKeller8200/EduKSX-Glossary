@@ -27,6 +27,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Datenschutzerklärung Version 1.0:** Die Datenschutzerklärung ist kein Entwurf mehr. Neu darin: Melden von Begriffen
+  aus Erweiterung und Einbindung, Statistik ohne Personenbezug, KI-Assistenten (MCP), Anmeldung mit Microsoft als
+  freiwillige Wahl, Cloudflare nur DNS, Aufsicht EDÖB. Das Audit-Protokoll wird neu nach 2 statt 5 Jahren gelöscht.
+  Angemeldete Personen werden einmal um Kenntnisnahme der neuen Version gebeten.
 - **Sicherheitshinweise per Mail (#351):** Nach einer Passwortänderung, einem zurückgesetzten Passwort und dem
   Einrichten des zweiten Faktors erhält das Konto einen Hinweis per Mail – wer das nicht selbst veranlasst hat, kann
   sofort reagieren. Dazu ein Bedrohungsmodell je Funktion in der Dokumentation.

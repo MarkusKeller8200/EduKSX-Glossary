@@ -14,15 +14,18 @@ use Tests\TestCase;
 /** Datenschutzseite, Kenntnisnahme je Version und Löschfristen (#42, DEC-019, docs/LOESCHKONZEPT.md). */
 class PrivacyTest extends TestCase
 {
-    public function test_seite_mit_version_und_entwurf(): void
+    public function test_seite_mit_version_ohne_entwurf(): void
     {
         config(['glossary.privacy_version' => '1.0-test']);
 
+        // Version 1.0 freigegeben (#576): ohne Entwurfs-Hinweis, ohne Platzhalter und interne Prüfliste
         $this->get('/datenschutz')->assertOk()->assertInertia(fn (Assert $p) => $p
             ->component('privacy')
             ->where('version', '1.0-test')
-            ->where('entwurf', true)
-            ->where('html', fn ($html) => str_contains((string) $html, '<h1>') && str_contains((string) $html, '<table>')));
+            ->where('entwurf', false)
+            ->where('html', fn ($html) => str_contains((string) $html, '<h1>') && str_contains((string) $html, '<table>')
+                && ! str_contains((string) $html, 'Freigabecheck') && ! str_contains((string) $html, 'Nicht zur Veröffentlichung')
+                && str_contains((string) $html, 'EDÖB')));
     }
 
     public function test_kenntnisnahme_bei_neuer_version(): void
