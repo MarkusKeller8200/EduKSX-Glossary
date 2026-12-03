@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.19.0] – 2026-12-03
+
 ### Hinzugefügt
 
 - **Einsammeln: Text aus Datei prüfen (#434):** «Text prüfen» nimmt neben eingefügtem Text auch eine Datei an (Text,
