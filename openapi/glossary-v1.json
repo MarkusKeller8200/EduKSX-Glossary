@@ -987,7 +987,7 @@
         ],
         "summary": "Vorschlag einreichen",
         "operationId": "createProposal",
-        "description": "Neuer Begriff (ohne `term`) oder Korrektur zu einem veröffentlichten Begriff (`term` = UUID oder Slug). Felder in `changes`: official_abbreviation, official_name, short_description, description, url, alternative_aliases (Liste), categories (Liste von Schlüsseln). Landet in der Moderation, nie direkt öffentlich (#113). Scope `propose`.",
+        "description": "Neuer Begriff (ohne `term`) oder Korrektur zu einem Begriff (`term` = UUID oder Slug eines veröffentlichten Begriffs; Entwürfe nur über die UUID, #588). Felder in `changes`: official_abbreviation, official_name, short_description, description, url (Hauptlink), links (weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»), alternative_aliases, official_aliases, categories (Schlüssel), sources (Schlüssel der Herkunft), search_terms, note, status, valid_from und valid_until (JJJJ-MM-TT), is_active (true/false), translations (Sprache → Felder abbreviation, name, short_description, description), research_basis (nur «ai_assisted» = KI-unterstützt). Listen als Array oder «a; b». Gespeichert werden nur Felder, die sich vom bisherigen Stand unterscheiden. Landet in der Moderation, nie direkt öffentlich (#113). Scope `propose`.",
         "security": [
           {
             "serviceToken": []
@@ -1008,7 +1008,7 @@
                   },
                   "changes": {
                     "type": "object",
-                    "description": "Vorgeschlagene Felder: official_abbreviation, official_name, short_description, description, url (Hauptlink), links (weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»), alternative_aliases, categories"
+                    "description": "Vorgeschlagene Felder: official_abbreviation, official_name, short_description, description, url (Hauptlink), links (weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»), alternative_aliases, official_aliases, categories (Schlüssel), sources (Schlüssel der Herkunft), search_terms, note, status, valid_from und valid_until (JJJJ-MM-TT), is_active (true/false), translations (Sprache → Felder abbreviation, name, short_description, description), research_basis (nur «ai_assisted» = KI-unterstützt)"
                   },
                   "reason": {
                     "type": "string",

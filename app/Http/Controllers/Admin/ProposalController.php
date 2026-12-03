@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Proposal;
 use App\Models\ProposalEvent;
+use App\Models\ServiceAccount;
+use App\Models\Source;
 use App\Models\Term;
 use App\Proposals\ProposalService;
 use Illuminate\Http\RedirectResponse;
@@ -94,6 +96,87 @@ class ProposalController extends Controller
         }
 
         return redirect("/admin/begriffe/{$term->id}")->with('status', "Vorschlag Nr. {$proposal->number} angenommen – Revision {$term->revision} ist ein Entwurf; veröffentlichen nach Prüfung.");
+    }
+
+    /**
+     * Vorschläge gesammelt prüfen (#588): offene Vorschläge, auf Wunsch eines Servicekontos und einer Art, je Vorschlag
+     * der Vergleich Feld für Feld. Höchstens 100 auf einmal.
+     */
+    public function bulk(Request $request): Response
+    {
+        $account = (string) $request->query('konto', '');
+        $kind = in_array($request->query('art'), ['new', 'change'], true) ? (string) $request->query('art') : '';
+        $list = Proposal::query()->with('term')->whereIn('status', Proposal::MODERATION)
+            ->when($account !== '', fn ($q) => $account === 'personen' ? $q->whereNull('service_account_id') : $q->where('service_account_id', $account))
+            ->when($kind !== '', fn ($q) => $q->where('proposal_type', $kind))
+            ->orderBy('created_at')->orderBy('id')->limit(100)->get();
+        $labels = [
+            'categories' => Category::query()->get()->mapWithKeys(fn (Category $c): array => [$c->key => $c->displayLabel()])->all(),
+            'sources' => Source::query()->get()->mapWithKeys(fn (Source $s): array => [$s->key => $s->displayLabel()])->all(),
+        ];
+        $accounts = ServiceAccount::query()->whereIn('id', Proposal::query()->whereIn('status', Proposal::MODERATION)->whereNotNull('service_account_id')->select('service_account_id'))
+            ->orderBy('name')->get(['id', 'name'])->map(fn (ServiceAccount $a): array => ['id' => $a->id, 'name' => $a->name])->all();
+
+        return Inertia::render('admin/proposals-bulk', [
+            'vorschlaege' => $list->map(fn (Proposal $p): array => [
+                'id' => $p->id,
+                'nummer' => $p->number,
+                'art' => $p->proposal_type,
+                'titel' => $p->proposal_type === 'new' ? Term::titleFrom($p->changes) : ($p->term?->title() ?? '(Begriff gelöscht)'),
+                'von' => $p->author_label,
+                'begruendung' => $p->reason,
+                'vergleich' => $this->proposals->compare($p),
+            ])->all(),
+            'konten' => $accounts,
+            'filter' => ['konto' => $account, 'art' => $kind],
+            'labels' => $labels,
+            'offiziellErlaubt' => Gate::allows('edit-official'),
+        ]);
+    }
+
+    /**
+     * Ausgewählte Vorschläge annehmen oder ablehnen (#588). Annehmen übernimmt je Vorschlag alle Felder ohne Konflikt
+     * ausser den abgewählten; Felder mit Konflikt bleiben aussen vor (einzeln prüfen). Fehler je Vorschlag werden
+     * gemeldet, die übrigen laufen weiter.
+     */
+    public function bulkApply(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['uuid'],
+            'aktion' => ['required', 'in:annehmen,ablehnen'],
+            'begruendung' => ['nullable', 'required_if:aktion,ablehnen', 'string', 'max:2000'],
+            'felder_aus' => ['nullable', 'array'],
+            'felder_aus.*' => ['array'],
+            'felder_aus.*.*' => ['string', 'max:50'],
+        ]);
+        $user = $this->currentUser($request);
+        $official = Gate::allows('edit-official');
+        $done = 0;
+        $errors = [];
+        foreach (Proposal::query()->whereIn('id', (array) $data['ids'])->orderBy('created_at')->get() as $proposal) {
+            try {
+                if ($data['aktion'] === 'ablehnen') {
+                    $this->proposals->reject($proposal, $user, (string) $data['begruendung']);
+                } else {
+                    $off = array_map('strval', (array) (((array) ($data['felder_aus'] ?? []))[$proposal->id] ?? []));
+                    $fields = [];
+                    foreach ($this->proposals->compare($proposal) as $row) {
+                        if (! $row['konflikt'] && ! $row['erledigt'] && ! in_array($row['feld'], $off, true)) {
+                            $fields[] = $row['feld'];
+                        }
+                    }
+                    $this->proposals->accept($proposal, $user, $fields, $official);
+                }
+                $done++;
+            } catch (OfficialFieldLocked|InvalidArgumentException $e) {
+                $errors[] = "Nr. {$proposal->number}: ".$e->getMessage();
+            }
+        }
+        $verb = $data['aktion'] === 'ablehnen' ? 'abgelehnt' : 'angenommen (als Entwurf)';
+        $response = back()->with('status', "{$done} Vorschläge {$verb}.");
+
+        return $errors === [] ? $response : $response->withErrors(['ids' => implode(' ', array_slice($errors, 0, 20))]);
     }
 
     public function reject(Request $request, Proposal $proposal): RedirectResponse

@@ -33,17 +33,26 @@ export default function Proposals({
                 <h1 className="text-3xl font-semibold tracking-tight">
                     Vorschläge
                 </h1>
-                <Button asChild variant="outline">
-                    <Link
-                        href={
-                            filter === 'offen'
-                                ? '/admin/vorschlaege?status=alle'
-                                : '/admin/vorschlaege'
-                        }
-                    >
-                        {filter === 'offen' ? 'Alle anzeigen' : 'Nur offene'}
-                    </Link>
-                </Button>
+                <div className="flex gap-2">
+                    <Button asChild>
+                        <Link href="/admin/vorschlaege/sammeln">
+                            Gesammelt prüfen
+                        </Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <Link
+                            href={
+                                filter === 'offen'
+                                    ? '/admin/vorschlaege?status=alle'
+                                    : '/admin/vorschlaege'
+                            }
+                        >
+                            {filter === 'offen'
+                                ? 'Alle anzeigen'
+                                : 'Nur offene'}
+                        </Link>
+                    </Button>
+                </div>
             </div>
             <p className="mt-2 max-w-prose text-sm text-muted-foreground">
                 Annehmen erzeugt eine neue Revision als Entwurf; veröffentlicht

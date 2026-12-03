@@ -41,8 +41,12 @@ class ProposalApiController extends Controller
         if (($data['term'] ?? '') !== '') {
             $term = Term::query()->published()->whereNull('merged_into_id')
                 ->idOrSlug((string) $data['term'])->with('publishedRevision')->first();
+            // Entwürfe (#588) nur über die ID – nicht öffentlich auffindbar
+            if ($term === null && Str::isUuid((string) $data['term'])) {
+                $term = Term::query()->whereKey((string) $data['term'])->whereNull('merged_into_id')->first();
+            }
             if ($term === null) {
-                throw ProblemException::common(404, 'not_found', 'Begriff nicht gefunden oder nicht veröffentlicht.');
+                throw ProblemException::common(404, 'not_found', 'Begriff nicht gefunden.');
             }
         }
         try {

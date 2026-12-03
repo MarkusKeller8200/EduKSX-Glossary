@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **KI-Recherche als Vorschläge (#588):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
+  Aliase, Gültigkeit, Status, Übersetzungen und das Kennzeichen «KI-unterstützt»), auch zu Entwürfen. Unter Vorschläge ›
+  «Gesammelt prüfen» übernimmt oder lehnt die Redaktion viele Vorschläge auf einmal ab, Feld für Feld abwählbar. Die
+  KI-Anleitung beschreibt den Weg über die API mit zwei Prompts.
+
 ## [0.19.0] – 2026-12-03
 
 ### Hinzugefügt

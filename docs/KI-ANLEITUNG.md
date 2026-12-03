@@ -21,6 +21,9 @@ Die Spalten, Werte und Regeln unten im Abschnitt «Format» werden aus dem Code 
 
 Ohne Recht für den Import: Begriffe einzeln über «Begriff vorschlagen» einreichen (gleiche Regeln für die Inhalte).
 
+Ohne Excel, direkt aus der KI: neue Begriffe und Ergänzungen bestehender Begriffe als **Vorschläge über die API**
+einreichen (Abschnitt 8). Die Redaktion übernimmt sie einzeln oder gesammelt.
+
 ## 2. Vorher prüfen: was es schon gibt
 
 | Was                | Abfrage                                                  | Wozu                                                                 |
@@ -141,3 +144,110 @@ Begriffe, Zeilen **mit ID** ändern den Begriff mit dieser ID. Gelöscht wird ni
 - **Leere Vorlage:** https://glossary.eduksx.ch/mit-ki-recherchieren/vorlage.xlsx (alle Spalten, inkl. Übersetzungen).
 - **Alle Felder erklärt:** Hilfe › Felder (https://glossary.eduksx.ch/hilfe).
 - **API:** https://glossary.eduksx.ch/entwickler.
+
+## 8. Über die API: Vorschläge einreichen (#588)
+
+Für eine KI mit Zugriff auf das Internet (eigener Agent, Skript oder Assistent mit Werkzeugen). Die KI liest den Bestand,
+recherchiert und reicht jeden neuen oder verbesserten Begriff als **Vorschlag** ein. Nichts wird direkt sichtbar: Eine
+Moderatorin, ein Moderator oder ein Admin übernimmt die Vorschläge unter Administration › Vorschläge › «Gesammelt
+prüfen» – auf Wunsch viele auf einmal, Feld für Feld abwählbar – als Entwurf und veröffentlicht nach der Prüfung.
+
+### Voraussetzung
+
+Ein **Servicekonto** mit dem Scope `glossary:proposals.create` (und `glossary:proposals.read` für den Stand), angelegt
+unter Administration › Servicekonten. Das Token gehört nur in die Umgebung der KI (z. B. Variable `GLOSSARY_TOKEN`), nie
+in den Prompt, in Dateien oder in den Chat.
+
+### Ablauf
+
+1. **Bestand lesen:** `GET /api/v1/index` (alle Begriffe kurz), `GET /api/v1/terms/{slug}` (ein Begriff vollständig),
+   `GET /api/v1/categories` und `GET /api/v1/sources` (gültige Schlüssel).
+2. **Lücken finden:** Begriffe ohne Kurzbeschreibung, ohne Beschreibung, ohne Hauptlink, ohne Herkunft oder ohne
+   Übersetzung; Abkürzungen aus Quellen, die es noch nicht gibt.
+3. **Recherchieren:** nur bei offiziellen Quellen (Kanton, Bund, Volksschulamt, Gesetze, Lehrplan). Jede Angabe muss
+   belegt sein.
+4. **Einreichen:** `POST /api/v1/proposals` – je Begriff ein Vorschlag, mit Header `Idempotency-Key` (neue UUID je
+   Vorschlag), damit eine Wiederholung keinen zweiten Vorschlag ergibt.
+5. **Stand abfragen:** `GET /api/v1/proposals/{id}` (eingereicht, Rückfrage, angenommen, abgelehnt).
+
+### Anfrage
+
+Neuer Begriff (ohne `term`):
+
+```json
+{
+  "changes": {
+    "official_abbreviation": "SSA",
+    "official_name": "Schulsozialarbeit",
+    "short_description": "Beratung und Unterstützung von Schülerinnen und Schülern, Eltern und Lehrpersonen an der Schule.",
+    "url": "https://www.zh.ch/de/bildung/schulen/volksschule/schulsozialarbeit.html",
+    "categories": ["schule"],
+    "sources": ["vsa"],
+    "research_basis": "ai_assisted"
+  },
+  "reason": "Quelle: https://www.zh.ch/… (abgerufen 03.12.2026)"
+}
+```
+
+Bestehenden Begriff vervollständigen (`term` = Slug oder ID; Entwürfe nur über die ID). Nur die Felder angeben, die
+sich ändern – gleiche Werte werden ignoriert:
+
+```json
+{
+  "term": "sl-schulleitung",
+  "changes": {
+    "url": "https://www.zh.ch/de/bildung/schulen/volksschule/schulleitung.html",
+    "description": "…",
+    "translations": { "fr": { "name": "Direction d’école" } },
+    "research_basis": "ai_assisted"
+  },
+  "reason": "Hauptlink und Beschreibung ergänzt; Quellen: …"
+}
+```
+
+### Felder in `changes`
+
+| Feld | Inhalt |
+| ---- | ------ |
+| `official_abbreviation`, `official_name` | Abkürzung, Bezeichnung (offizielle Felder: Übernahme nur mit Recht «offizielle Felder») |
+| `official_aliases`, `alternative_aliases` | Listen (Array oder «a; b») |
+| `short_description` | höchstens 160 Zeichen, ein Satz |
+| `description` | höchstens 5000 Zeichen |
+| `url` | Hauptlink (Referenz-URL), `https://…` |
+| `links` | weitere Links: Liste aus `{ "url": "…", "title": "…" }` |
+| `categories`, `sources` | Schlüssel aus `/api/v1/categories` bzw. `/api/v1/sources` |
+| `search_terms`, `note` | Text (Notiz ist intern, nie öffentlich) |
+| `status` | `current`, `historical` oder `under_review` |
+| `valid_from`, `valid_until` | Datum `JJJJ-MM-TT` |
+| `is_active` | `true` oder `false` |
+| `translations` | Sprache → Felder `abbreviation`, `name`, `short_description`, `description` |
+| `research_basis` | nur `ai_assisted`: der Begriff trägt danach das Badge «KI-unterstützt recherchiert», bis ein Mensch bestätigt |
+
+### Prompt: neue Begriffe recherchieren
+
+```text
+Du recherchierst Begriffe für das EduKSX-Glossary (Volksschule Kanton Zürich).
+1. Lies den Bestand: GET https://glossary.eduksx.ch/api/v1/index sowie /api/v1/categories und /api/v1/sources.
+2. Suche zum Thema «<THEMA>» Abkürzungen und Fachbegriffe, die im Bestand fehlen (Abkürzung, Bezeichnung und Aliase
+   vergleichen – keine Doppelungen).
+3. Recherchiere jeden Begriff nur in offiziellen Quellen. Erfinde nichts; wenn du etwas nicht belegen kannst, lass das
+   Feld weg.
+4. Reiche je Begriff einen Vorschlag ein: POST https://glossary.eduksx.ch/api/v1/proposals mit
+   «Authorization: Bearer $GLOSSARY_TOKEN» und «Idempotency-Key: <neue UUID>». Setze "research_basis": "ai_assisted",
+   nur vorhandene Kategorie- und Herkunftsschlüssel, die Quelle als "url" und alle Quellen mit Abrufdatum in "reason".
+5. Keine Personendaten, keine Texte wörtlich kopieren (eigene Worte, höchstens kurze Zitate).
+6. Liste am Ende die eingereichten Vorschläge (ID, Begriff) und was du nicht belegen konntest.
+```
+
+### Prompt: bestehende Begriffe vervollständigen
+
+```text
+Du vervollständigst Einträge im EduKSX-Glossary.
+1. Lies GET https://glossary.eduksx.ch/api/v1/index und wähle Begriffe der Kategorie «<KATEGORIE>», denen Hauptlink,
+   Kurzbeschreibung, Beschreibung, Herkunft oder die Übersetzung <SPRACHE> fehlt (Details: GET /api/v1/terms/{slug}).
+2. Recherchiere die fehlenden Angaben in offiziellen Quellen; bestehende, korrekte Angaben nicht umformulieren.
+3. Reiche je Begriff einen Vorschlag ein: POST https://glossary.eduksx.ch/api/v1/proposals mit "term": "<slug>", nur den
+   geänderten Feldern, "research_basis": "ai_assisted" und den Quellen in "reason" (Header wie oben).
+4. Melde Widersprüche zwischen Bestand und Quelle in "reason", statt sie still zu ändern.
+5. Liste am Ende die Vorschläge und die Begriffe, für die du nichts Belegbares gefunden hast.
+```

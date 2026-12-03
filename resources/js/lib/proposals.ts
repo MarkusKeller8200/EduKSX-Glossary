@@ -36,6 +36,22 @@ export function wertText(
     value: unknown,
     labels: Record<string, string> = {},
 ): string {
+    if (typeof value === 'boolean') {
+        return value ? 'ja' : 'nein';
+    }
+    // Übersetzungen (#588): Sprache → Feld → Text
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        const teile = Object.entries(value as Record<string, unknown>).flatMap(
+            ([sprache, felder]) =>
+                Object.entries((felder ?? {}) as Record<string, string | null>)
+                    .filter(([, t]) => (t ?? '').trim() !== '')
+                    .map(
+                        ([f, t]) => `${sprache.toUpperCase()} ${f}: ${t ?? ''}`,
+                    ),
+        );
+
+        return teile.length ? teile.join('\n') : '–';
+    }
     if (Array.isArray(value)) {
         return value.length
             ? value

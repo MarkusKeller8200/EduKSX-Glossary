@@ -24,6 +24,9 @@ Projekt: EduKSX-Glossary.
 - **Browsererweiterung nur bei Änderungen neu (Chat 01.12.2026, #568):** Eine neue Version der Erweiterung
   (`extension/manifest.json`) wird nur erstellt, wenn an der Erweiterung eine neue Funktion hinzukommt oder ein Fehler
   behoben wird – nicht bei jedem Release des Glossary. Nur dann geht sie in die Stores (Chrome, Edge, Firefox).
+- **Bis auf Weiteres ohne Prüfungen auf dev (Chat 03.12.2026):** Pull Requests ohne Warten auf die CI mergen, damit
+  der Stand zum Testen auf dev kommt (der Deploy auf dev läuft weiterhin erst nach der CI auf `main`). Vor einem Release
+  alle Prüfungen vollständig durchführen.
 - **CHANGELOG je Thema ein Eintrag:** Folge-Issues im selben Release ergänzen den bestehenden Eintrag (Nummern
   zusammen, z. B. «Fusszeile (#102, #125)») statt einen zweiten anzulegen; keine Leerzeilen zwischen Einträgen.
 

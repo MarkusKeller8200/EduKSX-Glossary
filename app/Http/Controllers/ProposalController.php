@@ -29,7 +29,7 @@ class ProposalController extends Controller
         $snapshot = $term?->publishedRevision->snapshot ?? [];
         $werte = [];
         // Listenfelder immer als Liste: ältere Abbilder (vor DEC-020) kennen z. B. alternative_aliases nicht (#133)
-        foreach (array_keys(ProposalService::FIELDS) as $field) {
+        foreach (ProposalService::FORM_FIELDS as $field) {
             $v = $snapshot[$field] ?? null;
             $werte[$field] = match (true) {
                 // Weitere Links (#536) als Text wie im Excel: «Titel | URL; URL»
@@ -46,7 +46,7 @@ class ProposalController extends Controller
                 'revision' => $term->publishedRevision?->revision,
             ],
             'werte' => $werte,
-            'felder' => ProposalService::FIELDS,
+            'felder' => array_intersect_key(ProposalService::FIELDS, array_flip(ProposalService::FORM_FIELDS)),
             'kategorien' => Category::query()->orderBy('sort_order')->get()
                 ->map(fn (Category $c): array => ['key' => $c->key, 'label' => $c->displayLabel()])->all(),
         ]);
@@ -65,7 +65,7 @@ class ProposalController extends Controller
             abort_if($term === null, 404);
         }
         try {
-            $proposal = $this->proposals->submit($term, (array) ($data['werte'] ?? []), $data['begruendung'] ?? null, $this->currentUser($request));
+            $proposal = $this->proposals->submit($term, array_intersect_key((array) ($data['werte'] ?? []), array_flip(ProposalService::FORM_FIELDS)), $data['begruendung'] ?? null, $this->currentUser($request));
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['werte' => $e->getMessage()]);
         }
