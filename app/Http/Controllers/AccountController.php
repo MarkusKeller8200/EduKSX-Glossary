@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\PasswordPolicy;
 use App\Access\RoleRequests;
 use App\Access\Sso\MicrosoftLogin;
 use App\Data\PersonalData;
@@ -25,7 +26,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -233,7 +233,7 @@ class AccountController extends Controller
         $user = $this->currentUser($request);
         $data = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', 'confirmed', PasswordPolicy::for($user)],
         ]);
         if (! Hash::check((string) $data['current_password'], $user->password)) {
             throw ValidationException::withMessages(['current_password' => 'Das bisherige Passwort stimmt nicht.']);

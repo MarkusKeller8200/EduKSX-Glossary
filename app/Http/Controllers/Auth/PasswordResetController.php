@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\PasswordPolicy;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
@@ -12,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,7 +61,7 @@ class PasswordResetController extends Controller
         $data = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+            'password' => ['required', 'confirmed', PasswordPolicy::for(User::query()->where('email', strtolower((string) $request->input('email')))->first())],
         ]);
 
         $status = Password::reset(

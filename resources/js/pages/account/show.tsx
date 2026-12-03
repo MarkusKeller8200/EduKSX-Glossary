@@ -467,7 +467,7 @@ function Passwort() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Feld
                         id="password"
-                        label="Neues Passwort (mind. 12 Zeichen)"
+                        label="Neues Passwort (mind. 15 Zeichen, mit zweitem Faktor 12)"
                         error={form.errors.password}
                     >
                         <Input

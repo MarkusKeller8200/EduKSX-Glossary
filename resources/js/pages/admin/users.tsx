@@ -362,7 +362,7 @@ function NeuesKonto({ onDone }: { onDone: () => void }) {
                 <InputError message={form.errors.email} />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="password">Passwort (mind. 12 Zeichen)</Label>
+                <Label htmlFor="password">Passwort (mind. 15 Zeichen)</Label>
                 <Input
                     id="password"
                     type="password"

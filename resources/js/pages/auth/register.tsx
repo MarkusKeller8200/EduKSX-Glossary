@@ -125,7 +125,7 @@ export default function Register({
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="password">
-                            Passwort (mind. 12 Zeichen)
+                            Passwort (mind. 15 Zeichen)
                         </Label>
                         <Input
                             id="password"

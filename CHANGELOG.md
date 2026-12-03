@@ -17,6 +17,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Entwürfe, neuer Scope «Arbeitsstand lesen») und zur Darstellung der eigenen Organisation. Begrenzer je Token, Protokoll
   ohne Eingaben; veröffentlichen kann eine KI nie.
 
+### Geändert
+
+- **Passwortregeln nach Plattform (#585):** Neue Passwörter brauchen mindestens 15 Zeichen, mit zweitem Faktor 12 (bis
+  128); Vorgaben zu Gross-/Kleinbuchstaben, Ziffern und Sonderzeichen entfallen. Wer sich mit einem kürzeren Passwort
+  anmeldet, erhält einen Hinweis. Der Abgleich mit bekannten Lecks über einen externen Dienst ist nur noch per Schalter aktiv.
+
 ## [0.19.0] – 2026-12-03
 
 ### Hinzugefügt
