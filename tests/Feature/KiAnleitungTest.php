@@ -6,6 +6,7 @@ use App\Console\Commands\AiGuide;
 use App\Glossary\ExcelFormat;
 use App\Support\SpreadsheetReader;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -52,7 +53,7 @@ final class KiAnleitungTest extends TestCase
     {
         // #597: auf dev zeigen Seite, Prompt und Markdown nicht auf die Produktion
         config(['app.url' => 'https://glossary-dev.example.ch']);
-        \Illuminate\Support\Facades\URL::forceRootUrl('https://glossary-dev.example.ch');
+        URL::forceRootUrl('https://glossary-dev.example.ch');
         $this->get('/mit-ki-recherchieren')->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('prompt', fn (string $v): bool => str_contains($v, 'https://glossary-dev.example.ch/api/v1/index') && ! str_contains($v, AiGuide::ORIGIN))
             ->where('html', fn (string $v): bool => str_contains($v, 'https://glossary-dev.example.ch/mcp') && ! str_contains($v, AiGuide::ORIGIN)));
