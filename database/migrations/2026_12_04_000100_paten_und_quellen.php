@@ -3,6 +3,7 @@
 use EduKSX\Core\Database\StrictSchema;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -30,7 +31,8 @@ return new class extends Migration
             $t->timestamp('watch_changed_at')->nullable();
             $t->string('watch_status', 12)->nullable();
         }, [
-            'is_watched' => ['sources_is_watched_check', '"is_watched" in (0, 1)'],
+            // Boolean: in SQLite als 0/1 geprüft, in PostgreSQL ist der Typ selbst die Prüfung
+            ...(DB::getDriverName() === 'sqlite' ? ['is_watched' => ['sources_is_watched_check', '"is_watched" in (0, 1)']] : []),
             'watch_status' => ['sources_watch_status_check', '"watch_status" is null or "watch_status" in (\'ok\', \'changed\', \'unreachable\')'],
         ]);
     }
