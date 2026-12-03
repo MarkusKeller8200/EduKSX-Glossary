@@ -15,6 +15,8 @@ use Tests\TestCase;
 /** MCP-Server Phase 2 (#491): Token eines Servicekontos, Vorschläge, Stand, Arbeitsstand. */
 final class McpPhase2Test extends TestCase
 {
+    private int $accounts = 0;
+
     private const HEADERS = ['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-11-25'];
 
     protected function setUp(): void
@@ -28,7 +30,7 @@ final class McpPhase2Test extends TestCase
     private function token(array $scopes): string
     {
         $manager = app(ServiceAccountManager::class);
-        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev'.count($scopes).'@example.org');
+        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev'.(++$this->accounts).'@example.org');
         $account = $manager->create($dev, 'KI '.implode(',', $scopes), 'Recherche', $scopes);
 
         return $manager->createToken($dev, $account, 'Agent', 30)['plain'];
