@@ -40,6 +40,7 @@ final class ServiceScope
         return Response::error("Dieses Werkzeug braucht das Token eines Servicekontos mit dem Scope «{$scope}».");
     }
 
+    /** @param  array<string, mixed>  $details */
     public static function log(string $tool, array $details = []): void
     {
         $token = self::token();
