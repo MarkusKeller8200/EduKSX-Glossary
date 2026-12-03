@@ -288,6 +288,8 @@ Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('
     // Moderation der Vorschläge (#113)
     Route::middleware('can:moderate')->group(function () {
         Route::get('vorschlaege', [AdminProposalController::class, 'index'])->name('admin.proposals');
+        Route::get('vorschlaege/sammeln', [AdminProposalController::class, 'bulk'])->name('admin.proposals.bulk');
+        Route::post('vorschlaege/sammeln', [AdminProposalController::class, 'bulkApply'])->middleware('throttle:20,1')->name('admin.proposals.bulk.apply');
         Route::get('vorschlaege/{proposal}', [AdminProposalController::class, 'show'])->whereUuid('proposal')->name('admin.proposals.show');
         Route::post('vorschlaege/{proposal}/annehmen', [AdminProposalController::class, 'accept'])->whereUuid('proposal')->name('admin.proposals.accept');
         Route::post('vorschlaege/{proposal}/ablehnen', [AdminProposalController::class, 'reject'])->whereUuid('proposal')->name('admin.proposals.reject');

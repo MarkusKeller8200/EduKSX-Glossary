@@ -2,6 +2,9 @@
 
 namespace App\Proposals;
 
+use App\Enums\Locale;
+use App\Enums\ResearchBasis;
+use App\Enums\TermStatus;
 use App\Glossary\ExcelFormat;
 use App\Glossary\GlossaryService;
 use App\Glossary\Journal;
@@ -10,8 +13,10 @@ use App\Models\Category;
 use App\Models\Proposal;
 use App\Models\ProposalEvent;
 use App\Models\ServiceAccount;
+use App\Models\Source;
 use App\Models\Term;
 use App\Models\TermRevision;
+use App\Models\TermTranslation;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use DateTimeInterface;
@@ -40,10 +45,27 @@ final class ProposalService
         'links' => 'Weitere Links',
         'alternative_aliases' => 'Alternative Schreibweisen',
         'categories' => 'Kategorien',
+        // alle Felder (#588)
+        'official_aliases' => 'Aliase offiziell',
+        'sources' => 'Herkunft',
+        'search_terms' => 'Suchbegriffe',
+        'note' => 'Notiz',
+        'status' => 'Status',
+        'valid_from' => 'Gültig ab',
+        'valid_until' => 'Gültig bis',
+        'is_active' => 'Aktiv',
+        'translations' => 'Übersetzungen',
+        'research_basis' => 'Recherche',
     ];
 
     /** Listenfelder. */
-    public const LIST_FIELDS = ['alternative_aliases', 'categories'];
+    public const LIST_FIELDS = ['alternative_aliases', 'categories', 'official_aliases', 'sources'];
+
+    /** Felder des Formulars «Begriff vorschlagen» auf der Website; die übrigen nur über die API (#588). */
+    public const FORM_FIELDS = ['official_abbreviation', 'official_name', 'short_description', 'description', 'url', 'links', 'alternative_aliases', 'categories'];
+
+    /** Felder, die allein keinen Vorschlag ergeben (Kennzeichen). */
+    private const MARKERS = ['research_basis'];
 
     /** Aufbewahrung mit Personenbezug nach Abschluss (Entscheid 08.11.2026). */
     public const RETENTION_MONTHS = 24;
@@ -62,21 +84,29 @@ final class ProposalService
         if ($user === null && $service === null) {
             throw new InvalidArgumentException('Vorschläge brauchen ein Konto oder ein Servicekonto.');
         }
-        if ($term !== null && ($term->published_revision_id === null || $term->merged_into_id !== null)) {
-            throw new InvalidArgumentException('Korrekturen sind nur zu veröffentlichten Begriffen möglich.');
+        if ($term !== null && $term->merged_into_id !== null) {
+            throw new InvalidArgumentException('Der Begriff wurde zusammengeführt.');
         }
         $values = $this->clean($values);
         $base = null;
         if ($term !== null) {
-            $base = $term->publishedRevision;
+            // Basis: veröffentlichter Stand, bei Entwürfen (#588) der aktuelle Arbeitsstand
+            $base = $term->publishedRevision ?? TermRevision::query()->where('term_id', $term->id)->where('revision', $term->revision)->first();
             if ($base === null) {
-                throw new InvalidArgumentException('Korrekturen sind nur zu veröffentlichten Begriffen möglich.');
+                throw new InvalidArgumentException('Zu diesem Begriff gibt es noch keinen Stand.');
             }
-            // nur Felder, die sich vom öffentlichen Stand unterscheiden
-            $values = array_filter($values, fn (mixed $v, string $f): bool => $this->norm($v) !== $this->norm($base->snapshot[$f] ?? null),
+            $snapshot = $base->snapshot;
+            if (isset($values['translations'])) {
+                $values['translations'] = self::overlayTranslations((array) ($snapshot['translations'] ?? []), $values['translations'], true);
+                if ($values['translations'] === []) {
+                    unset($values['translations']);
+                }
+            }
+            // nur Felder, die sich vom Stand der Basis unterscheiden
+            $values = array_filter($values, fn (mixed $v, string $f): bool => $this->norm($v) !== $this->norm($snapshot[$f] ?? null),
                 ARRAY_FILTER_USE_BOTH);
-            if ($values === []) {
-                throw new InvalidArgumentException('Der Vorschlag ändert nichts am veröffentlichten Stand.');
+            if (array_diff_key($values, array_flip(self::MARKERS)) === []) {
+                throw new InvalidArgumentException('Der Vorschlag ändert nichts am bisherigen Stand.');
             }
         } elseif (($values['official_abbreviation'] ?? '') === '' && ($values['official_name'] ?? '') === '') {
             throw new InvalidArgumentException('Für einen neuen Begriff Abkürzung oder Bezeichnung angeben.');
@@ -193,6 +223,11 @@ final class ProposalService
 
         return DB::transaction(function () use ($proposal, $moderator, $data, $term, $canEditOfficial, $note, $fields): Term {
             $context = ['via' => 'vorschlag', 'proposal_id' => $proposal->id, 'proposal_number' => $proposal->number, 'proposed_by' => $proposal->author_label];
+            if (isset($data['translations'])) {
+                // Übersetzungen (#588): nur die vorgeschlagenen Sprachen und Felder über den aktuellen Stand legen
+                $current = $term !== null ? (array) ($this->glossary->snapshot($term)['translations'] ?? []) : [];
+                $data['translations'] = self::overlayTranslations($current, (array) $data['translations'], false);
+            }
             $result = $this->glossary->save($term, $data, $moderator, $canEditOfficial, null, 'updated', $context);
             $proposal->forceFill([
                 'status' => 'accepted', 'resolved_at' => now(),
@@ -227,6 +262,9 @@ final class ProposalService
         foreach ($proposal->changes as $field => $value) {
             $b = $base[$field] ?? null;
             $c = $current[$field] ?? null;
+            if ($field === 'translations' && is_array($value)) {
+                $value = self::overlayTranslations((array) $c, $value, false);   // Anzeige: Vorschlag über dem aktuellen Stand
+            }
             $rows[] = [
                 'feld' => (string) $field,
                 'label' => self::FIELDS[$field] ?? (string) $field,
@@ -295,11 +333,33 @@ final class ProposalService
             }
             if (in_array($field, self::LIST_FIELDS, true)) {
                 $list = is_array($v) ? $v : explode(';', (string) $v);
-                $list = array_values(array_unique(array_filter(array_map(fn (mixed $x): string => trim((string) $x), $list), fn (string $x): bool => $x !== '')));
+                $list = array_values(array_unique(array_filter(array_map(fn (mixed $x): string => is_scalar($x) ? trim((string) $x) : '', $list), fn (string $x): bool => $x !== '')));
                 $out[$field] = $list;
+            } elseif ($field === 'translations') {
+                $out[$field] = self::translations($v);
+            } elseif ($field === 'is_active') {
+                $out[$field] = is_bool($v) ? $v : ! in_array(mb_strtolower(trim((string) (is_scalar($v) ? $v : ''))), ['nein', 'n', 'no', '0', 'false', 'falsch', ''], true);
+            } elseif ($field === 'status') {
+                $status = TermStatus::fromAny(is_scalar($v) ? (string) $v : null);
+                if ($status === null) {
+                    throw new InvalidArgumentException('Status «'.(is_scalar($v) ? $v : '').'» ist unbekannt.');
+                }
+                $out[$field] = $status->value;
+            } elseif ($field === 'research_basis') {
+                // nur «KI-unterstützt» kann vorgeschlagen werden; «geprüft» bestätigt ein Mensch (#479)
+                if (ResearchBasis::fromAny(is_scalar($v) ? (string) $v : null) !== ResearchBasis::AiAssisted) {
+                    throw new InvalidArgumentException('«Recherche» kann nur als «ai_assisted» (KI-unterstützt) vorgeschlagen werden.');
+                }
+                $out[$field] = ResearchBasis::AiAssisted->value;
+            } elseif (in_array($field, ['valid_from', 'valid_until'], true)) {
+                $date = trim(is_scalar($v) ? (string) $v : '');
+                if ($date !== '' && (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) !== 1 || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1]))) {
+                    throw new InvalidArgumentException('«'.self::FIELDS[$field].'» als Datum JJJJ-MM-TT angeben.');
+                }
+                $out[$field] = $date === '' ? null : $date;
             } else {
-                $text = trim((string) $v);
-                if (mb_strlen($text) > ($field === 'description' ? 5000 : 255)) {
+                $text = trim(is_scalar($v) ? (string) $v : '');
+                if (mb_strlen($text) > (in_array($field, ['description', 'note'], true) ? 5000 : ($field === 'search_terms' ? 1000 : 255))) {
                     throw new InvalidArgumentException('«'.self::FIELDS[$field].'» ist zu lang.');
                 }
                 $out[$field] = $text;
@@ -310,6 +370,13 @@ final class ProposalService
         }
         if (($out['url'] ?? '') !== '' && preg_match('#^https?://\S+$#i', (string) $out['url']) !== 1) {
             throw new InvalidArgumentException('URL muss mit http:// oder https:// beginnen.');
+        }
+        if (isset($out['sources'])) {
+            $known = Source::query()->whereIn('key', $out['sources'])->pluck('key')->map(fn ($k): string => (string) $k)->all();
+            $unknown = array_diff($out['sources'], $known);
+            if ($unknown !== []) {
+                throw new InvalidArgumentException('Unbekannte Herkunft: '.implode(', ', $unknown).'.');
+            }
         }
         if (isset($out['categories'])) {
             $known = Category::query()->whereIn('key', $out['categories'])->pluck('key')->map(fn ($k): string => (string) $k)->all();
@@ -350,9 +417,87 @@ final class ProposalService
         return array_values($out);
     }
 
+    /**
+     * Übersetzungen eines Vorschlags prüfen (#588): Sprache → Feld → Text, nur bekannte Sprachen und Felder.
+     *
+     * @return array<string, array<string, string>>
+     */
+    private static function translations(mixed $value): array
+    {
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('«Übersetzungen» als Objekt Sprache → Felder angeben, z. B. {"fr": {"name": "…"}}.');
+        }
+        $out = [];
+        foreach ($value as $locale => $fields) {
+            if (! in_array((string) $locale, Locale::translated(), true) || ! is_array($fields)) {
+                throw new InvalidArgumentException('Übersetzung: Sprache «'.$locale.'» ist nicht vorgesehen ('.implode(', ', Locale::translated()).').');
+            }
+            foreach ($fields as $field => $text) {
+                if (! in_array((string) $field, TermTranslation::FIELDS, true)) {
+                    throw new InvalidArgumentException('Übersetzung: Feld «'.$field.'» unbekannt ('.implode(', ', TermTranslation::FIELDS).').');
+                }
+                $text = trim(is_scalar($text) ? (string) $text : '');
+                if (mb_strlen($text) > ($field === 'description' ? 5000 : 255)) {
+                    throw new InvalidArgumentException("Übersetzung {$locale}/{$field} ist zu lang.");
+                }
+                $out[(string) $locale][(string) $field] = $text;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Vorgeschlagene Übersetzungen über einen Stand legen. $onlyChanged: nur Sprachen/Felder behalten, die sich ändern
+     * (zum Speichern im Vorschlag); sonst der ganze Stand mit den Änderungen (zum Übernehmen und Anzeigen).
+     *
+     * @param  array<mixed>  $current
+     * @param  array<mixed>  $proposed
+     * @return array<string, array<string, string|null>>
+     */
+    private static function overlayTranslations(array $current, array $proposed, bool $onlyChanged): array
+    {
+        $out = [];
+        if (! $onlyChanged) {
+            foreach ($current as $locale => $fields) {
+                foreach ((array) $fields as $field => $text) {
+                    $out[(string) $locale][(string) $field] = is_scalar($text) ? (string) $text : null;
+                }
+            }
+        }
+        foreach ($proposed as $locale => $fields) {
+            foreach ((array) $fields as $field => $text) {
+                $old = trim((string) (((array) ($current[$locale] ?? []))[$field] ?? ''));
+                $text = is_scalar($text) ? (string) $text : '';
+                if (! $onlyChanged || $old !== trim($text)) {
+                    $out[(string) $locale][(string) $field] = $text;
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /** Vergleichbarer Wert: Listen sortiert, Texte getrimmt, leer = ''; Links als «Titel | URL». */
     private function norm(mixed $value): string
     {
+        if (is_bool($value)) {
+            return $value ? 'ja' : 'nein';
+        }
+        if (is_array($value) && $value !== [] && ! array_is_list($value)) {
+            // Übersetzungen: Sprache → Feld → Text; leere Felder zählen nicht
+            $flat = [];
+            foreach ($value as $locale => $fields) {
+                foreach ((array) $fields as $field => $text) {
+                    if (trim(is_scalar($text) ? (string) $text : '') !== '') {
+                        $flat[] = $locale.'.'.$field.'='.trim((string) $text);
+                    }
+                }
+            }
+            sort($flat);
+
+            return implode("\n", $flat);
+        }
         if (is_array($value)) {
             $list = array_map(fn (mixed $v): string => is_array($v) ? trim(((string) ($v['title'] ?? '') !== '' ? $v['title'].' | ' : '').($v['url'] ?? '')) : (string) $v, $value);
             sort($list);
