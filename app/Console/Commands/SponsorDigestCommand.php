@@ -53,7 +53,7 @@ class SponsorDigestCommand extends Command
                 continue;
             }
             try {
-                Mail::to($user->email)->send(new SponsorDigest($names, $items, $total));
+                Mail::to($user->email)->send(new SponsorDigest(array_values($names), array_values($items), $total));
                 $sent++;
             } catch (Throwable $e) {
                 report($e);

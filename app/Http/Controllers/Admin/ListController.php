@@ -89,9 +89,9 @@ class ListController extends Controller
      */
     private static function sponsors(): array
     {
-        return User::query()->whereIn('id', DB::table('user_roles')->select('user_id'))->orderBy('name')->get()
+        return array_values(User::query()->whereIn('id', DB::table('user_roles')->select('user_id'))->orderBy('name')->get()
             ->filter(fn (User $u): bool => $u->isActive() && $u->hasPermission('edit-terms'))
-            ->map(fn (User $u): array => ['id' => (string) $u->id, 'name' => (string) $u->name])->values()->all();
+            ->map(fn (User $u): array => ['id' => (string) $u->id, 'name' => (string) $u->name])->all());
     }
 
     private static function iso(mixed $value): ?string
