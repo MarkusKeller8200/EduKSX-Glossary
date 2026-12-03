@@ -44,21 +44,21 @@ Alles Übrige bleibt in der Schweiz. Keine Bekanntgabe an Dritte zu Werbezwecken
 
 Was geschieht wo, wenn ein Konto gelöscht wird (vorläufig sofort, endgültig nach [30 Tagen] bzw. sofort auf Antrag):
 
-| Ort                                             | Was mit den Daten der Person geschieht                                                        | Frist / Nachweis                                                                                                           |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Konto, Sitzungen, Tokens, Verknüpfungen         | Anmeldung gesperrt, Sitzungen und Tokens beendet; endgültig gelöscht                          | sofort bzw. [30 Tage], `AccountManager::delete`, `glossary:loeschfristen`, Löschregister                                   |
-| Meine Darstellung, Mitgliedschaften             | gelöscht                                                                                      | mit dem Konto (`Journal::forget`)                                                                                          |
-| Revisionen der Begriffe                         | Bezeichnung → «Gelöschtes Konto», Bezug entfernt; Inhalte bleiben (fachlich, CC BY 4.0)       | mit dem Konto (DEC-020)                                                                                                    |
-| Vorschläge, Kandidaten, Bewerbungen             | ohne Personenbezug weitergeführt bzw. gelöscht (Bewerbungen sofort)                           | mit dem Konto                                                                                                              |
-| Änderungs- und Audit-Protokoll                  | Bezug und Bezeichnung entfernt (`DataChanges::forget`); Audit-Eintrag zur Löschung nur mit ID | mit dem Konto; Audit [5 Jahre]                                                                                             |
-| Mail-Protokoll, fehlgeschlagene Mails           | Adresse nur maskiert; fehlgeschlagene Aufträge enthalten die Mail                             | 90 bzw. 30 Tage                                                                                                            |
-| Server-Logs                                     | IP-Adresse und Aufrufe                                                                        | 14 Tage (Docker-Rotation, zentrale Protokolle)                                                                             |
-| Sicherung vor Update (`docker/entrypoint.sh`)   | enthält das Konto bis zum Überschreiben                                                       | die letzten 10 Sicherungen                                                                                                 |
-| Litestream (laufende Replikation, Swiss Backup) | enthält das Konto in älteren Ständen (nur test-01)                                            | 7 Tage (`retention: 168h` in `stacks/test/glossary/litestream.yml`, MarKusSX-Operation; bestätigt 03.12.2026)              |
-| restic/Backrest (ausser Haus, Swiss Backup)     | enthält das Konto in älteren Ständen                                                          | 30 Tage (Plan des Glossary, #207)                                                                                          |
-| Vollständige Dumps (Download)                   | ausserhalb des Servers                                                                        | spätestens 30 Tage, Verantwortung der herunterladenden Person (#268)                                                       |
-| dev und test                                    | nur Testdaten bzw. anonymisierte Kopien (B12) – keine echten Konten                           | Kopien mit echten Daten (`dump-*.zip`, `dev-app-key`) auf dev, prod-01 und dem Arbeitsplatz löschen (Abschnitt 5, Punkt 6) |
-| Wiederherstellung einer Sicherung               | vor dem Start wird das Löschregister angewendet; gelöschte Konten bleiben gelöscht            | `LOESCHKONZEPT.md` «Nach einer Wiederherstellung»                                                                          |
+| Ort                                             | Was mit den Daten der Person geschieht                                                        | Frist / Nachweis                                                                                              |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Konto, Sitzungen, Tokens, Verknüpfungen         | Anmeldung gesperrt, Sitzungen und Tokens beendet; endgültig gelöscht                          | sofort bzw. [30 Tage], `AccountManager::delete`, `glossary:loeschfristen`, Löschregister                      |
+| Meine Darstellung, Mitgliedschaften             | gelöscht                                                                                      | mit dem Konto (`Journal::forget`)                                                                             |
+| Revisionen der Begriffe                         | Bezeichnung → «Gelöschtes Konto», Bezug entfernt; Inhalte bleiben (fachlich, CC BY 4.0)       | mit dem Konto (DEC-020)                                                                                       |
+| Vorschläge, Kandidaten, Bewerbungen             | ohne Personenbezug weitergeführt bzw. gelöscht (Bewerbungen sofort)                           | mit dem Konto                                                                                                 |
+| Änderungs- und Audit-Protokoll                  | Bezug und Bezeichnung entfernt (`DataChanges::forget`); Audit-Eintrag zur Löschung nur mit ID | mit dem Konto; Audit [5 Jahre]                                                                                |
+| Mail-Protokoll, fehlgeschlagene Mails           | Adresse nur maskiert; fehlgeschlagene Aufträge enthalten die Mail                             | 90 bzw. 30 Tage                                                                                               |
+| Server-Logs                                     | IP-Adresse und Aufrufe                                                                        | 14 Tage (Docker-Rotation, zentrale Protokolle)                                                                |
+| Sicherung vor Update (`docker/entrypoint.sh`)   | enthält das Konto bis zum Überschreiben                                                       | die letzten 10 Sicherungen                                                                                    |
+| Litestream (laufende Replikation, Swiss Backup) | enthält das Konto in älteren Ständen (nur test-01)                                            | 7 Tage (`retention: 168h` in `stacks/test/glossary/litestream.yml`, MarKusSX-Operation; bestätigt 03.12.2026) |
+| restic/Backrest (ausser Haus, Swiss Backup)     | enthält das Konto in älteren Ständen                                                          | 30 Tage (Plan des Glossary, #207)                                                                             |
+| Vollständige Dumps (Download)                   | ausserhalb des Servers                                                                        | spätestens 30 Tage, Verantwortung der herunterladenden Person (#268)                                          |
+| dev und test                                    | nur Testdaten bzw. anonymisierte Kopien (B12) – keine echten Konten                           | Kopien mit echten Daten auf dev und prod-01 gelöscht (03.12.2026)                                             |
+| Wiederherstellung einer Sicherung               | vor dem Start wird das Löschregister angewendet; gelöschte Konten bleiben gelöscht            | `LOESCHKONZEPT.md` «Nach einer Wiederherstellung»                                                             |
 
 Damit ist ein gelöschtes Konto spätestens nach **[30 Tagen] + 30 Tagen** (endgültige Löschung plus Ablauf der
 Sicherungen ausser Haus) aus allen Systemen verschwunden, die der Betreiber kontrolliert – ausgenommen heruntergeladene
@@ -66,13 +66,13 @@ Dumps.
 
 ## 5. Entscheide und Stand (03.12.2026)
 
-| Nr. | Punkt                   | Entscheid / Stand                                                                                          |
-| --- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1   | AVV mit Infomaniak      | DPA als Teil der ANB vorhanden; ANB, DPA, Cloud-Server und Swiss Backup (Fassungen 03.12.2026) auf dem NAS |
-| 2   | Cloudflare              | nur DNS, kein Proxy (geprüft)                                                                              |
-| 3   | Microsoft               | freiwillige Wahl, Microsoft eigenständig verantwortlich                                                    |
-| 4   | Organisationen          | Betreiber allein verantwortlich                                                                            |
-| 5   | Litestream              | 7 Tage (so eingestellt, nur test-01)                                                                       |
-| 6   | Kopien mit echten Daten | löscht der Projektverantwortliche (Befehle erhalten) – danach hier vermerken                               |
+| Nr. | Punkt                   | Entscheid / Stand                                                                                                                |
+| --- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | AVV mit Infomaniak      | DPA als Teil der ANB vorhanden; ANB, DPA, Cloud-Server und Swiss Backup (Fassungen 03.12.2026) auf dem NAS                       |
+| 2   | Cloudflare              | nur DNS, kein Proxy (geprüft)                                                                                                    |
+| 3   | Microsoft               | freiwillige Wahl, Microsoft eigenständig verantwortlich                                                                          |
+| 4   | Organisationen          | Betreiber allein verantwortlich                                                                                                  |
+| 5   | Litestream              | 7 Tage (so eingestellt, nur test-01)                                                                                             |
+| 6   | Kopien mit echten Daten | erledigt 03.12.2026: `dev-nach-prod.zip` auf dev (3 Stellen) und prod-01 (1 Stelle) gelöscht, keine `dev-app-key` mehr vorhanden |
 
 Danach: Freigabecheck in DATENSCHUTZ-ENTWURF.md §12 und rechtliche Prüfung (#66, #278).
