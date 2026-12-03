@@ -124,6 +124,10 @@ class OrganizationTest extends TestCase
     public function test_einladen_mehrere_adressen_und_beitritt_nur_nach_bestaetigung(): void
     {
         [$organization, $admin] = $this->organisation();
+        // bestehendes Konto (#566): vor der Einladung angelegt. Sonst hängt der Test an der Sekunde – liegt die Einladung
+        // eine Sekunde vor dem Konto, gilt das Konto als neu und tritt nach #461 bei der Anmeldung automatisch bei.
+        $neu = $this->userWithRoles([Role::USER], 'neu@schule.ch', false);
+        $this->travel(1)->seconds();
 
         $this->actingAs($admin)->post('/organisation/einladungen', ['adressen' => 'neu@schule.ch; Zwei@Schule.ch,falsch, admin@schule.ch'])
             ->assertRedirect()->assertSessionHas('status');
@@ -131,7 +135,6 @@ class OrganizationTest extends TestCase
 
         // Anmeldung: Hinweis, aber kein automatischer Beitritt
         $this->app['auth']->forgetGuards();
-        $neu = $this->userWithRoles([Role::USER], 'neu@schule.ch', false);
         $this->post('/anmelden', ['email' => 'neu@schule.ch', 'password' => 'ein-langes-Test-Passwort-1'])
             ->assertRedirect()->assertSessionHas('status', fn (string $m): bool => str_contains($m, 'Schule Muster'));
         $this->assertFalse(OrganizationMember::query()->where('user_id', $neu->id)->exists());
