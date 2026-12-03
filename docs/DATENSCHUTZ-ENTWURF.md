@@ -1,6 +1,6 @@
 # Datenschutzerklärung EduKSX-Glossary
 
-**Version:** 1.0 · **Gültig ab:** 03.12.2026
+**Version:** 1.1 · **Gültig ab:** [Datum des Release 0.20.0]
 
 ## 1. Verantwortliche Stelle
 
@@ -117,7 +117,7 @@ Die Fristen sind in einem internen Löschkonzept je Datenkategorie festgelegt un
 | Änderungsjournal der Begriffe                                         | bleibt; bei Kontolöschung Name durch «Gelöschtes Konto» ersetzt                                                                               |
 | Vorschläge und Moderation                                             | 24 Monate nach Abschluss mit Personenbezug, danach ohne                                                                                       |
 | Gemeldete Kandidaten                                                  | Kommentar und Zuordnung zum Konto 24 Monate nach dem Entscheid; Wort und Zähler bleiben                                                       |
-| Rollen- und Sicherheits-Audits, Verlauf von Konten und Organisationen | **2 Jahre**; Personenbezug bei Kontolöschung entfernt                                                                                         |
+| Rollen- und Sicherheits-Audits, Verlauf von Konten und Organisationen | **1 Jahr**; Personenbezug bei Kontolöschung entfernt                                                                                          |
 | Mail-Protokoll                                                        | 90 Tage, Adresse nur maskiert                                                                                                                 |
 | Statistik (Tageszähler)                                               | 25 Monate                                                                                                                                     |
 | Suchen ohne Treffer                                                   | 90 Tage nach der letzten gleichen Suche; nur Suchtext und Zähler                                                                              |

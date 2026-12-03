@@ -99,7 +99,7 @@ class ProcessingRecord extends Command
             '',
             '- Geltungsbereiche getrennt (DB B1), Datenklassen je Spalte (DB B2, docs/DATENKLASSEN.md), Löschregister (DB B3)',
             '- Zweiter Faktor für privilegierte Rechte; Servicekonten mit Scopes und befristeten Tokens',
-            '- Historie ohne personenbezogene Werte (DB A7); Sicherheitsprotokoll 2 Jahre',
+            '- Historie ohne personenbezogene Werte (DB A7); Sicherheitsprotokoll 1 Jahr',
             '- Sicherung vor jedem Update und ausser Haus (docs/LOESCHKONZEPT.md); Kopien für dev und test nur anonymisiert (DB B12)',
             '',
             '## 5. Rechte der Betroffenen',
