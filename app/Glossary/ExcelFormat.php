@@ -17,7 +17,8 @@ use Carbon\CarbonImmutable;
  * Text. Neu «Alternative Schreibweisen» (gemeinsam freigegeben).
  *
  * Version 1 (Intranet mit «Abkürzung eigene», «Alias eigene», «Bezeichnung eigene», «Intern genutzt in») wird seit
- * 0.12.0 nicht mehr unterstützt (DEC-030): der Import erkennt sie an OLD_COLUMNS und lehnt die Datei ab.
+ * 0.12.0 nicht mehr unterstützt (DEC-030): der Import erkennt sie an OLD_COLUMNS und lehnt die Datei ab – ausser beim Vollexport
+ * des Intranets (INTRANET_FULL, #85), dort werden diese Spalten ignoriert.
  */
 final class ExcelFormat
 {
@@ -49,6 +50,13 @@ final class ExcelFormat
 
     /** Spalten des alten Formats (Version 1), nur zum Erkennen. */
     public const OLD_COLUMNS = ['Abkürzung eigene', 'Alias eigene', 'Bezeichnung eigene', 'Intern genutzt in'];
+
+    /**
+     * Zusatzspalten des Vollexports des Intranets (#85, sek-intranet#157). Mit diesen Spalten wird die Datei trotz der
+     * Spalten aus OLD_COLUMNS angenommen; diese und «Intern genutzt in (Schlüssel)» werden ignoriert (keine Altwerte,
+     * DEC-030). «Doppelte geprüft» wird als Entscheid übernommen, «Erstellt»/«Geändert» kommen ins Journal.
+     */
+    public const INTRANET_FULL = ['Intern genutzt in (Schlüssel)', 'Doppelte geprüft', 'Erstellt', 'Geändert'];
 
     /** Spalten mit Mehrfachwerten («;»). */
     public const MULTI = ['Kategorien', 'Aliase offiziell', 'Alternative Schreibweisen', 'Herkunft'];

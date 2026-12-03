@@ -15,6 +15,8 @@ type Zeile = {
     aenderungen: Record<string, string>;
     werte: Record<string, string>;
     vorher: Record<string, string>;
+    /** Seit dem letzten Import im Glossary geändert (#85) */
+    geschuetzt?: string[];
 };
 
 type Auswahl = Record<
@@ -122,6 +124,8 @@ export default function ImportPreview({
     vorhanden,
     listen,
     fehlendeSpalten,
+    ignorierteSpalten = [],
+    doppelte = { uebernommen: [], abweichend: [] },
     auswahl,
     ki,
 }: {
@@ -134,6 +138,8 @@ export default function ImportPreview({
     vorhanden: number;
     listen: { Kategorien: string[]; Herkunft: string[] };
     fehlendeSpalten: string[];
+    ignorierteSpalten?: string[];
+    doppelte?: { uebernommen: string[]; abweichend: string[] };
     auswahl: Auswahl | null;
     ki: boolean;
 }) {
@@ -408,6 +414,14 @@ export default function ImportPreview({
                                                                 : 'neu'}
                                                         </span>
                                                     ) : null}
+                                                    {geaendert &&
+                                                    (
+                                                        p.geschuetzt ?? []
+                                                    ).includes(f) ? (
+                                                        <span className="ml-1 rounded bg-destructive/10 px-1 text-[10px] font-medium text-destructive">
+                                                            im Glossary geändert
+                                                        </span>
+                                                    ) : null}
                                                 </dt>
                                                 <dd
                                                     translate="no"
@@ -624,6 +638,27 @@ export default function ImportPreview({
                 gewählt. Es wird nie etwas gelöscht.
             </p>
 
+            {ignorierteSpalten.length > 0 ? (
+                <Alert className="mt-6">
+                    <AlertDescription>
+                        Vollexport des Intranets – diese Spalten werden nicht
+                        übernommen: {ignorierteSpalten.join(', ')}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            {doppelte.uebernommen.length > 0 ||
+            doppelte.abweichend.length > 0 ? (
+                <Alert className="mt-6">
+                    <AlertDescription>
+                        {doppelte.uebernommen.length > 0
+                            ? `«Doppelte geprüft» wird als «mehrdeutig belassen» übernommen: ${doppelte.uebernommen.join(', ')}. `
+                            : null}
+                        {doppelte.abweichend.length > 0
+                            ? `Nicht übernommen, weil die Gruppe im Glossary andere Begriffe enthält: ${doppelte.abweichend.join(', ')} (unter «Doppelte» prüfen).`
+                            : null}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
             {fehlendeSpalten.length > 0 ? (
                 <Alert className="mt-6">
                     <AlertDescription>
