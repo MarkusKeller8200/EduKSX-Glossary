@@ -22,6 +22,7 @@ class ServiceAccountController extends Controller
         'service.created' => 'Servicekonto angelegt',
         'service.enabled' => 'Servicekonto entsperrt',
         'service.disabled' => 'Servicekonto gesperrt',
+        'service.scopes' => 'Scopes geändert',
         'token.created' => 'Token erstellt',
         'token.revoked' => 'Token widerrufen',
         'token.used' => 'Zugriff mit Token',
@@ -119,6 +120,19 @@ class ServiceAccountController extends Controller
         }
 
         return back()->with('neues_token', $plain)->with('status', 'Token erstellt – jetzt kopieren, es wird nur einmal angezeigt.');
+    }
+
+    /** Scopes nachträglich ändern (#554), Token bleiben gültig. */
+    public function updateScopes(Request $request, ServiceAccount $account): RedirectResponse
+    {
+        $data = $request->validate(['scopes' => ['array'], 'scopes.*' => ['string']]);
+        try {
+            $this->manager->updateScopes($this->currentUser($request), $account, array_values(array_map('strval', (array) ($data['scopes'] ?? []))));
+        } catch (AccessDenied $e) {
+            throw ValidationException::withMessages(['scopes' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Scopes gespeichert – bestehende Token gelten mit den neuen Rechten.');
     }
 
     public function revokeToken(Request $request, ServiceAccountToken $token): RedirectResponse

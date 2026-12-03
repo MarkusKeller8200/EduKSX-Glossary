@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -98,6 +99,11 @@ export default function ServiceAccountShow({
                     {konto.scopes.length
                         ? konto.scopes.map((s) => scopeNamen[s] ?? s).join('; ')
                         : 'keine (nur Selbstauskunft)'}
+                    <ScopesAendern
+                        id={konto.id}
+                        aktuell={konto.scopes}
+                        scopeNamen={scopeNamen}
+                    />
                 </dd>
                 <dt className="text-muted-foreground">Angelegt</dt>
                 <dd>{konto.angelegt ?? '–'}</dd>
@@ -259,6 +265,82 @@ function NeuesTokenForm({ id, maxTage }: { id: string; maxTage: number }) {
             </Button>
             <div className="sm:col-span-3">
                 <InputError message={errors.name ?? errors.tage} />
+            </div>
+        </form>
+    );
+}
+
+/** Scopes nachträglich ändern (#554): Token bleiben gültig. */
+function ScopesAendern({
+    id,
+    aktuell,
+    scopeNamen,
+}: {
+    id: string;
+    aktuell: string[];
+    scopeNamen: Record<string, string>;
+}) {
+    const [offen, setOffen] = useState(false);
+    const form = useForm<{ scopes: string[] }>({ scopes: aktuell });
+    if (!offen) {
+        return (
+            <Button
+                variant="link"
+                size="sm"
+                className="h-auto px-1"
+                onClick={() => setOffen(true)}
+            >
+                ändern
+            </Button>
+        );
+    }
+    const speichern = (e: FormEvent) => {
+        e.preventDefault();
+        form.put(`/admin/servicekonten/${id}/scopes`, {
+            preserveScroll: true,
+            onSuccess: () => setOffen(false),
+        });
+    };
+    return (
+        <form onSubmit={speichern} className="mt-2 grid gap-2">
+            {Object.entries(scopeNamen).map(([key, label]) => (
+                <label key={key} className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                        checked={form.data.scopes.includes(key)}
+                        onCheckedChange={(v) =>
+                            form.setData(
+                                'scopes',
+                                v === true
+                                    ? [...form.data.scopes, key]
+                                    : form.data.scopes.filter((s) => s !== key),
+                            )
+                        }
+                    />
+                    <span>
+                        <code>{key}</code> – {label}
+                    </span>
+                </label>
+            ))}
+            <InputError message={form.errors.scopes} />
+            <p className="text-xs text-muted-foreground">
+                Bestehende Token bleiben gültig und erhalten sofort die neuen
+                Rechte.
+            </p>
+            <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={form.processing}>
+                    Scopes speichern
+                </Button>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                        form.reset();
+                        setOffen(false);
+                    }}
+                >
+                    Abbrechen
+                </Button>
             </div>
         </form>
     );

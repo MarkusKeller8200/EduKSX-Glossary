@@ -198,6 +198,31 @@ final class ServiceAccountManager
         }
     }
 
+    /**
+     * Scopes eines bestehenden Kontos ändern (#554): Token bleiben gültig und erhalten die neuen Rechte. Gleiche Regeln
+     * wie beim Anlegen; der Organisations-Scope nur bei Konten einer Organisation.
+     *
+     * @param  list<string>  $scopes
+     */
+    public function updateScopes(User $actor, ServiceAccount $account, array $scopes): void
+    {
+        $normalized = [];
+        foreach ($scopes as $scope) {
+            array_push($normalized, ...(self::LEGACY_SCOPES[$scope] ?? [$scope]));
+        }
+        $scopes = array_values(array_unique($normalized));
+        $old = self::current($account->scopes);
+        $this->guard($actor, $account, null, 'service.scopes', function () use ($actor, $account, $scopes, $old): void {
+            $this->requireManage($actor, $account);
+            // nur neu hinzukommende Scopes gegen die eigenen Rechte prüfen; Entfernen geht immer
+            $this->requireScopes($actor, array_values(array_diff($scopes, $old)));
+            if (in_array(self::ORG_SCOPE, $scopes, true) && $account->organization_id === null && ! in_array(self::ORG_SCOPE, $old, true)) {
+                throw new AccessDenied('Scope «'.self::ORG_SCOPE.'» nur für Servicekonten einer Organisation.');
+            }
+        }, ['old' => $old, 'new' => $scopes]);
+        $account->forceFill(['scopes' => $scopes])->save();
+    }
+
     public function setStatus(User $actor, ServiceAccount $account, bool $active): void
     {
         $this->guard($actor, $account, null, $active ? 'service.enabled' : 'service.disabled', fn () => $this->requireManage($actor, $account));
