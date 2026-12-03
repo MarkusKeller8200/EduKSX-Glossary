@@ -16,10 +16,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Ändert sich die Seite, werden die Begriffe dieser Herkunft zur Prüfung fällig und neue Kürzel erscheinen als Kandidaten;
   ist sie nicht erreichbar, erscheint das unter Prüfbedarf. Jede Kategorie kann einen Paten haben, der einmal im Monat
   per Mail auf fällige Begriffe hingewiesen wird.
-- **KI-Recherche als Vorschläge (#588):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
+- **KI-Recherche als Vorschläge (#588, #597):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
   Aliase, Gültigkeit, Status, Übersetzungen und das Kennzeichen «KI-unterstützt»), auch zu Entwürfen. Unter Vorschläge ›
   «Gesammelt prüfen» übernimmt oder lehnt die Redaktion viele Vorschläge auf einmal ab, Feld für Feld abwählbar. Die
-  KI-Anleitung beschreibt den Weg über die API mit zwei Prompts.
+  KI-Anleitung beschreibt den Weg über die API mit zwei Prompts. Der Prompt zum Kopieren fragt jetzt Schritt für Schritt
+  nach Weg (mit Servicekonto Vorschläge, sonst Datei), Quellen (vorhandene Herkünfte als Standard, neue Adresse als
+  eindeutig bestimmte neue Herkunft), Thema und Umfang und beginnt erst nach einem bestätigten Ausführungsplan; Schwerpunkt
+  Kanton Zürich. Seite und Markdown zeigen die Adressen der jeweiligen Umgebung; Beispiele berichtigt.
 - **MCP-Server mit Token (#491):** Mit dem Token eines Servicekontos zeigt der MCP-Server je nach Scope zusätzlich
   Werkzeuge zum Vorschlagen neuer Begriffe und von Änderungen, zum Stand eines Vorschlags, zum Arbeitsstand (auch
   Entwürfe, neuer Scope «Arbeitsstand lesen») und zur Darstellung der eigenen Organisation. Begrenzer je Token, Protokoll

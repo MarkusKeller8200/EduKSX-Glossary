@@ -87,7 +87,7 @@ class PageController extends Controller
     /** Mit KI recherchieren (#481): Anleitung aus docs/KI-ANLEITUNG.md, Prompt zum Kopieren, Vorlage. */
     public function aiGuide(): Response
     {
-        $markdown = (string) @file_get_contents(base_path(AiGuide::PATH));
+        $markdown = AiGuide::forOrigin((string) @file_get_contents(base_path(AiGuide::PATH)), url('/'));
 
         return Inertia::render('ki-anleitung', [
             // eigene Datei; HTML darin wird entfernt, unsichere Links nicht zugelassen
@@ -105,7 +105,9 @@ class PageController extends Controller
     /** Anleitung als Markdown zum Weitergeben an einen KI-Assistenten (#481). */
     public function aiGuideMarkdown(): SymfonyResponse
     {
-        return response((string) @file_get_contents(base_path(AiGuide::PATH)), 200, ['Content-Type' => 'text/markdown; charset=UTF-8']);
+        $markdown = AiGuide::forOrigin((string) @file_get_contents(base_path(AiGuide::PATH)), url('/'));
+
+        return response($markdown, 200, ['Content-Type' => 'text/markdown; charset=UTF-8']);
     }
 
     public function developers(DataModel $model): Response

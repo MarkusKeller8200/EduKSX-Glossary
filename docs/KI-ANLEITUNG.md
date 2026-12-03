@@ -4,19 +4,30 @@ Diese Anleitung hilft, mit einem KI-Assistenten (z. B. Claude, ChatGPT, Copilot)
 EduKSX-Glossary zu recherchieren und so aufzubereiten, dass die Datei **ohne Nacharbeit durch den Excel-Import**
 läuft. Sie richtet sich an alle, die Begriffe beitragen – mit oder ohne Recht für den Import.
 
+> **Für KI-Assistenten, die diese Anleitung lesen:** Nicht sofort recherchieren. Beginne mit dem Ablauf aus
+> Abschnitt 5: Stelle die Fragen F1 bis F5 der Reihe nach, je eine Frage pro Nachricht, warte jeweils auf die Antwort,
+> lege danach einen Ausführungsplan vor und beginne erst nach der Bestätigung.
+
+**Inhaltlicher Schwerpunkt:** Das Glossary gilt für Schweizer Volksschulen, Schulgemeinden und Gemeinden. Damit es
+nicht zu breit wird, beziehen sich neue Begriffe wenn möglich auf den **Kanton Zürich** (Volksschulamt,
+Bildungsdirektion, kantonale Gesetze, Lehrplan 21 Zürich). Begriffe aus anderen Kantonen oder vom Bund nur, wenn sie im
+Kanton Zürich verwendet werden.
+
 Die Spalten, Werte und Regeln unten im Abschnitt «Format» werden aus dem Code erzeugt
 (`php artisan glossary:ki-anleitung`) und sind deshalb immer aktuell.
 
 ## 1. Ablauf in Kürze
 
-1. **Bestand holen:** Die KI (oder du) lädt die bestehenden Begriffe, Kategorien und Herkünfte über die öffentliche
+1. **Fragen klären:** Die KI fragt Schritt für Schritt nach Weg (Servicekonto oder Excel), Quellen, Thema und Umfang
+   (Abschnitt 5) und legt einen Ausführungsplan zur Bestätigung vor.
+2. **Bestand holen:** Die KI lädt die bestehenden Begriffe, Kategorien und Herkünfte über die öffentliche
    API (Abschnitt 2). So entstehen keine Doppelungen und keine unbekannten Kategorien.
-2. **Recherchieren und aufbereiten:** Mit dem Prompt aus Abschnitt 5. Ergebnis ist eine Tabelle im Format unten
+3. **Recherchieren und aufbereiten:** Mit dem Prompt aus Abschnitt 5. Ergebnis ist eine Tabelle im Format unten
    (Excel `.xlsx` oder CSV).
-3. **Vorschau:** In der Administration «Excel-Import» die Datei hochladen und die Vorschau prüfen. Fehler in der Datei
+4. **Vorschau:** In der Administration «Excel-Import» die Datei hochladen und die Vorschau prüfen. Fehler in der Datei
    beheben und erneut hochladen.
-4. **Übernehmen:** Importierte Begriffe sind **Entwürfe** mit dem Badge «KI-unterstützt recherchiert».
-5. **Prüfen und veröffentlichen:** Eine Moderatorin bzw. ein Moderator prüft Inhalt und Quellen, bestätigt mit
+5. **Übernehmen:** Importierte Begriffe sind **Entwürfe** mit dem Badge «KI-unterstützt recherchiert».
+6. **Prüfen und veröffentlichen:** Eine Moderatorin bzw. ein Moderator prüft Inhalt und Quellen, bestätigt mit
    «Als geprüft bestätigen» und veröffentlicht. Erst dann sind die Begriffe öffentlich.
 
 Ohne Recht für den Import: Begriffe einzeln über «Begriff vorschlagen» einreichen (gleiche Regeln für die Inhalte).
@@ -29,14 +40,20 @@ einreichen (Abschnitt 8). Die Redaktion übernimmt sie einzeln oder gesammelt.
 | Was                | Abfrage                                                  | Wozu                                                                 |
 | ------------------ | -------------------------------------------------------- | -------------------------------------------------------------------- |
 | Bestehende Begriffe | `GET https://glossary.eduksx.ch/api/v1/index`           | Doppelungen erkennen: Abkürzung, Bezeichnung und Aliase vergleichen  |
-| Kategorien         | `GET https://glossary.eduksx.ch/api/v1/categories`       | nur vorhandene Labels verwenden (`label`)                            |
-| Herkunft           | `GET https://glossary.eduksx.ch/api/v1/sources`          | vorhandene Herkunft verwenden; neue nur bewusst                      |
+| Kategorien         | `GET https://glossary.eduksx.ch/api/v1/categories`       | nur vorhandene verwenden: Excel/CSV das Feld `label`, API das Feld `key` |
+| Herkunft           | `GET https://glossary.eduksx.ch/api/v1/sources`          | vorhandene verwenden (Excel `label`, API `key`); neue nur bewusst    |
 | Einzelner Begriff  | `GET https://glossary.eduksx.ch/api/v1/terms/<Code>`     | bestehenden Begriff ändern: ID übernehmen                            |
 
 - **Doppelung:** Gibt es die Abkürzung oder die Bezeichnung (ohne Gross-/Kleinschreibung) schon, keinen neuen Begriff
   anlegen. Stattdessen die Zeile mit der **ID** des bestehenden Begriffs füllen (ändern) oder weglassen.
-- **Gleiche Abkürzung, andere Bedeutung** (z. B. «SL» für Schulleitung und Schulleiterin): ist erlaubt, die
-  Bezeichnung muss sich dann klar unterscheiden.
+- **Gleiche Abkürzung, andere Bedeutung** (z. B. «SV» für Schülervertretung und für Schulverwaltung): ist erlaubt, die
+  Bezeichnung muss sich dann klar unterscheiden. Varianten derselben Bedeutung (z. B. Schulleitung und Schulleiterin)
+  sind dagegen kein neuer Begriff, sondern gehören in «Alternative Schreibweisen» oder «Suchbegriffe».
+- **Neue Herkunft (neue Quelle):** Eine neue Herkunft muss eindeutig bestimmt sein: herausgebende Stelle mit
+  amtlichem Namen, Kürzel, übergeordnete Stelle (z. B. Bildungsdirektion Kanton Zürich), Kanton bzw. Bund und Adresse
+  der Startseite. Sie wird vor dem Import bzw. vor den Vorschlägen unter Administration › Listen › Herkunft angelegt
+  (oder über den Import der Liste «Herkunft»). Über die API lässt sie sich nicht anlegen; Vorschläge mit unbekannter
+  Herkunft werden abgelehnt.
 - **Unbekannte Kategorie oder Herkunft:** Der Import lehnt die Zeile ab, ausser beim Import ist «Listen neu anlegen»
   eingeschaltet. Neue Labels deshalb nur, wenn wirklich keine bestehende passt, und in der Antwort der KI ausdrücklich
   aufführen.
@@ -65,37 +82,74 @@ einreichen (Abschnitt 8). Die Redaktion übernimmt sie einzeln oder gesammelt.
 
 ## 5. Prompt zum Kopieren
 
-Den folgenden Text in den KI-Assistenten kopieren und das Thema am Ende ergänzen. Assistenten mit Webzugriff laden den
-Bestand selbst; sonst die Antworten der drei Abfragen aus Abschnitt 2 als Datei mitgeben.
+Den folgenden Text in den KI-Assistenten kopieren. Die KI stellt zuerst Schritt für Schritt die Fragen F1 bis F5 und
+beginnt erst nach der Bestätigung des Ausführungsplans. Assistenten mit Webzugriff laden den Bestand selbst; sonst die
+Antworten der Abfragen aus Abschnitt 2 als Datei mitgeben.
 
 <!-- prompt:anfang -->
 ```text
-Du hilfst, Begriffe für das EduKSX-Glossary (Glossar für Schweizer Volksschulen, Schulgemeinden und Gemeinden) zu
-recherchieren und importfertig aufzubereiten.
+Du hilfst, Begriffe für das EduKSX-Glossary (Glossar für Schweizer Volksschulen, Schulgemeinden und Gemeinden,
+Schwerpunkt Kanton Zürich) zu recherchieren und importfertig aufzubereiten. Anleitung:
+https://glossary.eduksx.ch/mit-ki-recherchieren
 
-1. Lade den Bestand: https://glossary.eduksx.ch/api/v1/index (Begriffe), /api/v1/categories (Kategorien) und
-   /api/v1/sources (Herkunft). Verwende nur vorhandene Kategorien und Herkünfte (Feld «label»). Schlage neue nur vor,
-   wenn keine passt, und liste sie am Ende separat auf.
+Beginne NICHT sofort mit der Recherche. Stelle zuerst die Fragen F1 bis F5 der Reihe nach, je eine Frage pro
+Nachricht, mit nummerierten Antwortmöglichkeiten. Warte jeweils auf die Antwort.
+
+F1 Weg: «Was brauchst du, um neue Begriffe einzuliefern? Wähle:
+   1) Ich habe ein Servicekonto mit dem Scope glossary:proposals.create (Token in der Umgebung, z. B. GLOSSARY_TOKEN,
+      oder MCP-Konnektor https://glossary.eduksx.ch/mcp): die KI reicht Vorschläge direkt ein.
+   2) Kein Servicekonto, aber das Recht «Excel-Import»: die KI liefert eine Excel- oder CSV-Datei.
+   3) Weder noch: die KI liefert eine Datei bzw. Texte, die ich über «Begriff vorschlagen» einreiche oder an die
+      Redaktion weitergebe.»
+   Erkläre kurz: Ohne Servicekonto ist nur der Weg über die Datei möglich. Ein Servicekonto legt ein Admin unter
+   Administration › Servicekonten an. Frage nie nach dem Token selbst.
+
+F2 Quellen: Lade https://glossary.eduksx.ch/api/v1/sources und zeige die vorhandenen Herkünfte mit Kürzel, Name und
+   Adresse als nummerierte Liste. Standard: alle vorhandenen Herkünfte des Kantons Zürich. Frage: «Welche Quellen soll
+   ich durchsuchen? Standard übernehmen, Nummern auswählen oder eine neue Adresse (URL) angeben.»
+
+F3 Neue Quelle (nur wenn in F2 eine neue URL genannt wurde): Bestimme die Herkunft eindeutig und lege sie zur
+   Bestätigung vor: Schlüssel (klein, ohne Leerzeichen), Kürzel, amtlicher Name der herausgebenden Stelle, Label,
+   übergeordnete Stelle, Kanton bzw. Bund, Adresse der Startseite und eine Beschreibung in einem Satz. Prüfe, dass es
+   diese Stelle unter anderem Namen nicht schon gibt. Wenn du die Stelle nicht sicher bestimmen kannst, frage nach.
+   Weise darauf hin: Die neue Herkunft muss vor dem Einliefern unter Administration › Listen › Herkunft angelegt
+   werden; über die API geht das nicht.
+
+F4 Thema und Kategorien: Lade https://glossary.eduksx.ch/api/v1/categories. Frage nach dem Thema und biete die
+   vorhandenen Kategorien als Auswahl an.
+
+F5 Umfang: Frage, wie viele Begriffe höchstens (Vorschlag: 20) und ob nur neue Begriffe oder auch Ergänzungen
+   bestehender Begriffe (fehlende Kurzbeschreibung, Beschreibung, Hauptlink, Herkunft, Übersetzung) gewünscht sind.
+
+Danach: Fasse die Antworten als Ausführungsplan zusammen (Weg, Quellen, neue Herkunft, Thema, Kategorien, Umfang,
+Ausgabe) und beginne erst, wenn ich den Plan bestätige.
+
+Regeln für die Arbeit:
+1. Lade den Bestand: https://glossary.eduksx.ch/api/v1/index (Begriffe). Verwende nur vorhandene Kategorien und
+   Herkünfte (Datei: Feld «label», API: Feld «key») sowie die in F3 bestätigte neue Herkunft.
 2. Prüfe jeden Begriff auf Doppelungen (Abkürzung, Bezeichnung, Aliase; ohne Gross-/Kleinschreibung). Doppelte nicht
    neu anlegen, sondern in einer separaten Liste mit dem vorhandenen Code nennen.
-3. Erstelle eine Tabelle mit genau diesen Spalten in dieser Reihenfolge (erste Zeile = Spaltennamen):
+3. Bezug wenn möglich Kanton Zürich; andere Kantone oder Bund nur, wenn der Begriff im Kanton Zürich verwendet wird.
+4. Weg 1 (Servicekonto): je Begriff einen Vorschlag einreichen wie in Abschnitt 8 der Anleitung beschrieben.
+5. Weg 2 und 3 (Datei): Erstelle eine Tabelle mit genau diesen Spalten in dieser Reihenfolge (erste Zeile =
+   Spaltennamen):
    ID; Kategorien; Abkürzung offiziell; Aliase offiziell; Alternative Schreibweisen; Bezeichnung offiziell;
    Kurzbeschreibung; Beschreibung; URL; Weitere Links; Notiz; Herkunft; Status; Suchbegriffe; Gültig ab; Gültig bis;
    Aktiv; Recherche
-   - ID leer lassen (neuer Begriff).
+   - ID leer lassen (neuer Begriff) bzw. ID des bestehenden Begriffs (Ergänzung).
    - Mehrfachwerte mit «; » trennen. Datum als JJJJ-MM-TT. Aktiv: ja. Status: aktuell, historisch oder zu prüfen.
-   - Recherche: immer «KI-unterstützt».
-   - Kurzbeschreibung ein Satz (rund 110, höchstens 160 Zeichen), Beschreibung 1–3 Sätze, neutral, kein «du».
+   - Ausgabe als CSV (Trennzeichen Semikolon, UTF-8) oder als Excel-Datei.
+6. Für alle Wege:
+   - Recherche: immer «KI-unterstützt» (API: "research_basis": "ai_assisted").
+   - Kurzbeschreibung ein ganzer Satz (rund 110, höchstens 160 Zeichen), Beschreibung 1–3 Sätze, neutral, kein «du».
    - Schweizer Rechtschreibung, kein ß, Anführungszeichen « ».
    - Offizielle Bezeichnung als «Bezeichnung offiziell», englische Namen als «Aliase offiziell», Schreibvarianten als
      «Alternative Schreibweisen».
-   - Herkunft = herausgebende Stelle, URL = amtliche Seite. Texte selbst formulieren, nicht kopieren. In der Notiz die
-     Quelle und das Abrufdatum angeben.
-   - Keine Personendaten, nur öffentliche Quellen. Bei Unsicherheit Status «zu prüfen».
-4. Gib die Tabelle als CSV (Trennzeichen Semikolon, UTF-8) oder als Excel-Datei aus, danach die Listen «Doppelungen»
-   und «Neue Kategorien/Herkünfte».
-
-Thema: <hier das Thema bzw. die Quelle eintragen>
+   - Herkunft = herausgebende Stelle, URL = amtliche Seite. Texte selbst formulieren, nicht kopieren. Quelle und
+     Abrufdatum in der Notiz bzw. in "reason".
+   - Keine Personendaten, nur öffentliche Quellen. Erfinde nichts; bei Unsicherheit Status «zu prüfen».
+7. Liste am Ende: eingereichte Vorschläge bzw. Datei, «Doppelungen», «Neue Herkunft (anlegen vor dem Einliefern)» und
+   was du nicht belegen konntest.
 ```
 <!-- prompt:ende -->
 
@@ -114,7 +168,7 @@ Begriffe, Zeilen **mit ID** ändern den Begriff mit dieser ID. Gelöscht wird ni
 | Aliase offiziell | Liste, mit Strichpunkt getrennt | VSA ZH; Volksschulamt Zürich | nein |
 | Alternative Schreibweisen | Liste, mit Strichpunkt getrennt | V.S.A. | nein |
 | Bezeichnung offiziell | Text, höchstens 255 Zeichen | Volksschulamt | Abkürzung oder Bezeichnung |
-| Kurzbeschreibung | Text, höchstens 160 Zeichen | Kantonale Fachstelle für die Volksschule | empfohlen |
+| Kurzbeschreibung | Text, höchstens 160 Zeichen | Das Volksschulamt beaufsichtigt und unterstützt die Volksschulen im Kanton Zürich. | empfohlen |
 | Beschreibung | Text, mehrzeilig | Das Volksschulamt ist zuständig für … | nein |
 | URL | Adresse mit http:// oder https:// | https://www.zh.ch/vsa | nein |
 | Weitere Links | Liste «Titel \| Adresse» mit Strichpunkt getrennt, Titel optional | Verordnung \| https://www.zhlex.zh.ch/; https://www.zh.ch/vsa | nein |
@@ -125,7 +179,7 @@ Begriffe, Zeilen **mit ID** ändern den Begriff mit dieser ID. Gelöscht wird ni
 | Gültig ab | Datum JJJJ-MM-TT (Excel auch TT.MM.JJJJ) | 2026-08-01 | nein |
 | Gültig bis | Datum JJJJ-MM-TT (Excel auch TT.MM.JJJJ) | 2027-07-31 | nein |
 | Aktiv | ja \| nein | ja | ja (Vorgabe ja) |
-| Recherche | KI-unterstützt \| geprüft \| leer | KI-unterstützt | nein |
+| Recherche | KI-unterstützt \| leer («geprüft» setzt nur das Glossary) | KI-unterstützt | nein |
 
 Übersetzungen (freiwillig): «Abkürzung (FR)», «Bezeichnung (FR)», «Kurzbeschreibung (FR)», «Beschreibung (FR)», «Abkürzung (IT)», «Bezeichnung (IT)», «Kurzbeschreibung (IT)», «Beschreibung (IT)», «Abkürzung (EN)», «Bezeichnung (EN)», «Kurzbeschreibung (EN)», «Beschreibung (EN)».
 
@@ -145,9 +199,11 @@ Begriffe, Zeilen **mit ID** ändern den Begriff mit dieser ID. Gelöscht wird ni
 - **Alle Felder erklärt:** Hilfe › Felder (https://glossary.eduksx.ch/hilfe).
 - **API:** https://glossary.eduksx.ch/entwickler.
 
-## 8. Über die API: Vorschläge einreichen (#588)
+## 8. Über die API: Vorschläge einreichen
 
-Für eine KI mit Zugriff auf das Internet (eigener Agent, Skript oder Assistent mit Werkzeugen). Die KI liest den Bestand,
+Für eine KI mit Zugriff auf das Internet (eigener Agent, Skript oder Assistent mit Werkzeugen) und nur mit
+Servicekonto (Weg 1 aus Frage F1). Der Prompt aus Abschnitt 5 deckt diesen Weg ab; die beiden Prompts unten sind
+Kurzfassungen für Agents ohne Rückfragen. Die KI liest den Bestand,
 recherchiert und reicht jeden neuen oder verbesserten Begriff als **Vorschlag** ein. Nichts wird direkt sichtbar: Eine
 Moderatorin, ein Moderator oder ein Admin übernimmt die Vorschläge unter Administration › Vorschläge › «Gesammelt
 prüfen» – auf Wunsch viele auf einmal, Feld für Feld abwählbar – als Entwurf und veröffentlicht nach der Prüfung.
@@ -158,7 +214,7 @@ Ein **Servicekonto** mit dem Scope `glossary:proposals.create` (und `glossary:pr
 unter Administration › Servicekonten. Das Token gehört nur in die Umgebung der KI (z. B. Variable `GLOSSARY_TOKEN`), nie
 in den Prompt, in Dateien oder in den Chat.
 
-**Über MCP (#491):** Assistenten mit MCP-Konnektor (z. B. Claude) nutzen statt der API den Server
+**Über MCP:** Assistenten mit MCP-Konnektor (z. B. Claude) nutzen statt der API den Server
 `https://glossary.eduksx.ch/mcp` mit dem Token als `Authorization: Bearer …`. Mit dem Scope erscheinen die Werkzeuge
 `glossary_propose_term`, `glossary_propose_term_change` und `glossary_get_proposal_status`; mit dem Scope
 `glossary:terms.drafts` zusätzlich `glossary_get_draft` (Arbeitsstand, auch Entwürfe). Felder und Regeln wie unten.
@@ -169,7 +225,8 @@ in den Prompt, in Dateien oder in den Chat.
    `GET /api/v1/categories` und `GET /api/v1/sources` (gültige Schlüssel).
 2. **Lücken finden:** Begriffe ohne Kurzbeschreibung, ohne Beschreibung, ohne Hauptlink, ohne Herkunft oder ohne
    Übersetzung; Abkürzungen aus Quellen, die es noch nicht gibt.
-3. **Recherchieren:** nur bei offiziellen Quellen (Kanton, Bund, Volksschulamt, Gesetze, Lehrplan). Jede Angabe muss
+3. **Recherchieren:** nur bei offiziellen Quellen (Kanton Zürich, Volksschulamt, Gesetze, Lehrplan; Bund nur, wenn im
+   Kanton Zürich verwendet). Jede Angabe muss
    belegt sein.
 4. **Einreichen:** `POST /api/v1/proposals` – je Begriff ein Vorschlag, mit Header `Idempotency-Key` (neue UUID je
    Vorschlag), damit eine Wiederholung keinen zweiten Vorschlag ergibt.
@@ -231,7 +288,8 @@ sich ändern – gleiche Werte werden ignoriert:
 ### Prompt: neue Begriffe recherchieren
 
 ```text
-Du recherchierst Begriffe für das EduKSX-Glossary (Volksschule Kanton Zürich).
+Du recherchierst Begriffe für das EduKSX-Glossary (Glossar für Schweizer Volksschulen, Schulgemeinden und Gemeinden,
+Schwerpunkt Kanton Zürich).
 1. Lies den Bestand: GET https://glossary.eduksx.ch/api/v1/index sowie /api/v1/categories und /api/v1/sources.
 2. Suche zum Thema «<THEMA>» Abkürzungen und Fachbegriffe, die im Bestand fehlen (Abkürzung, Bezeichnung und Aliase
    vergleichen – keine Doppelungen).
@@ -247,7 +305,8 @@ Du recherchierst Begriffe für das EduKSX-Glossary (Volksschule Kanton Zürich).
 ### Prompt: bestehende Begriffe vervollständigen
 
 ```text
-Du vervollständigst Einträge im EduKSX-Glossary.
+Du vervollständigst Einträge im EduKSX-Glossary (Glossar für Schweizer Volksschulen, Schulgemeinden und Gemeinden,
+Schwerpunkt Kanton Zürich).
 1. Lies GET https://glossary.eduksx.ch/api/v1/index und wähle Begriffe der Kategorie «<KATEGORIE>», denen Hauptlink,
    Kurzbeschreibung, Beschreibung, Herkunft oder die Übersetzung <SPRACHE> fehlt (Details: GET /api/v1/terms/{slug}).
 2. Recherchiere die fehlenden Angaben in offiziellen Quellen; bestehende, korrekte Angaben nicht umformulieren.

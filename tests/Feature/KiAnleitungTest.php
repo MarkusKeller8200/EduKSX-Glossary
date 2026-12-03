@@ -48,6 +48,24 @@ final class KiAnleitungTest extends TestCase
         $this->assertSame(ExcelFormat::header(), $table['header']);
     }
 
+    public function test_adressen_der_eigenen_umgebung(): void
+    {
+        // #597: auf dev zeigen Seite, Prompt und Markdown nicht auf die Produktion
+        config(['app.url' => 'https://glossary-dev.example.ch']);
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://glossary-dev.example.ch');
+        $this->get('/mit-ki-recherchieren')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('prompt', fn (string $v): bool => str_contains($v, 'https://glossary-dev.example.ch/api/v1/index') && ! str_contains($v, AiGuide::ORIGIN))
+            ->where('html', fn (string $v): bool => str_contains($v, 'https://glossary-dev.example.ch/mcp') && ! str_contains($v, AiGuide::ORIGIN)));
+        $markdown = (string) $this->get('/mit-ki-recherchieren.md')->assertOk()->getContent();
+        $this->assertStringContainsString('https://glossary-dev.example.ch/mit-ki-recherchieren/vorlage.xlsx', $markdown);
+        $this->assertStringNotContainsString(AiGuide::ORIGIN, $markdown);
+    }
+
+    public function test_anzeigetext_ohne_issue_nummern(): void
+    {
+        $this->assertDoesNotMatchRegularExpression('/\(#\d+\)/', (string) file_get_contents(base_path(AiGuide::PATH)));
+    }
+
     public function test_datei_nach_anleitung_laeuft_durch_die_vorschau(): void
     {
         $this->actingAs($this->admin());
