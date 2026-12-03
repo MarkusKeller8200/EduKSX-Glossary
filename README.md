@@ -27,14 +27,14 @@ reduzierte Lesefassung: https://markuskeller8200.github.io/EduKSX-Glossary/
 
 ## Stack
 
-Wie das [sek-intranet](https://github.com/MarkusKeller8200/sek-intranet): Laravel 13 (PHP 8.4), Inertia 3, React 19,
+Wie das [sek-intranet](https://github.com/MarkusKeller8200/sek-intranet): Laravel 13 (PHP 8.5), Inertia 3, React 19,
 TypeScript, shadcn/ui, Tailwind 4 – mit **SQLite oder PostgreSQL**. Gemeinsame Bausteine aus `eduksx/core`.
 Auftritt nach CI MarKusSXCH. Konzepte: [docs/KONZEPT.md](docs/KONZEPT.md), Entscheide:
 [docs/ENTSCHEIDE.md](docs/ENTSCHEIDE.md).
 
 ## Starten
 
-Voraussetzungen: PHP 8.4, Composer, Node 22. Unter Windows genügt ein Doppelklick auf **`start.bat`**: holt den neuesten
+Voraussetzungen: PHP 8.5, Composer, Node 26. Unter Windows genügt ein Doppelklick auf **`start.bat`**: holt den neuesten
 Stand des aktuellen Branches, richtet ein und startet. `start.bat BRANCH` checkt zuerst einen anderen Branch aus
 (z. B. `start.bat excel-import`, zurück mit `start.bat main`), `start.bat --ohne-pull` startet ohne GitHub. Von Hand:
 
