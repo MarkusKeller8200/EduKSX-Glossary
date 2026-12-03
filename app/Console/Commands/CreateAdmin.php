@@ -55,7 +55,7 @@ class CreateAdmin extends Command
         $name = (string) ($this->option('name') ?: ($this->ask('Vor- und Nachname', 'Administration') ?? 'Administration'));
         $password = $this->option('password');
         if (! is_string($password) || $password === '') {
-            $password = (string) $this->secret('Passwort (mind. 12 Zeichen)');
+            $password = (string) $this->secret('Passwort (mind. 15 Zeichen)');
             if ($password !== (string) $this->secret('Passwort wiederholen')) {
                 $this->error('Die Passwörter stimmen nicht überein.');
 

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Access\IdentEvents;
+use App\Access\PasswordPolicy;
 use App\Access\Permission;
 use App\Database\PostgresSchema;
 use App\Glossary\PublicCache;
@@ -140,10 +141,7 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        // Passwörter der Admin-Konten: mindestens 12 Zeichen (KONZEPT-STACK)
-        Password::defaults(fn (): Password => app()->isProduction()
-            ? Password::min(12)->letters()->mixedCase()->numbers()->symbols()->uncompromised()
-            : Password::min(12),
-        );
+        // Passwörter (#585, KONZEPT-ANMELDUNG AN3): Vorgabe für neue Konten 15 Zeichen; je Konto PasswordPolicy::for()
+        Password::defaults(fn (): Password => PasswordPolicy::for(null));
     }
 }

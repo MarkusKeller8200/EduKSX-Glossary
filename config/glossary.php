@@ -54,6 +54,9 @@ return [
 
     'privacy_version' => env('GLOSSARY_PRIVACY_VERSION', '1.0'),
 
+    // Passwörter (#585, KONZEPT-ANMELDUNG AN5): Abgleich mit bekannten Lecks über einen externen Dienst nur per Schalter
+    'password_check_external' => (bool) env('GLOSSARY_PASSWORD_CHECK_EXTERNAL', false),
+
     // Datenschutzerklärung noch Entwurf (Hinweis auf /datenschutz), bis der Freigabecheck erledigt ist (#42)
     'privacy_draft' => (bool) env('GLOSSARY_PRIVACY_DRAFT', false),
 

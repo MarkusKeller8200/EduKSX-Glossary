@@ -50,7 +50,8 @@ export default function ResetPassword({
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="password">
-                            Neues Passwort (mind. 12 Zeichen)
+                            Neues Passwort (mind. 15 Zeichen, mit zweitem Faktor
+                            12)
                         </Label>
                         <Input
                             id="password"

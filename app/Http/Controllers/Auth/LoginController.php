@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Access\PasswordPolicy;
 use App\Access\Sso\MicrosoftLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -66,10 +67,16 @@ class LoginController extends Controller
             throw ValidationException::withMessages(['email' => 'Anmeldung nicht möglich. Bitte an die Administration wenden.']);
         }
 
+        // Passwort kürzer als die neue Regel (#585): nur Hinweis, keine Sperre
+        $weak = PasswordPolicy::weakNotice($user, (string) $credentials['password']);
+
         // Zweiter Faktor eingerichtet → erst nach dem Code anmelden (#11)
         if ($user->hasTwoFactor()) {
             $request->session()->regenerate();
             $request->session()->put(['login.id' => $user->id, 'login.remember' => $request->boolean('remember')]);
+            if ($weak !== null) {
+                $request->session()->put('login.password_notice', $weak);
+            }
 
             return redirect('/anmelden/code');
         }
@@ -79,7 +86,9 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
-        return $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect()->intended('/');
+        $response = $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect()->intended('/');
+
+        return $weak !== null ? $response->with('status', $weak) : $response;
     }
 
     public function destroy(Request $request): RedirectResponse

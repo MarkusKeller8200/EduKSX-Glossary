@@ -41,7 +41,7 @@ Damit keine ungewollten Datenänderungen entstehen, gibt es **ab dem ersten Depl
 - Erster Admin wird auf dem Server per Befehl angelegt: `php artisan glossary:admin` (fragt E-Mail und Passwort,
   speichert nur den Hash); Developer nur mit `php artisan glossary:developer` (#36). Community-Konten registrieren
   sich selbst mit Double-Opt-in oder melden sich mit Microsoft an (#41, #45).
-- Passwort mindestens 12 Zeichen, Begrenzung der Anmeldeversuche, Sitzung nur über HTTPS (Cookie `secure`,
+- Passwort mindestens 15 Zeichen (mit zweitem Faktor 12, #585), Begrenzung der Anmeldeversuche, Sitzung nur über HTTPS (Cookie `secure`,
   `httponly`, `samesite=lax`).
 - **Zweiter Faktor (TOTP)** für Admins, umgesetzt 07.11.2026 (#11): **ohne Laravel Fortify** (Zusatzpakete waren
   in der Cloud-Sitzung nicht installierbar), TOTP nach RFC 6238 in `App\Support\Totp` (geprüft mit den

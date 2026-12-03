@@ -73,12 +73,15 @@ class TwoFactorController extends Controller
 
         RateLimiter::clear($key);
         $remember = (bool) $request->session()->pull('login.remember', false);
+        $notice = $request->session()->pull('login.password_notice');   // Passwort zu kurz (#585)
         $request->session()->forget('login.id');
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
-        return $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect('/');
+        $response = $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect('/');
+
+        return is_string($notice) ? $response->with('status', $notice) : $response;
     }
 
     /** Einrichtung (Pflicht vor der Administration) bzw. Übersicht, wenn schon eingerichtet. */
