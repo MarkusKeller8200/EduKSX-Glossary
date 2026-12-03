@@ -19,7 +19,28 @@ final class Usage
         'term_view' => 'Begriff aufgerufen', 'term_open' => 'Begriff geöffnet', 'index' => 'Index geladen',
         'search_miss' => 'Suche ohne Treffer', 'export' => 'Export', 'report' => 'Meldung', 'endpoint' => 'Abruf',
         'tool' => 'Werkzeug',
+        // Rückmeldung der Lesenden (#437, P5): nur Zähler je Begriff
+        'helpful_yes' => 'Hilfreich: ja', 'helpful_no' => 'Hilfreich: nein',
     ];
+
+    /**
+     * Aufrufe und Rückmeldungen eines Begriffs in den letzten Tagen (#437, P5/P6) – für die Redaktion.
+     *
+     * @return array{aufrufe: int, hilfreich_ja: int, hilfreich_nein: int, tage: int}
+     */
+    public static function forTerm(string $code, int $days = 180): array
+    {
+        $rows = DB::table('usage_counts')->where('subject', $code)->where('day', '>=', now()->subDays($days)->toDateString())
+            ->whereIn('metric', ['term_view', 'term_open', 'helpful_yes', 'helpful_no'])
+            ->groupBy('metric')->selectRaw('metric, sum(usage_counts.count) as total')->pluck('total', 'metric');
+
+        return [
+            'aufrufe' => (int) ($rows['term_view'] ?? 0) + (int) ($rows['term_open'] ?? 0),
+            'hilfreich_ja' => (int) ($rows['helpful_yes'] ?? 0),
+            'hilfreich_nein' => (int) ($rows['helpful_no'] ?? 0),
+            'tage' => $days,
+        ];
+    }
 
     /** Zähler danach so viele Monate behalten (aggregiert, ohne Personenbezug) */
     public const RETENTION_MONTHS = 25;

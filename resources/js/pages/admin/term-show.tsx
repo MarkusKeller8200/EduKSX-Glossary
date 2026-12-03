@@ -33,6 +33,12 @@ type Begriff = Record<string, unknown> & {
     geprueft_am: string | null;
     /** Prüfintervall (#436): nächste fällige Prüfung (JJJJ-MM-TT) */
     naechste_pruefung?: string | null;
+    nutzung?: {
+        aufrufe: number;
+        hilfreich_ja: number;
+        hilfreich_nein: number;
+        tage: number;
+    } | null;
     geprueft_von: string | null;
 };
 
@@ -259,6 +265,16 @@ export default function TermShow({
                                     .split('-')
                                     .reverse()
                                     .join('.')}
+                            </span>
+                        ) : null}
+                        {b.nutzung ? (
+                            <span
+                                className="text-muted-foreground"
+                                title={`letzte ${b.nutzung.tage} Tage, ohne Personenbezug`}
+                            >
+                                {b.nutzung.aufrufe} Aufrufe · hilfreich{' '}
+                                {b.nutzung.hilfreich_ja} ja /{' '}
+                                {b.nutzung.hilfreich_nein} nein
                             </span>
                         ) : null}
                         {!b.is_active ? (

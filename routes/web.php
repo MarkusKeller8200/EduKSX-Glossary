@@ -41,8 +41,10 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PersonalDisplayController;
 use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\ProposalController;
+use App\Http\Controllers\PublicTextCheckController;
 use App\Http\Controllers\SearchEngineController;
 use App\Http\Controllers\SearchMissController;
+use App\Http\Controllers\TermFeedbackController;
 use App\Http\Middleware\AllowCandidateOrigins;
 use App\Http\Middleware\RequireTwoFactor;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -86,6 +88,10 @@ Route::middleware('auth')->group(function () {
 // Permalink je Begriff (#154, DEC-026): «g» für Glossary
 Route::get('g/{code}', [PageController::class, 'permalink'])->where('code', '[0-9A-Za-z]{6}')->name('permalink');
 Route::get('begriffe/{slug}', [PageController::class, 'term'])->where('slug', '[a-z0-9-]+')->name('term');
+// Einsammeln Stufe 3 (#437): Rückmeldung zum Begriff (P5) und Text prüfen öffentlich (E2, O2)
+Route::post('begriffe/{slug}/rueckmeldung', [TermFeedbackController::class, 'store'])->where('slug', '[a-z0-9-]+')->middleware('throttle:10,1')->name('term.feedback');
+Route::get('text-pruefen', [PublicTextCheckController::class, 'create'])->name('text-check');
+Route::post('text-pruefen', [PublicTextCheckController::class, 'store'])->middleware('throttle:10,1')->name('text-check.store');
 // Vorschläge (#113, DEC-024): ab Benutzer (Recht «propose»), nur eigene Vorschläge sichtbar
 Route::middleware(['auth', 'can:propose'])->prefix('vorschlaege')->group(function () {
     Route::get('/', [ProposalController::class, 'index'])->name('proposals');

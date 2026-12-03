@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Text prüfen für alle und Rückmeldung zum Begriff (#437):** «Text prüfen» steht ohne Anmeldung zur Verfügung (höchstens
+  10 Texte je Minute, 20 000 Zeichen); fehlende Kürzel zählt die Redaktion als Kandidaten, der Text wird nicht gespeichert.
+  Auf der Begriffsseite fragt «War diese Erklärung hilfreich?»; Aufrufe und Rückmeldungen sieht nur die Redaktion,
+  überwiegend «nein» erscheint unter Prüfbedarf.
 - **KI-Recherche als Vorschläge (#588):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
   Aliase, Gültigkeit, Status, Übersetzungen und das Kennzeichen «KI-unterstützt»), auch zu Entwürfen. Unter Vorschläge ›
   «Gesammelt prüfen» übernimmt oder lehnt die Redaktion viele Vorschläge auf einmal ab, Feld für Feld abwählbar. Die
