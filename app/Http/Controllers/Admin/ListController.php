@@ -9,12 +9,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\ListTranslation;
 use App\Models\Source;
+use App\Models\User;
 use App\Support\Download;
 use App\Support\Palette;
 use App\Support\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -80,6 +82,23 @@ class ListController extends Controller
         return redirect('/admin/listen')->with('status', "Import übernommen: {$result['neu']} neu, {$result['geaendert']} geändert.");
     }
 
+    /**
+     * Mögliche Paten (#438): aktive Konten mit Recht «edit-terms».
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    private static function sponsors(): array
+    {
+        return User::query()->whereIn('id', DB::table('user_roles')->select('user_id'))->orderBy('name')->get()
+            ->filter(fn (User $u): bool => $u->isActive() && $u->hasPermission('edit-terms'))
+            ->map(fn (User $u): array => ['id' => (string) $u->id, 'name' => (string) $u->name])->values()->all();
+    }
+
+    private static function iso(mixed $value): ?string
+    {
+        return $value instanceof \DateTimeInterface ? $value->format(DATE_ATOM) : null;
+    }
+
     /** URL-Teil → Model */
     private const LISTS = ['kategorien' => Category::class, 'herkunft' => Source::class];
 
@@ -94,12 +113,18 @@ class ListController extends Controller
                     'sort_order' => $i->sort_order, 'begriffe' => (int) $i->getAttribute('terms_count'),
                     // Prüfintervall (#436), nur Kategorien
                     'review_interval_months' => $i->getAttribute('review_interval_months'),
+                    // Einsammeln Stufe 4 (#438): Pate (Kategorien), Quelle beobachten (Herkunft)
+                    'sponsor_id' => $i->getAttribute('sponsor_id'),
+                    'is_watched' => (bool) $i->getAttribute('is_watched'),
+                    'watch_status' => $i->getAttribute('watch_status'),
+                    'watch_checked_at' => self::iso($i->getAttribute('watch_checked_at')),
+                    'watch_changed_at' => self::iso($i->getAttribute('watch_changed_at')),
                     'translations' => $this->translationForm($i),
                     'lock_version' => $i->lock_version,
                 ])->all();
         }
 
-        return Inertia::render('admin/lists', ['listen' => $data, 'farbwahl' => Palette::NAMES]);
+        return Inertia::render('admin/lists', ['listen' => $data, 'farbwahl' => Palette::NAMES, 'paten' => self::sponsors()]);
     }
 
     public function store(Request $request, string $list): RedirectResponse
@@ -182,6 +207,10 @@ class ListController extends Controller
         if ($model === Category::class) {
             // Prüfintervall (#436): leer = Vorgabe 24 Monate
             $rules['review_interval_months'] = ['nullable', 'integer', 'min:1', 'max:'.ReviewSchedule::MAX_MONTHS];
+            // Pate (#438): nur Konten mit Recht «edit-terms»
+            $rules['sponsor_id'] = ['nullable', 'uuid', Rule::in(array_column(self::sponsors(), 'id'))];
+        } else {
+            $rules['is_watched'] = ['nullable', 'boolean'];
         }
 
         return $request->validate($rules);

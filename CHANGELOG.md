@@ -12,6 +12,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   10 Texte je Minute, 20 000 Zeichen); fehlende Kürzel zählt die Redaktion als Kandidaten, der Text wird nicht gespeichert.
   Auf der Begriffsseite fragt «War diese Erklärung hilfreich?»; Aufrufe und Rückmeldungen sieht nur die Redaktion,
   überwiegend «nein» erscheint unter Prüfbedarf.
+- **Quellen beobachten und Paten je Kategorie (#438):** Herkünfte lassen sich unter Listen › Herkunft beobachten:
+  Ändert sich die Seite, werden die Begriffe dieser Herkunft zur Prüfung fällig und neue Kürzel erscheinen als Kandidaten;
+  ist sie nicht erreichbar, erscheint das unter Prüfbedarf. Jede Kategorie kann einen Paten haben, der einmal im Monat
+  per Mail auf fällige Begriffe hingewiesen wird.
 - **KI-Recherche als Vorschläge (#588):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
   Aliase, Gültigkeit, Status, Übersetzungen und das Kennzeichen «KI-unterstützt»), auch zu Entwürfen. Unter Vorschläge ›
   «Gesammelt prüfen» übernimmt oder lehnt die Redaktion viele Vorschläge auf einmal ab, Feld für Feld abwählbar. Die

@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
@@ -26,6 +26,12 @@ type Eintrag = {
     sort_order: number;
     /** Prüfintervall in Monaten (#436), nur Kategorien; leer = 24 */
     review_interval_months?: number | null;
+    /** Einsammeln Stufe 4 (#438): Pate (Kategorien), Quelle beobachten (Herkunft) */
+    sponsor_id?: string | null;
+    is_watched?: boolean;
+    watch_status?: 'ok' | 'changed' | 'unreachable' | null;
+    watch_checked_at?: string | null;
+    watch_changed_at?: string | null;
     begriffe: number;
     translations: Record<Sprache, ListUebersetzung>;
     lock_version: number;
@@ -53,9 +59,20 @@ type Werte = {
     color: string;
     sort_order: string;
     review_interval_months: string;
+    sponsor_id: string;
+    is_watched: boolean;
     translations: Record<Sprache, ListUebersetzung>;
     lock_version: number;
 };
+
+const BEOBACHTUNG: Record<string, string> = {
+    ok: 'unverändert',
+    changed: 'geändert',
+    unreachable: 'nicht erreichbar',
+};
+
+const datum = (iso?: string | null) =>
+    iso ? new Date(iso).toLocaleDateString('de-CH') : null;
 
 const TITEL = { kategorien: 'Kategorien', herkunft: 'Herkunft' } as const;
 
@@ -310,6 +327,8 @@ function Formular({
         color: eintrag?.color ?? '',
         sort_order: String(eintrag?.sort_order ?? ''),
         review_interval_months: String(eintrag?.review_interval_months ?? ''),
+        sponsor_id: eintrag?.sponsor_id ?? '',
+        is_watched: eintrag?.is_watched ?? false,
         translations: eintrag?.translations ?? {
             fr: LEER,
             it: LEER,
@@ -318,6 +337,10 @@ function Formular({
         lock_version: eintrag?.lock_version ?? 0,
     });
     const errors = form.errors as Record<string, string | undefined>;
+    const paten = (usePage().props.paten ?? []) as {
+        id: string;
+        name: string;
+    }[];
     const setUebersetzung = (
         sprache: Sprache,
         feld: keyof ListUebersetzung,
@@ -345,7 +368,10 @@ function Formular({
         }
     };
     const feld = (
-        name: Exclude<keyof Werte, 'translations' | 'lock_version'>,
+        name: Exclude<
+            keyof Werte,
+            'translations' | 'lock_version' | 'is_watched'
+        >,
         label: string,
         disabled = false,
     ) => (
@@ -377,6 +403,52 @@ function Formular({
                       'Prüfintervall in Monaten (leer = 24)',
                   )
                 : null}
+            {liste === 'kategorien' ? (
+                <div className="space-y-1">
+                    <Label htmlFor={`${liste}-${eintrag?.id ?? 'neu'}-sponsor`}>
+                        Pate (monatlicher Hinweis)
+                    </Label>
+                    <select
+                        id={`${liste}-${eintrag?.id ?? 'neu'}-sponsor`}
+                        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                        value={form.data.sponsor_id}
+                        onChange={(e) =>
+                            form.setData('sponsor_id', e.target.value)
+                        }
+                    >
+                        <option value="">kein Pate</option>
+                        {paten.map((p) => (
+                            <option key={p.id} value={p.id}>
+                                {p.name}
+                            </option>
+                        ))}
+                    </select>
+                    <InputError message={errors.sponsor_id} />
+                </div>
+            ) : (
+                <div className="space-y-1 sm:col-span-2">
+                    <label className="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={form.data.is_watched}
+                            onChange={(e) =>
+                                form.setData('is_watched', e.target.checked)
+                            }
+                        />
+                        Quelle beobachten (Adresse täglich prüfen)
+                    </label>
+                    {eintrag?.is_watched && eintrag.watch_status ? (
+                        <p className="text-xs text-muted-foreground">
+                            Zuletzt geprüft {datum(eintrag.watch_checked_at)}:{' '}
+                            {BEOBACHTUNG[eintrag.watch_status] ??
+                                eintrag.watch_status}
+                            {eintrag.watch_changed_at
+                                ? ` · letzte Änderung ${datum(eintrag.watch_changed_at)}`
+                                : ''}
+                        </p>
+                    ) : null}
+                </div>
+            )}
             <fieldset className="space-y-1 sm:col-span-3">
                 <legend className="text-sm font-medium">Farbe</legend>
                 {/* Farben direkt als Labels in ihrer Farbe (#107) – Radio-Gruppe, mit Tastatur bedienbar */}

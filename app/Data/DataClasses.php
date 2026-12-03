@@ -34,6 +34,8 @@ final class DataClasses
             'deleted_by_id' => DataClass::Internal,
             // Prüfintervall (#436)
             'review_interval_months' => DataClass::Internal,
+            // Pate der Kategorie (#438): Verweis auf ein Konto
+            'sponsor_id' => DataClass::Internal,
         ],
         'category_translations' => [
             'id' => DataClass::Internal,
@@ -300,6 +302,12 @@ final class DataClasses
             'lock_version' => DataClass::Internal,
             'deleted_at' => DataClass::Internal,
             'deleted_by_id' => DataClass::Internal,
+            // Quelle beobachten (#438)
+            'is_watched' => DataClass::Internal,
+            'watch_hash' => DataClass::Internal,
+            'watch_checked_at' => DataClass::Internal,
+            'watch_changed_at' => DataClass::Internal,
+            'watch_status' => DataClass::Internal,
         ],
         'term_aliases' => [
             'id' => DataClass::Internal,
