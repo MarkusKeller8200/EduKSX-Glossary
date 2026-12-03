@@ -130,6 +130,20 @@ class AiGuide extends Command
 HTML;
     }
 
+    /** Adresse der Produktion, wie sie in docs/KI-ANLEITUNG.md steht. */
+    public const ORIGIN = 'https://glossary.eduksx.ch';
+
+    /**
+     * Anleitung für die laufende Umgebung (#597): Adressen der Produktion durch die eigene ersetzen, damit z. B. auf dev
+     * API, MCP und Vorlage nicht auf die Produktion zeigen.
+     */
+    public static function forOrigin(string $markdown, string $origin): string
+    {
+        $origin = rtrim($origin, '/');
+
+        return $origin === '' || $origin === self::ORIGIN ? $markdown : str_replace(self::ORIGIN, $origin, $markdown);
+    }
+
     /** Prompt zum Kopieren (zwischen den Markierungen, ohne Code-Zaun). */
     public static function prompt(string $markdown): string
     {
