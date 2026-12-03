@@ -41,6 +41,9 @@ final class QualityCheck
             ['abgelaufen', 'Gültig bis überschritten, aber aktiv', 'Begriff zurückziehen oder Gültigkeit verlängern.',
                 fn (Builder $q) => $q->where('t.is_active', true)->whereNotNull('t.valid_until')->where('t.valid_until', '<', now()->toDateString()),
                 'valid_until'],
+            // Rückmeldung der Lesenden (#437, P5): mindestens 3 «nein» in 180 Tagen und mehr «nein» als «ja»
+            ['rueckmeldung-negativ', 'Oft «nicht hilfreich»', 'Lesende fanden die Erklärung wiederholt nicht hilfreich – Inhalt und Verständlichkeit prüfen.',
+                fn (Builder $q) => $q->whereIn('t.code', self::unhelpful()), null],
             ['ohne-kategorie', 'Ohne Kategorie', 'Kategorien helfen beim Filtern und bei der Zuständigkeit (Paten).',
                 fn (Builder $q) => $q->whereNotExists(fn (Builder $s) => $s->selectRaw('1')->from('term_categories as tc')->whereColumn('tc.term_id', 't.id')), null],
         ];
@@ -71,5 +74,14 @@ final class QualityCheck
         }
 
         return $out;
+    }
+
+    /** Codes der Begriffe mit überwiegend «nicht hilfreich» (#437). */
+    private static function unhelpful(): Builder
+    {
+        return DB::table('usage_counts')->select('subject')->whereIn('metric', ['helpful_yes', 'helpful_no'])
+            ->where('day', '>=', now()->subDays(180)->toDateString())->groupBy('subject')
+            ->havingRaw("sum(case when metric = 'helpful_no' then usage_counts.count else 0 end) >= 3")
+            ->havingRaw("sum(case when metric = 'helpful_no' then usage_counts.count else 0 end) > sum(case when metric = 'helpful_yes' then usage_counts.count else 0 end)");
     }
 }

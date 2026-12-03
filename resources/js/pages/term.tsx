@@ -370,13 +370,14 @@ export default function Term({ begriff: b }: { begriff: Begriff }) {
                     </p>
                 ) : null}
 
-                <p className="mt-10 text-sm">
+                <Rueckmeldung slug={b.slug} />
+                <p className="mt-4 text-sm">
                     Stimmt etwas nicht oder fehlt etwas?{' '}
                     <Link
                         href={`/vorschlaege/neu?begriff=${b.slug}`}
                         className="text-link underline underline-offset-4"
                     >
-                        Korrektur vorschlagen
+                        Fehler melden / Korrektur vorschlagen
                     </Link>
                 </p>
                 <p className="mt-4 text-xs text-muted-foreground">
@@ -385,6 +386,48 @@ export default function Term({ begriff: b }: { begriff: Begriff }) {
                 </p>
             </article>
         </>
+    );
+}
+
+/**
+ * «Hilfreich?» (#437, P5): ein Klick je Besuch, gespeichert wird nur ein Zähler je Begriff (ohne Personenbezug);
+ * die Auswertung sieht nur die Redaktion.
+ */
+function Rueckmeldung({ slug }: { slug: string }) {
+    const [gesendet, setGesendet] = useState(false);
+    const senden = (hilfreich: boolean) =>
+        router.post(
+            `/begriffe/${slug}/rueckmeldung`,
+            { hilfreich },
+            { preserveScroll: true, onSuccess: () => setGesendet(true) },
+        );
+
+    return (
+        <div className="mt-10 flex flex-wrap items-center gap-2 text-sm">
+            {gesendet ? (
+                <span className="text-muted-foreground">
+                    Danke für die Rückmeldung.
+                </span>
+            ) : (
+                <>
+                    <span>War diese Erklärung hilfreich?</span>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => senden(true)}
+                    >
+                        Ja
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => senden(false)}
+                    >
+                        Nein
+                    </Button>
+                </>
+            )}
+        </div>
     );
 }
 

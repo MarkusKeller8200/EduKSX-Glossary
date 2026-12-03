@@ -8,6 +8,7 @@ import {
     Globe,
     History,
     LifeBuoy,
+    ScanText,
     LogIn,
     LogOut,
     Menu,
@@ -34,6 +35,7 @@ import { cn } from '@/lib/utils';
 /** Menüpunkte der Website im Flyout-Menü. */
 const WEBSITE: { href: string; label: string; icon: LucideIcon }[] = [
     { href: '/', label: 'Begriffe', icon: BookOpenText },
+    { href: '/text-pruefen', label: 'Text prüfen', icon: ScanText },
     { href: '/hilfe', label: 'Hilfe', icon: LifeBuoy },
     { href: '/entwickler', label: 'Entwickler', icon: Code2 },
     { href: '/versionen', label: 'Versionen', icon: History },

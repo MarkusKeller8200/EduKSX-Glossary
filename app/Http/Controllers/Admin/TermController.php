@@ -17,6 +17,7 @@ use App\Models\Term;
 use App\Models\TermCandidate;
 use App\Models\TermRevision;
 use App\Models\User;
+use App\Statistics\Usage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\RedirectResponse;
@@ -148,6 +149,8 @@ class TermController extends Controller
                 'recherche' => $term->research_basis,
                 'geprueft_am' => $term->reviewed_at?->toIso8601String(),
                 'naechste_pruefung' => $term->review_due_at?->toDateString(),   // Prüfintervall (#436)
+                // Aufrufe und Rückmeldungen (#437, P5/P6), nur Zähler, nur für die Redaktion
+                'nutzung' => $term->code !== null && $term->published_revision_id !== null ? Usage::forTerm((string) $term->code) : null,
                 'geprueft_von' => $term->reviewed_by_id !== null ? User::query()->whereKey($term->reviewed_by_id)->value('name') : null,
                 'zusammengefuehrt_in' => ($target = $term->mergeTarget()) !== null
                     ? ['id' => $target->id, 'titel' => $target->title()]

@@ -71,6 +71,13 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                     </Link>
                     {' · '}
                     <Link
+                        href="/text-pruefen"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Text prüfen
+                    </Link>
+                    {' · '}
+                    <Link
                         href="/hilfe"
                         className="text-link underline-offset-4 hover:underline"
                     >
