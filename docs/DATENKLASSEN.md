@@ -32,6 +32,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `deleted_at` | intern |
 | `deleted_by_id` | intern |
 | `review_interval_months` | intern |
+| `sponsor_id` | intern |
 
 ## `category_translations`
 
@@ -367,6 +368,11 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `lock_version` | intern |
 | `deleted_at` | intern |
 | `deleted_by_id` | intern |
+| `is_watched` | intern |
+| `watch_hash` | intern |
+| `watch_checked_at` | intern |
+| `watch_changed_at` | intern |
+| `watch_status` | intern |
 
 ## `term_aliases`
 

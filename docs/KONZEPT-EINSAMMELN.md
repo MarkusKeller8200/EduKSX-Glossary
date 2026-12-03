@@ -92,7 +92,7 @@ Alle Kanäle münden in **einen Eingang: Kandidaten** (Abschnitt 5).
 | 1     | E1 Text prüfen (Redaktion), E3 Wunschliste, P1 Prüfbedarf – **eine Seite «Einsammeln»** | nach Freigabe (Prototyp) |
 | 2     | Kandidaten als Tabelle (verwerfen merken), P2 Prüfintervall mit «geprüft, unverändert»  | danach                   |
 | 3     | E2 öffentlich, E4 Erweiterung und Einbindung, P5 Rückmeldung, P6 Nutzung                | mit #338 (Plugins)       |
-| 4     | E5/P4 Quellen beobachten, P3 Paten mit Mail                                             | nach Stufe 2             |
+| 4     | E5/P4 Quellen beobachten, P3 Paten mit Mail                                             | umgesetzt 0.20.0 (#438)  |
 | 5     | E8/P8 KI, E7 Mail                                                                       | nur mit Freigabe (O5)    |
 
 ## 7. Entscheide (15.11.2026)

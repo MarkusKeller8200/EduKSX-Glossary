@@ -35,6 +35,7 @@ final class MailLog
         'JoinedByDomain' => 'Hinweis: in Organisation aufgenommen',
         'RoleRequestDecided' => 'Bewerbung als Moderator/in entschieden',
         'RoleRequestSubmitted' => 'Hinweis: neue Bewerbung als Moderator/in',
+        'SponsorDigest' => 'Hinweis an Paten: Prüfbedarf (monatlich)',
     ];
 
     public static function sent(MessageSent $event): void

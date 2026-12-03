@@ -15,3 +15,7 @@ Schedule::command('glossary:sicherung')->dailyAt('02:15')->withoutOverlapping();
 
 // Automatische Updates nach Richtlinie (#178): stündlich prüfen, ausgeführt nur im eingestellten Zeitfenster
 Schedule::command('glossary:updates-pruefen')->hourlyAt(5)->withoutOverlapping();
+
+// Einsammeln Stufe 4 (#438): Quellen täglich beobachten, Paten am 1. des Monats auf Fälliges hinweisen
+Schedule::command('glossary:quellen-beobachten')->dailyAt('04:40')->withoutOverlapping();
+Schedule::command('glossary:paten-hinweis')->monthlyOn(1, '07:10')->withoutOverlapping();

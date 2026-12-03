@@ -27,6 +27,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $lock_version
  * @property CarbonImmutable|null $deleted_at
  * @property string|null $deleted_by_id
+ * @property bool $is_watched Quelle beobachten (#438)
+ * @property string|null $watch_hash Prüfsumme des Seiteninhalts
+ * @property CarbonImmutable|null $watch_checked_at
+ * @property CarbonImmutable|null $watch_changed_at
+ * @property string|null $watch_status ok | changed | unreachable
  */
 class Source extends Model
 {
@@ -36,7 +41,13 @@ class Source extends Model
     protected $table = 'sources';
 
     /** @var list<string> */
-    protected $fillable = ['key', 'abbreviation', 'name', 'label', 'description', 'url', 'note', 'color', 'sort_order'];
+    protected $fillable = ['key', 'abbreviation', 'name', 'label', 'description', 'url', 'note', 'color', 'sort_order', 'is_watched'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['is_watched' => 'boolean', 'watch_checked_at' => 'immutable_datetime', 'watch_changed_at' => 'immutable_datetime'];
+    }
 
     /** @return BelongsToMany<Term, $this> */
     public function terms(): BelongsToMany

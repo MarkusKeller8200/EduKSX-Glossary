@@ -44,6 +44,10 @@ final class QualityCheck
             // Rückmeldung der Lesenden (#437, P5): mindestens 3 «nein» in 180 Tagen und mehr «nein» als «ja»
             ['rueckmeldung-negativ', 'Oft «nicht hilfreich»', 'Lesende fanden die Erklärung wiederholt nicht hilfreich – Inhalt und Verständlichkeit prüfen.',
                 fn (Builder $q) => $q->whereIn('t.code', self::unhelpful()), null],
+            // Quellen beobachten (#438): Herkunft beim letzten Abruf nicht erreichbar
+            ['quelle-nicht-erreichbar', 'Beobachtete Quelle nicht erreichbar', 'Adresse der Herkunft prüfen (verschoben, umbenannt?) und unter Listen › Herkunft nachführen.',
+                fn (Builder $q) => $q->whereIn('t.id', DB::table('term_sources as ts')->join('sources as s', 's.id', '=', 'ts.source_id')
+                    ->where('s.is_watched', true)->where('s.watch_status', 'unreachable')->select('ts.term_id')), null],
             ['ohne-kategorie', 'Ohne Kategorie', 'Kategorien helfen beim Filtern und bei der Zuständigkeit (Paten).',
                 fn (Builder $q) => $q->whereNotExists(fn (Builder $s) => $s->selectRaw('1')->from('term_categories as tc')->whereColumn('tc.term_id', 't.id')), null],
         ];
