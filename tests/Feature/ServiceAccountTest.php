@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
 use App\Models\ServiceAccountToken;
+use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -139,5 +140,39 @@ class ServiceAccountTest extends TestCase
             ->assertJsonPath('service_account.scopes', ['glossary:proposals.create', 'glossary:proposals.read']);
         $this->assertTrue($account->fresh()?->hasScope('glossary:proposals.create'));
         $this->assertFalse($account->fresh()?->hasScope('glossary:terms.read'));
+    }
+
+    /** Scopes nachträglich ändern (#554): Token bleibt gültig, Änderung im Protokoll, Rechte geprüft. */
+    public function test_scopes_nachtraeglich_aendern(): void
+    {
+        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+        $account = $this->manager->create($dev, 'Sync test', 'Entwicklungs-Sync', ['glossary:sync.read', 'glossary:sync.write']);
+        ['plain' => $plain] = $this->manager->createToken($dev, $account, 'dev', 30);
+        $this->assertNull($this->manager->authenticate($plain, 'glossary:sync.publish'));
+
+        $this->actingAs($dev)->put("/admin/servicekonten/{$account->id}/scopes", ['scopes' => ['glossary:sync.read', 'glossary:sync.write', 'glossary:sync.publish']])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        // dasselbe Token hat jetzt den neuen Scope
+        $this->assertNotNull($this->manager->authenticate($plain, 'glossary:sync.publish'));
+        $entry = ServiceAccountAudit::query()->where('service_account_id', $account->id)->where('action', 'service.scopes')->firstOrFail();
+        $this->assertSame('ok', $entry->result);
+
+        // entfernen
+        $this->put("/admin/servicekonten/{$account->id}/scopes", ['scopes' => ['glossary:sync.read']])->assertSessionHasNoErrors();
+        $this->assertNull($this->manager->authenticate($plain, 'glossary:sync.write'));
+        $this->assertNotNull($this->manager->authenticate($plain, 'glossary:sync.read'));
+        $this->get("/admin/servicekonten/{$account->id}")->assertInertia(fn (Assert $p) => $p
+            ->where('konto.scopes', ['glossary:sync.read'])
+            ->where('protokoll', fn ($log): bool => collect($log)->contains('aktion', 'Scopes geändert')));
+    }
+
+    public function test_scopes_nicht_ueber_eigene_rechte(): void
+    {
+        [$account] = $this->kontoMitToken();
+        $this->actingAs(User::query()->where('email', 'org@example.org')->firstOrFail());
+        $this->put("/admin/servicekonten/{$account->id}/scopes", ['scopes' => ['glossary:sync.write']])->assertSessionHasErrors('scopes');
+        $this->assertFalse($account->fresh()?->hasScope('glossary:sync.write'));
+        $this->actingAs($this->userWithRoles([Role::USER], 'fremd@example.org'))
+            ->put("/admin/servicekonten/{$account->id}/scopes", ['scopes' => []])->assertForbidden();
     }
 }

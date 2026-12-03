@@ -27,6 +27,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Servicekonten: Scopes nachträglich ändern (#554):** Die Berechtigungen eines Servicekontos lassen sich jetzt ändern,
+  ohne ein neues Token zu erstellen; bestehende Token erhalten sofort die neuen Rechte. Die Änderung steht im Protokoll.
 - **Datenschutzerklärung Version 1.0:** Die Datenschutzerklärung ist kein Entwurf mehr. Neu darin: Melden von Begriffen
   aus Erweiterung und Einbindung, Statistik ohne Personenbezug, KI-Assistenten (MCP), Anmeldung mit Microsoft als
   freiwillige Wahl, Cloudflare nur DNS, Aufsicht EDÖB. Das Audit-Protokoll wird neu nach 2 statt 5 Jahren gelöscht.
