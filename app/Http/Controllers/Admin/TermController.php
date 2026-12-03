@@ -150,7 +150,7 @@ class TermController extends Controller
                 'geprueft_am' => $term->reviewed_at?->toIso8601String(),
                 'naechste_pruefung' => $term->review_due_at?->toDateString(),   // Prüfintervall (#436)
                 // Aufrufe und Rückmeldungen (#437, P5/P6), nur Zähler, nur für die Redaktion
-                'nutzung' => $term->code !== null && $term->published_revision_id !== null ? Usage::forTerm((string) $term->code) : null,
+                'nutzung' => $term->published_revision_id !== null ? Usage::forTerm($term->code) : null,
                 'geprueft_von' => $term->reviewed_by_id !== null ? User::query()->whereKey($term->reviewed_by_id)->value('name') : null,
                 'zusammengefuehrt_in' => ($target = $term->mergeTarget()) !== null
                     ? ['id' => $target->id, 'titel' => $target->title()]
