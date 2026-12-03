@@ -25,11 +25,17 @@ class ContentSecurityPolicy
             return $response;
         }
         $policy = self::policy($nonce);
-        $response->headers->set('Content-Security-Policy-Report-Only', implode('; ', [...$policy, "require-trusted-types-for 'script'", 'report-uri /csp-bericht']));
+        $response->headers->set('Content-Security-Policy-Report-Only', implode('; ', [...$policy, "require-trusted-types-for 'script'", self::TRUSTED_TYPES, 'report-uri /csp-bericht']));
         $response->headers->set(self::PENDING, implode('; ', $policy));
 
         return $response;
     }
+
+    /**
+     * Zugelassene Trusted-Types-Regeln (#512): «glossary-sw» für die Registrierung des Service Workers, «dompurify» für
+     * DOMPurify (auch in Mermaid gebündelt, darum doppelt erlaubt). Weitere Regeln mit der Freigabe von Trusted Types.
+     */
+    public const TRUSTED_TYPES = "trusted-types glossary-sw dompurify 'allow-duplicates'";
 
     /** Interne Kopfzeile: Richtlinie zum Erzwingen, bis die Kopfzeilen aus eduksx/core gesetzt sind. */
     public const PENDING = 'X-Glossary-Csp';

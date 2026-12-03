@@ -3,6 +3,7 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import AdminLayout from '@/layouts/admin-layout';
 import PublicLayout from '@/layouts/public-layout';
 import { installationVorbereiten } from '@/lib/install';
+import { serviceWorkerUrl } from '@/lib/sw-url';
 import { navigationZaehlen } from '@/lib/navigation';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Glossary';
@@ -36,6 +37,8 @@ initializeTheme();
 // WebApp (#240): Service Worker nur für die Installation, ohne Zwischenspeicher
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
     window.addEventListener('load', () => {
-        void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+        void navigator.serviceWorker
+            .register(serviceWorkerUrl())
+            .catch(() => undefined);
     });
 }

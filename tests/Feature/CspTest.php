@@ -13,6 +13,7 @@ final class CspTest extends TestCase
         $policy = (string) $response->headers->get('Content-Security-Policy-Report-Only');
         $this->assertStringContainsString("default-src 'self'", $policy);
         $this->assertStringContainsString("require-trusted-types-for 'script'", $policy);
+        $this->assertStringContainsString('trusted-types glossary-sw', $policy); // #512
         $this->assertStringContainsString('report-uri /csp-bericht', $policy);
         $this->assertSame(1, preg_match("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $policy, $m));
         // Inline-Script und -Stil der Seite tragen dieselbe Nonce
