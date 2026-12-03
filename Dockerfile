@@ -1,5 +1,5 @@
 # EduKSX-Glossary – Produktions-Image (aus sek-intranet übernommen, SQLite statt JSON-Dateien)
-# Build: Composer + Node bauen Abhängigkeiten und Frontend; Laufzeit: PHP 8.4 + Apache.
+# Build: Composer + Node bauen Abhängigkeiten und Frontend; Laufzeit: PHP 8.5 + Apache.
 
 # ---------- Build ----------
 FROM php:8.5-cli AS build

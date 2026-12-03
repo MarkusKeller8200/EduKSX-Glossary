@@ -9,7 +9,7 @@ zentralen Betrieb; Tests und Migrationen laufen in der CI gegen beide.
 
 | Schicht       | Technologie                                                                                                                               | wie im Intranet                            |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Backend       | Laravel 13 (PHP 8.4)                                                                                                                      | ja                                         |
+| Backend       | Laravel 13 (PHP 8.5)                                                                                                                      | ja                                         |
 | Frontend      | React 19 + TypeScript, Inertia 3, shadcn/ui (Radix), Tailwind 4                                                                           | ja                                         |
 | GUI-Bausteine | aus dem Intranet übernommen (`components/ui`, `data-grid`, `term`), Farbwerte nach CI MarKusSXCH ([KONZEPT-DESIGN.md](KONZEPT-DESIGN.md)) | ja, Aussehen anders                        |
 | Build         | Vite (Vite Plus wie im Intranet)                                                                                                          | ja                                         |
@@ -17,9 +17,9 @@ zentralen Betrieb; Tests und Migrationen laufen in der CI gegen beide.
 | Austausch     | JSON (Übernahme aus dem Intranet, Export, GitHub Pages), Excel (XLSX)                                                                     | ja                                         |
 | API           | Laravel-Routen `/api/v1`, OpenAPI 3.1 (`openapi/glossary-v1.json`), Doku mit Scalar                                                       | ja                                         |
 | Anmeldung     | **lokaler Admin ab dem ersten Deployment** (Session, Passwort, zweiter Faktor)                                                            | anders (Intranet: Demo-Login, später OIDC) |
-| Tests         | PHPUnit, PHPStan Level 7 (Larastan), Pint, `vp check`                                                                                     | ja                                         |
+| Tests         | PHPUnit (Ziel: 80 % Abdeckung für Services/Policies, Plattform), PHPStan Level 7 (Larastan), Pint, `vp check`                             | ja                                         |
 | Prüfbefehl    | `composer ci:check` (inkl. `release.py check`)                                                                                            | ja                                         |
-| Betrieb       | Docker-Image (PHP 8.4 + Apache), Compose, Traefik auf dem Hostinger-VPS                                                                   | ja                                         |
+| Betrieb       | Docker-Image (PHP 8.5 + Apache), Compose, Traefik auf dem Hostinger-VPS                                                                   | ja                                         |
 | Deployment    | GitHub Actions → SSH → `docker compose up --build`, Prüfadresse `/up`                                                                     | ja                                         |
 
 ### Warum so
@@ -76,6 +76,7 @@ site/           reduzierte statische Fassung (GitHub Pages), Daten aus dem Expor
 - Community-Anmeldung entschieden und umgesetzt (0.4.0): bestätigtes persönliches Konto mit Double-Opt-in bzw. Anmeldung mit Microsoft. Microsoft-App-Tenant für den Betrieb und Edulog-Aufnahme (#46) sind weiterhin offen.
 - Lizenz für Software und Daten (vor dem Übernehmen von Code aus dem privaten Intranet).
 - Versionen beim Start auf Support prüfen (Laravel, PHP, Node).
+- Stand 03.12.2026 (#519, #584): PHP 8.5, Node 26, PostgreSQL 18 in Image und CI (Plattform KONZEPT-STACK, Frist 31.12.2026).
 - Sicherung der SQLite-Datei (Ziel, Intervall, Wiederherstellungstest).
 
 ## Geschützter Ausbau der Benutzerverwaltung (DEC-017)
