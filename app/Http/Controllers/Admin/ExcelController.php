@@ -160,7 +160,7 @@ class ExcelController extends Controller
             'token' => $token,
             'datei' => (string) ($cached['datei'] ?? 'Datei'),
             'fehlendeSpalten' => array_values(array_filter((array) ($cached['fehlende'] ?? []), fn (string $c): bool => ! ($ai && $c === 'Recherche'))),
-            'ignorierteSpalten' => array_values((array) ($cached['ignoriert'] ?? [])),
+            'ignorierteSpalten' => $cached['ignoriert'] ?? [],
             'auswahl' => $choice === [] ? null : $choice,
             'ki' => $ai,
             ...$result,

@@ -27,10 +27,14 @@ final class Duplicates
     {
         $dismissed = array_flip(DuplicateDecision::query()->pluck('signature')->all());
 
-        return array_values(array_map(
-            fn (array $group): array => array_diff_key($group, ['schluessel' => true]),
-            array_filter($this->all(), fn (array $group): bool => ! isset($dismissed[$group['signatur']])),
-        ));
+        $out = [];
+        foreach ($this->all() as $group) {
+            if (! isset($dismissed[$group['signatur']])) {
+                $out[] = ['signatur' => $group['signatur'], 'art' => $group['art'], 'wert' => $group['wert'], 'begriffe' => $group['begriffe']];
+            }
+        }
+
+        return $out;
     }
 
     /** Anzahl Entscheide «mehrdeutig belassen». */
