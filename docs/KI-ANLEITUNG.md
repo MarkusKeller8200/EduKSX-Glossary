@@ -113,7 +113,7 @@ F3 Neue Quelle (nur wenn in F2 eine neue URL genannt wurde): Bestimme die Herkun
    übergeordnete Stelle, Kanton bzw. Bund, Adresse der Startseite und eine Beschreibung in einem Satz. Prüfe, dass es
    diese Stelle unter anderem Namen nicht schon gibt. Wenn du die Stelle nicht sicher bestimmen kannst, frage nach.
    Weise darauf hin: Die neue Herkunft muss vor dem Einliefern unter Administration › Listen › Herkunft angelegt
-   werden; über die API geht das nicht.
+   werden; über die API geht das nicht. Dort lässt sie sich auch «beobachten», damit Änderungen der Quelle auffallen.
 
 F4 Thema und Kategorien: Lade https://glossary.eduksx.ch/api/v1/categories. Frage nach dem Thema und biete die
    vorhandenen Kategorien als Auswahl an.
