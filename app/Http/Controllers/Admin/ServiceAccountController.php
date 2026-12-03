@@ -26,6 +26,12 @@ class ServiceAccountController extends Controller
         'token.created' => 'Token erstellt',
         'token.revoked' => 'Token widerrufen',
         'token.used' => 'Zugriff mit Token',
+        // MCP Phase 2 (#491)
+        'mcp.propose_term' => 'MCP: Begriff vorgeschlagen',
+        'mcp.propose_term_change' => 'MCP: Änderung vorgeschlagen',
+        'mcp.get_proposal_status' => 'MCP: Stand eines Vorschlags',
+        'mcp.get_draft' => 'MCP: Arbeitsstand gelesen',
+        'mcp.get_term_for_organization' => 'MCP: Begriff der Organisation gelesen',
     ];
 
     public function __construct(private readonly ServiceAccountManager $manager) {}

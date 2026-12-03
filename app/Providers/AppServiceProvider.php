@@ -8,6 +8,7 @@ use App\Database\PostgresSchema;
 use App\Glossary\PublicCache;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Metrics\Metrics;
+use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Support\MailLog;
@@ -52,7 +53,10 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         // MCP-Server (#261, DEC-029 O5): 60 Anfragen pro Minute und IP-Adresse
-        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by('mcp:'.$request->ip()));
+        // MCP (#491): mit Token eines Servicekontos je Token, sonst je IP-Adresse
+        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->attributes->get('service_token') instanceof ServiceAccountToken
+            ? 'mcp-token:'.$request->attributes->get('service_token')->id
+            : 'mcp:'.$request->ip()));
 
         // CSP (#397): erst nach den Kopfzeilen von eduksx/core erzwingen bzw. die interne Kopfzeile entfernen
         Event::listen(RequestHandled::class, fn (RequestHandled $e) => ContentSecurityPolicy::finalize($e->response));

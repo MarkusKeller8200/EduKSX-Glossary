@@ -12,6 +12,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Aliase, Gültigkeit, Status, Übersetzungen und das Kennzeichen «KI-unterstützt»), auch zu Entwürfen. Unter Vorschläge ›
   «Gesammelt prüfen» übernimmt oder lehnt die Redaktion viele Vorschläge auf einmal ab, Feld für Feld abwählbar. Die
   KI-Anleitung beschreibt den Weg über die API mit zwei Prompts.
+- **MCP-Server mit Token (#491):** Mit dem Token eines Servicekontos zeigt der MCP-Server je nach Scope zusätzlich
+  Werkzeuge zum Vorschlagen neuer Begriffe und von Änderungen, zum Stand eines Vorschlags, zum Arbeitsstand (auch
+  Entwürfe, neuer Scope «Arbeitsstand lesen») und zur Darstellung der eigenen Organisation. Begrenzer je Token, Protokoll
+  ohne Eingaben; veröffentlichen kann eine KI nie.
 
 ## [0.19.0] – 2026-12-03
 

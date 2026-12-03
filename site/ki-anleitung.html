@@ -281,6 +281,10 @@ prüfen» – auf Wunsch viele auf einmal, Feld für Feld abwählbar – als Ent
 <p>Ein <strong>Servicekonto</strong> mit dem Scope <code>glossary:proposals.create</code> (und <code>glossary:proposals.read</code> für den Stand), angelegt
 unter Administration › Servicekonten. Das Token gehört nur in die Umgebung der KI (z. B. Variable <code>GLOSSARY_TOKEN</code>), nie
 in den Prompt, in Dateien oder in den Chat.</p>
+<p><strong>Über MCP (#491):</strong> Assistenten mit MCP-Konnektor (z. B. Claude) nutzen statt der API den Server
+<code>https://glossary.eduksx.ch/mcp</code> mit dem Token als <code>Authorization: Bearer …</code>. Mit dem Scope erscheinen die Werkzeuge
+<code>glossary_propose_term</code>, <code>glossary_propose_term_change</code> und <code>glossary_get_proposal_status</code>; mit dem Scope
+<code>glossary:terms.drafts</code> zusätzlich <code>glossary_get_draft</code> (Arbeitsstand, auch Entwürfe). Felder und Regeln wie unten.</p>
 <h3>Ablauf</h3>
 <ol>
 <li><strong>Bestand lesen:</strong> <code>GET /api/v1/index</code> (alle Begriffe kurz), <code>GET /api/v1/terms/{slug}</code> (ein Begriff vollständig),

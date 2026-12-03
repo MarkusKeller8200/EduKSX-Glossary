@@ -82,3 +82,6 @@ Assistent (Claude, ChatGPT, Copilot, Rovo) kann geprüfte Glossar-Einträge abfr
   ab (404).
 - Entwicklerseite Abschnitt «KI-Assistenten (MCP)» mit Konfiguration für Claude Code, Claude Desktop und Konnektoren.
 - Offen: Prüfung mit dem MCP Inspector auf dev, Integrationstest Rovo; Phase 2 (Token, Vorschläge) als eigene Issues.
+- Phase 2 umgesetzt (#491, 03.12.2026): freiwilliges Token, Werkzeuge je Scope (Vorschläge, Stand, Organisations-
+  Darstellung) sowie `glossary_get_draft` mit neuem Scope `glossary:terms.drafts` (Arbeitsstand inkl. Entwürfe, für
+  KI-Recherche #588); Begrenzer je Token, Protokoll ohne Eingaben.

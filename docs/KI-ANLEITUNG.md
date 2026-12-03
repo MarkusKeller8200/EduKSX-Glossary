@@ -158,6 +158,11 @@ Ein **Servicekonto** mit dem Scope `glossary:proposals.create` (und `glossary:pr
 unter Administration › Servicekonten. Das Token gehört nur in die Umgebung der KI (z. B. Variable `GLOSSARY_TOKEN`), nie
 in den Prompt, in Dateien oder in den Chat.
 
+**Über MCP (#491):** Assistenten mit MCP-Konnektor (z. B. Claude) nutzen statt der API den Server
+`https://glossary.eduksx.ch/mcp` mit dem Token als `Authorization: Bearer …`. Mit dem Scope erscheinen die Werkzeuge
+`glossary_propose_term`, `glossary_propose_term_change` und `glossary_get_proposal_status`; mit dem Scope
+`glossary:terms.drafts` zusätzlich `glossary_get_draft` (Arbeitsstand, auch Entwürfe). Felder und Regeln wie unten.
+
 ### Ablauf
 
 1. **Bestand lesen:** `GET /api/v1/index` (alle Begriffe kurz), `GET /api/v1/terms/{slug}` (ein Begriff vollständig),
