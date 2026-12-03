@@ -26,11 +26,11 @@ final class GlossaryImporter
      * Je Zeile der Vorschau zusätzlich `werte` (alle Spalten der Datei nach dem Import bzw. bei Fehlern wie in der
      * Datei) und `vorher` (bisheriger Stand), für «alle Felder anzeigen» und «Werte überschreiben» (#505).
      *
-     * @param  array<int, array<string, string>>  $rows  Zeilen mit Spaltennamen (SpreadsheetReader); Schlüssel = Zeilennummer − 2
      * Vollexport des Intranets (#85): «Doppelte geprüft» wird nach allen Zeilen als Entscheid übernommen (`doppelte`),
      * «Erstellt»/«Geändert» kommen in den Kontext der Revision. `geschuetzt` nennt die Spalten, die seit dem letzten
      * Import im Glossary geändert wurden und die Datei jetzt ändern würde.
      *
+     * @param  array<int, array<string, string>>  $rows  Zeilen mit Spaltennamen (SpreadsheetReader); Schlüssel = Zeilennummer − 2
      * @return array{plan: list<array{zeile: int, art: string, id: string, titel: string, meldungen: list<string>, aenderungen: array<string, string>, werte: array<string, string>, vorher: array<string, string>, geschuetzt: list<string>}>, neu: int, geaendert: int, fehler: int, vorhanden: int, listen: array{Kategorien: list<string>, Herkunft: list<string>}, doppelte: array{uebernommen: list<string>, abweichend: list<string>}}
      */
     public function run(array $rows, bool $createLists, ?User $user, bool $canEditOfficial, bool $dryRun): array
