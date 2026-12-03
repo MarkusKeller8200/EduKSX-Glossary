@@ -51,7 +51,7 @@ final class Purposes
             'scope' => 'Plattform/intern',
             'subjects' => 'Personen, die etwas ändern oder deren Konto geändert wird',
             'recipients' => 'Developer und Verwaltung des Glossary',
-            'retention' => '2 Jahre nach Eintrag; personenbezogene Werte nie gespeichert (nur «geändert»); Bezug bei Kontolöschung entfernt',
+            'retention' => '1 Jahr nach Eintrag; personenbezogene Werte nie gespeichert (nur «geändert»); Bezug bei Kontolöschung entfernt',
             'tables' => ['user_audit', 'service_account_audit', 'data_changes'],
             'operations' => [],
         ],

@@ -49,7 +49,8 @@ class ApplyRetention extends Command
         // Fristen aus den Einstellungen (#106), Vorgabe aus config/glossary.php
         $months = Settings::int('retention.inactive_months');
         $noticeDays = Settings::int('retention.notice_days');
-        $auditYears = Settings::int('retention.audit_years');
+        // Sicherheitsprotokoll höchstens 1 Jahr (Plattform, #586) – auch wenn früher ein längerer Wert gespeichert wurde
+        $auditYears = min(1, Settings::int('retention.audit_years'));
         $proposalMonths = Settings::int('retention.proposal_months');
 
         // 1. Unbestätigte Registrierungen

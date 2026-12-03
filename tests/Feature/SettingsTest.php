@@ -49,7 +49,7 @@ class SettingsTest extends TestCase
         $this->put('/admin/einstellungen', ['werte' => ['links.pages_url' => 'http://unsicher.example']])->assertSessionHasErrors('werte');
         $this->put('/admin/einstellungen', ['werte' => ['links.github_repo' => 'kein repo']])->assertSessionHasErrors('werte');
         $this->put('/admin/einstellungen', ['werte' => ['unbekannt' => 1]])->assertSessionHasErrors('werte');
-        $this->assertSame(2, Settings::int('retention.audit_years'));
+        $this->assertSame(1, Settings::int('retention.audit_years'));
     }
 
     public function test_ohne_recht_nicht_erreichbar(): void

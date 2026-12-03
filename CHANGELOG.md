@@ -23,6 +23,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Protokollierung nach Plattform (#586):** Fehlerseiten zeigen eine Fehlernummer, mit der der Support den Eintrag im
+  Protokoll findet. Das Sicherheitsprotokoll und der Änderungsverlauf werden nur noch 1 Jahr aufbewahrt (Höchstfrist der
+  Plattform); die Datenschutzerklärung ist dazu als Version 1.1 nachgeführt.
 - **Passwortregeln nach Plattform (#585):** Neue Passwörter brauchen mindestens 15 Zeichen, mit zweitem Faktor 12 (bis
   128); Vorgaben zu Gross-/Kleinbuchstaben, Ziffern und Sonderzeichen entfallen. Wer sich mit einem kürzeren Passwort
   anmeldet, erhält einen Hinweis. Der Abgleich mit bekannten Lecks über einen externen Dienst ist nur noch per Schalter aktiv.
