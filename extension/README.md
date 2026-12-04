@@ -7,7 +7,8 @@ Firefox (ab 140).
 ## Datenschutz und Berechtigungen
 
 - **Kein Seiteninhalt verlässt den Browser.** Die Erweiterung lädt nur den öffentlichen Index
-  (`https://glossary.eduksx.ch/api/v1/index`, höchstens einmal täglich, ETag) und sucht lokal.
+  (`https://glossary.eduksx.ch/api/v1/index`, höchstens einmal täglich, ETag) und sucht lokal. Der Knopf
+  «Index aktualisieren» im Menü fragt sofort nach, etwa nach einem Import.
 - Keine besuchten Adressen, keine Cookies, kein Tracking.
 - Dauerhaft nur `storage`, `activeTab`, `scripting` und der Zugriff auf `glossary.eduksx.ch`.
 - **Auf dieser Seite hervorheben:** nur mit `activeTab` (Klick im Menü), ohne dauernde Berechtigung; nochmals

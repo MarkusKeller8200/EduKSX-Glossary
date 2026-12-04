@@ -37,6 +37,12 @@ button {
     font: inherit;
     cursor: pointer;
 }
+button.secondary {
+    margin-top: 0.2rem;
+    border: 1px solid #0272ad;
+    background: #fff;
+    color: #0272ad;
+}
 button:disabled {
     background: #9aa4af;
     cursor: default;
