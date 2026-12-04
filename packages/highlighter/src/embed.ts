@@ -21,7 +21,7 @@ import {
 } from './index';
 import type { HighlightOptions, IndexEntry, ScanOptions } from './types';
 
-const EMBED_VERSION = '1.1.1';
+const EMBED_VERSION = '1.1.2';
 
 type Api = {
     version: string;
