@@ -19,6 +19,13 @@ class AuthenticateServiceToken
     public function handle(Request $request, Closure $next, ?string $scope = null): Response
     {
         $token = $this->manager->authenticate($request->bearerToken(), $scope);
+        // gültiges Token ohne den nötigen Scope (#613, RFC 6750): 403 statt 401
+        if ($token === null && $scope !== null && $this->manager->lacksScope($request->bearerToken(), $scope)) {
+            throw ProblemException::common(403, 'forbidden', "Dem Token fehlt der Scope «{$scope}».", [
+                'WWW-Authenticate' => 'Bearer realm="glossary", error="insufficient_scope", scope="'.$scope.'"',
+                'Cache-Control' => 'no-store',
+            ]);
+        }
         if ($token === null) {
             // Fehlerformat nach API-Standard A6 (#320)
             throw ProblemException::common(401, 'unauthenticated', 'Gültiges Token eines Servicekontos nötig.', [

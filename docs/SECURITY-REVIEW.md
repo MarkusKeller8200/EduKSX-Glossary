@@ -63,9 +63,25 @@ Hand. Bericht als Artefakt. Ausnahmen mit Begründung in `.zap/regeln.tsv`.
 
 Ablauf in [PENTEST-SELBST.md](PENTEST-SELBST.md). Ergebnis hier eintragen:
 
-| Datum | Werkzeug | Punkt | Ergebnis | Befund / Issue |
-| ----- | -------- | ----- | -------- | -------------- |
-|       |          |       |          |                |
+| Datum      | Werkzeug                  | Punkt        | Ergebnis                                                                                                                                                        | Befund / Issue                                               |
+| ---------- | ------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-01        | Vorschlag von A als B: 404, Inhalt nicht sichtbar; Admin-Ansicht als B 403                                                                                      | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-02        | Org-Admin A auf Mitglied von Org B (Rolle, Sperren, 2. Faktor, Entfernen): alles 422, Org B unverändert                                                         | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-03        | Token nur `glossary:terms.read`: Vorschlag abgewiesen, `/api/v1/org/terms` nur Darstellung Org A                                                                | abgewiesen mit 401 statt 403 – #613 (behoben)                |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-04        | Token widerrufen → `whoami` 401                                                                                                                                 | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-05        | `<img onerror>` und `<script>` im Vorschlag: als Text, kein Element, JSON maskiert                                                                              | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-06        | Same-Origin-Anfrage ohne Token wird von Laravel 13 über `Sec-Fetch-Site` akzeptiert; fremder Ursprung durch automatischen Test abgedeckt                        | im Browser nicht prüfbar                                     |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-07        | 11 Fehlversuche bei der Anmeldung → ab dem 11. Versuch 429                                                                                                      | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-08        | Sitzungs-Cookie für JavaScript unsichtbar (HttpOnly); Wechsel bei Anmeldung durch automatischen Test                                                            | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-09        | zwei gleichzeitige Anfragen mit gleichem `Idempotency-Key`: ein Vorschlag, Wiederholung markiert                                                                | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-10        | Datei > 5 MB und beschädigte .xlsx abgewiesen, kein Absturz                                                                                                     | Meldung als Schlüssel «validation.max.file» – #612 (behoben) |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-11        | Herkunft gelöscht (Papierkorb); Wiederherstellen nur mit Recht «System» (Admin 403, wie vorgesehen); Konto gelöscht → Vorschlag zeigt «Community»               | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-12        | Verlauf/Revisionen/Protokoll ändern oder löschen: keine Routen (404)                                                                                            | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-13        | Entwurf des Moderators (Rev. 2) nicht öffentlich – Website und API zeigen Rev. 1                                                                                | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | PT-14        | `/admin` und `/konto` mit `Cache-Control: no-store, private`                                                                                                    | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | Kopfzeilen   | HSTS, nosniff, X-Frame-Options, Permissions-Policy, Referrer-Policy, CSP (Teil erzwungen, Rest Report-Only); `.env`, `.git`, `composer.json`, Logs, phpinfo 404 | wie erwartet                                                 |
+| 04.12.2026 | Browser (dev, Testkonten) | CORS         | öffentliche API `Access-Control-Allow-Origin: *` ohne Cookies                                                                                                   | bewusst (öffentliche Lese-API)                               |
+| offen      | OWASP ZAP Desktop         | aktiver Scan | durch den Projektverantwortlichen nach Abschnitt 3 der Anleitung                                                                                                | –                                                            |
 
 ## 5. Freigabe
 
