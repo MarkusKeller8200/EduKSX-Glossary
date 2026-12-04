@@ -47,6 +47,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Abhängigkeit:** DOMPurify (über das Diagramm-Paket) auf 3.5.1 angehoben – behebt eine bekannte Lücke der Stufe «hoch».
 - **Befunde aus dem Pentest behoben (#612, #613):** Fehlermeldungen der Eingabeprüfung erscheinen auf Deutsch statt
   als interne Schlüssel. Die API antwortet auf ein gültiges Token ohne den nötigen Scope mit 403 und nennt den Scope.
 
