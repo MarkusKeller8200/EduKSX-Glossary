@@ -179,6 +179,34 @@ describe('Erste Fundstelle je Ansicht (#474)', () => {
 });
 
 describe('loadIndex', () => {
+    it('fragt mit «force» sofort nach, statt den Stand des Tages zu nutzen', async () => {
+        const memory = new Map<string, string>();
+        const store = {
+            get: async (k: string) => memory.get(k) ?? null,
+            set: async (k: string, v: string) => void memory.set(k, v),
+        };
+        let calls = 0;
+        const fetcher = (async () => {
+            calls++;
+
+            return new Response(
+                JSON.stringify({
+                    release: calls,
+                    terms: ENTRIES.slice(0, calls + 1),
+                }),
+                { status: 200, headers: { ETag: `"${calls}"` } },
+            );
+        }) as typeof fetch;
+
+        expect((await loadIndex(ORIGIN, store, fetcher)).terms).toHaveLength(2);
+        expect((await loadIndex(ORIGIN, store, fetcher)).terms).toHaveLength(2);
+        expect(calls).toBe(1);
+        expect(
+            (await loadIndex(ORIGIN, store, fetcher, 'extension', true)).terms,
+        ).toHaveLength(3);
+        expect(calls).toBe(2);
+    });
+
     it('nutzt ETag und den gespeicherten Stand', async () => {
         const memory = new Map<string, string>();
         const store = {

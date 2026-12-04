@@ -45,6 +45,8 @@ export async function loadIndex(
     fetcher: typeof fetch = fetch,
     /** Kanal für die Statistik ohne Cookies (#495): nur als Parameter, nichts wird gespeichert */
     client?: 'extension' | 'embed',
+    /** Sofort beim Server nachfragen statt den Stand des Tages zu nutzen (Knopf «Index aktualisieren»); mit ETag meist 304 */
+    force = false,
 ): Promise<IndexResponse> {
     const base = origin.replace(/\/+$/, '');
     let cached: Cached | null = null;
@@ -57,7 +59,7 @@ export async function loadIndex(
     if (cached !== null && cached.origin !== base) {
         cached = null;
     }
-    if (cached !== null && Date.now() - cached.at < MAX_AGE_MS) {
+    if (!force && cached !== null && Date.now() - cached.at < MAX_AGE_MS) {
         return cached.data;
     }
     try {

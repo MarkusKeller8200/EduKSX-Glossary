@@ -220,6 +220,26 @@ chrome.runtime.onMessage.addListener(
 
             return true;
         }
+        // Index sofort neu laden (Knopf im Menü): mit ETag, bei unverändertem Index nur 304
+        if (message.type === 'refresh') {
+            void (async () => {
+                const settings = await getSettings();
+                try {
+                    const index = await loadIndex(
+                        settings.origin,
+                        store,
+                        fetch,
+                        'extension',
+                        true,
+                    );
+                    respond({ ok: true, count: index.terms.length });
+                } catch (error) {
+                    respond({ ok: false, error: String(error) });
+                }
+            })();
+
+            return true;
+        }
         // Begriff melden (#480): Anmeldung erkennen und senden mit der Sitzung des Browsers
         if (message.type === 'report-me') {
             void (async () => {

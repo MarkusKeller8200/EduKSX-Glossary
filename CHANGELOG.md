@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Browser-Erweiterung 0.20.0: Index aktualisieren (#610):** Ein Knopf im Menü lädt den Index sofort neu (mit ETag),
+  statt bis zu einem Tag auf den gespeicherten Stand zu warten – etwa nach einem Import.
 - **Text prüfen für alle und Rückmeldung zum Begriff (#437):** «Text prüfen» steht ohne Anmeldung zur Verfügung (höchstens
   10 Texte je Minute, 20 000 Zeichen); fehlende Kürzel zählt die Redaktion als Kandidaten, der Text wird nicht gespeichert.
   Auf der Begriffsseite fragt «War diese Erklärung hilfreich?»; Aufrufe und Rückmeldungen sieht nur die Redaktion,

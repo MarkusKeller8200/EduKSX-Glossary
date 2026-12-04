@@ -63,6 +63,20 @@ async function init(): Promise<void> {
             : 'Nicht mehr automatisch aktiv.';
     });
 
+    // Index sofort neu laden, statt bis zu einem Tag auf den gespeicherten Stand zu warten
+    const refresh = $<HTMLButtonElement>('refresh');
+    refresh.addEventListener('click', async () => {
+        refresh.disabled = true;
+        $('status').textContent = 'Index wird geladen …';
+        const reply = (await chrome.runtime.sendMessage({
+            type: 'refresh',
+        })) as { ok: true; count: number } | { ok: false; error: string };
+        refresh.disabled = false;
+        $('status').textContent = reply.ok
+            ? `Index aktualisiert: ${reply.count} Begriffe. Seite neu laden, um sie anzuzeigen.`
+            : 'Aktualisieren nicht möglich – bitte später nochmals.';
+    });
+
     // Anmeldung im Glossary erkennen (#480): nur Anzeige, ohne Personendaten ausser dem Community-Namen
     void (
         chrome.runtime.sendMessage({ type: 'report-me' }) as Promise<{
