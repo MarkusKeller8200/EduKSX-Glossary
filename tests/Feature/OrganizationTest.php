@@ -339,7 +339,7 @@ class OrganizationTest extends TestCase
         // Token ohne Scope «read-org» und Konten ohne Organisation
         $propose = $manager->create($admin, 'Vorschläge', 'Vorschläge', ['propose']);
         ['plain' => $other] = $manager->createToken($admin, $propose, 'P', 30);
-        $this->getJson('/api/v1/org/terms', ['Authorization' => "Bearer {$other}"])->assertUnauthorized();
+        $this->getJson('/api/v1/org/terms', ['Authorization' => "Bearer {$other}"])->assertForbidden();   // Scope fehlt (#613)
 
         $platform = $this->userWithRoles([Role::ADMIN], 'plattform@example.org');
         $this->expectException(AccessDenied::class);

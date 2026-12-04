@@ -45,6 +45,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   128); Vorgaben zu Gross-/Kleinbuchstaben, Ziffern und Sonderzeichen entfallen. Wer sich mit einem kürzeren Passwort
   anmeldet, erhält einen Hinweis. Der Abgleich mit bekannten Lecks über einen externen Dienst ist nur noch per Schalter aktiv.
 
+### Behoben
+
+- **Befunde aus dem Pentest behoben (#612, #613):** Fehlermeldungen der Eingabeprüfung erscheinen auf Deutsch statt
+  als interne Schlüssel. Die API antwortet auf ein gültiges Token ohne den nötigen Scope mit 403 und nennt den Scope.
+
 ## [0.19.0] – 2026-12-03
 
 ### Hinzugefügt

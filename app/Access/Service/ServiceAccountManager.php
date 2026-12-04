@@ -268,6 +268,21 @@ final class ServiceAccountManager
         return $token;
     }
 
+    /**
+     * Gültiges Token, dem nur der Scope fehlt (#613)? Ohne Protokoll und ohne «zuletzt genutzt» – die Ablehnung hat
+     * authenticate() bereits protokolliert.
+     */
+    public function lacksScope(?string $plain, string $scope): bool
+    {
+        if ($plain === null || (! str_starts_with($plain, self::PREFIX) && ! str_starts_with($plain, self::LEGACY_PREFIX))) {
+            return false;
+        }
+        $token = ServiceAccountToken::query()->where('token_hash', hash('sha256', $plain))->with('account')->first();
+
+        return $token !== null && $token->revoked_at === null && $token->expires_at->isFuture()
+            && $token->account->isActive() && ! $token->account->hasScope($scope);
+    }
+
     // ---------- Regeln ----------
 
     private function requireManage(User $actor, ServiceAccount $account): void
