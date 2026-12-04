@@ -19,22 +19,28 @@ werden sie in der `.env` des Servers, wirksam nach `docker compose up -d`.
 
 ## 1. Werte je Umgebung
 
-| Variable                       | dev (Hostinger)                | test (`test-01`)              | prod (`prod-01`)                                   |
-| ------------------------------ | ------------------------------ | ----------------------------- | -------------------------------------------------- |
-| ★ `GLOSSARY_HOST`              | `glossary-dev.markussx.ch`     | `glossary-test.eduksx.ch`     | `glossary.eduksx.ch`                               |
-| ★ `GLOSSARY_IMAGE`             | `…/eduksx-glossary:main-<sha>` | `…/eduksx-glossary:beta`      | `…/eduksx-glossary:stable`                         |
-| `GLOSSARY_REDIRECT_HOST`       | `glossary.markussx.ch`         | –                             | –                                                  |
-| `GLOSSARY_ALIAS` (Caddy)       | –                              | `glossary-test`               | `glossary`                                         |
-| `GLOSSARY_UPDATE_CHECK`        | `true`                         | `false` (Komodo aktualisiert) | `false` (Komodo aktualisiert)                      |
-| `GLOSSARY_REGISTRATION_OPEN`   | nach Bedarf                    | nach Bedarf                   | `false`, bis freigegeben                           |
-| `GLOSSARY_PRIVACY_DRAFT`       | `true`                         | `true`                        | `false`, sobald die Datenschutzerklärung final ist |
-| `GLOSSARY_DEV_BACKUPS`         | `true`                         | `false`                       | `false`                                            |
-| `GLOSSARY_SYNC_ROLE`           | `development`                  | `test`                        | `master`                                           |
-| `APP_ENV`                      | `staging` (#478, 23.11.2026)   | `production` (Image)          | `production` (Image)                               |
-| `GLOSSARY_MCP`                 | `true`                         | `true`                        | `true`                                             |
-| `GLOSSARY_STATISTIK`           | `true`                         | `true`                        | `true` (Tageszähler ohne Cookies; `false` = aus)   |
-| `GLOSSARY_SUCHMASCHINEN`       | `false`                        | `false`                       | `true`                                             |
-| ★🔒 `APP_KEY` / `APP_KEY_FILE` | eigener Schlüssel              | eigener Schlüssel             | eigener Schlüssel, nie teilen                      |
+| Variable                       | dev (Hostinger)                | test (`test-01`)                                                                     | prod (`prod-01`)                                   |
+| ------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| ★ `GLOSSARY_HOST`              | `glossary-dev.markussx.ch`     | `glossary-test.eduksx.ch`                                                            | `glossary.eduksx.ch`                               |
+| ★ `GLOSSARY_IMAGE`             | `…/eduksx-glossary:main-<sha>` | `…/eduksx-glossary:beta`                                                             | `…/eduksx-glossary:stable`                         |
+| `GLOSSARY_REDIRECT_HOST`       | `glossary.markussx.ch`         | –                                                                                    | –                                                  |
+| `GLOSSARY_ALIAS` (Caddy)       | –                              | `glossary-test`                                                                      | `glossary`                                         |
+| `GLOSSARY_UPDATE_CHECK`        | `true`                         | `false` (Komodo aktualisiert)                                                        | `false` (Komodo aktualisiert)                      |
+| `GLOSSARY_REGISTRATION_OPEN`   | nach Bedarf                    | nach Bedarf                                                                          | `false`, bis freigegeben                           |
+| `GLOSSARY_PRIVACY_DRAFT`       | `true`                         | `true`                                                                               | `false`, sobald die Datenschutzerklärung final ist |
+| `GLOSSARY_DEV_BACKUPS`         | `true`                         | `false`                                                                              | `false`                                            |
+| `GLOSSARY_SYNC_ROLE`           | `development`                  | `test`                                                                               | `master`                                           |
+| `APP_ENV`                      | `staging` (#478, 23.11.2026)   | `production` (Image)                                                                 | `production` (Image)                               |
+| `GLOSSARY_MCP`                 | `true`                         | `true`                                                                               | `true`                                             |
+| `GLOSSARY_AI_RESEARCH`         | `false`                        | KI-Recherche für Kandidaten ein (#605); Einrichtung in der KI-Anleitung, Abschnitt 9 |
+| `GLOSSARY_AI_BASE_URL`         | –                              | OpenAI-kompatible Adresse, z. B. Infomaniak AI Tools                                 |
+| `GLOSSARY_AI_API_KEY`          | –                              | Geheimnis: API-Token des KI-Anbieters                                                |
+| `GLOSSARY_AI_MODEL`            | –                              | Name des Sprachmodells                                                               |
+| `GLOSSARY_AI_SERVICE_ACCOUNT`  | –                              | ID des Servicekontos «KI-Recherche» (Scope `glossary:proposals.create`)              |
+| `GLOSSARY_AI_LIMIT`            | `20`                           | höchstens so viele Kandidaten je Lauf                                                |
+| `GLOSSARY_STATISTIK`           | `true`                         | `true`                                                                               | `true` (Tageszähler ohne Cookies; `false` = aus)   |
+| `GLOSSARY_SUCHMASCHINEN`       | `false`                        | `false`                                                                              | `true`                                             |
+| ★🔒 `APP_KEY` / `APP_KEY_FILE` | eigener Schlüssel              | eigener Schlüssel                                                                    | eigener Schlüssel, nie teilen                      |
 
 `…` steht für `ghcr.io/markuskeller8200`. `APP_URL` wird aus `GLOSSARY_HOST` gebildet (`https://<host>`).
 

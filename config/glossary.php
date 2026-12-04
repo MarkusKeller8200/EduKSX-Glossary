@@ -99,6 +99,17 @@ return [
     // MCP-Server (#261, DEC-029 O2): Vorgabe aus, auf glossary.eduksx.ch eingeschaltet
     'mcp_enabled' => (bool) env('GLOSSARY_MCP', false),
 
+    // KI-Recherche für Kandidaten (#605): Sprachmodell über eine OpenAI-kompatible Schnittstelle (Vorgabe: Infomaniak AI
+    // Tools, Schweiz), nur mit Fundstellen aus öffentlichen Quellen; Ergebnis als Vorschlag des Servicekontos. Vorgabe aus.
+    'ai_research' => [
+        'enabled' => (bool) env('GLOSSARY_AI_RESEARCH', false),
+        'base_url' => (string) env('GLOSSARY_AI_BASE_URL', ''),      // z. B. https://api.infomaniak.com/1/ai/<produkt-id>/openai
+        'api_key' => (string) env('GLOSSARY_AI_API_KEY', ''),        // Geheimnis, nur auf dem Server
+        'model' => (string) env('GLOSSARY_AI_MODEL', ''),
+        'service_account' => (string) env('GLOSSARY_AI_SERVICE_ACCOUNT', ''),   // ID des Servicekontos «KI-Recherche»
+        'limit' => (int) env('GLOSSARY_AI_LIMIT', 20),
+    ],
+
     // Entwicklungs-Sync (#478): master, test, development oder instance (Vorgabe)
     'sync_role' => (string) env('GLOSSARY_SYNC_ROLE', 'instance'),
     // Metriken für Prometheus unter /metrics (#192); leer = aus

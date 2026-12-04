@@ -19,3 +19,5 @@ Schedule::command('glossary:updates-pruefen')->hourlyAt(5)->withoutOverlapping()
 // Einsammeln Stufe 4 (#438): Quellen täglich beobachten, Paten am 1. des Monats auf Fälliges hinweisen
 Schedule::command('glossary:quellen-beobachten')->dailyAt('04:40')->withoutOverlapping();
 Schedule::command('glossary:paten-hinweis')->monthlyOn(1, '07:10')->withoutOverlapping();
+// KI-Recherche für Kandidaten (#605): wöchentlich, nur wenn eingerichtet
+Schedule::command('glossary:ki-recherche')->weeklyOn(1, '03:50')->withoutOverlapping();

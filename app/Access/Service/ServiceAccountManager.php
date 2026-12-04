@@ -36,6 +36,8 @@ final class ServiceAccountManager
         'glossary:terms.read' => 'Begriffe in der Darstellung der eigenen Organisation lesen (nur Organisations-Admins)',
         // MCP Phase 2 (#491): Arbeitsstand inkl. Entwürfen lesen, z. B. damit eine KI Einträge vervollständigt
         'glossary:terms.drafts' => 'Arbeitsstand aller Begriffe lesen, auch Entwürfe und interne Notiz (für KI-Recherche über MCP)',
+        // KI-Recherche Variante B (#605): Kandidaten über MCP auflisten
+        'glossary:candidates.read' => 'Kandidaten (fehlende Begriffe) mit Fundstellen auflisten (für KI-Recherche über MCP)',
         // Entwicklungs-Sync (#478, DEC-041 4a): nur zwischen den eigenen Umgebungen dev, test und prod
         'glossary:sync.read' => 'Entwicklungs-Sync: Stand vergleichen, Datensätze lesen und anonymisierten Dump holen (ohne Konten)',
         'glossary:sync.write' => 'Entwicklungs-Sync: Begriffe und Listen anlegen und nachführen (als Entwurf)',
@@ -54,6 +56,7 @@ final class ServiceAccountManager
         'glossary:proposals.read' => 'propose',
         'glossary:terms.read' => null,
         'glossary:terms.drafts' => 'edit-terms',
+        'glossary:candidates.read' => 'edit-terms',
         'glossary:sync.read' => 'system',
         'glossary:sync.write' => 'edit-terms',
         'glossary:sync.publish' => 'publish',

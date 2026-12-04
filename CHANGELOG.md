@@ -16,6 +16,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Ändert sich die Seite, werden die Begriffe dieser Herkunft zur Prüfung fällig und neue Kürzel erscheinen als Kandidaten;
   ist sie nicht erreichbar, erscheint das unter Prüfbedarf. Jede Kategorie kann einen Paten haben, der einmal im Monat
   per Mail auf fällige Begriffe hingewiesen wird.
+- **Kandidaten mit Langform, Punkten und KI-Recherche (#603, #604, #605):** Kandidaten aus beobachteten Quellen kommen
+  mit Langform und Fundstelle; «Als Entwurf anlegen» übernimmt die Langform. Kandidaten werden über alle Kanäle bewertet
+  und nach Punkten sortiert; Kantone, Monate, Masseinheiten, Dateitypen und Ähnliches werden nicht mehr gesammelt. Neu
+  recherchiert eine KI auf Wunsch wöchentlich die besten Kandidaten nur aus ihren Fundstellen und reicht Vorschläge ein
+  (Vorgabe aus); alternativ listet der MCP-Server die Kandidaten für eine geplante KI-Aufgabe.
 - **KI-Recherche als Vorschläge (#588, #597):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
   Aliase, Gültigkeit, Status, Übersetzungen und das Kennzeichen «KI-unterstützt»), auch zu Entwürfen. Unter Vorschläge ›
   «Gesammelt prüfen» übernimmt oder lehnt die Redaktion viele Vorschläge auf einmal ab, Feld für Feld abwählbar. Die
