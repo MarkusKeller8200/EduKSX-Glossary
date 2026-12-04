@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.20.0] – 2026-12-04
+
 ### Hinzugefügt
 
 - **Browser-Erweiterung 0.20.0: Index aktualisieren (#610):** Ein Knopf im Menü lädt den Index sofort neu (mit ETag),
