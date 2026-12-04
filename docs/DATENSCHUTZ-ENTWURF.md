@@ -1,6 +1,6 @@
 # Datenschutzerklärung EduKSX-Glossary
 
-**Version:** 1.1 · **Gültig ab:** [Datum des Release 0.20.0]
+**Version:** 1.1 · **Gültig ab:** 04.12.2026
 
 ## 1. Verantwortliche Stelle
 
