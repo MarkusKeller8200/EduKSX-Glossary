@@ -15,6 +15,14 @@ type Kandidat = {
     angemeldet: boolean;
     zuletzt: string | null;
     grund: string | null;
+    /** Bewertung über alle Kanäle (#604) */
+    punkte: number;
+    kanaele: string[];
+    gesucht: number;
+    /** Langform und Fundstellen aus beobachteten Quellen (#603) */
+    langform: string | null;
+    fundstellen: { url: string; text: string }[];
+    recherchiert: string | null;
 };
 
 const STATUS: Record<string, string> = {
@@ -28,8 +36,27 @@ const KANAL: Record<string, string> = {
     extension: 'Erweiterung',
     embed: 'Einbindung',
     text: 'Text prüfen',
+    public: 'Text prüfen (öffentlich)',
+    source: 'Beobachtete Quelle',
     search: 'Suche',
 };
+
+/** Neuer Entwurf aus dem Kandidaten: Kürzel, Langform (#603) und Herkunft der Meldung als Notiz. */
+function entwurfLink(k: Kandidat) {
+    const p = new URLSearchParams({
+        official_abbreviation: k.wort,
+        kandidat: k.id,
+    });
+    if (k.langform) {
+        p.set('official_name', k.langform);
+    }
+    const quelle = k.fundstellen[0]?.url ?? k.adresse;
+    if (quelle) {
+        p.set('note', `Gefunden auf ${quelle}`);
+    }
+
+    return `/admin/begriffe/neu?${p.toString()}`;
+}
 
 /**
  * Kandidaten aus Browser-Erweiterung und Einbindung (#480): fehlende Begriffe als Entwurf anlegen, falsche
@@ -80,10 +107,12 @@ export default function Candidates({
             <h1 className="text-3xl font-semibold tracking-tight">
                 Kandidaten
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-                Gemeldet aus der Browser-Erweiterung und der Einbindung: nur das
-                Wort, die Adresse der Seite ohne Abfrage und ein freiwilliger
-                Kommentar. Nichts davon ist öffentlich.
+            <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+                Aus Erweiterung, Einbindung, Text prüfen, Suchen ohne Treffer
+                und beobachteten Quellen – sortiert nach Punkten: je mehr
+                Kanäle, Meldungen und Suchen, desto weiter oben. Langform und
+                Fundstelle gibt es nur aus öffentlichen Quellen. Nichts davon
+                ist öffentlich.
             </p>
             <nav className="mt-4 flex flex-wrap gap-2 text-sm">
                 {Object.entries(STATUS).map(([key, label]) => (
@@ -122,8 +151,20 @@ export default function Candidates({
                                         : 'Erklärung falsch'}
                                 </Badge>
                                 <Badge variant="secondary">{k.anzahl}×</Badge>
+                                <Badge
+                                    variant="outline"
+                                    title="Punkte aus Meldungen, Kanälen, Suchen, Langform und Fundstellen"
+                                >
+                                    {k.punkte} Punkte
+                                </Badge>
                                 <span className="text-muted-foreground">
-                                    {KANAL[k.kanal] ?? k.kanal}
+                                    {k.kanaele
+                                        .map((c) => KANAL[c] ?? c)
+                                        .join(', ')}
+                                    {k.gesucht > 0
+                                        ? ` · ${k.gesucht}× gesucht`
+                                        : ''}
+                                    {k.recherchiert ? ' · KI-recherchiert' : ''}
                                     {k.angemeldet ? ' · angemeldet' : ''}
                                     {k.zuletzt
                                         ? ` · ${new Date(k.zuletzt).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })}`
@@ -133,9 +174,7 @@ export default function Candidates({
                                     <span className="ml-auto flex flex-wrap gap-2">
                                         {k.art === 'missing' ? (
                                             <Button size="sm" asChild>
-                                                <Link
-                                                    href={`/admin/begriffe/neu?official_abbreviation=${encodeURIComponent(k.wort)}&kandidat=${k.id}${k.adresse ? `&note=${encodeURIComponent(`Gemeldet auf ${k.adresse}`)}` : ''}`}
-                                                >
+                                                <Link href={entwurfLink(k)}>
                                                     Als Entwurf anlegen
                                                 </Link>
                                             </Button>
@@ -190,6 +229,34 @@ export default function Candidates({
                                         {k.begriff.titel}
                                     </Link>
                                 </p>
+                            ) : null}
+                            {k.langform ? (
+                                <p className="mt-1">
+                                    Langform:{' '}
+                                    <span
+                                        className="font-medium"
+                                        translate="no"
+                                    >
+                                        {k.langform}
+                                    </span>
+                                </p>
+                            ) : null}
+                            {k.fundstellen.length > 0 ? (
+                                <ul className="mt-1 space-y-1 text-muted-foreground">
+                                    {k.fundstellen.map((f, i) => (
+                                        <li key={i}>
+                                            «{f.text}» –{' '}
+                                            <a
+                                                href={f.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="break-all text-link underline-offset-4 hover:underline"
+                                            >
+                                                {f.url}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
                             ) : null}
                             {k.adresse ? (
                                 <p className="mt-1 break-all text-muted-foreground">

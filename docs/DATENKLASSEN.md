@@ -407,6 +407,10 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `last_seen_at` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
+| `long_form` | intern |
+| `evidence` | intern |
+| `channels` | intern |
+| `researched_at` | intern |
 
 ## `term_categories`
 

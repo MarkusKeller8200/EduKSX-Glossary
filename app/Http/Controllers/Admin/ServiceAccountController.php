@@ -32,6 +32,7 @@ class ServiceAccountController extends Controller
         'mcp.get_proposal_status' => 'MCP: Stand eines Vorschlags',
         'mcp.get_draft' => 'MCP: Arbeitsstand gelesen',
         'mcp.get_term_for_organization' => 'MCP: Begriff der Organisation gelesen',
+        'mcp.list_candidates' => 'MCP: Kandidaten aufgelistet',
     ];
 
     public function __construct(private readonly ServiceAccountManager $manager) {}

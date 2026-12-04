@@ -28,6 +28,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $decided_by_id
  * @property CarbonImmutable|null $decided_at
  * @property CarbonImmutable|null $last_seen_at
+ * @property string|null $long_form Langform aus einer öffentlichen Quelle (#603)
+ * @property list<array{url: string, text: string}>|null $evidence Fundstellen (#603)
+ * @property list<string>|null $channels alle Kanäle (#604)
+ * @property CarbonImmutable|null $researched_at KI-Recherche (#605)
  * @property CarbonImmutable|null $created_at
  * @property-read Term|null $term
  */
@@ -45,6 +49,9 @@ class TermCandidate extends Model
     {
         return [
             'comments' => 'array',
+            'evidence' => 'array',
+            'channels' => 'array',
+            'researched_at' => 'immutable_datetime',
             'count' => 'integer',
             'decided_at' => 'immutable_datetime',
             'last_seen_at' => 'immutable_datetime',

@@ -34,7 +34,7 @@ class PublicTextCheckController extends Controller
         $decided = CandidateService::decided($words);
         foreach ($words as $word) {
             if (($decided[CandidateService::normalize($word)] ?? 'new') !== 'rejected') {
-                $candidates->collect($word);
+                $candidates->collect($word, 'public');
             }
         }
 

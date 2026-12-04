@@ -9,6 +9,7 @@ use App\Mcp\Tools\GetDraft;
 use App\Mcp\Tools\GetProposalStatus;
 use App\Mcp\Tools\GetTerm;
 use App\Mcp\Tools\GetTermForOrganization;
+use App\Mcp\Tools\ListCandidates;
 use App\Mcp\Tools\ListCategories;
 use App\Mcp\Tools\ProposeTerm;
 use App\Mcp\Tools\ProposeTermChange;
@@ -53,6 +54,7 @@ class GlossaryServer extends Server
         GetProposalStatus::class,
         GetDraft::class,
         GetTermForOrganization::class,
+        ListCandidates::class,
     ];
 
     protected array $resources = [

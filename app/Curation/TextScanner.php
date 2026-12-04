@@ -2,6 +2,7 @@
 
 namespace App\Curation;
 
+use App\Candidates\CandidateService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -52,6 +53,10 @@ final class TextScanner
             if (isset($known[$key])) {
                 $result['known'][] = ['abbreviation' => $word, 'count' => $hit['count']] + $known[$key];
 
+                continue;
+            }
+            // Rauschen (#604): Kantone, Monate, Einheiten usw. sind keine fehlenden Begriffe
+            if (CandidateService::noise($word)) {
                 continue;
             }
             $result['candidates'][] = [

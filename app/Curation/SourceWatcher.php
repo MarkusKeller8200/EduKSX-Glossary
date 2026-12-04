@@ -44,7 +44,7 @@ final class SourceWatcher
             $this->store($source, ['watch_hash' => $hash, 'watch_status' => 'changed', 'watch_checked_at' => now(), 'watch_changed_at' => now()]);
             $stats['geaendert']++;
             $stats['faellig'] += $this->markDue($source);
-            $stats['kandidaten'] += $this->collect($text);
+            $stats['kandidaten'] += $this->collect($text, (string) $source->url);
         }
 
         return $stats;
@@ -80,14 +80,21 @@ final class SourceWatcher
             ->update(['review_due_at' => $today]);
     }
 
-    /** Unbekannte Kürzel der Seite als Kandidaten (nur das Kürzel, verworfene nicht erneut). */
-    private function collect(string $text): int
+    /**
+     * Unbekannte Kürzel der Seite als Kandidaten (verworfene nicht erneut), mit Langform aus «Langform (ABK)» bzw.
+     * «ABK (Langform)» und dem Satz als Fundstelle (#603) – öffentliche Quelle, darum zulässig.
+     */
+    public function collect(string $text, string $url): int
     {
-        $words = array_map(fn (array $c): string => (string) $c['abbreviation'], TextScanner::scan($text)['candidates']);
-        $decided = CandidateService::decided($words);
+        $found = TextScanner::scan($text)['candidates'];
+        $decided = CandidateService::decided(array_map(fn (array $c): string => (string) $c['abbreviation'], $found));
         $count = 0;
-        foreach ($words as $word) {
-            if (($decided[CandidateService::normalize($word)] ?? 'new') !== 'rejected' && $this->candidates->collect($word) !== null) {
+        foreach ($found as $c) {
+            $word = (string) $c['abbreviation'];
+            if (($decided[CandidateService::normalize($word)] ?? 'new') === 'rejected') {
+                continue;
+            }
+            if ($this->candidates->collect($word, 'source', $c['long_form'], ['url' => $url, 'text' => (string) $c['context']]) !== null) {
                 $count++;
             }
         }

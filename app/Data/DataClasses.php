@@ -337,6 +337,11 @@ final class DataClasses
             'last_seen_at' => DataClass::Internal,
             'created_at' => DataClass::Internal,
             'updated_at' => DataClass::Internal,
+            // Langform, Fundstellen nur aus öffentlichen Quellen; Kanäle; KI-Recherche (#603–#605)
+            'long_form' => DataClass::Internal,
+            'evidence' => DataClass::Internal,
+            'channels' => DataClass::Internal,
+            'researched_at' => DataClass::Internal,
         ],
         'term_categories' => [
             'term_id' => DataClass::Internal,

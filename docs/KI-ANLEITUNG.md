@@ -315,3 +315,48 @@ Schwerpunkt Kanton Zürich).
 4. Melde Widersprüche zwischen Bestand und Quelle in "reason", statt sie still zu ändern.
 5. Liste am Ende die Vorschläge und die Begriffe, für die du nichts Belegbares gefunden hast.
 ```
+
+## 9. Kandidaten automatisch recherchieren (#605)
+
+Das Glossary sammelt fehlende Begriffe als **Kandidaten** (Erweiterung, Einbindung, Text prüfen, Suchen ohne Treffer,
+beobachtete Quellen) und bewertet sie mit Punkten. Aus beobachteten Quellen kommen sie mit **Langform** und
+**Fundstelle** (Satz und Adresse). Zwei Wege, sie regelmässig von einer KI recherchieren zu lassen – beide reichen nur
+Vorschläge ein, die die Redaktion unter Vorschläge › «Gesammelt prüfen» übernimmt.
+
+### A) Im Glossary (wöchentlich, Montag 03:50)
+
+Der Befehl `glossary:ki-recherche` nimmt die bestbewerteten Kandidaten mit Fundstelle und fragt ein Sprachmodell über
+eine OpenAI-kompatible Schnittstelle, Vorgabe Infomaniak AI Tools (Rechenzentren in der Schweiz). Das Modell darf nur
+aus den mitgegebenen Fundstellen ableiten; ohne Beleg oder mit einer Quelle ausserhalb der Fundstellen gibt es keinen
+Vorschlag. Gesendet werden nur Kürzel, Langform und die öffentlichen Sätze.
+
+Einrichten (Betrieb, Werte als Geheimnis auf dem Server, nie im Chat):
+
+| Variable | Inhalt |
+| -------- | ------ |
+| `GLOSSARY_AI_RESEARCH` | `true` schaltet ein |
+| `GLOSSARY_AI_BASE_URL` | z. B. `https://api.infomaniak.com/1/ai/<Produkt-ID>/openai` |
+| `GLOSSARY_AI_API_KEY` | API-Token aus der Verwaltung von Infomaniak |
+| `GLOSSARY_AI_MODEL` | Name des Modells laut Infomaniak |
+| `GLOSSARY_AI_SERVICE_ACCOUNT` | ID des Servicekontos «KI-Recherche» mit Scope `glossary:proposals.create` |
+| `GLOSSARY_AI_LIMIT` | höchstens so viele Kandidaten je Lauf (Vorgabe 20) |
+
+Probelauf ohne Einreichen: `php artisan glossary:ki-recherche --probelauf`. Bearbeitete Kandidaten werden nicht erneut
+recherchiert.
+
+### B) Als geplante Aufgabe in einem KI-Assistenten (MCP)
+
+Servicekonto mit den Scopes `glossary:candidates.read` und `glossary:proposals.create` anlegen, im Assistenten den
+MCP-Server `https://glossary.eduksx.ch/mcp` mit dem Token verbinden und eine wöchentliche Aufgabe mit diesem Prompt
+einrichten:
+
+```text
+Recherchiere fehlende Begriffe für das EduKSX-Glossary (Volksschule Kanton Zürich).
+1. Rufe glossary_list_candidates mit limit 10 auf.
+2. Prüfe je Kandidat mit glossary_search, ob es den Begriff schon gibt (auch als Alias). Wenn ja: überspringen.
+3. Recherchiere die Bedeutung nur in offiziellen Quellen (Fundstellen des Kandidaten, Kanton Zürich, Volksschulamt,
+   Lehrplan 21, Gesetze). Erfinde nichts; ohne eindeutigen Beleg überspringen.
+4. Reiche je belegtem Kandidaten glossary_propose_term ein: official_abbreviation, official_name, short_description
+   (ein Satz, höchstens 160 Zeichen), url (Quelle), research_basis "ai_assisted"; Quelle und Zitat in "reason".
+5. Fasse am Ende zusammen: eingereicht (Nummer, Kürzel) und übersprungen (Grund).
+```

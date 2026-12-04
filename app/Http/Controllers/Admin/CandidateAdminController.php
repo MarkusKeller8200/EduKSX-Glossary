@@ -8,6 +8,7 @@ use App\Models\Term;
 use App\Models\TermCandidate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
@@ -20,9 +21,21 @@ class CandidateAdminController extends Controller
     public function index(Request $request): Response
     {
         $status = in_array($request->query('status'), ['new', 'accepted', 'alias', 'rejected'], true) ? (string) $request->query('status') : 'new';
-        $rows = TermCandidate::query()->with('term:id,official_abbreviation,official_name,code')->where('status', $status)
-            ->orderByDesc('count')->orderByDesc('last_seen_at')->limit(500)->get()
+        $list = TermCandidate::query()->with('term:id,official_abbreviation,official_name,code')->where('status', $status)
+            ->orderByDesc('count')->orderByDesc('last_seen_at')->limit(1000)->get()
+            // Rauschen (#604) ausblenden – ältere Einträge aus der Zeit vor der Liste
+            ->reject(fn (TermCandidate $c): bool => $status === 'new' && $c->kind === 'missing' && CandidateService::noise($c->word));
+        // Suchen ohne Treffer zum gleichen Wort (#604)
+        $misses = DB::table('search_misses')->whereIn('query', $list->pluck('normalized')->unique()->values()->all())->pluck('count', 'query');
+        $rows = $list->sortByDesc(fn (TermCandidate $c): int => CandidateService::score($c, (int) ($misses[$c->normalized] ?? 0)))
+            ->take(500)->values()
             ->map(fn (TermCandidate $c): array => [
+                'punkte' => CandidateService::score($c, (int) ($misses[$c->normalized] ?? 0)),
+                'kanaele' => array_values(array_unique([$c->channel, ...($c->channels ?? [])])),
+                'gesucht' => (int) ($misses[$c->normalized] ?? 0),
+                'langform' => $c->long_form,
+                'fundstellen' => $c->evidence ?? [],
+                'recherchiert' => $c->researched_at?->toIso8601String(),
                 'id' => $c->id,
                 'wort' => $c->word,
                 'art' => $c->kind,
