@@ -21,12 +21,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und nach Punkten sortiert; Kantone, Monate, Masseinheiten, Dateitypen und Ähnliches werden nicht mehr gesammelt. Neu
   recherchiert eine KI auf Wunsch wöchentlich die besten Kandidaten nur aus ihren Fundstellen und reicht Vorschläge ein
   (Vorgabe aus); alternativ listet der MCP-Server die Kandidaten für eine geplante KI-Aufgabe.
-- **KI-Recherche als Vorschläge (#588, #597):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
+- **KI-Recherche als Vorschläge (#588, #597, #608):** Über die API lassen sich jetzt alle Felder vorschlagen (auch Herkunft,
   Aliase, Gültigkeit, Status, Übersetzungen und das Kennzeichen «KI-unterstützt»), auch zu Entwürfen. Unter Vorschläge ›
   «Gesammelt prüfen» übernimmt oder lehnt die Redaktion viele Vorschläge auf einmal ab, Feld für Feld abwählbar. Die
   KI-Anleitung beschreibt den Weg über die API mit zwei Prompts. Der Prompt zum Kopieren fragt jetzt Schritt für Schritt
   nach Weg (mit Servicekonto Vorschläge, sonst Datei), Quellen (vorhandene Herkünfte als Standard, neue Adresse als
-  eindeutig bestimmte neue Herkunft), Thema und Umfang und beginnt erst nach einem bestätigten Ausführungsplan; Schwerpunkt
+  eindeutig bestimmte neue Herkunft), Thema und Umfang und beginnt erst nach einem bestätigten Ausführungsplan; wo der
+  Assistent es kann, erscheinen Fragen und Plan als klickbare Antworten, sonst als nummerierte Liste. Schwerpunkt
   Kanton Zürich. Seite und Markdown zeigen die Adressen der jeweiligen Umgebung; Beispiele berichtigt.
 - **MCP-Server mit Token (#491):** Mit dem Token eines Servicekontos zeigt der MCP-Server je nach Scope zusätzlich
   Werkzeuge zum Vorschlagen neuer Begriffe und von Änderungen, zum Stand eines Vorschlags, zum Arbeitsstand (auch
