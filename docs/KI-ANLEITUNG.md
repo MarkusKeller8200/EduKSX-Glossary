@@ -316,7 +316,7 @@ Schwerpunkt Kanton Zürich).
 5. Liste am Ende die Vorschläge und die Begriffe, für die du nichts Belegbares gefunden hast.
 ```
 
-## 9. Kandidaten automatisch recherchieren (#605)
+## 9. Kandidaten automatisch recherchieren
 
 Das Glossary sammelt fehlende Begriffe als **Kandidaten** (Erweiterung, Einbindung, Text prüfen, Suchen ohne Treffer,
 beobachtete Quellen) und bewertet sie mit Punkten. Aus beobachteten Quellen kommen sie mit **Langform** und
