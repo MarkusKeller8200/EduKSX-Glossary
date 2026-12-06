@@ -49,6 +49,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_INPUT: ${{ inputs.tag }}
           ERNEUT: ${{ inputs.erneut }}
+          EREIGNIS: ${{ github.event_name }}
         run: |
           tag="${TAG_INPUT:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)}"
           if [ -z "$tag" ]; then
@@ -59,6 +60,11 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           elif [ "$ERNEUT" != "true" ] && gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "eduksx-glossary-extension.zip"; then
             echo "Erweiterung für $tag liegt schon vor."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EREIGNIS" = "schedule" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .immutable)" = "true" ]; then
+            # Unveränderliche Releases (#640): nichts mehr anhängbar; stündlich nicht immer wieder bauen und in die
+            # Stores laden – das geht nur noch von Hand («Run workflow» mit dem Tag)
+            echo "::notice::$tag ist unveränderlich – Erweiterung nur von Hand («Run workflow»)."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -89,7 +95,12 @@ jobs:
           zip=$(ls extension/eduksx-glossary-extension-*.zip | grep -v -- '-edge\.zip$')
           cp "$zip" extension/eduksx-glossary-extension.zip
           cp extension/eduksx-glossary-extension-*-edge.zip extension/eduksx-glossary-extension-edge.zip
-          gh release upload "$TAG" "$zip" extension/eduksx-glossary-extension.zip --repo "$GITHUB_REPOSITORY" --clobber
+          # Unveränderliche Releases (#640) nehmen keine Dateien mehr an: dann nur in die Stores
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .immutable)" = "true" ]; then
+            echo "::warning::$TAG ist unveränderlich – ZIP nicht angehängt, nur Upload in die Stores."
+          else
+            gh release upload "$TAG" "$zip" extension/eduksx-glossary-extension.zip --repo "$GITHUB_REPOSITORY" --clobber
+          fi
 
       - name: Neue Version der Erweiterung? (#568)
         id: version

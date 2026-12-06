@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Browser-Erweiterung bei unveränderlichen Releases (#640):** Der Workflow lädt die Erweiterung in die Stores, auch
+  wenn das Release keine Dateien mehr annimmt; der stündliche Lauf überspringt solche Releases.
+
 ## [0.21.0] – 2026-12-06
 
 ### Hinzugefügt
