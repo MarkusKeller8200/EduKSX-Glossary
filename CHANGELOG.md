@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.21.0] – 2026-12-06
+
 ### Hinzugefügt
 
 - **Browser-Erweiterung 0.21.0: Stand des Index im Menü (#634):** Unter «Index aktualisieren» steht, wie viele
