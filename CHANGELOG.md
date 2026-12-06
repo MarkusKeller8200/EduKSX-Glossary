@@ -25,6 +25,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (Alt+Shift+G). Die bisherige Darstellung bleibt mit `data-mode="wrap"` verfügbar; fest eingebundene ältere Versionen
   ändern sich nicht.
 
+### Behoben
+
+- **Browser-Erweiterung 0.20.1: Warnungen von Firefox Add-ons (#632):** Icons im Manifest in ihrer echten Grösse,
+  Mindestversion für Firefox für Android 142, Paket für Firefox ohne den dort nicht unterstützten Service Worker.
+
 ## [0.20.0] – 2026-12-04
 
 ### Hinzugefügt

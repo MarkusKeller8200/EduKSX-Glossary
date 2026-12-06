@@ -54,17 +54,14 @@ writeFileSync(
 for (const file of ['popup.html', 'popup.css']) {
     cpSync(resolve(src, file), resolve(dist, file));
 }
-// Icons aus @eduksx/ui (einzige Quelle: Repo EduKSX-UI); der Browser skaliert auf die Grösse im Manifest
+// Icons aus @eduksx/ui (einzige Quelle: Repo EduKSX-UI) in ihrer echten Grösse; das Manifest nennt genau diese
+// Grössen, sonst warnt Firefox Add-ons («Expected icon … to be 16 pixels wide but was 32», #632). Kleinere Grössen
+// (16, 48, 128) rechnet der Browser selbst herunter.
 const eduksxPng = resolve(root, 'node_modules/@eduksx/ui/icons/png');
 mkdirSync(resolve(dist, 'icons'), { recursive: true });
-for (const [n, quelle] of [
-    [16, 32],
-    [32, 32],
-    [48, 64],
-    [128, 192],
-]) {
+for (const n of [32, 64, 192]) {
     cpSync(
-        resolve(eduksxPng, String(quelle), 'eduksx-glossary-tile-dark.png'),
+        resolve(eduksxPng, String(n), 'eduksx-glossary-tile-dark.png'),
         resolve(dist, 'icons', `icon-${n}.png`),
     );
 }
