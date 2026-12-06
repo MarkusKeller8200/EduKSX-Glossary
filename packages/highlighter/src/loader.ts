@@ -103,3 +103,20 @@ export async function loadIndex(
         throw error;
     }
 }
+
+/** Stand des gespeicherten Index (#634): Zeitpunkt des letzten Abrufs beim Server (auch 304) und Begriffe; null ohne Index. */
+export async function indexState(
+    origin: string,
+    store: IndexStore = localStore,
+): Promise<{ at: number; terms: IndexResponse['terms'] } | null> {
+    try {
+        const raw = await store.get(KEY);
+        const cached = raw ? (JSON.parse(raw) as Cached) : null;
+
+        return cached !== null && cached.origin === origin.replace(/\/+$/, '')
+            ? { at: cached.at, terms: cached.data.terms }
+            : null;
+    } catch {
+        return null;
+    }
+}

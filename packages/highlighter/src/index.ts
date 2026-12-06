@@ -12,9 +12,9 @@ export {
 } from './marker';
 export type { Hit } from './marker';
 export { SKIP, skipNode } from './skip';
-export { loadIndex, localStore } from './loader';
+export { indexState, loadIndex, localStore } from './loader';
 export type { IndexStore } from './loader';
-export { Matcher } from './matcher';
+export { Matcher, recognizable } from './matcher';
 export {
     cleanAddress,
     cleanWord,

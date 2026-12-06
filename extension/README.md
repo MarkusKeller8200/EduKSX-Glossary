@@ -8,7 +8,9 @@ Firefox (ab 140).
 
 - **Kein Seiteninhalt verlässt den Browser.** Die Erweiterung lädt nur den öffentlichen Index
   (`https://glossary.eduksx.ch/api/v1/index`, höchstens einmal täglich, ETag) und sucht lokal. Der Knopf
-  «Index aktualisieren» im Menü fragt sofort nach, etwa nach einem Import.
+  «Index aktualisieren» im Menü fragt sofort nach, etwa nach einem Import. Darunter steht, wie viele Begriffe des
+  Index mit den Einstellungen erkannt werden («812 von 1’024 Begriffen erkannt») und wann der Index zuletzt
+  abgerufen wurde.
 - Keine besuchten Adressen, keine Cookies, kein Tracking.
 - Dauerhaft nur `storage`, `activeTab`, `scripting` und der Zugriff auf `glossary.eduksx.ch`.
 - **Auf dieser Seite hervorheben:** nur mit `activeTab` (Klick im Menü), ohne dauernde Berechtigung; nochmals
