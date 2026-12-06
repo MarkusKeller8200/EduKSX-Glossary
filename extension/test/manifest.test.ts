@@ -12,6 +12,8 @@ const manifest = JSON.parse(
     host_permissions: string[];
     optional_host_permissions: string[];
     content_scripts?: unknown;
+    icons: Record<string, string>;
+    background: { service_worker?: string; scripts?: string[] };
     browser_specific_settings: {
         gecko: {
             id: string;
@@ -21,6 +23,7 @@ const manifest = JSON.parse(
                 optional?: string[];
             };
         };
+        gecko_android?: { strict_min_version: string };
     };
 };
 
@@ -65,6 +68,23 @@ describe('Manifest der Browser-Erweiterung (#153)', () => {
             optional: ['websiteContent', 'browsingActivity'],
         });
         expect(gecko.strict_min_version).toBe('140.0');
+        // Firefox für Android kennt data_collection_permissions erst ab 142 (Warnung bei AMO, #632)
+        expect(
+            manifest.browser_specific_settings.gecko_android
+                ?.strict_min_version,
+        ).toBe('142.0');
+    });
+
+    it('nennt Icons nur in ihrer echten Grösse aus @eduksx/ui (#632)', () => {
+        for (const [groesse, datei] of Object.entries(manifest.icons)) {
+            expect(['32', '64', '192']).toContain(groesse);
+            expect(datei).toBe(`icons/icon-${groesse}.png`);
+        }
+    });
+
+    it('hat Service Worker für Chrome und Skripte für Firefox', () => {
+        expect(manifest.background.service_worker).toBe('background.js');
+        expect(manifest.background.scripts).toEqual(['background.js']);
     });
 
     it('nimmt nur http(s)-Ursprünge', () => {

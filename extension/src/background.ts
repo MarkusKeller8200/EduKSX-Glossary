@@ -3,13 +3,30 @@
  * registriert das Inhaltsscript für die freigegebenen Websites. Es werden keine Seiteninhalte oder besuchten
  * Adressen übertragen oder gespeichert.
  */
-import { loadIndex } from '../../packages/highlighter/src/loader';
+import { indexState, loadIndex } from '../../packages/highlighter/src/loader';
 import type { IndexStore } from '../../packages/highlighter/src/loader';
+import { recognizable } from '../../packages/highlighter/src/matcher';
 import { sendReport } from '../../packages/highlighter/src/report';
 import type { ReportPayload } from '../../packages/highlighter/src/report';
+import type { IndexInfo } from './index-info';
 import { getSettings, originOf, saveSettings } from './settings';
 
 const SCRIPT_ID = 'gls-content';
+
+async function indexInfo(): Promise<IndexInfo> {
+    const settings = await getSettings();
+    const state = await indexState(settings.origin, store);
+    if (state === null) {
+        return { ok: false };
+    }
+
+    return {
+        ok: true,
+        recognized: recognizable(state.terms, { names: settings.names }),
+        total: state.terms.length,
+        at: state.at,
+    };
+}
 
 const store: IndexStore = {
     async get(key) {
@@ -220,19 +237,25 @@ chrome.runtime.onMessage.addListener(
 
             return true;
         }
+        // Stand des gespeicherten Index fürs Menü (#634), ohne Abruf beim Server
+        if (message.type === 'index-info') {
+            void indexInfo().then(respond, () => respond({ ok: false }));
+
+            return true;
+        }
         // Index sofort neu laden (Knopf im Menü): mit ETag, bei unverändertem Index nur 304
         if (message.type === 'refresh') {
             void (async () => {
                 const settings = await getSettings();
                 try {
-                    const index = await loadIndex(
+                    await loadIndex(
                         settings.origin,
                         store,
                         fetch,
                         'extension',
                         true,
                     );
-                    respond({ ok: true, count: index.terms.length });
+                    respond(await indexInfo());
                 } catch (error) {
                     respond({ ok: false, error: String(error) });
                 }

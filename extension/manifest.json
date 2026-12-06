@@ -2,21 +2,20 @@
     "manifest_version": 3,
     "name": "EduKSX-Glossary",
     "short_name": "Glossary",
-    "version": "0.20.0",
+    "version": "0.21.0",
     "description": "Erklärt Abkürzungen und Begriffe aus Schule und Verwaltung direkt auf Webseiten. Die Suche läuft nur im Browser.",
     "homepage_url": "https://glossary.eduksx.ch/entwickler",
     "icons": {
-        "16": "icons/icon-16.png",
         "32": "icons/icon-32.png",
-        "48": "icons/icon-48.png",
-        "128": "icons/icon-128.png"
+        "64": "icons/icon-64.png",
+        "192": "icons/icon-192.png"
     },
     "action": {
         "default_title": "EduKSX-Glossary",
         "default_popup": "popup.html",
         "default_icon": {
-            "16": "icons/icon-16.png",
-            "32": "icons/icon-32.png"
+            "32": "icons/icon-32.png",
+            "64": "icons/icon-64.png"
         }
     },
     "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
@@ -37,6 +36,9 @@
                 "required": ["none"],
                 "optional": ["websiteContent", "browsingActivity"]
             }
+        },
+        "gecko_android": {
+            "strict_min_version": "142.0"
         }
     }
 }
