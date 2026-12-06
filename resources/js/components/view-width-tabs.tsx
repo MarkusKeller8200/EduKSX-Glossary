@@ -1,12 +1,27 @@
-import type { LucideIcon } from 'lucide-react';
-import { Laptop, Maximize2, MoveHorizontal, Smartphone } from 'lucide-react';
+import { FullscreenButton, ViewWidthToggle } from '@eduksx/ui';
+import type { ViewWidth as UiViewWidth } from '@eduksx/ui';
 import type { ViewWidth } from '@/hooks/use-view-width';
 import { useViewWidth } from '@/hooks/use-view-width';
 import { cn } from '@/lib/utils';
 
+/** Interne Stufe `narrow` = «Darstellungsoptimiert» (`optimized`) im Baustein. */
+const TO_UI: Record<ViewWidth, UiViewWidth> = {
+    mobile: 'mobile',
+    narrow: 'optimized',
+    wide: 'wide',
+    full: 'full',
+};
+const FROM_UI: Record<UiViewWidth, ViewWidth> = {
+    mobile: 'mobile',
+    optimized: 'narrow',
+    wide: 'wide',
+    full: 'full',
+};
+
 /**
- * Umschalter der Ansicht (#76, #142, #144) als Symbole: Mobil, Darstellungsoptimiert, Breit, Voll. Eigene Symbole,
- * nicht verwechselbar mit «System» beim Farbschema.
+ * Umschalter der Ansicht (#76, #142, #144) mit den Bausteinen `ViewWidthToggle` und `FullscreenButton` aus
+ * `@eduksx/ui` (EduKSX-UI DS9/DS15): Mobil, Darstellungsoptimiert, Breit, Voll und Vollbild – gleiches Aussehen wie in
+ * allen Modulen. Zustand weiter aus `useViewWidth`.
  */
 export default function ViewWidthTabs({
     className = '',
@@ -14,40 +29,14 @@ export default function ViewWidthTabs({
     className?: string;
 }) {
     const { view, setView } = useViewWidth();
-    const tabs: { value: ViewWidth; icon: LucideIcon; label: string }[] = [
-        { value: 'mobile', icon: Smartphone, label: 'Mobil' },
-        { value: 'narrow', icon: Laptop, label: 'Darstellungsoptimiert' },
-        { value: 'wide', icon: MoveHorizontal, label: 'Breit' },
-        { value: 'full', icon: Maximize2, label: 'Voll (ganze Breite)' },
-    ];
 
     return (
-        <div
-            role="group"
-            aria-label="Ansicht"
-            className={cn(
-                'inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800',
-                className,
-            )}
-        >
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    key={value}
-                    type="button"
-                    aria-pressed={view === value}
-                    aria-label={label}
-                    title={`Ansicht: ${label}`}
-                    onClick={() => setView(value)}
-                    className={cn(
-                        'flex items-center rounded-md px-2.5 py-1.5 transition-colors',
-                        view === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                    )}
-                >
-                    <Icon className="h-4 w-4" aria-hidden />
-                </button>
-            ))}
+        <div className={cn('inline-flex items-center gap-2', className)}>
+            <ViewWidthToggle
+                value={TO_UI[view]}
+                onChange={(next) => setView(FROM_UI[next])}
+            />
+            <FullscreenButton />
         </div>
     );
 }

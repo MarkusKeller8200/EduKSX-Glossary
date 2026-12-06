@@ -8,6 +8,8 @@
 @import 'tw-animate-css';
 
 @source '../views';
+/* Bausteine aus @eduksx/ui (Umschalter Ansicht und Farbschema, EduKSX-UI DS15/DS16) */
+@source '../../node_modules/@eduksx/ui/dist';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @custom-variant dark (&:is(.dark *));
