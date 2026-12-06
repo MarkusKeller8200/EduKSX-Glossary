@@ -25,6 +25,11 @@ Umgebung **`browser-stores`**: Dort lässt sich zusätzlich eine Freigabe vor je
 **Lizenz für AMO:** Die Erweiterung steht wie der Kern `glossary-highlighter` unter **MIT** (Bibliothek nach DEC-040,
 `LICENSE` in der ZIP). Variable `AMO_LICENSE` = `MIT`.
 
+**Zuerst nur ein Store (#636):** Die Variable `EXTENSION_STORES` (z. B. `chrome`) bzw. beim Start von Hand die Eingabe
+«stores» wählt die Stores; ohne Angabe alle drei. Beispiel: `EXTENSION_STORES` = `chrome` setzen, Release erstellen,
+im Chrome Web Store testen; danach den Workflow `extension` von Hand starten mit Tag, «erneut» und «stores» =
+`edge firefox`, zum Schluss die Variable wieder löschen.
+
 Ablauf bei jedem Release: Der Workflow hängt die ZIP an das Release (#385). In jeden eingerichteten Store lädt er sie nur,
 wenn die Version der Erweiterung neuer ist als beim vorherigen Release (#568), also bei neuer Funktion oder
 Fehlerbehebung an der Erweiterung. Edge erhält eine eigene ZIP ohne `background.scripts` (#545), die Edge sonst ablehnt. Chrome und Edge reichen

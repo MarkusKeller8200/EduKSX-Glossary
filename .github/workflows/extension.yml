@@ -8,7 +8,8 @@ name: extension
 # Kein workflow_run, damit nie fremder Code in einem Kontext mit Schreibrecht ausgecheckt wird (wie license-report.yml).
 # Danach lädt der Job «stores» dieselbe ZIP in Chrome Web Store, Edge Add-ons und Firefox Add-ons (#386) – nur, wenn
 # die Version der Erweiterung neuer ist als beim vorherigen Release (#568), und je Store nur, wenn dessen Zugangsdaten
-# eingetragen sind (extension/store/README.md).
+# eingetragen sind (extension/store/README.md). Welche Stores, legt die Eingabe «stores» bzw. die Variable
+# EXTENSION_STORES fest (#636), z. B. zuerst nur «chrome» und nach dem Test «edge firefox» mit «erneut».
 on:
   schedule:
     - cron: '41 * * * *'
@@ -21,6 +22,9 @@ on:
         description: 'Auch wenn die Erweiterung schon am Release hängt: neu bauen, anhängen und in die Stores laden'
         type: boolean
         default: false
+      stores:
+        description: 'Nur diese Stores, z. B. «chrome» oder «edge firefox» (leer = Variable EXTENSION_STORES, sonst alle)'
+        required: false
 
 permissions:
   contents: write
@@ -161,4 +165,6 @@ jobs:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
           AMO_LICENSE: ${{ vars.AMO_LICENSE }}
+          # Auswahl der Stores (#636): Eingabe beim Start von Hand, sonst Variable, sonst alle
+          STORES: ${{ inputs.stores || vars.EXTENSION_STORES || 'chrome edge firefox' }}
         run: scripts/extension-stores.sh "$PWD/paket/eduksx-glossary-extension.zip" "$PWD/paket/quellcode.zip" "$PWD/paket/eduksx-glossary-extension-edge.zip"
