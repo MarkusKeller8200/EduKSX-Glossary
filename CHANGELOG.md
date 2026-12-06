@@ -13,6 +13,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Stores der Browser-Erweiterung einzeln wählen (#636):** Der Upload lässt sich auf einzelne Stores beschränken
+  (Variable `EXTENSION_STORES` bzw. Eingabe «stores»), etwa zuerst nur Chrome und nach dem Test Edge und Firefox.
 - **Farbschema ohne Cookie (#622, EduKSX-UI DS16):** Hell / Dunkel / Wie System wird nur noch im Browser
   (`localStorage`) gespeichert; das Cookie `appearance` und die Middleware `HandleAppearance` entfallen, ein vorhandenes
   Cookie wird gelöscht. Das Skript gegen das Aufblitzen ist der feste Text aus `@eduksx/ui`. Gemeinsame Schlüssel aller

@@ -8,6 +8,8 @@
 # Jeder Store läuft nur, wenn seine Zugangsdaten gesetzt sind (Umgebungsvariablen, siehe extension/store/README.md);
 # sonst wird er mit einem Hinweis übersprungen. Ein Fehler in einem Store bricht die anderen nicht ab, der Lauf endet
 # aber mit Fehler. Zugangsdaten werden nie ausgegeben.
+#
+# STORES wählt die Stores (#636), z. B. «chrome» oder «edge firefox»; ohne Angabe alle drei.
 set -uo pipefail
 
 ZIP="${1:?ZIP der Erweiterung fehlt}"
@@ -116,7 +118,10 @@ firefox() {
     rm -rf "$dir" "$meta"
 }
 
-chrome
-edge
-firefox
+for store in ${STORES:-chrome edge firefox}; do
+    case "$store" in
+        chrome | edge | firefox) "$store" ;;
+        *) fehlschlag "Stores" "unbekannter Store «$store» (erlaubt: chrome, edge, firefox)" ;;
+    esac
+done
 exit "$fehler"
