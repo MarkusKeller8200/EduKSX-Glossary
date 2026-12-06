@@ -5,10 +5,10 @@ fest, was zu klären ist – sie ist **keine Aussage, dass das Projekt datenschu
 Status **OFFEN** und wird erst nach Klärung durch Projektverantwortliche:r auf **BESCHLOSSEN** gesetzt (mit Datum und
 Quelle bzw. Entscheid).
 
-| Grundlage | Wert |
-|---|---|
-| Daten | Personendaten |
-| Schutzbedarf | intern |
+| Grundlage         | Wert                     |
+| ----------------- | ------------------------ |
+| Daten             | Personendaten            |
+| Schutzbedarf      | intern                   |
 | Anwendbares Recht | IDG (Kanton Zürich), DSG |
 
 Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
@@ -65,5 +65,5 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 ## Entscheide
 
 | Datum | Punkt | Entscheid | Quelle |
-|---|---|---|---|
-| | | | |
+| ----- | ----- | --------- | ------ |
+|       |       |           |        |
