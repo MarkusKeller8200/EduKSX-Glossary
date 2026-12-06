@@ -44,7 +44,14 @@ const OPTIONEN: [string, string][] = [
     ],
     ['data-categories', 'Nur Begriffe dieser Kategorien (Labels, mit Komma).'],
     ['data-max', 'Höchstens so viele Markierungen (Vorgabe 300).'],
-    ['data-observe', '«true»: nachgeladene Inhalte ebenfalls durchsuchen.'],
+    [
+        'data-mode',
+        'Darstellung. Vorgabe: markiert, ohne den Text Ihrer Seite zu verändern, und folgt Änderungen selbst. «wrap»: bisherige Darstellung mit einem Element je Fundstelle (nur für statische Seiten).',
+    ],
+    [
+        'data-observe',
+        'Nur mit data-mode="wrap": «true» = nachgeladene Inhalte ebenfalls durchsuchen (sonst immer aktiv).',
+    ],
 ];
 
 /** «Für Entwickler» (#155, DEC-026): Glossary in eigene Webseiten einbinden. */
@@ -66,11 +73,11 @@ export default function Developers({
     const fest = einbindung
         ? `<script src="${origin}${einbindung.datei}"
         integrity="${einbindung.integrity}"
-        crossorigin="anonymous" defer
-        data-scope="#inhalt" data-first-only="true"></script>`
+        crossorigin="anonymous" async
+        data-scope="main"></script>`
         : '';
     const neueste = einbindung
-        ? `<script src="${origin}${einbindung.neueste}" defer data-scope="#inhalt"></script>`
+        ? `<script src="${origin}${einbindung.neueste}" async data-scope="main"></script>`
         : '';
 
     return (
@@ -81,11 +88,15 @@ export default function Developers({
             </h1>
             <p className="mt-3 max-w-prose text-muted-foreground">
                 Binden Sie das Glossary in Ihre Webseite ein: Abkürzungen und
-                Begriffe werden fein unterstrichen und beim Darüberfahren oder
-                mit der Tabulatortaste erklärt – mit Abkürzung, Bezeichnung,
-                Kurztext und Link ins Glossary. Die Suche läuft im Browser Ihrer
-                Besucher; es werden keine Inhalte Ihrer Seite an das Glossary
-                gesendet, keine Cookies gesetzt und nichts aufgezeichnet.
+                Begriffe werden fein unterstrichen und beim Darüberfahren
+                erklärt – mit Abkürzung, Bezeichnung, Kurztext und Link ins
+                Glossary. Per Tastatur sind alle Erklärungen über den Knopf
+                «Begriffe auf dieser Seite» erreichbar (Alt+Shift+G). Der Text
+                Ihrer Seite wird dabei nicht verändert, darum funktioniert die
+                Zeile auch mit React, Vue oder anderen Single-Page-Apps. Die
+                Suche läuft im Browser Ihrer Besucher; es werden keine Inhalte
+                Ihrer Seite an das Glossary gesendet, keine Cookies gesetzt und
+                nichts aufgezeichnet.
             </p>
             <p className="mt-3 text-sm">
                 <a
@@ -142,17 +153,60 @@ export default function Developers({
                 </dl>
                 <p className="mt-3 text-sm text-muted-foreground">
                     Einzelne Bereiche schliessen Sie mit{' '}
-                    <code>data-glossary-ignore</code> aus. Nach dem Nachladen
-                    eigener Inhalte: <code>EduksxGlossary.scan(element)</code>.
-                    Single-Page-Apps mit «nur erste Fundstelle» rufen nach jedem
-                    Ansichtswechsel{' '}
+                    <code>data-glossary-ignore</code> aus.
+                </p>
+            </Abschnitt>
+
+            <Abschnitt titel="Single-Page-Apps (React, Vue, Inertia …)">
+                <p className="text-sm text-muted-foreground">
+                    Es braucht nur die eine Zeile, kein weiteres JavaScript. Das
+                    Script markiert über die CSS Custom Highlight API, ohne
+                    Elemente in Ihren Text einzufügen; Ihr Framework verwaltet
+                    seine Inhalte weiter selbst. Neue oder geänderte Texte und
+                    nach einem Ansichtswechsel neu gerenderte Bereiche werden
+                    automatisch erneut durchsucht. Laden Sie das Script mit{' '}
+                    <code>async</code>, damit Ihre App auch dann startet, wenn
+                    das Glossary einmal nicht erreichbar ist.
+                </p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                    Mit <code>data-mode="wrap"</code> (bisherige Darstellung)
+                    rufen Single-Page-Apps nach jedem Ansichtswechsel{' '}
+                    <code>EduksxGlossary.scan(element)</code> auf, mit «nur
+                    erste Fundstelle»{' '}
                     <code>
                         EduksxGlossary.scan(element, {'{'} firstOnly: true {'}'}
                         )
                     </code>{' '}
-                    auf (erste Fundstelle je Ansicht) oder vorher{' '}
-                    <code>EduksxGlossary.reset()</code>.
+                    oder vorher <code>EduksxGlossary.reset()</code>. Ältere
+                    Browser ohne Highlight API zeigen keine Unterstreichung; der
+                    Knopf «Begriffe auf dieser Seite» funktioniert trotzdem.
                 </p>
+            </Abschnitt>
+
+            <Abschnitt titel="Gestaltung">
+                <ul className="list-disc space-y-1 pl-6 text-sm">
+                    <li>
+                        Farbe der Unterstreichung:{' '}
+                        <code>--gls-underline-color</code> (Vorgabe Textfarbe),
+                        Hintergrund der Fundstelle unter der Maus:{' '}
+                        <code>--gls-active-background</code>.
+                    </li>
+                    <li>
+                        Ganz eigener Stil:{' '}
+                        <code>
+                            ::highlight(gls-term) {'{'} … {'}'}
+                        </code>
+                        .
+                    </li>
+                    <li>
+                        Lage des Knopfs «Begriffe auf dieser Seite» (Vorgabe
+                        unten rechts):{' '}
+                        <code>
+                            #gls-list {'{'} bottom: 4rem {'}'}
+                        </code>
+                        .
+                    </li>
+                </ul>
             </Abschnitt>
 
             <Abschnitt titel="Sicherheit">

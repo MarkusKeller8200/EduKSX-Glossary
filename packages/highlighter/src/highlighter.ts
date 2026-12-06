@@ -1,32 +1,10 @@
 import { Matcher } from './matcher';
+import { skipNode } from './skip';
 import { Tooltip } from './tooltip';
 import type { HighlightOptions, IndexEntry, ScanOptions } from './types';
 
 /** Markierte Stelle; data-gls-codes enthält die Codes (mehrdeutig: mehrere, mit Komma). */
 export const MARK_CLASS = 'gls-term';
-
-/** Diese Elemente werden nie durchsucht (Code, Formulare, eigene Markierungen, Glossary-Links). */
-const SKIP = new Set([
-    'SCRIPT',
-    'STYLE',
-    'NOSCRIPT',
-    'TEMPLATE',
-    'CODE',
-    'PRE',
-    'KBD',
-    'SAMP',
-    'TEXTAREA',
-    'INPUT',
-    'SELECT',
-    'OPTION',
-    'BUTTON',
-    'SVG',
-    'MATH',
-    'IFRAME',
-    'CANVAS',
-    'GLOSSARY-TERM',
-    'ABBR',
-]);
 
 const MARK_STYLE = `.${MARK_CLASS}{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:.18em;cursor:help;border-radius:2px}.${MARK_CLASS}:focus-visible{outline:2px solid #0272ad;outline-offset:1px}`;
 
@@ -167,27 +145,7 @@ export class Highlighter {
     }
 
     private skip(node: Node): boolean {
-        if (!node.nodeValue || node.nodeValue.trim().length < 2) {
-            return true;
-        }
-        for (let el = node.parentElement; el !== null; el = el.parentElement) {
-            if (
-                SKIP.has(el.tagName.toUpperCase()) ||
-                el.isContentEditable ||
-                el.classList.contains(MARK_CLASS) ||
-                el.hasAttribute('data-glossary-ignore')
-            ) {
-                return true;
-            }
-            if (
-                el.tagName === 'A' &&
-                (el as HTMLAnchorElement).href.startsWith(this.options.origin)
-            ) {
-                return true;
-            }
-        }
-
-        return false;
+        return skipNode(node, this.options.origin, MARK_CLASS);
     }
 
     private mark(

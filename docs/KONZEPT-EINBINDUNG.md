@@ -66,10 +66,15 @@ Eine TypeScript-Bibliothek, gemeinsam für Erweiterung und Einbindung (eigener O
   Bereichs) bzw. `EduksxGlossary.reset()` beim Ansichtswechsel; ohne diese Aufrufe wie in 1.0.0 je Seitenlebensdauer.
   Die Browser-Erweiterung gibt Begriffe wieder frei, deren Markierung nicht mehr im Dokument ist (#474, Einbindung
   1.1.0).
-- **Hervorhebung:** fein gepunktete Unterstreichung in der Textfarbe, kein Hintergrund, keine Änderung des Layouts;
-  `<span>` um den Treffer, Stil in einem Shadow DOM bzw. mit eindeutigem Präfix.
-- **Erklärbox:** bei Hover **und** Tastaturfokus (WCAG 2.1: auch per Tab erreichbar, mit Esc schliessbar, bleibt
-  offen, solange die Maus darüber ist): Abkürzung, Bezeichnung, Kurztext, Link «Im Glossary öffnen» (Permalink),
+- **Hervorhebung:** fein gepunktete Unterstreichung in der Textfarbe, kein Hintergrund, keine Änderung des Layouts.
+  Ab Einbindung 1.2.0 (#620, E10) Vorgabe «schonend»: CSS Custom Highlight API (`::highlight(gls-term)`) über
+  `Range`-Objekte, **ohne den Text der Seite umzubauen** – Frameworks (React, Vue, Inertia) verwalten ihre Textknoten
+  weiter selbst, nichts veraltet oder bricht ab; ein `MutationObserver` (auch Textänderungen) sucht nach Änderungen neu.
+  Erklärbox beim Darüberfahren (Lage aus `Range.getClientRects()`), Antippen auf Touch-Geräten. Bisherige Darstellung
+  (`<span>` um den Treffer) weiter mit `data-mode="wrap"` und in der Browser-Erweiterung.
+- **Erklärbox:** bei Hover **und** per Tastatur (WCAG 2.1: auch per Tab erreichbar, mit Esc schliessbar, bleibt
+  offen, solange die Maus darüber ist; in der Darstellung «schonend» über den Knopf «Begriffe auf dieser Seite (n)» mit
+  Liste aller Erklärungen, Kurzbefehl Alt+Shift+G, #620): Abkürzung, Bezeichnung, Kurztext, Link «Im Glossary öffnen» (Permalink),
   Quellenhinweis «EduKSX-Glossary, CC BY 4.0». Mehrdeutig: alle Bedeutungen untereinander.
 - **Sicherheit:** Inhalte nur über `textContent`, nie `innerHTML`; Links nur zum festen Ursprung des Glossary mit
   geprüftem Code; keine Cookies, kein Tracking.
@@ -143,17 +148,18 @@ Drei Wege, von einfach bis kontrolliert:
 
 ## Entscheide (abgenommen 08.11.2026)
 
-| Nr. | Vorschlag                                                                                            |
-| --- | ---------------------------------------------------------------------------------------------------- |
-| E1  | Permalink `/g/{code}`: 6 Zeichen Crockford-Base32, zufällig, unveränderlich; Slug-Adresse bleibt     |
-| E2  | Neuer kompakter Index `GET /api/v1/index` mit ETag für Erweiterung und Renderer                      |
-| E3  | Gemeinsamer Kern in TypeScript (`packages/highlighter/`), MIT-Lizenz                                 |
-| E4  | Suche nur lokal im Browser; kein Seiteninhalt an das Glossary                                        |
-| E5  | Erweiterung mit Manifest V3, Standard `activeTab` + Freigabe je Website; Chrome, Edge, Firefox       |
-| E6  | Erklärbox per Hover und Tastatur, mit Permalink und Quellenhinweis CC BY 4.0                         |
-| E7  | Einbindung per Script (automatisch im Bereich) und `<glossary-term>`; versioniert, SRI, ohne Cookies |
-| E9  | Swagger-Seite mit «Try it out» und Postman-Sammlung zum Import (Chat 08.11.2026)                     |
-| E8  | Darstellung der Organisation in der Erweiterung erst in einer späteren Phase (Token `read-org`)      |
+| Nr. | Vorschlag                                                                                                                                                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | Permalink `/g/{code}`: 6 Zeichen Crockford-Base32, zufällig, unveränderlich; Slug-Adresse bleibt                                                                                                                                      |
+| E2  | Neuer kompakter Index `GET /api/v1/index` mit ETag für Erweiterung und Renderer                                                                                                                                                       |
+| E3  | Gemeinsamer Kern in TypeScript (`packages/highlighter/`), MIT-Lizenz                                                                                                                                                                  |
+| E4  | Suche nur lokal im Browser; kein Seiteninhalt an das Glossary                                                                                                                                                                         |
+| E5  | Erweiterung mit Manifest V3, Standard `activeTab` + Freigabe je Website; Chrome, Edge, Firefox                                                                                                                                        |
+| E6  | Erklärbox per Hover und Tastatur, mit Permalink und Quellenhinweis CC BY 4.0                                                                                                                                                          |
+| E7  | Einbindung per Script (automatisch im Bereich) und `<glossary-term>`; versioniert, SRI, ohne Cookies                                                                                                                                  |
+| E9  | Swagger-Seite mit «Try it out» und Postman-Sammlung zum Import (Chat 08.11.2026)                                                                                                                                                      |
+| E8  | Darstellung der Organisation in der Erweiterung erst in einer späteren Phase (Token `read-org`)                                                                                                                                       |
+| E10 | Einbindung ab 1.2.0: Vorgabe «schonend» (Highlight API, ohne Umbau des Texts, sicher für Single-Page-Apps); Tastatur über Knopf «Begriffe auf dieser Seite»; `data-mode="wrap"` für die bisherige Darstellung (Chat 06.12.2026, #620) |
 
 ## Reihenfolge
 
