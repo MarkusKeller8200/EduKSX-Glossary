@@ -5,7 +5,6 @@ use App\Http\Middleware\AuthenticateServiceToken;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\CountRequests;
 use App\Http\Middleware\EnsureAccountActive;
-use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NoIndexUnlessPublic;
 use App\Http\Middleware\NoStoreWhenAuthenticated;
@@ -29,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance']);
+        // Farbschema ohne Cookie, nur im Browser (EduKSX-UI DS16, #622)
 
         // Sprache der API vor dem Abruflimit, damit auch 429 in der verlangten Sprache kommt (#326)
         $middleware->prependToPriorityList(ThrottleRequests::class, ApiLocale::class);
@@ -52,7 +51,6 @@ return Application::configure(basePath: dirname(__DIR__))
             ContentSecurityPolicy::class,
             EnsureAccountActive::class,
             RequirePrivacyAcknowledgement::class,
-            HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             // angemeldete Seiten nicht zwischenspeichern (#537)

@@ -1,20 +1,17 @@
 <!DOCTYPE html>
-<html lang="de-CH" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="de-CH">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="content-language" content="de-CH">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="description" content="EduKSX-Glossary – Begriffe und Abkürzungen für Schweizer Volksschulen, Schulgemeinden und Gemeinden.">
 
-        {{-- Systemvorgabe hell/dunkel sofort anwenden (wie im Intranet) --}}
-        <script nonce="{{ Vite::cspNonce() }}">
-            (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
-                if (appearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    document.documentElement.classList.add('dark');
-                }
-            })();
-        </script>
+        {{-- Hell/dunkel vor dem ersten Zeichnen (EduKSX-UI DS16, #622): nur localStorage, kein Cookie, liest weder
+             location noch location.hash. Das zweite Skript ist der feste Text von colorSchemeInitScript() aus
+             @eduksx/ui (ab 0.3.0); das erste übernimmt einmalig die bisherige Wahl aus «appearance», damit sie schon
+             beim ersten Laden nach dem Update ohne Aufblitzen gilt (use-appearance.tsx löscht den alten Schlüssel). --}}
+        <script nonce="{{ Vite::cspNonce() }}">(function(){try{var a=localStorage.getItem('appearance');if(a&&localStorage.getItem('eduksx:farbschema')===null&&(a==='light'||a==='dark'||a==='system'))localStorage.setItem('eduksx:farbschema',a);}catch(e){}})();</script>
+        <script nonce="{{ Vite::cspNonce() }}">(function(){try{var s=localStorage.getItem('eduksx:farbschema');if(s!=='light'&&s!=='dark')s='system';var d=s==='dark'||(s==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
 
         {{-- Hintergrund passend zu resources/css/app.css (CI: surface hell/dunkel) --}}
         <style nonce="{{ Vite::cspNonce() }}">
