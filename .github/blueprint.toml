@@ -274,7 +274,7 @@ platzhalter = true
 [ci]
 aktiv = true
 node = "lts/*"
-vorbereiten = "composer install --no-interaction --no-progress && npm ci"
+vorbereiten = "composer setup"
 befehl = ""                       # leer = projekt.pruefbefehl
 betriebssysteme = "auto"          # auto: web → ubuntu; desktop → windows + macos; beides → alle drei
 betriebssysteme_beta = []         # bei Vorabversionen nur diese, z. B. ["windows-latest"]; leer = wie oben
