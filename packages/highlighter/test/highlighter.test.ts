@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { Highlighter, loadIndex, Matcher, MARK_CLASS, permalink } from '../src';
+import {
+    Highlighter,
+    indexState,
+    loadIndex,
+    Matcher,
+    MARK_CLASS,
+    permalink,
+    recognizable,
+} from '../src';
 import type { IndexEntry } from '../src';
 
 const ORIGIN = 'https://glossary.eduksx.ch';
@@ -175,6 +183,38 @@ describe('Erste Fundstelle je Ansicht (#474)', () => {
         // neue Ansicht ersetzt den Inhalt
         expect(h.scan(ansicht('<p>SL SL</p>'))).toBe(1);
         h.destroy();
+    });
+});
+
+describe('Stand des Index (#634)', () => {
+    it('zählt erkannte Begriffe wie der Matcher', () => {
+        const entries = [
+            ...ENTRIES,
+            entry('BBBBBB', null, 'Lehrmittel'),
+            entry('CCCCCC', 'X', 'Abc'),
+        ];
+        expect(recognizable(entries)).toBe(ENTRIES.length);
+        expect(recognizable(entries, { names: true })).toBe(ENTRIES.length + 1);
+        expect(recognizable(entries, { categories: ['Schule'] })).toBe(1);
+    });
+
+    it('liest Zeitpunkt und Begriffe aus dem Zwischenspeicher', async () => {
+        const memory = new Map<string, string>();
+        const store = {
+            get: async (k: string) => memory.get(k) ?? null,
+            set: async (k: string, v: string) => void memory.set(k, v),
+        };
+        expect(await indexState(ORIGIN, store)).toBeNull();
+        const fetcher = (async () =>
+            new Response(JSON.stringify({ release: 1, terms: ENTRIES }), {
+                status: 200,
+            })) as typeof fetch;
+        const vorher = Date.now();
+        await loadIndex(ORIGIN, store, fetcher);
+        const state = await indexState(`${ORIGIN}/`, store);
+        expect(state?.terms).toHaveLength(ENTRIES.length);
+        expect(state?.at).toBeGreaterThanOrEqual(vorher);
+        expect(await indexState('https://andere.example', store)).toBeNull();
     });
 });
 

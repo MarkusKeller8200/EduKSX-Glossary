@@ -6,6 +6,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Browser-Erweiterung 0.21.0: Stand des Index im Menü (#634):** Unter «Index aktualisieren» steht, wie viele
+  Begriffe mit den Einstellungen erkannt werden, von wie vielen im Index, und wann er zuletzt abgerufen wurde.
+
 ### Geändert
 
 - **Farbschema ohne Cookie (#622, EduKSX-UI DS16):** Hell / Dunkel / Wie System wird nur noch im Browser
@@ -27,7 +32,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
-- **Browser-Erweiterung 0.20.1: Warnungen von Firefox Add-ons (#632):** Icons im Manifest in ihrer echten Grösse,
+- **Browser-Erweiterung: Warnungen von Firefox Add-ons (#632):** Icons im Manifest in ihrer echten Grösse,
   Mindestversion für Firefox für Android 142, Paket für Firefox ohne den dort nicht unterstützten Service Worker.
 
 ## [0.20.0] – 2026-12-04
