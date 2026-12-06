@@ -1,5 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
+/**
+ * Farbschema hell / dunkel / wie System nach EduKSX-UI DS16 (#622): gespeichert **nur im Browser** (`localStorage`,
+ * feste Werte `light`/`dark`/`system`), **kein Cookie**, nicht im Konto. Schlüssel `eduksx:farbschema` wie in allen
+ * EduKSX-Modulen (EduKSX-UI #72). Die bisherige Wahl aus `appearance` wird einmalig übernommen und gelöscht, das frühere
+ * Cookie `appearance` dabei abgelaufen gesetzt. Gegen das Aufblitzen setzt das Inline-Skript in `app.blade.php` die
+ * Klasse `dark` vor dem ersten Zeichnen. PDFs und Ausdrucke bleiben hell.
+ */
+
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
 
@@ -20,21 +28,46 @@ const prefersDark = (): boolean => {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
 };
 
-const setCookie = (name: string, value: string, days = 365): void => {
-    if (typeof document === 'undefined') {
-        return;
-    }
+export const APPEARANCE_KEY = 'eduksx:farbschema';
+/** Früherer Schlüssel im Browser und Name des früheren Cookies. */
+const LEGACY_KEY = 'appearance';
+const VALUES: readonly Appearance[] = ['light', 'dark', 'system'];
 
-    const maxAge = days * 24 * 60 * 60;
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
+const valid = (value: string | null): Appearance | null =>
+    VALUES.includes(value as Appearance) ? (value as Appearance) : null;
+
+/** Bisherige Wahl einmalig übernehmen; früheren Schlüssel löschen und das frühere Cookie ablaufen lassen. */
+const migrateLegacy = (): void => {
+    try {
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (legacy !== null) {
+            if (valid(localStorage.getItem(APPEARANCE_KEY)) === null) {
+                const value = valid(legacy);
+                if (value !== null) {
+                    localStorage.setItem(APPEARANCE_KEY, value);
+                }
+            }
+            localStorage.removeItem(LEGACY_KEY);
+        }
+    } catch {
+        // ohne Speicher im Browser nichts zu übernehmen
+    }
+    if (
+        document.cookie.split('; ').some((c) => c.startsWith(`${LEGACY_KEY}=`))
+    ) {
+        document.cookie = `${LEGACY_KEY}=;path=/;max-age=0;SameSite=Lax`;
+    }
 };
 
 const getStoredAppearance = (): Appearance => {
     if (typeof window === 'undefined') {
         return 'system';
     }
-
-    return (localStorage.getItem('appearance') as Appearance) || 'system';
+    try {
+        return valid(localStorage.getItem(APPEARANCE_KEY)) ?? 'system';
+    } catch {
+        return 'system';
+    }
 };
 
 const isDarkMode = (appearance: Appearance): boolean => {
@@ -75,11 +108,7 @@ export function initializeTheme(): void {
         return;
     }
 
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
-    }
-
+    migrateLegacy();
     currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 
@@ -101,11 +130,12 @@ export function useAppearance(): UseAppearanceReturn {
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
-
-        // Store in cookie for SSR...
-        setCookie('appearance', mode);
+        // nur im Browser, kein Cookie (DS16)
+        try {
+            localStorage.setItem(APPEARANCE_KEY, mode);
+        } catch {
+            // ohne Speicher gilt die Wahl nur bis zum Neuladen
+        }
 
         applyTheme(mode);
         notify();

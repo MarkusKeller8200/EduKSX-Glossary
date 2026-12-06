@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Farbschema ohne Cookie (#622, EduKSX-UI DS16):** Hell / Dunkel / Wie System wird nur noch im Browser
+  (`localStorage`) gespeichert; das Cookie `appearance` und die Middleware `HandleAppearance` entfallen, ein vorhandenes
+  Cookie wird gelöscht. Das Skript gegen das Aufblitzen ist der feste Text aus `@eduksx/ui`. Gemeinsame Schlüssel aller
+  Module `eduksx:farbschema` und `eduksx:ansicht` (EduKSX-UI #72); die bisherige Wahl aus `appearance` bzw.
+  `view-width` wird einmalig übernommen. Datenschutzerklärung (Tabelle Cookies/Speicher) nachgeführt.
+- **Umschalter aus `@eduksx/ui`:** Ansicht und Farbschema nutzen die Bausteine `ViewWidthToggle`, `ColorSchemeToggle`
+  und `FullscreenButton` (EduKSX-UI DS9/DS15/DS16) – gleiches Aussehen wie in allen Modulen, neu mit Vollbild-Knopf.
+
 - **Branches aufräumen wie im Blueprint:** Der Ablauf heisst neu `branch-aufraeumen` und ist in allen Projekten gleich.
   Branches mit offenem Pull Request bleiben stehen, gemergte `release*`-Branches werden ebenfalls gelöscht (Versionen
   bleiben als Tags), und Branch-Namen wie `repo-…` brechen den Lauf nicht mehr ab.

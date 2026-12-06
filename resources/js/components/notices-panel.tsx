@@ -94,9 +94,13 @@ export default function NoticesPanel({
                 if (
                     k &&
                     (k.startsWith('glossary.') ||
-                        ['cookie-notice', 'view-width', 'appearance'].includes(
-                            k,
-                        ))
+                        [
+                            'cookie-notice',
+                            'eduksx:ansicht',
+                            'eduksx:farbschema',
+                            'view-width',
+                            'appearance',
+                        ].includes(k))
                 ) {
                     keys.push(k);
                 }
@@ -105,7 +109,7 @@ export default function NoticesPanel({
         } catch {
             // ohne Speicher im Browser nichts zu löschen
         }
-        // eigenes Cookie für Hell/Dunkel; Anmelde- und Formular-Cookies bleiben
+        // früheres Cookie für Hell/Dunkel (seit #622 nicht mehr gesetzt); Anmelde- und Formular-Cookies bleiben
         document.cookie = 'appearance=;path=/;max-age=0;SameSite=Lax';
         window.location.reload();
     };
