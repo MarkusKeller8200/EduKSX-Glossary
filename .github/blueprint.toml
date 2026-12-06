@@ -18,35 +18,50 @@ pr_checkliste = ["Begriffe mit Quelle bzw. Definition, alphabetisch eingeordnet"
 # Abschnitt «Entwicklungsumgebung» in CONTRIBUTING.md (Markdown), leer = kein Abschnitt
 entwicklung = "Voraussetzungen: PHP 8.4, Composer, Node 22. Einrichten: `composer setup`, Admin anlegen: `php artisan glossary:admin`, starten: `composer dev` (http://localhost:8000). Prüfen wie in der CI: `composer ci:check`. Die reduzierte Fassung für GitHub Pages liegt in `site/`."
 # Abschnitt «Grundsätze» in SECURITY.md, z. B. ["Zugangsdaten nur verschlüsselt speichern"]
-sicherheit_grundsaetze = []
+sicherheit_grundsaetze = ["Personendaten nur so weit wie nötig bearbeiten (Datensparsamkeit); Testdaten immer erfunden", "Personendaten nach IDG (Kanton Zürich) bzw. DSG bearbeiten (Zweckbindung, Verhältnismässigkeit, Informationssicherheit)", "Zugangsdaten, Tokens und Schlüssel nie im Repository; nur verschlüsselt bzw. im Schlüsselbund speichern", "Anmeldung über Microsoft Entra ID; Rechte über Gruppen, nicht über einzelne Konten"]
 # Zusätzlicher Link bei «Neues Issue» (z. B. Doku-Ordner), leer = keiner
 doku_url = ""
 doku_titel = "Dokumentation"
 doku_beschreibung = "Konzepte, Anleitungen und Betrieb."
 # Sprache von Oberfläche, Issues und Doku (Vorlagen sind Deutsch, Schweizer Schreibweise)
 sprache = "de-CH"
+art = "web"
+sprachen_auslieferung = []
+lizenz = "AGPL-3.0-or-later"
+lizenz_inhaber = "Markus Keller"
+verhaltenskodex = true
+nur_doku = false                  # reines Dokumentations-Repository: tests/test_dokumente.py (Links, Geheimnisse), nur Linux
+verhaltenskodex_kontakt = ""      # wohin Verstösse melden (E-Mail); leer = sicherheit_kontakt
+sicherheit_antwortzeit = "5 Arbeitstagen"
+# Tabelle «Unterstützte Versionen» in SECURITY.md, beim Release nachgeführt; auto: desktop/beides an, web aus
+# (bei Web-Anwendungen läuft ohnehin nur der aktuelle Stand)
+sicherheit_versionstabelle = "auto"
+# Abschnitt «Geltungsbereich» in SECURITY.md: was nicht dazugehört, z. B. ["Plugins von Dritten",
+# "Warnungen von SmartScreen/Gatekeeper wegen fehlender Signatur"]; leer = kein Abschnitt
+sicherheit_nicht_im_bereich = []
 
 [repository]
 # «oeffentlich» oder «privat». Geändert wird die Sichtbarkeit NUR mit «apply.py --sichtbarkeit» (Schutz vor
 # versehentlichem Veröffentlichen); «auto»-Werte unten richten sich nach der Sichtbarkeit.
 sichtbarkeit = "oeffentlich"
 standard_branch = "main"          # Workflows des Blueprints erwarten «main»
-beschreibung = "EduKSX-Glossary – Glossar mit Begriffen und Definitionen, veröffentlicht über GitHub Pages."                 # Text bei «About»
-webseite = "https://markuskeller8200.github.io/EduKSX-Glossary/"
-themen = ["glossary", "glossar", "education", "schule", "github-pages", "markdown"]                       # Topics, z. B. ["schule", "laravel"]
+beschreibung = "Öffentliches, durchsuchbares Glossar mit Begriffen und Abkürzungen für Schweizer Volksschulen, Schulgemeinden und Gemeinden – Website, REST-API, Script zur Einbindung und Browsererweiterung." # Text bei «About»
+webseite = "https://glossary.eduksx.ch"
+themen = ["glossary", "glossar", "education", "schule", "laravel", "rest-api", "volksschule", "eduksx"]   # Topics, z. B. ["schule", "laravel"]
 vorlage = false                   # als Template-Repository markieren
 issues = true
 projekte = true
 wiki = "auto"                     # auto: öffentlich an, privat aus
 diskussionen = "auto"             # auto: öffentlich an, privat aus
 # Pull Requests: «solo» (direkte Pushes, Squash + Rebase) oder «team» (nur Squash, Auto-Merge); auto: privat → solo, öffentlich → team
-pr_profil = "auto"
+pr_profil = "solo"
 pr_pflicht = false               # allein gepflegt: direkte Pushes erlaubt (Branch bleibt vor Löschen/Force-Push geschützt)
 web_commit_signoff = "auto"       # Sign-off bei Commits im Browser (DCO); auto: öffentlich an
 secret_scanning = "auto"          # Secret Scanning + Push-Schutz; auto: öffentlich an (privat kostenpflichtig)
 branch_schutz = true              # Rulesets: Standard-Branch nicht löschen/force-pushen, Versions-Tags v* unveränderlich
-pflicht_pruefungen = []           # Status-Checks, die vor dem Merge grün sein müssen (Job-Namen, z. B. ["ci"])
+pflicht_pruefungen = ["pruefungen"] # Status-Checks, die vor dem Merge grün sein müssen (Job-Namen, z. B. ["ci"])
 lineare_historie = "auto"         # keine Merge-Commits auf dem Standard-Branch; auto: öffentlich an
+branch_schutz_ohne = ""            # Pflicht-Begründung, wenn branch_schutz = false (sonst Konformität «nicht bestanden»)
 
 [sponsoring]
 # Nur bei öffentlichen Repositorys: erzeugt .github/FUNDING.yml und docs/UNTERSTUETZEN.md. Leer = nicht anzeigen.
@@ -62,6 +77,9 @@ titel = ""                        # leer = projekt.name
 untertitel = ""                   # leer = repository.beschreibung
 farbe = "#151b24"                 # Hintergrund (CI M5, #498)
 akzent = "#ff8a00"
+# Farben: «marke» setzt eine Voreinstellung, z. B. "eduksx" (CI MarKusSXCH: Fläche #151b24, Akzent Orange #ff8a00);
+# leer = neutral (Navy/Gelb). farbe/akzent überschreiben die Voreinstellung, ausser sie stehen auf der neutralen Vorgabe.
+marke = ""
 
 [issues]
 # Auswahl «Bereich» in den Vorlagen
@@ -71,22 +89,34 @@ zusatzvorlagen = []
 # GitHub-Standard-Labels (bug, enhancement, …) entfernen
 standard_labels_entfernen = true
 # Eigene zusätzliche Labels: { name = "…", farbe = "rrggbb", beschreibung = "…" }
-zusatzlabels = []
+zusatzlabels = [{ name = "barrierefreiheit", farbe = "5319e7", beschreibung = "Zugänglichkeit nach WCAG 2.1 AA (eCH-0059)" }]
+# «Fehler melden»: Auswahl Plattform und Variante. "auto" = nach projekt.art
+#   web: Browser / Gerät (Chrome, Edge, Firefox, Safari, Smartphone) und Umgebung (Produktion, Test, lokal)
+#   desktop: Betriebssystem (Windows 11/10, macOS Apple Silicon/Intel, Linux) und Variante (Installer, Portable, Quellcode)
+# Eigene Liste, z. B. ["Windows 11", "macOS"], oder [] = Feld weglassen.
+plattformen = "auto"
+plattform_titel = "auto"
+varianten = "auto"
+variante_titel = "auto"
+protokoll_ort = ""                # wo das Protokoll liegt, z. B. "~/Projekt/Logs" (erscheint bei «Weitere Hinweise»)
+# Vorlage «Übersetzung einreichen»: Sprachen (leer = aus projekt.sprachen_auslieferung) und Ablage der Texte
+uebersetzung_sprachen = []
+uebersetzung_ablage = ""          # z. B. "lang/*.json" oder "web/i18n/"
 
 [meilensteine]
 # Sammlungen Fehler / Verbesserungen / Funktionen anlegen und neue Issues danach zuordnen
 sammlungen = true
 # erster Release-Meilenstein, leer = keiner
-erster_release = ""
+erster_release = "0.21.0"
 
 [versionierung]
 # Datei mit der Versionsnummer: VERSION, version.py, package.json, composer.json, pyproject.toml
 datei = "VERSION"
-startversion = "0.1.0"
+startversion = "0.20.0"
 # Titel des GitHub-Releases
 release_titel = "{kurz} {version}"
 # Workflows (Namen), die für den Release-Commit grün sein müssen, z. B. ["deploy"]; leer = sofort
-release_nach = ["image"]  # enthält das Ausrollen auf dev (#195)
+release_nach = ["pruefungen"] # enthält das Ausrollen auf dev (#195)
 # Manifeste mit eigener «version», die bei Änderung erhöht werden muss (Globs), leer = keine Prüfung
 # z. B. ["plugins/*/plugin.json", "modules/*/module.json"]
 plugin_manifeste = []
@@ -95,12 +125,23 @@ plugin_manifeste = []
 # release_check_befehl = "php tools/release.php --check"
 # Rückwirkende Tags: Datei mit Zeilen «Version Commit», leer = keine
 nachtragen_datei = ""
+ohne_pruefung = ""                # Begründung für ein Release ohne Prüfung, z. B. "reines Doku-Repository"
+# Workflows (Name oder Datei), die nach einem neuen Release starten sollen, z. B. ["paket"] für ein npm-Paket am
+# Release. Sie brauchen «workflow_dispatch» mit der Eingabe «tag» (z. B. v0.2.0). Nötig, weil ein Release, das
+# «release» mit dem GITHUB_TOKEN anlegt, «on: release: published» nicht auslöst (#46).
+nach_release = []
+# Nach einer finalen Version die Release-Einträge ihrer Vorabversionen (X.Y.Z-beta.N) samt Dateien entfernen;
+# Tags bleiben. Empfohlen für Desktop-Anwendungen mit Beta-Installern (wie TagStudio).
+vorabversionen_aufraeumen = false
 
 [workflows]
 # Meilensteine per Kommentar /milestone … auf einem Admin-Issue verwalten
 milestone_admin = true
 # Nummer des Admin-Issues – wird beim Anwenden automatisch eingetragen (0 = noch nicht angelegt)
 admin_issue = 1
+# Wer darf Befehle geben? Die Eigentümerin bzw. der Eigentümer (bei Organisationen: deren Owner) immer; zusätzlich
+# diese Konten, sofern Mitglied bzw. Mitwirkende:r, z. B. ["anna-muster"]
+milestone_admins = []
 
 [actions]
 erlaubte_actions = "ausgewaehlt"  # «alle», «ausgewaehlt» (GitHub-eigene + verifizierte + Liste) oder «nur_github»
@@ -127,6 +168,7 @@ intervall = "weekly"
 # Neue Paketversionen erst nach so vielen Tagen vorschlagen (Schutz vor frisch veröffentlichten, kompromittierten
 # Paketen); Sicherheits-Updates kommen trotzdem sofort. 0 = aus
 cooldown_tage = 5
+commit_praefix = ""               # Präfix der Commit-Nachrichten, z. B. "CI" oder "deps"; leer = Standard
 
 [copilot]
 aktiv = false                     # Copilot-Lizenz vorhanden? Dann Code Review und Coding Agent einrichten
@@ -228,3 +270,122 @@ platzhalter = true
 # url = "https://example.org/github-hook"
 # ereignisse = ["issues", "pull_request", "release"]
 # secret_env = "WEBHOOK_SECRET"
+
+[ci]
+aktiv = true
+node = "lts/*"
+vorbereiten = "composer setup"
+befehl = ""                       # leer = projekt.pruefbefehl
+betriebssysteme = "auto"          # auto: web → ubuntu; desktop → windows + macos; beides → alle drei
+betriebssysteme_beta = []         # bei Vorabversionen nur diese, z. B. ["windows-latest"]; leer = wie oben
+# Sprachversionen (leer = nicht einrichten; Listen ergeben eine Matrix, z. B. python = ["3.12", "3.13"]).
+# PHP und Composer sind auf den Runnern vorinstalliert.
+python = ""
+java = ""
+dotnet = ""
+virtueller_bildschirm = false     # Linux: Befehl mit xvfb-run (Oberflächentests von Desktop-Anwendungen)
+testausgabe = ""                  # JUnit-XML für die Anmerkungen, z. B. "junit.xml"; leer = Textausgabe auswerten
+timeout_minuten = 30
+nur_doku_ueberspringen = true     # reine Doku-Änderungen ohne Tests (Job «pruefungen» bleibt grün)
+doku_muster = []                  # leer = *.md, docs/**, LICENSE, .github/ISSUE_TEMPLATE/**
+
+[datenschutz]
+daten = "Personendaten"
+schutzbedarf = "intern"
+recht = ["IDG (Kanton Zürich)", "DSG"]
+oeffentliches_organ = true
+
+[fremdkomponenten]
+aktiv = true
+datei = "docs/third-party.json"
+label = "abhaengigkeiten"
+lizenzuebersicht = "docs/LIZENZEN.md"   # aus der Liste erzeugt (third_party.py --lizenzen); Feld «vermarkten»: ja/nein/prüfen
+
+[agenten]
+regeln = ["Barrierefreiheit: Oberfläche nach WCAG 2.1 AA (eCH-0059) gestalten und prüfen", "Nichtziel: amtlich verbindliche Erklärungen", "Nichtziel: Ersatz für Rechtsquellen", "Nichtziel: Veröffentlichung durch KI ohne Prüfung", "Nichtziel: Personendossiers", "Nichtziel: Mandantenfähigkeit im ersten Schritt"]
+uebergabe = true
+projekt_kopie = false
+konzepte = true                   # docs/KONZEPT-VORLAGE.md (Verbindlichkeitsstufen BESCHLOSSEN/EMPFOHLEN/OFFEN/ZU PRÜFEN)
+# Entwicklungsteam als Claude-Code-Subagents in .claude/agents/: product-owner, architect, database-designer,
+# ui-designer, developer, tester, reviewer, privacy-reviewer (Datenschutz nach IDG Kanton Zürich), doc-writer
+# (aus den Projektwerten erzeugt; bestehende Dateien bleiben unverändert)
+team = false
+ohne_rollen = []                  # Rollen weglassen, z. B. ["ui-designer"] für reine API-Repositorys; nur_doku: ohne Datenbank/Oberfläche
+# Agent Team (experimentell, nur mit team = true): .claude/settings.json schaltet CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
+# ein; die Rollen oben arbeiten dann als Teammates parallel und schreiben sich gegenseitig. Kostet deutlich mehr Tokens;
+# benannte Subagents starten dann als Teammates. CLAUDE.md erhält den Abschnitt «Entwicklungsteam» mit den Regeln.
+agent_team = false
+
+[betrieb]
+umgebungen = ["entwicklung", "test", "produktion"]
+# Desktop: Kanäle statt Umgebungen – «entwicklung» (Developer Release: Artefakte aus main), «beta» (Vorabversion
+# X.Y.Z-beta.N, Pre-Release) und «stabil» (finale Version X.Y.Z)
+kanaele = ["entwicklung", "beta", "stabil"]
+
+[start]
+erledigt = true
+datum = "2026-12-06"
+
+[release_dateien]
+# Dateien am Release, vor allem Installer von Desktop-Anwendungen. Ein Workflow aus versionierung.release_nach lädt
+# sie mit actions/upload-artifact hoch; release.yml holt die Artefakte dieses Commits und hängt sie ans Release.
+# Web-Anwendungen brauchen das meist nicht (leer lassen).
+artefakte = []                    # Namensmuster der Artefakte, z. B. ["installer-*", "app-*.zip"]
+pruefsummen = true                # SHA256SUMS.txt beilegen
+virustotal = false                # Dateien bei VirusTotal prüfen (Secret VIRUSTOTAL_API_KEY); Funde halten das Release an
+sbom = true                       # SBOM (SPDX) aus dem Abhängigkeitsgraphen von GitHub als sbom.spdx.json anhängen
+herkunftsnachweis = "auto"        # Herkunftsnachweis der Installer (gh attestation verify); auto = öffentlich (privat: Enterprise)
+
+[installer]
+# Workflow «installer» (Desktop): baut die Installer, lädt sie als Artefakte «installer-<System>» hoch; release.yml hängt
+# sie ans Release. Nur aktiv mit release_dateien.artefakte und «installer» in versionierung.release_nach.
+befehl = ""                       # Bau-Befehl, z. B. "pyinstaller app.spec" oder "dotnet publish -c Release -o dist"
+dateien = "dist/*"                # was hochgeladen wird (Glob)
+vorbereiten = ""                  # leer = ci.vorbereiten
+betriebssysteme = "auto"          # auto = ci.betriebssysteme bzw. nach projekt.art
+nur_neue_version = true           # nur bauen, wenn die Version noch keinen Tag hat (bzw. «Run workflow» von Hand)
+timeout_minuten = 60
+
+[codeql]
+# Workflow «CodeQL erweitert»: Funde zusätzlich als Issues. auto: an, wenn Code Scanning verfügbar ist
+# (sicherheit.code_scanning) und kein eigener CodeQL-Workflow im Repository liegt; dann schaltet apply.py das
+# Standard-Setup aus. false = Standard-Setup wie bisher.
+workflow = "auto"
+issues = true                     # Funde als Issues (Labels fehler, sicherheit, codeql, triage)
+sprachen = "auto"                 # auto: aus den Dateien erkannt; sonst z. B. ["python", "javascript-typescript", "actions"]
+build_modus = {}                  # z. B. { "java-kotlin" = "autobuild", "c-cpp" = "manual" }
+bau_befehl = ""                   # nur für build_modus «manual»
+runner = {}                       # z. B. { "csharp" = "windows-latest" } (Swift läuft immer auf macOS)
+nur_doku_ueberspringen = true     # PRs/Pushes nur mit Doku: keine Analyse (Job «plan» bleibt grün); Zeitplan prüft weiter alles
+doku_muster = []                  # leer = ci.doku_muster bzw. *.md, docs/**, LICENSE, .github/ISSUE_TEMPLATE/**
+
+[aufraeumen]
+# Workflow «Aufräumen»: abgeschlossene Workflow-Durchläufe löschen, die älter sind als … Tage (neuester je Workflow
+# bleibt). 0 = aus; empfohlen 30 bzw. 90 bei öffentlichen Repositorys.
+actions_verlauf_tage = 0
+
+[konformitaet]
+# Workflow «Konformität prüfen»: monatlich die Pflichtregeln prüfen (About, Dokumente, Issues/Meilensteine,
+# Versionierung, Umgebungen, KI-Übergabe) und Abweichungen in einem Issue sammeln. Vom Blueprint aus:
+# «apply.py --ziel ../projekt --pruefen» bzw. «konformitaet.py --alle OWNER» für alle Repositorys.
+workflow = true
+label = "blueprint"
+# «Include in the home page» (Releases, Packages, Deployments) hat keine API: von Hand prüfen, dann true setzen
+startseite_geprueft = false
+# Erledigte Einstellungen «von Hand» (Kennungen aus .github/blueprint/von_hand.py, z. B. ["release_immutability",
+# "push_limit"]). Auch durch einen KI-Agenten im eingebauten Browser – nur mit Zustimmung der verantwortlichen Person.
+von_hand_erledigt = []
+
+[einstellungen]
+# Workflow «Einstellungen anwenden»: setzt die Repository-Einstellungen dieser Datei auf GitHub, sobald sie auf main
+# geändert wird (oder von Hand). Keine Durchsetzung nach Zeitplan. Braucht das Secret BLUEPRINT_ADMIN_TOKEN
+# (Fine-grained PAT nur für dieses Repository: «Administration» und «Issues» je Read and write) – ohne Secret nur ein
+# Hinweis. Lokal geht weiterhin «apply.py --ziel ../projekt».
+workflow = true
+blueprint = ""                    # Quelle des Blueprints (owner/name), leer = MarkusKeller8200/my-github-blueprint
+
+[aktualisieren]
+# Workflow «Blueprint aktualisieren»: montags prüfen, ob es einen neueren Blueprint-Stand gibt, und ihn als Pull Request
+# vorschlagen (Release-Notes, Konflikte bei im Projekt angepassten Dateien). Token: BLUEPRINT_ADMIN_TOKEN zusätzlich mit
+# «Contents», «Pull requests» und «Workflows» (Read and write), sonst ohne Workflow-Dateien.
+workflow = true
