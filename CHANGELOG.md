@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Einbindung 1.2.0: sicher in React, Vue und anderen Single-Page-Apps (#620):** Die Zeile zur Einbindung markiert
+  Abkürzungen neu, ohne den Text der Seite zu verändern, und folgt Änderungen der Seite selbst – weitere Aufrufe sind
+  nicht mehr nötig. Per Tastatur sind alle Erklärungen über den Knopf «Begriffe auf dieser Seite» erreichbar
+  (Alt+Shift+G). Die bisherige Darstellung bleibt mit `data-mode="wrap"` verfügbar; fest eingebundene ältere Versionen
+  ändern sich nicht.
+
 ## [0.20.0] – 2026-12-04
 
 ### Hinzugefügt

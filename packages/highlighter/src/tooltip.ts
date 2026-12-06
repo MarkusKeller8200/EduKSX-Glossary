@@ -3,7 +3,8 @@ import type { IndexEntry } from './types';
 /** Gültiger Code eines Permalinks (wie App\Glossary\Permalink::PATTERN). */
 export const CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{6}$/;
 
-const STYLE = `
+/** Stil der Erklärbox und der Einträge; auch für die Liste «Begriffe auf dieser Seite» (#620). */
+export const STYLE = `
 :host{all:initial}
 .box{position:fixed;z-index:2147483647;max-width:22rem;padding:.6rem .75rem;border:1px solid #d5dbe3;border-radius:.5rem;
 background:#fff;color:#1f2933;box-shadow:0 6px 24px rgba(15,23,42,.18);font:14px/1.4 Inter,system-ui,sans-serif}
@@ -109,29 +110,38 @@ export class Tooltip {
     }
 
     private show(target: HTMLElement, entries: IndexEntry[]): void {
+        this.showAt(target.getBoundingClientRect(), entries);
+    }
+
+    /** Erklärbox an einer Stelle der Seite zeigen, ohne Element (Darstellung «schonend», #620). */
+    showAt(r: DOMRect, entries: IndexEntry[]): void {
         const box = this.ensure();
         window.clearTimeout(this.hideTimer);
-        box.replaceChildren(...entries.map((e) => this.item(e)), this.footer());
+        box.replaceChildren(
+            ...entries.map((e) => this.render(e)),
+            this.footer(),
+        );
         box.hidden = false;
-        const r = target.getBoundingClientRect();
         const width = Math.min(352, window.innerWidth - 16);
         box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - width - 8))}px`;
         const below = r.bottom + 6;
         box.style.top = `${below + 140 > window.innerHeight && r.top > 160 ? Math.max(8, r.top - 6 - box.offsetHeight) : below}px`;
     }
 
-    private scheduleHide(): void {
+    /** Kurz verzögert schliessen; bleibt offen, wenn die Maus in die Box wechselt. */
+    scheduleHide(): void {
         window.clearTimeout(this.hideTimer);
         this.hideTimer = window.setTimeout(() => this.hide(), 200);
     }
 
-    private hide(): void {
+    hide(): void {
         if (this.box !== null) {
             this.box.hidden = true;
         }
     }
 
-    private item(entry: IndexEntry): HTMLElement {
+    /** Eintrag als Element (nur textContent); auch für die Liste (#620). */
+    render(entry: IndexEntry): HTMLElement {
         const item = this.doc.createElement('div');
         item.className = 'item';
         const title = this.doc.createElement('div');
@@ -188,7 +198,7 @@ export class Tooltip {
         return item;
     }
 
-    private footer(): HTMLElement {
+    footer(): HTMLElement {
         const foot = this.doc.createElement('div');
         foot.className = 'foot';
         foot.textContent = 'Quelle: EduKSX-Glossary, CC BY 4.0';
