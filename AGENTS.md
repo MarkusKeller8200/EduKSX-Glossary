@@ -10,7 +10,8 @@ Projekt: EduKSX-Glossary.
 - **Konzepte zuerst vorlegen:** Entscheide werden als Entwurf (Pull Request) vorgelegt und erst nach Abnahme gemergt
   (`docs/KONZEPT*.md`, Register `docs/ENTSCHEIDE.md`).
 - **Dateien nur nach Rückfrage löschen.** Ausnahme: Branches gemergter Pull Requests löscht der Workflow
-  `branches-aufraeumen` automatisch (Chat 02.12.2026, #571); andere Branches nur nach Rückfrage.
+  `branch-aufraeumen` aus dem Blueprint automatisch, auch `release*` (Chat 02.12.2026, #571; Chat 06.12.2026);
+  andere Branches nur nach Rückfrage.
 - **Anzeigetexte ohne Entscheidnummern:** «DEC-xxx» nur in Konzepten, `docs/ENTSCHEIDE.md` und Code-Kommentaren, nie in
   Texten für Nutzer (Website, Hilfe, Changelog, API-Beschreibung) – Chat 08.11.2026, #172.
 - **Migrationen abwärtskompatibel (#184, DEC-027 U18):** In derselben Version nichts entfernen oder umbenennen, was die

@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Branches aufräumen wie im Blueprint:** Der Ablauf heisst neu `branch-aufraeumen` und ist in allen Projekten gleich.
+  Branches mit offenem Pull Request bleiben stehen, gemergte `release*`-Branches werden ebenfalls gelöscht (Versionen
+  bleiben als Tags), und Branch-Namen wie `repo-…` brechen den Lauf nicht mehr ab.
 - **Einbindung 1.2.0: sicher in React, Vue und anderen Single-Page-Apps (#620):** Die Zeile zur Einbindung markiert
   Abkürzungen neu, ohne den Text der Seite zu verändern, und folgt Änderungen der Seite selbst – weitere Aufrufe sind
   nicht mehr nötig. Per Tastatur sind alle Erklärungen über den Knopf «Begriffe auf dieser Seite» erreichbar
