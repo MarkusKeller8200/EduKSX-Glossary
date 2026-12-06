@@ -18,7 +18,9 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import AppearanceToggleTab from '@/components/appearance-tabs';
+import AppearanceToggleTab, {
+    KontrastSchalter,
+} from '@/components/appearance-tabs';
 import BrandWordmark from '@/components/brand-wordmark';
 import GlossaryIcon from '@/components/glossary-icon';
 import { Button } from '@/components/ui/button';
@@ -263,8 +265,9 @@ export default function MobileMenu({
                         ) : null}
                     </nav>
 
-                    <div className="border-t border-border px-4 py-3">
+                    <div className="flex items-center gap-2 border-t border-border px-4 py-3">
                         <AppearanceToggleTab />
+                        <KontrastSchalter />
                     </div>
                 </DialogPrimitive.Content>
             </DialogPrimitive.Portal>

@@ -6,9 +6,12 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
+/* Tokens aus @eduksx/ui (0.5.1): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
+   hier (ContrastTest liest sie) und müssen mit EduKSX-UI tokens.json übereinstimmen. */
+@import '@eduksx/ui/tokens.css';
 
 @source '../views';
-/* Bausteine aus @eduksx/ui (Umschalter Ansicht und Farbschema, EduKSX-UI DS15/DS16) */
+/* Bausteine aus @eduksx/ui (Umschalter Ansicht, Farbschema und Kontrast, EduKSX-UI DS15/DS16/DS19) */
 @source '../../node_modules/@eduksx/ui/dist';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
@@ -112,7 +115,7 @@
     --popover: #ffffff;
     --popover-foreground: #222222;
     /* Hauptknopf: Orange als Fläche mit dunkler Schrift (6.73 : 1), nie weiss (2.36 : 1) */
-    --primary: #ff8a00;
+    --primary: #d97400; /* UI-Orange hell (DS19): 3 : 1 zu Hintergrund; Marken-Orange #ff8a00 nur Wortmarke/Icons/dunkel */
     --primary-foreground: #222222;
     --secondary: #fff3e5;
     --secondary-foreground: #5c3200;
@@ -142,7 +145,7 @@
     --radius: 0.625rem;
     --sidebar: #fbfbfc;
     --sidebar-foreground: #222222;
-    --sidebar-primary: #ff8a00;
+    --sidebar-primary: #d97400;
     --sidebar-primary-foreground: #222222;
     --sidebar-accent: #fff3e5;
     --sidebar-accent-foreground: #5c3200;

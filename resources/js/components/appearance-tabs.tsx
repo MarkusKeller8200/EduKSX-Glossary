@@ -1,4 +1,4 @@
-import { ColorSchemeToggle } from '@eduksx/ui';
+import { ColorSchemeToggle, ContrastToggle, useContrast } from '@eduksx/ui';
 import { useAppearance } from '@/hooks/use-appearance';
 
 /**
@@ -16,6 +16,19 @@ export default function AppearanceToggleTab({
         <ColorSchemeToggle
             value={appearance}
             onChange={updateAppearance}
+            className={className}
+        />
+    );
+}
+
+/** Kontrastmodus (EduKSX-UI DS19): eigener Schalter neben hell/dunkel, gespeichert unter `eduksx:kontrast`. */
+export function KontrastSchalter({ className = '' }: { className?: string }) {
+    const [kontrast, setKontrast] = useContrast();
+
+    return (
+        <ContrastToggle
+            value={kontrast}
+            onChange={setKontrast}
             className={className}
         />
     );
