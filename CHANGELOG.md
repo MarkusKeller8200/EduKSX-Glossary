@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Blueprint 0.8.0 übernommen (vorher 0.6.1, #642):** Die Konformitätsprüfung meldet ihr Ergebnis an den Blueprint (auch
+  nach dem Merge eines Update-PRs), CodeQL legt als «Nicht geplant» geschlossene Funde nicht erneut an, die Prüfungen
+  kennen Umgebungsvariablen (`[ci] umgebung`), und erzeugte Markdown- und JSON-Dateien sind Prettier-konform. Die
+  Lizenzübersicht hat neu einen markierten Block, eigener Text darüber bleibt beim Neuerzeugen erhalten.
+
 ### Behoben
 
 - **Browser-Erweiterung bei unveränderlichen Releases (#640):** Der Workflow lädt die Erweiterung in die Stores, auch
