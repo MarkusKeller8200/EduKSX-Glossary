@@ -25,6 +25,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Lucide-Symbole über `@eduksx/ui` (#645):** `@eduksx/ui` 0.12.0 statt 0.5.1; alle Bediensymbole kommen aus
   `@eduksx/ui/lucide`, `lucide-react` steht nicht mehr in der eigenen `package.json`. Ältere Symbolnamen auf die
   aktuellen umgestellt (z. B. `Trash2` → `Trash`, `Filter` → `Funnel`), das Aussehen bleibt gleich.
+- **Lizenzübersicht vollständig (#631):** Alle Fremdkomponenten in `docs/third-party.json` mit Verwendung, Lizenz,
+  Link und Einschätzung zum Vermarkten; `@eduksx/ui` und `eduksx/core` werden über ihre GitHub-Releases geprüft statt
+  über npm bzw. Packagist (dort nicht veröffentlicht). `docs/LIZENZEN.md` neu erzeugt.
 
 ### Behoben
 
