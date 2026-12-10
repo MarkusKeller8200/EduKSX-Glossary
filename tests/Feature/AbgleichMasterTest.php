@@ -11,8 +11,8 @@ use App\Support\Settings;
 use App\Sync\MasterSync;
 use Closure;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use Inertia\Testing\AssertableInertia as Assert;
+use InvalidArgumentException;
 use RuntimeException;
 use Tests\TestCase;
 
