@@ -18,6 +18,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Composer-Installation trotz fehlerhafter Sicherheitswarnungen (#650):** Zwei Packagist-Warnungen zu
+  `laravel/framework` mit fehlerhafter Versionsangabe sperrten jede Version; nur diese zwei sind ausgenommen, dafür
+  verlangt das Glossary mindestens Laravel 13.46 (wie EduKSX-Core).
 - **Browser-Erweiterung bei unveränderlichen Releases (#640):** Der Workflow lädt die Erweiterung in die Stores, auch
   wenn das Release keine Dateien mehr annimmt; der stündliche Lauf überspringt solche Releases.
 
