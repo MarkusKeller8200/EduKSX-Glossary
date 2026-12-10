@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Core-Updates per Renovate (#656):** `.github/renovate.json` lässt Renovate wöchentlich nach einer neuen Version von
+  `eduksx/core` fragen und schlägt sie als Pull Request vor (Versionsangabe und composer.lock angepasst); übernommen
+  wird erst mit dem Merge. Andere Pakete bleiben bei Dependabot. Der CI-Job `core-version` warnt, solange eine
+  neuere Core-Version vorliegt (kein Abbruch). Im Composer-Eintrag für Core steht dafür `"name": "eduksx/core"`.
+  Einrichten: Renovate-App (github.com/apps/renovate) nur für dieses Repository installieren.
 - **Abgleich mit dem öffentlichen Glossary (#180):** Selbst gehostete Installationen übernehmen auf Wunsch die
   veröffentlichten Begriffe, Kategorien und Herkünfte des öffentlichen Glossary, stündlich oder mit «Jetzt
   abgleichen» (Einstellungen › Abgleich mit dem Master). Neue Begriffe bleiben je nach Einstellung zuerst ausgeblendet;
