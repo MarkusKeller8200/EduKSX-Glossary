@@ -122,7 +122,8 @@ return [
     | E-Mail-Versand über den Core-Baustein (#657, eduksx/core Mail\MailConnections): Verbindungen in der Tabelle
     | `mail_connections`, Verwaltung unter Administration › System (Recht «system» mit zweitem Faktor). Ist der Versand
     | auf dem Server über die Umgebung eingestellt (MAIL_MAILER bzw. EDUKSX_MAIL_ENVIRONMENT), gilt die Umgebung und die
-    | Administration ist gesperrt (wie bisher, #219).
+    | Administration ist gesperrt (wie bisher, #219). Ab Core 0.8 wird die Standard-Verbindung erst nach einer
+    | erfolgreichen Testmail verwendet; bis dahin gilt der Mailer der Umgebung.
     */
     'mail' => [
         'table' => 'mail_connections',
@@ -130,7 +131,11 @@ return [
         'routes' => true,
         'path' => 'admin/system/mail-verbindungen',
         'middleware' => ['web', 'auth', 'can:administer', RequireTwoFactor::class, 'can:system'],
+        // Core 0.8 (#646): Standard-Verbindung gilt erst nach erfolgreicher Testmail; SMTP nur zu öffentlichen Adressen
+        'default_requires_test' => true,
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
+        'smtp_private_hosts' => (bool) env('EDUKSX_MAIL_SMTP_PRIVATE_HOSTS', false),
+        'smtp_ports' => [25, 465, 587, 2525],
         'endpoints' => [
             'microsoft_login' => 'https://login.microsoftonline.com',
             'microsoft_graph' => 'https://graph.microsoft.com',

@@ -95,7 +95,8 @@ werden sie in der `.env` des Servers, wirksam nach `docker compose up -d`.
 
 Der Versand wird am besten in der Administration eingerichtet (System › «Versand einrichten»). Ist `MAIL_MAILER` in der
 Umgebung gesetzt, hat das Vorrang und sperrt die Einrichtung dort. Ohne Einrichtung gehen keine Mails hinaus; sie
-landen nur im Protokoll.
+landen nur im Protokoll. Eine in der Administration eingerichtete Standard-Verbindung gilt erst nach einer
+erfolgreichen Testmail (#646); SMTP-Server mit interner Adresse nur mit `EDUKSX_MAIL_SMTP_PRIVATE_HOSTS=true`.
 
 | Variable                                  | Beispiel (Infomaniak)                   | Bedeutung                                      |
 | ----------------------------------------- | --------------------------------------- | ---------------------------------------------- |
@@ -104,6 +105,7 @@ landen nur im Protokoll.
 | `MAIL_USERNAME`                           | Adresse des Postfachs                   |                                                |
 | 🔒 `MAIL_PASSWORD` / `MAIL_PASSWORD_FILE` | –                                       | Passwort des Postfachs                         |
 | `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME`    | `noreply@eduksx.ch` / `${APP_NAME}`     | Absender                                       |
+| `EDUKSX_MAIL_SMTP_PRIVATE_HOSTS`          | `false`                                 | `true` erlaubt SMTP-Server im internen Netz    |
 
 ## 6. Anmeldung und Schutz
 

@@ -31,6 +31,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **EduKSX-Core 0.8 (#646):** `eduksx/core` ^0.8.0. `ProblemException` neu aus `EduKSX\Core\Problem`, die
+  request_id für Historie und Fehlerseiten über `EduKSX\Core\RequestId`. E-Mail-Versand gehärtet: Eine in der
+  Administration eingerichtete Standard-Verbindung gilt erst nach erfolgreicher Testmail (bis dahin der Mailer der
+  Umgebung); SMTP nur zu öffentlichen Adressen und den Ports 25, 465, 587 und 2525 (`EDUKSX_MAIL_SMTP_PRIVATE_HOSTS`
+  für interne Server); Änderungen an Verbindungen und Testmails stehen im Sicherheitsprotokoll.
 - **E-Mail-Versand über den Baustein von EduKSX-Core (#657):** `eduksx/core` 0.7 statt 0.4. Unter Administration ›
   System lassen sich mehrere Verbindungen verwalten (SMTP mit Vorlagen für Infomaniak und Hostinger, Microsoft 365 über
   Graph, Google Workspace über die Gmail-API), je mit Testmail; genau eine ist Standard. Die bisherige Einstellung wird

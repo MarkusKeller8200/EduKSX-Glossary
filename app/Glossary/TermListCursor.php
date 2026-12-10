@@ -2,7 +2,7 @@
 
 namespace App\Glossary;
 
-use EduKSX\Core\Http\ProblemException;
+use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\Request;
 
 /**

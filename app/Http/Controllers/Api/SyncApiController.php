@@ -12,7 +12,7 @@ use App\Support\DatabaseDump;
 use App\Sync\ContentState;
 use App\Sync\SyncRole;
 use App\Sync\UploadReceiver;
-use EduKSX\Core\Http\ProblemException;
+use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
