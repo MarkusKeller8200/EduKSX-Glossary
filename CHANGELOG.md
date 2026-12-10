@@ -15,6 +15,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   erhalten. Beim Schliessen eines Issues verschwindet das Status-Label; ist die Testliste nicht abgehakt, öffnet es sich
   wieder. Neue Versionen von `@eduksx/ui` kommen automatisch als Pull Request. Ein finales Release entsteht nur, wenn
   sein Meilenstein erledigt ist; Vorabversionen gehen nur auf test.
+- **Lizenzübersicht vollständig (#631):** Alle Fremdkomponenten in `docs/third-party.json` mit Verwendung, Lizenz,
+  Link und Einschätzung zum Vermarkten; `@eduksx/ui` und `eduksx/core` werden über ihre GitHub-Releases geprüft statt
+  über npm bzw. Packagist (dort nicht veröffentlicht). `docs/LIZENZEN.md` neu erzeugt.
 
 ### Behoben
 

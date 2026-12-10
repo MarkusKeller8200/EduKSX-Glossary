@@ -16,82 +16,80 @@ Erzeugt aus `docs/third-party.json` mit `python3 .github/blueprint/third_party.p
 
 ### Im Programm bzw. auf dem Server enthalten
 
-| Komponente                        | Verwendung | Lizenz | Vermarkten |
-| --------------------------------- | ---------- | ------ | ---------- |
-| @eduksx/ui                        | –          | –      | ❔ offen   |
-| @inertiajs/react                  | –          | –      | ❔ offen   |
-| @inertiajs/vite                   | –          | –      | ❔ offen   |
-| @radix-ui/react-avatar            | –          | –      | ❔ offen   |
-| @radix-ui/react-checkbox          | –          | –      | ❔ offen   |
-| @radix-ui/react-collapsible       | –          | –      | ❔ offen   |
-| @radix-ui/react-dialog            | –          | –      | ❔ offen   |
-| @radix-ui/react-dropdown-menu     | –          | –      | ❔ offen   |
-| @radix-ui/react-label             | –          | –      | ❔ offen   |
-| @radix-ui/react-navigation-menu   | –          | –      | ❔ offen   |
-| @radix-ui/react-select            | –          | –      | ❔ offen   |
-| @radix-ui/react-separator         | –          | –      | ❔ offen   |
-| @radix-ui/react-slot              | –          | –      | ❔ offen   |
-| @radix-ui/react-toggle            | –          | –      | ❔ offen   |
-| @radix-ui/react-toggle-group      | –          | –      | ❔ offen   |
-| @radix-ui/react-tooltip           | –          | –      | ❔ offen   |
-| @scalar/api-reference             | –          | –      | ❔ offen   |
-| @tailwindcss/vite                 | –          | –      | ❔ offen   |
-| @types/react                      | –          | –      | ❔ offen   |
-| @types/react-dom                  | –          | –      | ❔ offen   |
-| @vitejs/plugin-react              | –          | –      | ❔ offen   |
-| class-variance-authority          | –          | –      | ❔ offen   |
-| clsx                              | –          | –      | ❔ offen   |
-| concurrently                      | –          | –      | ❔ offen   |
-| laravel-vite-plugin               | –          | –      | ❔ offen   |
-| lucide-react                      | –          | –      | ❔ offen   |
-| mermaid                           | –          | –      | ❔ offen   |
-| qrcode                            | –          | –      | ❔ offen   |
-| react                             | –          | –      | ❔ offen   |
-| react-dom                         | –          | –      | ❔ offen   |
-| sonner                            | –          | –      | ❔ offen   |
-| swagger-ui-dist                   | –          | –      | ❔ offen   |
-| tailwind-merge                    | –          | –      | ❔ offen   |
-| tailwindcss                       | –          | –      | ❔ offen   |
-| tw-animate-css                    | –          | –      | ❔ offen   |
-| typescript                        | –          | –      | ❔ offen   |
-| vite                              | –          | –      | ❔ offen   |
-| @laravel/multiplex                | –          | –      | ❔ offen   |
-| @rollup/rollup-linux-x64-gnu      | –          | –      | ❔ offen   |
-| @rollup/rollup-win32-x64-msvc     | –          | –      | ❔ offen   |
-| @tailwindcss/oxide-linux-x64-gnu  | –          | –      | ❔ offen   |
-| @tailwindcss/oxide-win32-x64-msvc | –          | –      | ❔ offen   |
-| lightningcss-linux-x64-gnu        | –          | –      | ❔ offen   |
-| lightningcss-win32-x64-msvc       | –          | –      | ❔ offen   |
-| eduksx/core                       | –          | –      | ❔ offen   |
-| inertiajs/inertia-laravel         | –          | –      | ❔ offen   |
-| laravel/framework                 | –          | –      | ❔ offen   |
-| laravel/mcp                       | –          | –      | ❔ offen   |
-| laravel/socialite                 | –          | –      | ❔ offen   |
-| laravel/tinker                    | –          | –      | ❔ offen   |
-| laravel/wayfinder                 | –          | –      | ❔ offen   |
-| socialiteproviders/microsoft      | –          | –      | ❔ offen   |
+| Komponente                                                                                                 | Verwendung                                                             | Lizenz     | Vermarkten                                      |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------- | ----------------------------------------------- |
+| [@eduksx/ui](https://github.com/MarkusKeller8200/EduKSX-UI)                                                | Gemeinsame Oberflächenbausteine der EduKSX-Module, auch Lucide-Symbole | MIT        | ✅ ja                                           |
+| [@inertiajs/react](https://inertiajs.com/)                                                                 | Verbindung Laravel–React (Seiten)                                      | MIT        | ✅ ja                                           |
+| [@inertiajs/vite](https://inertiajs.com/)                                                                  | Inertia-Seiten beim Bauen                                              | MIT        | ✅ ja                                           |
+| [@radix-ui/react-avatar](https://radix-ui.com/primitives)                                                  | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-checkbox](https://radix-ui.com/primitives)                                                | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-collapsible](https://radix-ui.com/primitives)                                             | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-dialog](https://radix-ui.com/primitives)                                                  | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-dropdown-menu](https://radix-ui.com/primitives)                                           | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-label](https://radix-ui.com/primitives)                                                   | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-navigation-menu](https://radix-ui.com/primitives)                                         | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-select](https://radix-ui.com/primitives)                                                  | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-separator](https://radix-ui.com/primitives)                                               | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-slot](https://radix-ui.com/primitives)                                                    | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-toggle](https://radix-ui.com/primitives)                                                  | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-toggle-group](https://radix-ui.com/primitives)                                            | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@radix-ui/react-tooltip](https://radix-ui.com/primitives)                                                 | Zugängliche UI-Grundbausteine                                          | MIT        | ✅ ja                                           |
+| [@scalar/api-reference](https://github.com/scalar/scalar)                                                  | API-Dokumentation (OpenAPI)                                            | MIT        | ✅ ja                                           |
+| [@tailwindcss/vite](https://tailwindcss.com)                                                               | Tailwind CSS beim Bauen                                                | MIT        | ✅ ja                                           |
+| [@types/react](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react)                 | Typen für TypeScript                                                   | MIT        | ✅ ja                                           |
+| [@types/react-dom](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom)         | Typen für TypeScript                                                   | MIT        | ✅ ja                                           |
+| [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme) | React beim Bauen                                                       | MIT        | ✅ ja                                           |
+| [class-variance-authority](https://github.com/joe-bell/cva#readme)                                         | Varianten der UI-Bausteine                                             | Apache-2.0 | ✅ ja                                           |
+| [clsx](https://github.com/lukeed/clsx#readme)                                                              | CSS-Klassen zusammensetzen                                             | MIT        | ✅ ja                                           |
+| [concurrently](https://github.com/open-cli-tools/concurrently#readme)                                      | Entwicklungsserver parallel starten                                    | MIT        | ✅ ja                                           |
+| [laravel-vite-plugin](https://github.com/laravel/vite-plugin)                                              | Laravel-Anbindung für Vite                                             | MIT        | ✅ ja                                           |
+| [lucide-react](https://lucide.dev)                                                                         | Bediensymbole (über @eduksx/ui)                                        | ISC        | ✅ ja                                           |
+| [mermaid](https://github.com/mermaid-js/mermaid#readme)                                                    | Diagramme (ER-Diagramm)                                                | MIT        | ✅ ja                                           |
+| [qrcode](https://github.com/soldair/node-qrcode)                                                           | QR-Codes (Zwei-Faktor, Teilen)                                         | MIT        | ✅ ja                                           |
+| [react](https://react.dev/)                                                                                | Oberfläche                                                             | MIT        | ✅ ja                                           |
+| [react-dom](https://react.dev/)                                                                            | Oberfläche im Browser                                                  | MIT        | ✅ ja                                           |
+| [sonner](https://sonner.emilkowal.ski/)                                                                    | Hinweismeldungen (Toasts)                                              | MIT        | ✅ ja                                           |
+| [swagger-ui-dist](https://github.com/swagger-api/swagger-ui#readme)                                        | API-Dokumentation (Swagger UI)                                         | Apache-2.0 | ✅ ja                                           |
+| [tailwind-merge](https://github.com/dcastil/tailwind-merge)                                                | CSS-Klassen zusammenführen                                             | MIT        | ✅ ja                                           |
+| [tailwindcss](https://tailwindcss.com)                                                                     | CSS-Framework                                                          | MIT        | ✅ ja                                           |
+| [tw-animate-css](https://github.com/Wombosvideo/tw-animate-css#readme)                                     | Animationen für Tailwind                                               | MIT        | ✅ ja                                           |
+| [typescript](https://www.typescriptlang.org/)                                                              | Typprüfung                                                             | Apache-2.0 | ✅ ja                                           |
+| [vite](https://vite.dev)                                                                                   | Bauen der Oberfläche                                                   | MIT        | ✅ ja                                           |
+| [@laravel/multiplex](https://github.com/laravel/multiplex#readme)                                          | Entwicklungsbefehle in Tabs                                            | MIT        | ✅ ja                                           |
+| [@rollup/rollup-linux-x64-gnu](https://rollupjs.org/)                                                      | Rollup-Binärdatei (Linux)                                              | MIT        | ✅ ja                                           |
+| [@rollup/rollup-win32-x64-msvc](https://rollupjs.org/)                                                     | Rollup-Binärdatei (Windows)                                            | MIT        | ✅ ja                                           |
+| [@tailwindcss/oxide-linux-x64-gnu](https://github.com/tailwindlabs/tailwindcss)                            | Tailwind-Binärdatei (Linux)                                            | MIT        | ✅ ja                                           |
+| [@tailwindcss/oxide-win32-x64-msvc](https://github.com/tailwindlabs/tailwindcss)                           | Tailwind-Binärdatei (Windows)                                          | MIT        | ✅ ja                                           |
+| [lightningcss-linux-x64-gnu](https://github.com/parcel-bundler/lightningcss#readme)                        | CSS-Verarbeitung beim Bauen (Linux)                                    | MPL-2.0    | ✅ ja – Nur beim Bauen, wird nicht ausgeliefert |
+| [lightningcss-win32-x64-msvc](https://github.com/parcel-bundler/lightningcss#readme)                       | CSS-Verarbeitung beim Bauen (Windows)                                  | MPL-2.0    | ✅ ja – Nur beim Bauen, wird nicht ausgeliefert |
+| [eduksx/core](https://github.com/MarkusKeller8200/EduKSX-Core)                                             | Gemeinsame Bausteine der EduKSX-Module (API, Sicherheit, Protokoll)    | MIT        | ✅ ja                                           |
+| [inertiajs/inertia-laravel](https://github.com/inertiajs/inertia-laravel)                                  | Verbindung Laravel–React (Server)                                      | MIT        | ✅ ja                                           |
+| [laravel/framework](https://laravel.com)                                                                   | Anwendungs-Framework                                                   | MIT        | ✅ ja                                           |
+| [laravel/mcp](https://github.com/laravel/mcp)                                                              | MCP-Server                                                             | MIT        | ✅ ja                                           |
+| [laravel/socialite](https://laravel.com)                                                                   | Anmeldung mit Microsoft                                                | MIT        | ✅ ja                                           |
+| [laravel/tinker](https://github.com/laravel/tinker)                                                        | Konsole für Wartung                                                    | MIT        | ✅ ja                                           |
+| [laravel/wayfinder](https://github.com/laravel/wayfinder)                                                  | Routen als TypeScript                                                  | MIT        | ✅ ja                                           |
+| [socialiteproviders/microsoft](https://github.com/SocialiteProviders/Microsoft)                            | Microsoft-Anmeldung                                                    | MIT        | ✅ ja                                           |
 
 ### Bau, Tests und Entwicklung (nicht ausgeliefert)
 
-| Komponente                     | Verwendung | Lizenz | Vermarkten |
-| ------------------------------ | ---------- | ------ | ---------- |
-| @laravel/vite-plugin-wayfinder | –          | –      | ❔ offen   |
-| @rolldown/plugin-babel         | –          | –      | ❔ offen   |
-| @types/chrome                  | –          | –      | ❔ offen   |
-| @types/node                    | –          | –      | ❔ offen   |
-| @types/qrcode                  | –          | –      | ❔ offen   |
-| babel-plugin-react-compiler    | –          | –      | ❔ offen   |
-| happy-dom                      | –          | –      | ❔ offen   |
-| vite-plus                      | –          | –      | ❔ offen   |
-| fakerphp/faker                 | –          | –      | ❔ offen   |
-| larastan/larastan              | –          | –      | ❔ offen   |
-| laravel/pail                   | –          | –      | ❔ offen   |
-| laravel/pao                    | –          | –      | ❔ offen   |
-| laravel/pint                   | –          | –      | ❔ offen   |
-| mockery/mockery                | –          | –      | ❔ offen   |
-| nunomaduro/collision           | –          | –      | ❔ offen   |
-| phpunit/phpunit                | –          | –      | ❔ offen   |
-
-**Noch zu klären (Vermarkten):** @eduksx/ui, @inertiajs/react, @inertiajs/vite, @radix-ui/react-avatar, @radix-ui/react-checkbox, @radix-ui/react-collapsible, @radix-ui/react-dialog, @radix-ui/react-dropdown-menu, @radix-ui/react-label, @radix-ui/react-navigation-menu, @radix-ui/react-select, @radix-ui/react-separator, @radix-ui/react-slot, @radix-ui/react-toggle, @radix-ui/react-toggle-group, @radix-ui/react-tooltip, @scalar/api-reference, @tailwindcss/vite, @types/react, @types/react-dom, @vitejs/plugin-react, class-variance-authority, clsx, concurrently, laravel-vite-plugin, lucide-react, mermaid, qrcode, react, react-dom, sonner, swagger-ui-dist, tailwind-merge, tailwindcss, tw-animate-css, typescript, vite, @laravel/vite-plugin-wayfinder, @rolldown/plugin-babel, @types/chrome, @types/node, @types/qrcode, babel-plugin-react-compiler, happy-dom, vite-plus, @laravel/multiplex, @rollup/rollup-linux-x64-gnu, @rollup/rollup-win32-x64-msvc, @tailwindcss/oxide-linux-x64-gnu, @tailwindcss/oxide-win32-x64-msvc, lightningcss-linux-x64-gnu, lightningcss-win32-x64-msvc, eduksx/core, inertiajs/inertia-laravel, laravel/framework, laravel/mcp, laravel/socialite, laravel/tinker, laravel/wayfinder, socialiteproviders/microsoft, fakerphp/faker, larastan/larastan, laravel/pail, laravel/pao, laravel/pint, mockery/mockery, nunomaduro/collision, phpunit/phpunit
+| Komponente                                                                                    | Verwendung                                 | Lizenz       | Vermarkten |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------ | ---------- |
+| [@laravel/vite-plugin-wayfinder](https://github.com/laravel/vite-plugin-wayfinder#readme)     | Routen als TypeScript beim Bauen           | MIT          | ✅ ja      |
+| [@rolldown/plugin-babel](https://github.com/rolldown/plugins/tree/main/packages/babel#readme) | React Compiler beim Bauen                  | MIT          | ✅ ja      |
+| [@types/chrome](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/chrome)  | Typen der Browser-Erweiterung              | MIT          | ✅ ja      |
+| [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node)      | Typen für Node.js                          | MIT          | ✅ ja      |
+| [@types/qrcode](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/qrcode)  | Typen für qrcode                           | MIT          | ✅ ja      |
+| [babel-plugin-react-compiler](https://github.com/facebook/react#readme)                       | React Compiler                             | MIT          | ✅ ja      |
+| [happy-dom](https://github.com/capricorn86/happy-dom)                                         | DOM für JavaScript-Tests                   | MIT          | ✅ ja      |
+| [vite-plus](https://viteplus.dev/guide)                                                       | Werkzeugkette (Prüfen, Formatieren, Bauen) | MIT          | ✅ ja      |
+| [fakerphp/faker](https://github.com/FakerPHP/Faker)                                           | Testdaten                                  | MIT          | ✅ ja      |
+| [larastan/larastan](https://github.com/larastan/larastan)                                     | Statische Analyse                          | MIT          | ✅ ja      |
+| [laravel/pail](https://github.com/laravel/pail)                                               | Protokolle lesen                           | MIT          | ✅ ja      |
+| [laravel/pao](https://github.com/laravel/pao)                                                 | Testausgabe für Agenten                    | MIT          | ✅ ja      |
+| [laravel/pint](https://laravel.com)                                                           | Code formatieren                           | MIT          | ✅ ja      |
+| [mockery/mockery](https://github.com/mockery/mockery)                                         | Tests (Mocks)                              | BSD-3-Clause | ✅ ja      |
+| [nunomaduro/collision](https://github.com/nunomaduro/collision)                               | Fehlerausgabe in der Konsole               | MIT          | ✅ ja      |
+| [phpunit/phpunit](https://phpunit.de/)                                                        | Tests                                      | BSD-3-Clause | ✅ ja      |
 
 <!-- /third-party:liste -->
