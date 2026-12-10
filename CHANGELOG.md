@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.22.0] – 2026-12-10
+
 ### Hinzugefügt
 
 - **Core-Updates per Renovate (#656):** `renovate.json` lässt Renovate wöchentlich nach einer neuen Version von
