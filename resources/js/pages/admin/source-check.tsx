@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
-import { Pencil } from 'lucide-react';
+import { Pencil } from '@eduksx/ui/lucide';
 
 type Zeile = {
     id: string;

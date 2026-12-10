@@ -10,7 +10,7 @@ import { isColorName, palette } from '@/lib/colors';
 import { cn } from '@/lib/utils';
 import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from '@eduksx/ui/lucide';
 import { confirmAction } from '@/components/confirm-dialog';
 
 type Eintrag = {
@@ -248,7 +248,7 @@ function Tabelle({
                                         onClick={() => setBearbeiten(e.id)}
                                     />
                                     <IconAction
-                                        icon={Trash2}
+                                        icon={Trash}
                                         destructive
                                         label={
                                             e.begriffe > 0

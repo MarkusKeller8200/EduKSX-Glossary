@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Filter, LayoutGrid, List, Table2 } from 'lucide-react';
+import { Funnel, LayoutGrid, List, Table2 } from '@eduksx/ui/lucide';
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import AlphabetLeiste from '@/components/alphabet-leiste';
 import DataGrid from '@/components/data-grid';
@@ -254,7 +254,7 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                                 aria-expanded={filterOffen}
                                 aria-controls="filter-bereich"
                             >
-                                <Filter aria-hidden /> Filter
+                                <Funnel aria-hidden /> Filter
                                 {aktiveFilter > 0 ? (
                                     <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
                                         {aktiveFilter}

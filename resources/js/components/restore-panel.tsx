@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { ArchiveRestore, HardDriveDownload, Trash2 } from 'lucide-react';
+import { ArchiveArrowUp, HardDriveDownload, Trash } from '@eduksx/ui/lucide';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { confirmAction } from '@/components/confirm-dialog';
@@ -109,7 +109,7 @@ export default function RestorePanel({
     return (
         <section className="mt-8 max-w-2xl">
             <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <ArchiveRestore className="size-5" aria-hidden /> Vollständige
+                <ArchiveArrowUp className="size-5" aria-hidden /> Vollständige
                 Sicherung (Restore)
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -219,7 +219,7 @@ export default function RestorePanel({
                                 aria-label={`Sicherung ${s.name} löschen`}
                                 onClick={() => void loeschen(s.name)}
                             >
-                                <Trash2 aria-hidden />
+                                <Trash aria-hidden />
                             </Button>
                         </li>
                     ))}
@@ -333,7 +333,7 @@ export default function RestorePanel({
                             einspielen.data.bestaetigung !== 'WIEDERHERSTELLEN'
                         }
                     >
-                        <ArchiveRestore aria-hidden />
+                        <ArchiveArrowUp aria-hidden />
                         {einspielen.processing
                             ? 'Wird wiederhergestellt …'
                             : 'Sicherung wiederherstellen'}
