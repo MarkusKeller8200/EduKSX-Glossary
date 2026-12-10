@@ -96,12 +96,9 @@ export class Highlighter {
         this.observer = new MutationObserver((mutations) => {
             for (const m of mutations) {
                 m.addedNodes.forEach((n) => {
-                    if (
-                        !(
-                            n instanceof Element &&
-                            n.classList.contains(MARK_CLASS)
-                        )
-                    ) {
+                    if (!(
+                        n instanceof Element && n.classList.contains(MARK_CLASS)
+                    )) {
                         pending.push(n);
                     }
                 });
