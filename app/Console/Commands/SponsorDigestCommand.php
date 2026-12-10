@@ -6,7 +6,7 @@ use App\Curation\ReviewSchedule;
 use App\Mail\SponsorDigest;
 use App\Models\Category;
 use App\Models\User;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -49,7 +49,7 @@ class SponsorDigestCommand extends Command
                 ])->values()->all();
             $names = $categories->map(fn (Category $c): string => $c->displayLabel())->values()->all();
             $this->line("{$user->email}: {$total} fällig in ".implode(', ', $names));
-            if ($this->option('probelauf') || ! MailSetup::configured()) {
+            if ($this->option('probelauf') || ! MailConnections::configured()) {
                 continue;
             }
             try {

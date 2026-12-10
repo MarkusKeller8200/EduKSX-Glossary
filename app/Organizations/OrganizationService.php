@@ -26,7 +26,7 @@ use App\Models\TermUserOverride;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Proposals\ProposalService;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -250,7 +250,7 @@ final class OrganizationService
         ]);
         OrganizationInvitation::query()->whereRaw('lower(email) = ?', [mb_strtolower($user->email)])->delete();
         Audit::log(null, $user, 'organization.joined', ['organization' => $organization->name, 'via' => 'Domain']);
-        if (MailSetup::configured()) {
+        if (MailConnections::configured()) {
             try {
                 Mail::to($user->email)->send(new JoinedByDomain($organization->name, (string) $organization->email_domain));
             } catch (Throwable $e) {
@@ -262,7 +262,7 @@ final class OrganizationService
     /** @param  list<string>  $names */
     private function notifyAdminsOfDomainJoins(Organization $organization, array $names): void
     {
-        if ($names === [] || ! MailSetup::configured()) {
+        if ($names === [] || ! MailConnections::configured()) {
             return;
         }
         $admins = $organization->members()->where('role', OrganizationMember::ADMIN)->where('status', 'active')->with('user')->get();
@@ -360,7 +360,7 @@ final class OrganizationService
                 ['organization_id' => $organization->id, 'email' => $email],
                 ['invited_by_id' => $actor->id, 'expires_at' => $expires],
             );
-            if (MailSetup::configured()) {
+            if (MailConnections::configured()) {
                 Mail::to($email)->send(new OrganizationInvitationMail($organization->name, $actor->name, $expires->format('d.m.Y')));
             }
             $result['eingeladen'][] = $email;
@@ -449,7 +449,7 @@ final class OrganizationService
         });
         Audit::log($user, $user, 'organization.joined', ['organization' => $organization->name, 'via' => $via]);
         $inviter = $invitation->invited_by_id !== null ? User::query()->find($invitation->invited_by_id) : null;
-        if ($inviter !== null && $inviter->isActive() && MailSetup::configured()) {
+        if ($inviter !== null && $inviter->isActive() && MailConnections::configured()) {
             try {
                 Mail::to($inviter->email)->send(new InvitationAccepted($organization->name, $user->name));
             } catch (Throwable $e) {
@@ -536,7 +536,7 @@ final class OrganizationService
 
         app(TwoFactor::class)->reset($target);
         app(AccountManager::class)->endSessions($target);
-        if (MailSetup::configured()) {
+        if (MailConnections::configured()) {
             Mail::to($target->email)->send(new TwoFactorRemoved('durch einen Organisations-Admin von «'.$member->organization->name.'»'));
         }
     }

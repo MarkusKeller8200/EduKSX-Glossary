@@ -215,6 +215,34 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `mailer` | intern |
 | `error` | intern |
 
+## `mail_connections`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `name` | intern |
+| `provider` | intern |
+| `is_default` | intern |
+| `is_active` | intern |
+| `host` | intern |
+| `port` | intern |
+| `encryption` | intern |
+| `username` | personenbezogen |
+| `tenant_id` | intern |
+| `client_id` | intern |
+| `credentials` | geheim |
+| `from_address` | personenbezogen |
+| `from_name` | personenbezogen |
+| `reply_to` | personenbezogen |
+| `signature` | personenbezogen |
+| `signature_format` | intern |
+| `verified_at` | intern |
+| `created_at` | intern |
+| `created_by_id` | intern |
+| `updated_at` | intern |
+| `updated_by_id` | intern |
+| `lock_version` | intern |
+
 ## `api_idempotency_keys`
 
 | Spalte | Klasse |

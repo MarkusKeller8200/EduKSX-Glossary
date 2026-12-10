@@ -8,8 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Mail\RecoveryCodesRenewed;
 use App\Mail\SecurityNotice;
 use App\Models\User;
-use App\Support\MailSetup;
 use App\Support\Totp;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -142,7 +142,7 @@ class TwoFactorController extends Controller
 
         $codes = $this->twoFactor->newRecoveryCodes($user);
         Audit::log($user, $user, 'mfa.recovery_codes');
-        if (MailSetup::configured()) {
+        if (MailConnections::configured()) {
             Mail::to($user->email)->send(new RecoveryCodesRenewed);
         }
 

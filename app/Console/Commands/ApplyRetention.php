@@ -19,9 +19,9 @@ use App\Proposals\ProposalService;
 use App\Search\SearchMisses;
 use App\Statistics\Usage;
 use App\Support\MailLog;
-use App\Support\MailSetup;
 use App\Support\Settings;
 use DateTimeInterface;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -62,7 +62,7 @@ class ApplyRetention extends Command
         // 2. Inaktive Community-Konten
         $notified = 0;
         $deleted = 0;
-        if (MailSetup::configured()) {
+        if (MailConnections::configured()) {
             $inactiveSince = now()->subMonths($months)->addDays($noticeDays);
             foreach ($this->inactiveCommunity($inactiveSince) as $user) {
                 if ($user->inactivity_notice_sent_at === null) {

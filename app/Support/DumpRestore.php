@@ -33,7 +33,10 @@ final class DumpRestore
     public const ACCOUNT_TABLES = ['users', 'user_identities', 'user_roles', 'roles', 'role_permissions', 'sessions', 'password_reset_tokens'];
 
     /** Spalten mit Werten, die mit APP_KEY verschlüsselt sind */
-    private const ENCRYPTED = ['users' => ['two_factor_secret', 'two_factor_recovery_codes'], 'sync_peers' => ['token']];
+    private const ENCRYPTED = ['users' => ['two_factor_secret', 'two_factor_recovery_codes'], 'sync_peers' => ['token'], 'mail_connections' => ['credentials']];
+
+    /** Frühere Einstellung des Mail-Versands in `settings` (#219, bis 0.21; seit #657 in `mail_connections`) */
+    private const LEGACY_MAIL_KEY = 'mail.versand';
 
     private ?Encrypter $source = null;
 
@@ -222,7 +225,7 @@ final class DumpRestore
             }
         }
         foreach ($this->dump->rows('settings') as $row) {
-            if (($row['key'] ?? null) === MailSettings::KEY) {
+            if (($row['key'] ?? null) === self::LEGACY_MAIL_KEY) {
                 $password = json_decode((string) $row['value'], true)['password'] ?? '';
 
                 return is_string($password) && $password !== '' ? $password : null;
@@ -413,7 +416,7 @@ final class DumpRestore
                 $row[$column] = Crypt::encryptString($this->source->decryptString($row[$column]));
             }
         }
-        if ($table === 'settings' && ($row['key'] ?? null) === MailSettings::KEY) {
+        if ($table === 'settings' && ($row['key'] ?? null) === self::LEGACY_MAIL_KEY) {
             $value = json_decode((string) $row['value'], true);
             if (is_array($value) && is_string($value['password'] ?? null) && $value['password'] !== '') {
                 $value['password'] = Crypt::encryptString($this->source->decryptString($value['password']));

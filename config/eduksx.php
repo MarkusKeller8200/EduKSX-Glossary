@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\RequireTwoFactor;
+
 // Konfiguration von eduksx/core (#334), aus vendor/eduksx/core/config/eduksx.php; Modulschlüssel fest «glossary».
 
 return [
@@ -114,5 +116,38 @@ return [
         'exposed_headers' => ['ETag', 'EduKSX-Release', 'Retry-After', 'X-Request-Id'],
         'max_age' => 86400,
         'supports_credentials' => false,
+    ],
+
+    /*
+    | E-Mail-Versand über den Core-Baustein (#657, eduksx/core Mail\MailConnections): Verbindungen in der Tabelle
+    | `mail_connections`, Verwaltung unter Administration › System (Recht «system» mit zweitem Faktor). Ist der Versand
+    | auf dem Server über die Umgebung eingestellt (MAIL_MAILER bzw. EDUKSX_MAIL_ENVIRONMENT), gilt die Umgebung und die
+    | Administration ist gesperrt (wie bisher, #219).
+    */
+    'mail' => [
+        'table' => 'mail_connections',
+        'environment' => env('MAIL_MAILER') !== null || (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
+        'routes' => true,
+        'path' => 'admin/system/mail-verbindungen',
+        'middleware' => ['web', 'auth', 'can:administer', RequireTwoFactor::class, 'can:system'],
+        'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
+        'endpoints' => [
+            'microsoft_login' => 'https://login.microsoftonline.com',
+            'microsoft_graph' => 'https://graph.microsoft.com',
+            'google_token' => 'https://oauth2.googleapis.com/token',
+            'gmail' => 'https://gmail.googleapis.com',
+        ],
+    ],
+
+    /*
+    | Mail-Protokoll: das Glossary führt sein eigenes (App\Support\MailLog, #463) in derselben Tabelle; der Baustein
+    | von Core bleibt aus, sonst stünde jede Mail doppelt im Protokoll.
+    */
+    'mail_log' => [
+        'enabled' => false,
+        'table' => 'mail_log',
+        'retention_days' => 90,
+        'namespaces' => ['App\\Mail\\', 'App\\Notifications\\'],
+        'kinds' => [],
     ],
 ];

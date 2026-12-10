@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,7 @@ final class MailLog
         try {
             DB::table('mail_log')->insert([
                 'created_at' => now(), 'kind' => mb_substr($kind, 0, 80), 'recipient' => mb_substr($recipient, 0, 255),
-                'status' => $status, 'mailer' => mb_substr((string) config('mail.default'), 0, 20),
+                'status' => $status, 'mailer' => mb_substr(MailConnections::labelForMailer((string) config('mail.default')), 0, 20),
                 'error' => $error === null ? null : mb_substr($error, 0, 120),
             ]);
         } catch (Throwable) {

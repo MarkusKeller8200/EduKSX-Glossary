@@ -17,7 +17,7 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Support\History;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +69,7 @@ class AccountController extends Controller
             'schularten' => array_values(array_map(fn (InstitutionKind $k): string => $k->value, array_filter(InstitutionKind::cases(), fn (InstitutionKind $k): bool => $k->isSchool()))),
             'microsoft' => $microsoft->enabled(),
             // E-Mail-Adresse ändern nur mit Mailversand (#416)
-            'emailAenderbar' => MailSetup::configured(),
+            'emailAenderbar' => MailConnections::configured(),
             // Verlauf des eigenen Kontos (#417), unten aufklappbar
             'verlauf' => History::forUser($user),
             // Als Moderator/in bewerben (#460)
@@ -278,7 +278,7 @@ class AccountController extends Controller
             if ($data['password'] !== 'LÖSCHEN') {
                 throw ValidationException::withMessages(['password' => 'Bitte «LÖSCHEN» eingeben.']);
             }
-            if (! MailSetup::configured()) {
+            if (! MailConnections::configured()) {
                 throw ValidationException::withMessages(['password' => 'Der Mailversand ist nicht eingerichtet – bitte an die Administration wenden.']);
             }
             $key = 'konto-loeschen-link|'.$user->id;
