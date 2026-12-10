@@ -8,10 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
-- **Blueprint 0.8.0 übernommen (vorher 0.6.1, #642):** Die Konformitätsprüfung meldet ihr Ergebnis an den Blueprint (auch
-  nach dem Merge eines Update-PRs), CodeQL legt als «Nicht geplant» geschlossene Funde nicht erneut an, die Prüfungen
-  kennen Umgebungsvariablen (`[ci] umgebung`), und erzeugte Markdown- und JSON-Dateien sind Prettier-konform. Die
-  Lizenzübersicht hat neu einen markierten Block, eigener Text darüber bleibt beim Neuerzeugen erhalten.
+- **Blueprint 0.10.0 übernommen (vorher 0.6.1, #642, #647):** Die Konformitätsprüfung meldet ihr Ergebnis an den
+  Blueprint (auch nach dem Merge eines Update-PRs), CodeQL legt als «Nicht geplant» geschlossene Funde nicht erneut an,
+  die Prüfungen kennen Umgebungsvariablen (`[ci] umgebung`), und erzeugte Markdown- und JSON-Dateien sind
+  Prettier-konform. Die Lizenzübersicht hat neu einen markierten Block, eigener Text darüber bleibt beim Neuerzeugen
+  erhalten. Beim Schliessen eines Issues verschwindet das Status-Label; ist die Testliste nicht abgehakt, öffnet es sich
+  wieder. Neue Versionen von `@eduksx/ui` kommen automatisch als Pull Request. Ein finales Release entsteht nur, wenn
+  sein Meilenstein erledigt ist; Vorabversionen gehen nur auf test.
 
 ### Behoben
 
