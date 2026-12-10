@@ -365,22 +365,26 @@ final class ProposalService
                 $out[$field] = $text;
             }
         }
-        if (($out['short_description'] ?? '') !== '' && mb_strlen((string) $out['short_description']) > 160) {
+        $short = $out['short_description'] ?? '';
+        if (is_string($short) && $short !== '' && mb_strlen($short) > 160) {
             throw new InvalidArgumentException('Kurzbeschreibung höchstens 160 Zeichen.');
         }
-        if (($out['url'] ?? '') !== '' && preg_match('#^https?://\S+$#i', (string) $out['url']) !== 1) {
+        $url = $out['url'] ?? '';
+        if (is_string($url) && $url !== '' && preg_match('#^https?://\S+$#i', $url) !== 1) {
             throw new InvalidArgumentException('URL muss mit http:// oder https:// beginnen.');
         }
-        if (isset($out['sources'])) {
-            $known = Source::query()->whereIn('key', $out['sources'])->pluck('key')->map(fn ($k): string => (string) $k)->all();
-            $unknown = array_diff($out['sources'], $known);
+        if (isset($out['sources']) && is_array($out['sources'])) {
+            $keys = array_values(array_filter($out['sources'], 'is_string'));
+            $known = Source::query()->whereIn('key', $keys)->pluck('key')->map(fn ($k): string => (string) $k)->all();
+            $unknown = array_diff($keys, $known);
             if ($unknown !== []) {
                 throw new InvalidArgumentException('Unbekannte Herkunft: '.implode(', ', $unknown).'.');
             }
         }
-        if (isset($out['categories'])) {
-            $known = Category::query()->whereIn('key', $out['categories'])->pluck('key')->map(fn ($k): string => (string) $k)->all();
-            $unknown = array_diff($out['categories'], $known);
+        if (isset($out['categories']) && is_array($out['categories'])) {
+            $keys = array_values(array_filter($out['categories'], 'is_string'));
+            $known = Category::query()->whereIn('key', $keys)->pluck('key')->map(fn ($k): string => (string) $k)->all();
+            $unknown = array_diff($keys, $known);
             if ($unknown !== []) {
                 throw new InvalidArgumentException('Unbekannte Kategorie: '.implode(', ', $unknown).'.');
             }
