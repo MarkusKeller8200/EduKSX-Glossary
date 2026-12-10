@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LogIn, LogOut, UserRound } from 'lucide-react';
+import { LogIn, LogOut, UserRound } from '@eduksx/ui/lucide';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import AppearanceToggleTab, {

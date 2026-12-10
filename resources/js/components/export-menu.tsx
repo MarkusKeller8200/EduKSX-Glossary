@@ -2,11 +2,11 @@ import { Link } from '@inertiajs/react';
 import {
     ChevronDown,
     Download,
-    FileCode2,
+    FileCodeCorner,
     FileSpreadsheet,
     FileText,
     Sheet,
-} from 'lucide-react';
+} from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -193,8 +193,8 @@ export default function ExportMenu({
                         disabled={n === 0}
                         onSelect={() => void download('md', 'sichtbar')}
                     >
-                        <FileCode2 aria-hidden className={FARBE.md} /> Markdown
-                        – {zeilen}
+                        <FileCodeCorner aria-hidden className={FARBE.md} />{' '}
+                        Markdown – {zeilen}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

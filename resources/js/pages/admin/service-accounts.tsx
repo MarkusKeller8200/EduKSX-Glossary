@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
-import { KeyRound } from 'lucide-react';
+import { KeyRound } from '@eduksx/ui/lucide';
 
 type Konto = {
     id: string;

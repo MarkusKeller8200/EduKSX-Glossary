@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
-import { Pencil } from 'lucide-react';
+import { Pencil } from '@eduksx/ui/lucide';
 import UserAdminTabs from '@/components/user-admin-tabs';
 
 type Konto = {

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from '@eduksx/ui/lucide';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { versionLabel } from '@/components/version-label';
