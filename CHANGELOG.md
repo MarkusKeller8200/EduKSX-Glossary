@@ -54,6 +54,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Lizenzübersicht vollständig (#631):** Alle Fremdkomponenten in `docs/third-party.json` mit Verwendung, Lizenz,
   Link und Einschätzung zum Vermarkten; `@eduksx/ui` und `eduksx/core` werden über ihre GitHub-Releases geprüft statt
   über npm bzw. Packagist (dort nicht veröffentlicht). `docs/LIZENZEN.md` neu erzeugt.
+- **Mail-Fuss auf Deutsch (#664):** Statt «All rights reserved.» steht im Fuss der Mails neu «Inhalte unter CC BY 4.0,
+  Quellcode unter AGPL-3.0.», passend zu den Lizenzen des Glossary.
 
 ### Behoben
 
