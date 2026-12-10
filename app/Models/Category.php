@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $note
  * @property string|null $color
  * @property int $sort_order
+ * @property string $origin local = eigener Eintrag, master = aus dem Master (#180)
  * @property string|null $sponsor_id Pate der Kategorie (#438), Konto mit Recht «edit-terms»
  * @property int|null $review_interval_months Prüfintervall der Begriffe (#436), leer = Vorgabe 24 Monate
  * @property int $lock_version

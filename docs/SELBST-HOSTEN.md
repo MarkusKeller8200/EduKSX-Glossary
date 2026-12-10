@@ -70,6 +70,14 @@ Ohne Proxy-Baustein lauscht die App nur auf `127.0.0.1:8080` – dann leitet ein
 - **Ohne Internet:** Offline-Paket nur auf Wunsch (Entscheid 12.11.2026). Bis dahin: Hinweis auf neue Versionen
   ausschalten (`GLOSSARY_UPDATE_CHECK=false`).
 
+## Abgleich mit dem öffentlichen Glossary
+
+Unter Administration › Einstellungen › «Abgleich mit dem Master» einschalten (Rolle «Instanz»). Das Glossary holt dann
+stündlich die veröffentlichten Begriffe, Kategorien und Herkünfte von `https://glossary.eduksx.ch`. Neue Begriffe sind
+in der Vorgabe zuerst ausgeblendet; unter Administration › Abgleich lassen sie sich ein- und ausblenden. Übernommene
+Begriffe sind schreibgeschützt; eigene Begriffe bleiben unberührt. Von Hand: `php artisan glossary:abgleich`
+(`--neu` beginnt wieder beim Vollstand). Details: [KONZEPT-ABGLEICH.md](KONZEPT-ABGLEICH.md).
+
 ## Updates
 
 - **Hinweis:** Die Administration zeigt neue Versionen (höchstens täglich geprüft, abschaltbar unter Einstellungen →

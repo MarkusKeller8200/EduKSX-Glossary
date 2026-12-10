@@ -9,6 +9,7 @@ import {
     Flag,
     KeyRound,
     LayoutDashboard,
+    RefreshCw,
     MessageSquarePlus,
     SearchX,
     Server,
@@ -50,6 +51,12 @@ export const ADMIN_NAV: {
         label: 'Einsammeln',
         recht: 'edit-terms',
         icon: Sparkles,
+    },
+    {
+        href: '/admin/abgleich',
+        label: 'Abgleich',
+        recht: 'edit-terms',
+        icon: RefreshCw,
     },
     {
         href: '/admin/kandidaten',

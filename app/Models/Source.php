@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $note
  * @property string|null $color
  * @property int $sort_order
+ * @property string $origin local = eigener Eintrag, master = aus dem Master (#180)
  * @property int $lock_version
  * @property CarbonImmutable|null $deleted_at
  * @property string|null $deleted_by_id

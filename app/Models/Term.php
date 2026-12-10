@@ -56,6 +56,10 @@ use Illuminate\Support\Str;
  * @property CarbonImmutable|null $reviewed_at letzte Prüfung durch einen Menschen (#479, #436)
  * @property string|null $reviewed_by_id
  * @property CarbonImmutable|null $review_due_at nächste fällige Prüfung (#436, Prüfintervall)
+ * @property string $origin local = eigener Begriff, master = aus dem Master (#180)
+ * @property int|null $master_revision veröffentlichte Revision im Master; null = dort nicht veröffentlicht
+ * @property CarbonImmutable|null $synced_at zuletzt vom Abgleich nachgeführt
+ * @property bool $is_hidden Master-Begriff in dieser Instanz ausgeblendet (#180, A4)
  */
 class Term extends Model
 {
@@ -75,7 +79,7 @@ class Term extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'current', 'is_active' => true, 'revision' => 0];
+    protected $attributes = ['status' => 'current', 'is_active' => true, 'revision' => 0, 'origin' => 'local', 'is_hidden' => false];
 
     protected static function booted(): void
     {
@@ -105,7 +109,16 @@ class Term extends Model
             'merged_at' => 'immutable_datetime',
             'reviewed_at' => 'immutable_datetime',
             'review_due_at' => 'immutable_date',
+            'master_revision' => 'integer',
+            'synced_at' => 'immutable_datetime',
+            'is_hidden' => 'boolean',
         ];
+    }
+
+    /** Aus dem Master übernommen (#180, A3): in dieser Instanz schreibgeschützt. */
+    public function isFromMaster(): bool
+    {
+        return $this->origin === 'master';
     }
 
     /** @return BelongsToMany<Category, $this> */

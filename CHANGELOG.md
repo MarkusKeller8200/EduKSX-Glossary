@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Abgleich mit dem öffentlichen Glossary (#180):** Selbst gehostete Installationen übernehmen auf Wunsch die
+  veröffentlichten Begriffe, Kategorien und Herkünfte des öffentlichen Glossary, stündlich oder mit «Jetzt
+  abgleichen» (Einstellungen › Abgleich mit dem Master). Neue Begriffe bleiben je nach Einstellung zuerst ausgeblendet;
+  unter Administration › Abgleich lassen sie sich einzeln oder gesammelt ein- und ausblenden. Ausgeblendete Begriffe
+  erscheinen nirgends öffentlich. Übernommene Begriffe sind schreibgeschützt; Änderungen, Rückzüge und
+  Zusammenführungen im öffentlichen Glossary werden nachgeführt, Reihenfolge und Farben der Kategorien ebenfalls.
+  Neu auch als Serverbefehl `glossary:abgleich`.
 - **Stufe als Stempel hinter der Version (#649):** Fusszeile, Seite «Versionen» und Administration zeigen hinter der
   Version die Stufe des laufenden Stands: «DEV» auf dev, «BETA» bzw. «RC» auf test, auf prod nur die Version ohne
   Stempel; der Commit steht im Tooltip. Die Werte kommen beim Bauen aus `release.py build-info`; ohne Angabe gilt
