@@ -5,12 +5,12 @@ Stand: 2026-12-05 (Vorschlag, noch keinem Meilenstein zugeordnet) · Status: **E
 Ein Konzept ist eine Entscheidungsgrundlage, keine Freigabe: umgesetzt wird erst, was als Issue mit `_1 bereit`
 freigegeben ist.
 
-| Stufe | Bedeutung |
-|---|---|
-| **BESCHLOSSEN** | Vorgabe von Projektverantwortliche:r (mit Datum) |
-| **EMPFOHLEN** | Vorschlag, noch nicht bestätigt |
-| **OFFEN** | muss vor der Umsetzung entschieden werden |
-| **ZU PRÜFEN** | technische Machbarkeit, Lizenz oder Kosten klären |
+| Stufe           | Bedeutung                                         |
+| --------------- | ------------------------------------------------- |
+| **BESCHLOSSEN** | Vorgabe von Projektverantwortliche:r (mit Datum)  |
+| **EMPFOHLEN**   | Vorschlag, noch nicht bestätigt                   |
+| **OFFEN**       | muss vor der Umsetzung entschieden werden         |
+| **ZU PRÜFEN**   | technische Machbarkeit, Lizenz oder Kosten klären |
 
 ## 1. Ziel
 
@@ -36,23 +36,23 @@ Heute:
 
 ### 2.1 Fälle
 
-| Fall | Was passiert | Wer antwortet | Dauer typisch | Stufe |
-|---|---|---|---|---|
-| **A – Kurzer Neustart** (Update ohne Migration) | Container wird ersetzt | Proxy hält die Anfrage kurz zurück, dann Anwendung | 2–15 s | EMPFOHLEN |
-| **B – Update mit Migration** | Entrypoint sichert und migriert, Webserver noch nicht bereit | Proxy: Wartungsseite «Aktualisierung» | 15 s – wenige Min. | EMPFOHLEN |
-| **C – Geplante Wartung** (So 03:00–05:00, Wiederherstellung) | Bewusst eingeschaltet | Proxy (Schalter) oder Anwendung (`artisan down`) | bis Fensterende | EMPFOHLEN |
-| **D – Störung** (Container abgestürzt, Datenbank weg) | Ungeplant | Proxy: Wartungsseite «Störung»; Uptime Kuma alarmiert | offen | EMPFOHLEN |
-| **E – Server offline** (prod-01 aus, Netz weg) | Proxy selbst nicht erreichbar | nur eine Stelle ausserhalb des Servers | offen | OFFEN (E4) |
+| Fall                                                         | Was passiert                                                 | Wer antwortet                                         | Dauer typisch      | Stufe      |
+| ------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------ | ---------- |
+| **A – Kurzer Neustart** (Update ohne Migration)              | Container wird ersetzt                                       | Proxy hält die Anfrage kurz zurück, dann Anwendung    | 2–15 s             | EMPFOHLEN  |
+| **B – Update mit Migration**                                 | Entrypoint sichert und migriert, Webserver noch nicht bereit | Proxy: Wartungsseite «Aktualisierung»                 | 15 s – wenige Min. | EMPFOHLEN  |
+| **C – Geplante Wartung** (So 03:00–05:00, Wiederherstellung) | Bewusst eingeschaltet                                        | Proxy (Schalter) oder Anwendung (`artisan down`)      | bis Fensterende    | EMPFOHLEN  |
+| **D – Störung** (Container abgestürzt, Datenbank weg)        | Ungeplant                                                    | Proxy: Wartungsseite «Störung»; Uptime Kuma alarmiert | offen              | EMPFOHLEN  |
+| **E – Server offline** (prod-01 aus, Netz weg)               | Proxy selbst nicht erreichbar                                | nur eine Stelle ausserhalb des Servers                | offen              | OFFEN (E4) |
 
 ### 2.2 Was Besucher:innen sehen
 
 Eine Seite, drei Texte – je nach Fall:
 
-| Fall | Kennzeichen | Überschrift | Text |
-|---|---|---|---|
-| B | ⟳ Aktualisierung | Gleich wieder da | Das Glossary wird gerade aktualisiert. Die Seite lädt in einer Minute von selbst neu. |
-| C | 🛠 Geplante Wartung | Wartung bis 05:00 Uhr | Das Glossary wird gewartet und ist ab Sonntag, 05:00 Uhr wieder erreichbar. |
-| D | ⚠ Störung | Vorübergehend nicht erreichbar | Das Glossary ist im Moment nicht erreichbar. Wir sind informiert und arbeiten daran. Bitte später erneut versuchen. |
+| Fall | Kennzeichen        | Überschrift                    | Text                                                                                                                |
+| ---- | ------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| B    | ⟳ Aktualisierung   | Gleich wieder da               | Das Glossary wird gerade aktualisiert. Die Seite lädt in einer Minute von selbst neu.                               |
+| C    | 🛠 Geplante Wartung | Wartung bis 05:00 Uhr          | Das Glossary wird gewartet und ist ab Sonntag, 05:00 Uhr wieder erreichbar.                                         |
+| D    | ⚠ Störung          | Vorübergehend nicht erreichbar | Das Glossary ist im Moment nicht erreichbar. Wir sind informiert und arbeiten daran. Bitte später erneut versuchen. |
 
 Gemeinsam für alle Fälle (EMPFOHLEN):
 
@@ -89,19 +89,19 @@ Browser ──► Proxy (Caddy / Traefik) ──► Glossary (Laravel)
 **Ebene 1 – Proxy-Fallback (Kern, EMPFOHLEN).** Die Wartungsseite liegt als **statische Datei** beim Proxy, damit
 sie auch erscheint, wenn die Anwendung nicht läuft.
 
-- *Caddy (test-01, prod-01, MarKusSX-Operation):*
-  - `reverse_proxy glossary:80 { lb_try_duration 15s; lb_try_interval 1s }` – Fall A wird unsichtbar: Caddy wartet
-    bis 15 s, bis der neue Container antwortet.
-  - `handle_errors 502 503 504 { … }` liefert `wartung/index.html` mit Status 503 (über `templates` für Fall und
-    Fehlernummer `{http.request.uuid}`).
-  - Schalter für Fall C: Datei `wartung/AKTIV` (Inhalt: Ende der Wartung). Ist sie da, antwortet Caddy für alle
-    Anfragen mit der Wartungsseite, ausser für das VPN (Tailscale-Adressen) – so kann das IT-Team während der Wartung
-    prüfen. Komodo-Aktionen «Wartung: Produktion» setzen und entfernen die Datei.
-- *Traefik (dev auf Hostinger, Schulen mit `compose.traefik.yaml`):* Middleware `errors` (Status 502–504) auf einen
+- _Caddy (test-01, prod-01, MarKusSX-Operation):_
+    - `reverse_proxy glossary:80 { lb_try_duration 15s; lb_try_interval 1s }` – Fall A wird unsichtbar: Caddy wartet
+      bis 15 s, bis der neue Container antwortet.
+    - `handle_errors 502 503 504 { … }` liefert `wartung/index.html` mit Status 503 (über `templates` für Fall und
+      Fehlernummer `{http.request.uuid}`).
+    - Schalter für Fall C: Datei `wartung/AKTIV` (Inhalt: Ende der Wartung). Ist sie da, antwortet Caddy für alle
+      Anfragen mit der Wartungsseite, ausser für das VPN (Tailscale-Adressen) – so kann das IT-Team während der Wartung
+      prüfen. Komodo-Aktionen «Wartung: Produktion» setzen und entfernen die Datei.
+- _Traefik (dev auf Hostinger, Schulen mit `compose.traefik.yaml`):_ Middleware `errors` (Status 502–504) auf einen
   kleinen Dienst «wartungsseite» (statischer Webserver mit derselben Datei). **ZU PRÜFEN:** Mit dem Docker-Anbieter
   verschwindet der Router, wenn der Container gestoppt ist; dann braucht es zusätzlich einen Router mit niedriger
   Priorität für denselben Hostnamen, der direkt auf «wartungsseite» zeigt.
-- *Ohne Proxy* (Port direkt, Kleininstallation): keine Wartungsseite, bewusst (Nichtziel).
+- _Ohne Proxy_ (Port direkt, Kleininstallation): keine Wartungsseite, bewusst (Nichtziel).
 
 **Ebene 2 – Anwendung (EMPFOHLEN).** Für Fall C, wenn der Container läuft:
 
@@ -118,12 +118,12 @@ CDN sieht alle Anfragen) und Aufwand sind zu klären.
 
 ### 3.2 Wo es liegt
 
-| Teil | Repo | Stufe |
-|---|---|---|
-| Vorlage der Seite (HTML, aus den Tokens erzeugt), Texte je Fall | EduKSX-UI (für alle Module) | EMPFOHLEN |
-| Caddy-Fallback, Schalter, Komodo-Aktionen | MarKusSX-Operation (`stacks/*/caddy/wartung/`) | EMPFOHLEN |
-| Traefik-Fallback und Dienst «wartungsseite» für Schulen | EduKSX-Glossary (`docker/compose.traefik.yaml`) | EMPFOHLEN |
-| `errors/503.blade.php` aus der gemeinsamen Vorlage, Banner | EduKSX-Glossary | EMPFOHLEN |
+| Teil                                                            | Repo                                            | Stufe     |
+| --------------------------------------------------------------- | ----------------------------------------------- | --------- |
+| Vorlage der Seite (HTML, aus den Tokens erzeugt), Texte je Fall | EduKSX-UI (für alle Module)                     | EMPFOHLEN |
+| Caddy-Fallback, Schalter, Komodo-Aktionen                       | MarKusSX-Operation (`stacks/*/caddy/wartung/`)  | EMPFOHLEN |
+| Traefik-Fallback und Dienst «wartungsseite» für Schulen         | EduKSX-Glossary (`docker/compose.traefik.yaml`) | EMPFOHLEN |
+| `errors/503.blade.php` aus der gemeinsamen Vorlage, Banner      | EduKSX-Glossary                                 | EMPFOHLEN |
 
 ### 3.3 Aussehen – Vorschlag nach dem Prototyp GUI-EX
 
@@ -131,13 +131,13 @@ Grundlage: `EduKSX-Prototyp/prototypen/gui-ex` (0.6.0), `docs/KONZEPT-OBERFLAECH
 `assets/eduksx.css`. Die Wartungsseite ist statisch und kennt keine Person – deshalb gelten nur die Einstellungen, die
 der Browser von selbst meldet:
 
-| Ebene aus GUI-EX | Auf der Wartungsseite | Stufe |
-|---|---|---|
-| Stil | fest **Standard** (Grundstil) – ruhig, hell, sachlich | EMPFOHLEN |
-| Farbmodus | Hell/Dunkel nach System (`prefers-color-scheme`) | EMPFOHLEN |
+| Ebene aus GUI-EX | Auf der Wartungsseite                                                                        | Stufe     |
+| ---------------- | -------------------------------------------------------------------------------------------- | --------- |
+| Stil             | fest **Standard** (Grundstil) – ruhig, hell, sachlich                                        | EMPFOHLEN |
+| Farbmodus        | Hell/Dunkel nach System (`prefers-color-scheme`)                                             | EMPFOHLEN |
 | Barrierefreiheit | **Hoher Kontrast** bei `prefers-contrast: more`, ohne Animation bei `prefers-reduced-motion` | EMPFOHLEN |
-| Dichte | Komfortabel (viel Weissraum, grosse Schrift) | EMPFOHLEN |
-| Akzent | EduKSX-Orange; Schulfarbe erst, wenn E5 der Oberfläche entschieden ist | EMPFOHLEN |
+| Dichte           | Komfortabel (viel Weissraum, grosse Schrift)                                                 | EMPFOHLEN |
+| Akzent           | EduKSX-Orange; Schulfarbe erst, wenn E5 der Oberfläche entschieden ist                       | EMPFOHLEN |
 
 Aufbau (eine Karte in der Mitte, auf dem Handy volle Breite):
 
@@ -162,16 +162,16 @@ Aufbau (eine Karte in der Mitte, auf dem Handy volle Breite):
 
 Farbwerte (Tokens aus GUI-EX, Standard):
 
-| Element | Hell | Dunkel |
-|---|---|---|
-| Hintergrund Seite | `--muted` #f4f6f8 | `--background` #151b24 |
-| Karte | `--card` #ffffff, Rahmen `--border` #e2e8f0, `--shadow`, Rundung `--radius` 0.625rem | `--card` #1b2330 |
-| Text / Nebentext | `--foreground` #222222 / `--muted-foreground` #5a6678 | #f2f5f8 / #aab6c7 |
-| Leiste oben | `--primary` #ff8a00 (nur Fläche, nie Schrift) | #ff8a00 |
-| Kennzeichen Aktualisierung | `--info-soft` #e8f4fb, Text `--info` #0272ad | #12324a / #32b8f2 |
-| Kennzeichen Wartung | `--warning-soft` #fff4e0, Text `--warning` #a35a00 | #3a2a10 / #ffb95c |
-| Kennzeichen Störung | `--destructive-soft` #fdecea, Text `--destructive` #c62828 | #3a1614 / #ff8a80 |
-| Wortmarke | E violett · du · K orange · SX blau (wie EduKSX-UI) | Dunkelvarianten |
+| Element                    | Hell                                                                                 | Dunkel                 |
+| -------------------------- | ------------------------------------------------------------------------------------ | ---------------------- |
+| Hintergrund Seite          | `--muted` #f4f6f8                                                                    | `--background` #151b24 |
+| Karte                      | `--card` #ffffff, Rahmen `--border` #e2e8f0, `--shadow`, Rundung `--radius` 0.625rem | `--card` #1b2330       |
+| Text / Nebentext           | `--foreground` #222222 / `--muted-foreground` #5a6678                                | #f2f5f8 / #aab6c7      |
+| Leiste oben                | `--primary` #ff8a00 (nur Fläche, nie Schrift)                                        | #ff8a00                |
+| Kennzeichen Aktualisierung | `--info-soft` #e8f4fb, Text `--info` #0272ad                                         | #12324a / #32b8f2      |
+| Kennzeichen Wartung        | `--warning-soft` #fff4e0, Text `--warning` #a35a00                                   | #3a2a10 / #ffb95c      |
+| Kennzeichen Störung        | `--destructive-soft` #fdecea, Text `--destructive` #c62828                           | #3a1614 / #ff8a80      |
+| Wortmarke                  | E violett · du · K orange · SX blau (wie EduKSX-UI)                                  | Dunkelvarianten        |
 
 Regeln (aus GUI-EX übernommen): Status immer **Symbol + Text**, Orange nie als Schrift, Schrift `--font-sans`
 (Inter/Aptos/System) ohne Nachladen, Wortmarke und Symbole als Inline-SVG aus EduKSX-UI, **keine externen Dateien**
@@ -182,15 +182,15 @@ an; bei reduzierter Bewegung steht nur der Text.
 
 ## 4. Entscheide
 
-| Nr. | Frage | Optionen | Entscheid | Status |
-|---|---|---|---|---|
-| E1 | Proxy hält Anfragen bei kurzem Neustart zurück? | ja, bis 15 s / nein, sofort Wartungsseite | – | OFFEN |
-| E2 | Geplante Wartung: Schalter im Proxy oder `artisan down`? | Proxy (wirkt auch bei gestopptem Container) / Anwendung / beides | – | OFFEN |
-| E3 | Zugang fürs IT-Team während der Wartung | über VPN-Adressen / geheime Adresse (`--secret`) / keiner | – | OFFEN |
-| E4 | Fall «Server offline» abdecken? | DNS-Failover auf statische Seite / CDN / bewusst nicht | – | OFFEN |
-| E5 | Vorlage gemeinsam für alle Module in EduKSX-UI? | ja / vorerst nur im Glossary | – | OFFEN |
-| E6 | Banner zur Ankündigung in der Anwendung? | ja, ab Fr 12:00 / nein | – | OFFEN |
-| E7 | Aussehen nach 3.3 (Standard, Hell/Dunkel, Hoher Kontrast nach System)? | ja / anderer Stil | – | OFFEN |
+| Nr. | Frage                                                                  | Optionen                                                         | Entscheid | Status |
+| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------------- | --------- | ------ |
+| E1  | Proxy hält Anfragen bei kurzem Neustart zurück?                        | ja, bis 15 s / nein, sofort Wartungsseite                        | –         | OFFEN  |
+| E2  | Geplante Wartung: Schalter im Proxy oder `artisan down`?               | Proxy (wirkt auch bei gestopptem Container) / Anwendung / beides | –         | OFFEN  |
+| E3  | Zugang fürs IT-Team während der Wartung                                | über VPN-Adressen / geheime Adresse (`--secret`) / keiner        | –         | OFFEN  |
+| E4  | Fall «Server offline» abdecken?                                        | DNS-Failover auf statische Seite / CDN / bewusst nicht           | –         | OFFEN  |
+| E5  | Vorlage gemeinsam für alle Module in EduKSX-UI?                        | ja / vorerst nur im Glossary                                     | –         | OFFEN  |
+| E6  | Banner zur Ankündigung in der Anwendung?                               | ja, ab Fr 12:00 / nein                                           | –         | OFFEN  |
+| E7  | Aussehen nach 3.3 (Standard, Hell/Dunkel, Hoher Kontrast nach System)? | ja / anderer Stil                                                | –         | OFFEN  |
 
 ## 5. Tests (EMPFOHLEN)
 
@@ -202,9 +202,9 @@ an; bei reduzierter Bewegung steht nur der Text.
 
 ## 6. Issues
 
-| Issue | Inhalt | Status |
-|---|---|---|
-| – | noch keine (nach Entscheid E1–E7 anlegen) | – |
+| Issue | Inhalt                                    | Status |
+| ----- | ----------------------------------------- | ------ |
+| –     | noch keine (nach Entscheid E1–E7 anlegen) | –      |
 
 ## 7. Verlauf
 
