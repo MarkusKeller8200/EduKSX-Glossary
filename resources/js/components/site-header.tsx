@@ -1,8 +1,10 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LogIn, LogOut, UserRound } from 'lucide-react';
+import { LogIn, LogOut, UserRound } from '@eduksx/ui/lucide';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import AppearanceToggleTab from '@/components/appearance-tabs';
+import AppearanceToggleTab, {
+    KontrastSchalter,
+} from '@/components/appearance-tabs';
 import BrandWordmark from '@/components/brand-wordmark';
 import GlossaryIcon from '@/components/glossary-icon';
 import MobileMenu from '@/components/mobile-menu';
@@ -150,11 +152,11 @@ export default function SiteHeader({
                     className="hidden flex-wrap items-center gap-2 text-sm desk:flex"
                 >
                     {area === 'admin' ? (
-                        <Button asChild size="sm" variant="ghost">
+                        <Button asChild size="default" variant="ghost">
                             <Link href="/">Website</Link>
                         </Button>
                     ) : admin ? (
-                        <Button asChild size="sm" variant="ghost">
+                        <Button asChild size="default" variant="ghost">
                             <Link href="/admin">Administration</Link>
                         </Button>
                     ) : null}
@@ -163,6 +165,7 @@ export default function SiteHeader({
                         <ViewWidthTabs />
                     </div>
                     <AppearanceToggleTab />
+                    <KontrastSchalter />
                     {auth.user ? (
                         <>
                             <Link
@@ -178,7 +181,7 @@ export default function SiteHeader({
                             </Link>
                             <Button
                                 variant="outline"
-                                size="sm"
+                                size="default"
                                 className="hidden desk:inline-flex"
                                 onClick={() => router.post('/abmelden')}
                             >
@@ -194,7 +197,7 @@ export default function SiteHeader({
                             <Button
                                 asChild
                                 variant="outline"
-                                size="sm"
+                                size="default"
                                 className="hidden desk:inline-flex"
                             >
                                 <Link href="/anmelden">

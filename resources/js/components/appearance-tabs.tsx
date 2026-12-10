@@ -1,51 +1,35 @@
-import type { LucideIcon } from 'lucide-react';
-import { Moon, Sun, SunMoon } from 'lucide-react';
-import type { HTMLAttributes } from 'react';
-import type { Appearance } from '@/hooks/use-appearance';
+import { ColorSchemeToggle, ContrastToggle, useContrast } from '@eduksx/ui';
 import { useAppearance } from '@/hooks/use-appearance';
-import { cn } from '@/lib/utils';
 
+/**
+ * Umschalter hell / dunkel / wie System mit dem Baustein `ColorSchemeToggle` aus `@eduksx/ui` (EduKSX-UI DS8/DS16):
+ * gleiches Aussehen wie in allen Modulen. Zustand aus `useAppearance` (nur `localStorage`, kein Cookie).
+ */
 export default function AppearanceToggleTab({
     className = '',
-    ...props
-}: HTMLAttributes<HTMLDivElement>) {
+}: {
+    className?: string;
+}) {
     const { appearance, updateAppearance } = useAppearance();
 
-    const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Hell' },
-        { value: 'dark', icon: Moon, label: 'Dunkel' },
-        { value: 'system', icon: SunMoon, label: 'wie System' },
-    ];
-
-    // Symbole mit Tooltip (#142); «System» mit eigenem Symbol, nicht wie die Ansicht
     return (
-        <div
-            role="group"
-            aria-label="Farbschema"
-            className={cn(
-                'inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800',
-                className,
-            )}
-            {...props}
-        >
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    key={value}
-                    type="button"
-                    aria-pressed={appearance === value}
-                    aria-label={`Farbschema: ${label}`}
-                    title={`Farbschema: ${label}`}
-                    onClick={() => updateAppearance(value)}
-                    className={cn(
-                        'flex items-center rounded-md px-2.5 py-1.5 transition-colors',
-                        appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                    )}
-                >
-                    <Icon className="h-4 w-4" aria-hidden />
-                </button>
-            ))}
-        </div>
+        <ColorSchemeToggle
+            value={appearance}
+            onChange={updateAppearance}
+            className={className}
+        />
+    );
+}
+
+/** Kontrastmodus (EduKSX-UI DS19): eigener Schalter neben hell/dunkel, gespeichert unter `eduksx:kontrast`. */
+export function KontrastSchalter({ className = '' }: { className?: string }) {
+    const [kontrast, setKontrast] = useContrast();
+
+    return (
+        <ContrastToggle
+            value={kontrast}
+            onChange={setKontrast}
+            className={className}
+        />
     );
 }

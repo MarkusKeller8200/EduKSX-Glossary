@@ -1,23 +1,24 @@
-import type { LucideIcon } from 'lucide-react';
+import type { LucideIcon } from '@eduksx/ui/lucide';
 import {
-    BarChart3,
+    ChartColumn,
     BookOpen,
-    Code2,
+    CodeXml,
     ClipboardCheck,
     Copy,
     FileUp,
     Flag,
     KeyRound,
     LayoutDashboard,
+    RefreshCw,
     MessageSquarePlus,
     SearchX,
     Server,
     Settings,
     Sparkles,
     Tags,
-    Trash2,
+    Trash,
     Users,
-} from 'lucide-react';
+} from '@eduksx/ui/lucide';
 
 /** Menü der Administration (#36, #90); Einträge nur mit dem nötigen Recht. Icons für das Flyout-Menü (#259). */
 export const ADMIN_NAV: {
@@ -52,6 +53,12 @@ export const ADMIN_NAV: {
         icon: Sparkles,
     },
     {
+        href: '/admin/abgleich',
+        label: 'Abgleich',
+        recht: 'edit-terms',
+        icon: RefreshCw,
+    },
+    {
         href: '/admin/kandidaten',
         label: 'Kandidaten',
         recht: 'edit-terms',
@@ -61,7 +68,7 @@ export const ADMIN_NAV: {
         href: '/admin/statistik',
         label: 'Statistik',
         recht: 'edit-terms',
-        icon: BarChart3,
+        icon: ChartColumn,
     },
     {
         href: '/admin/suchen-ohne-treffer',
@@ -104,9 +111,9 @@ export const ADMIN_NAV: {
         href: '/admin/papierkorb',
         label: 'Papierkorb',
         recht: 'system',
-        icon: Trash2,
+        icon: Trash,
     },
     { href: '/admin/system', label: 'System', recht: 'system', icon: Server },
     // öffentliche Seite «Für Entwickler» (API, Einbindung, Datenmodell), für alle in der Administration (Chat 14.11.2026)
-    { href: '/entwickler', label: 'Entwickler', recht: null, icon: Code2 },
+    { href: '/entwickler', label: 'Entwickler', recht: null, icon: CodeXml },
 ];

@@ -32,13 +32,14 @@ Fristen festgelegt am 03.12.2026 (#576).
 | Fehlende Begriffe und falsche Erklärungen melden (Erweiterung, Einbindung), Sichtung durch die Redaktion | Auftrag des Betreibers (Verzeichnis pflegen); Meldung freiwillig, auch ohne Konto | global | meldende Person nur, wenn angemeldet (Verknüpfung mit dem Konto); Kommentare können Angaben enthalten | personenbezogen (1) | `term_candidates` | – | Redaktion (Recht «edit-terms») | Kommentare und Verknüpfung mit dem Konto 24 Monate nach dem Entscheid; das Wort selbst dauerhaft (damit Verworfenes nicht wiederkommt) |
 | Nutzung des Verzeichnisses verstehen (welche Begriffe gebraucht werden, über welchen Kanal), ohne Personenbezug | Auftrag des Betreibers; nur Tageszähler, keine Cookies, keine IP-Adressen, keine Wiedererkennung | Plattform/intern | keine (nur Zähler je Tag, Kanal und Begriff) | intern (1) | `usage_counts` | – | Redaktion (Recht «edit-terms») | 25 Monate |
 | Nachweis und Fehlersuche beim Mailversand | Betrieb des Verzeichnisses | Plattform/intern | Empfängerinnen und Empfänger (Adresse gekürzt, z. B. m***@schule.ch); kein Inhalt | personenbezogen (1) | `mail_log` | – | Systemverwaltung (Recht «system»); Mailserver des Betreibers | 90 Tage |
+| Mailversand über eine eingerichtete Verbindung (Absender, Zugangsdaten) | Betrieb des Verzeichnisses | Plattform/intern | Betreiber (Absender- und Antwortadresse, Benutzername); Zugangsdaten verschlüsselt | geheim (1) | `mail_connections` | – | Systemverwaltung (Recht «system»); Mailserver bzw. Mail-Dienst der Verbindung | bis die Verbindung entfernt wird |
 
 ## 3. Bekanntgaben und Unterauftragnehmer
 
 | Empfänger | Zweck | Daten | Ort | Grundlage / Vertrag |
 | --- | --- | --- | --- | --- |
 | Hosting (Infomaniak bzw. eigener Server) | Betrieb | alle | Schweiz | Auftragsbearbeitung |
-| Mail-Versand | Bestätigung, Hinweise | E-Mail-Adresse, Name | Schweiz | Auftragsbearbeitung |
+| Mail-Versand | Bestätigung, Hinweise | E-Mail-Adresse, Name | Schweiz (Infomaniak); nur wenn als Verbindung eingerichtet: Microsoft 365 bzw. Google Workspace gemäss Vertrag des Betreibers | Auftragsbearbeitung |
 | Microsoft Entra ID | Anmeldung (nur nach Verknüpfung) | Kennung, Mandant | gemäss Vertrag der Schule | Einwilligung bei der Verknüpfung |
 | EduKSX-Ident (sobald angeschlossen) | Anmeldung, Ereignisse | Kennung, Rollen | Schweiz | Plattform S1, S4 |
 

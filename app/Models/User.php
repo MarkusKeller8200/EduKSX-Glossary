@@ -52,6 +52,8 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $two_factor_last_step
  * @property string $status active, blocked, pending (Registrierung noch nicht bestätigt)
  * @property CarbonImmutable|null $blocked_at
+ * @property CarbonImmutable|null $deletion_scheduled_at zum Löschen vorgemerkt (#626)
+ * @property string|null $deletion_scheduled_by_id
  * @property-read Collection<int, Role> $roles
  */
 class User extends Authenticatable
@@ -118,6 +120,7 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'immutable_datetime',
             'two_factor_last_step' => 'integer',
             'blocked_at' => 'immutable_datetime',
+            'deletion_scheduled_at' => 'immutable_datetime',
             'last_login_on' => 'immutable_date',
         ];
     }

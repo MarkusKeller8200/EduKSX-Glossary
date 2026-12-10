@@ -2,10 +2,19 @@
  * Menü der Erweiterung (#153): auf der aktuellen Seite hervorheben (nur mit «activeTab», ohne dauernde Berechtigung)
  * oder für die Website immer aktivieren (Berechtigung nur für diese Website, jederzeit widerrufbar).
  */
+import { indexText } from './index-info';
+import type { IndexInfo } from './index-info';
 import { getSettings, originOf, saveSettings } from './settings';
 
 const $ = <T extends HTMLElement>(id: string): T =>
     document.getElementById(id) as T;
+
+async function showIndex(): Promise<void> {
+    const info = (await chrome.runtime.sendMessage({
+        type: 'index-info',
+    })) as IndexInfo;
+    $('index').textContent = indexText(info);
+}
 
 async function init(): Promise<void> {
     const [tab] = await chrome.tabs.query({
@@ -70,12 +79,16 @@ async function init(): Promise<void> {
         $('status').textContent = 'Index wird geladen …';
         const reply = (await chrome.runtime.sendMessage({
             type: 'refresh',
-        })) as { ok: true; count: number } | { ok: false; error: string };
+        })) as IndexInfo;
         refresh.disabled = false;
+        if (reply.ok) {
+            $('index').textContent = indexText(reply);
+        }
         $('status').textContent = reply.ok
-            ? `Index aktualisiert: ${reply.count} Begriffe. Seite neu laden, um sie anzuzeigen.`
+            ? 'Index aktualisiert. Seite neu laden, um ihn anzuzeigen.'
             : 'Aktualisieren nicht möglich – bitte später nochmals.';
     });
+    void showIndex();
 
     // Anmeldung im Glossary erkennen (#480): nur Anzeige, ohne Personendaten ausser dem Community-Namen
     void (
@@ -96,6 +109,8 @@ async function init(): Promise<void> {
             });
             $('status').textContent =
                 'Gespeichert – gilt beim nächsten Hervorheben.';
+            // «Auch ausgeschriebene Begriffe» ändert die Zahl der erkannten Begriffe
+            void showIndex();
         });
     }
 }

@@ -8,7 +8,8 @@ name: extension
 # Kein workflow_run, damit nie fremder Code in einem Kontext mit Schreibrecht ausgecheckt wird (wie license-report.yml).
 # Danach lädt der Job «stores» dieselbe ZIP in Chrome Web Store, Edge Add-ons und Firefox Add-ons (#386) – nur, wenn
 # die Version der Erweiterung neuer ist als beim vorherigen Release (#568), und je Store nur, wenn dessen Zugangsdaten
-# eingetragen sind (extension/store/README.md).
+# eingetragen sind (extension/store/README.md). Welche Stores, legt die Eingabe «stores» bzw. die Variable
+# EXTENSION_STORES fest (#636), z. B. zuerst nur «chrome» und nach dem Test «edge firefox» mit «erneut».
 on:
   schedule:
     - cron: '41 * * * *'
@@ -21,6 +22,9 @@ on:
         description: 'Auch wenn die Erweiterung schon am Release hängt: neu bauen, anhängen und in die Stores laden'
         type: boolean
         default: false
+      stores:
+        description: 'Nur diese Stores, z. B. «chrome» oder «edge firefox» (leer = Variable EXTENSION_STORES, sonst alle)'
+        required: false
 
 permissions:
   contents: write
@@ -45,6 +49,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_INPUT: ${{ inputs.tag }}
           ERNEUT: ${{ inputs.erneut }}
+          EREIGNIS: ${{ github.event_name }}
         run: |
           tag="${TAG_INPUT:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)}"
           if [ -z "$tag" ]; then
@@ -55,6 +60,11 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           elif [ "$ERNEUT" != "true" ] && gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "eduksx-glossary-extension.zip"; then
             echo "Erweiterung für $tag liegt schon vor."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EREIGNIS" = "schedule" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .immutable)" = "true" ]; then
+            # Unveränderliche Releases (#640): nichts mehr anhängbar; stündlich nicht immer wieder bauen und in die
+            # Stores laden – das geht nur noch von Hand («Run workflow» mit dem Tag)
+            echo "::notice::$tag ist unveränderlich – Erweiterung nur von Hand («Run workflow»)."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -85,7 +95,12 @@ jobs:
           zip=$(ls extension/eduksx-glossary-extension-*.zip | grep -v -- '-edge\.zip$')
           cp "$zip" extension/eduksx-glossary-extension.zip
           cp extension/eduksx-glossary-extension-*-edge.zip extension/eduksx-glossary-extension-edge.zip
-          gh release upload "$TAG" "$zip" extension/eduksx-glossary-extension.zip --repo "$GITHUB_REPOSITORY" --clobber
+          # Unveränderliche Releases (#640) nehmen keine Dateien mehr an: dann nur in die Stores
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .immutable)" = "true" ]; then
+            echo "::warning::$TAG ist unveränderlich – ZIP nicht angehängt, nur Upload in die Stores."
+          else
+            gh release upload "$TAG" "$zip" extension/eduksx-glossary-extension.zip --repo "$GITHUB_REPOSITORY" --clobber
+          fi
 
       - name: Neue Version der Erweiterung? (#568)
         id: version
@@ -161,4 +176,6 @@ jobs:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
           AMO_LICENSE: ${{ vars.AMO_LICENSE }}
+          # Auswahl der Stores (#636): Eingabe beim Start von Hand, sonst Variable, sonst alle
+          STORES: ${{ inputs.stores || vars.EXTENSION_STORES || 'chrome edge firefox' }}
         run: scripts/extension-stores.sh "$PWD/paket/eduksx-glossary-extension.zip" "$PWD/paket/quellcode.zip" "$PWD/paket/eduksx-glossary-extension-edge.zip"

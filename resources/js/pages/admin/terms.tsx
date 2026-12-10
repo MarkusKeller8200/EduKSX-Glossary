@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Pencil } from 'lucide-react';
+import { Pencil } from '@eduksx/ui/lucide';
 import { useMemo, useState, type KeyboardEvent, lazy, Suspense } from 'react';
 import {
     ListBadges,

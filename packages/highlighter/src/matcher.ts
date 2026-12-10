@@ -19,6 +19,37 @@ const wrap = (alternation: string, flags: string): RegExp =>
     );
 
 /**
+ * Wie viele Einträge mit diesen Einstellungen erkannt werden können (#634): Abkürzung ab zwei Zeichen, mit «names»
+ * auch Bezeichnung oder Schreibweise ab vier Zeichen – dieselben Regeln wie {@link Matcher}.
+ */
+export function recognizable(
+    entries: IndexEntry[],
+    options: Pick<HighlightOptions, 'names' | 'categories'> = {},
+): number {
+    const categories = options.categories ?? [];
+
+    return entries.filter((entry) => {
+        if (
+            categories.length > 0 &&
+            !entry.categories.some((c) => categories.includes(c))
+        ) {
+            return false;
+        }
+        const abbreviation = (entry.abbreviation ?? '').trim();
+        if (abbreviation.length >= MIN_ABBREVIATION) {
+            return true;
+        }
+
+        return (
+            options.names === true &&
+            [entry.name ?? '', ...entry.aliases].some(
+                (word) => word.trim().length >= MIN_NAME,
+            )
+        );
+    }).length;
+}
+
+/**
  * Erkennt Begriffe im Text (DEC-026): Abkürzungen mit exakter Gross-/Kleinschreibung («SL», nicht «sl» in
  * «Slogan»), Bezeichnungen und Schreibweisen ohne Gross-/Kleinschreibung. Längster Treffer gewinnt; überlappende
  * Treffer werden verworfen.

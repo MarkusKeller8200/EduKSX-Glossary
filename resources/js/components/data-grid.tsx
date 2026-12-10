@@ -1,4 +1,9 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    ChevronRight,
+} from '@eduksx/ui/lucide';
 import {
     useCallback,
     useEffect,

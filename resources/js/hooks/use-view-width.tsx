@@ -2,24 +2,48 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * Ansicht wählen (#76, #144): Mobil (schmale Spalte wie auf dem Handy), Darstellungsoptimiert (1152 px, Schlüssel
- * «narrow»), Breit (1536 px) oder Voll (ganze Fensterbreite). Gespeichert nur im Browser (localStorage «view-width»,
- * ohne Personenbezug), gilt für Website und Administration.
+ * «narrow»), Breit (1536 px) oder Voll (ganze Fensterbreite). Gespeichert nur im Browser (localStorage, ohne
+ * Personenbezug, kein Cookie), gilt für Website und Administration. Schlüssel `eduksx:ansicht` mit den Werten
+ * `mobile`/`optimized`/`wide`/`full` wie in allen EduKSX-Modulen (EduKSX-UI #72, DS15); der frühere Schlüssel
+ * `view-width` wird einmalig übernommen und gelöscht. Intern heisst «Darstellungsoptimiert» weiterhin `narrow`.
  */
 export type ViewWidth = 'mobile' | 'narrow' | 'wide' | 'full';
 
-const KEY = 'view-width';
+export const VIEW_WIDTH_KEY = 'eduksx:ansicht';
+const LEGACY_KEY = 'view-width';
 const listeners = new Set<() => void>();
+
+/** Gespeicherter Wert → interne Stufe; `optimized` und `narrow` sind «Darstellungsoptimiert». */
+const fromStored = (value: string | null): ViewWidth | null => {
+    if (value === 'mobile' || value === 'wide' || value === 'full') {
+        return value;
+    }
+
+    return value === 'optimized' || value === 'narrow' ? 'narrow' : null;
+};
+
+const toStored = (view: ViewWidth): string =>
+    view === 'narrow' ? 'optimized' : view;
 
 const read = (): ViewWidth => {
     if (typeof window === 'undefined') {
         return 'narrow';
     }
     try {
-        const value = window.localStorage.getItem(KEY);
+        const storage = window.localStorage;
+        const stored = fromStored(storage.getItem(VIEW_WIDTH_KEY));
+        const legacy = storage.getItem(LEGACY_KEY);
+        if (legacy !== null) {
+            storage.removeItem(LEGACY_KEY);
+            const migrated = fromStored(legacy);
+            if (stored === null && migrated !== null) {
+                storage.setItem(VIEW_WIDTH_KEY, toStored(migrated));
 
-        return value === 'mobile' || value === 'wide' || value === 'full'
-            ? value
-            : 'narrow';
+                return migrated;
+            }
+        }
+
+        return stored ?? 'narrow';
     } catch {
         return 'narrow';
     }
@@ -96,7 +120,7 @@ export function useViewWidth(): {
     const setView = (next: ViewWidth): void => {
         current = next;
         try {
-            window.localStorage.setItem(KEY, next);
+            window.localStorage.setItem(VIEW_WIDTH_KEY, toStored(next));
         } catch {
             // ohne Speicher gilt die Wahl nur bis zum Neuladen
         }

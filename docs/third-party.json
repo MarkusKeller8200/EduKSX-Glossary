@@ -1,0 +1,1255 @@
+{
+    "format": 1,
+    "note": "Fremde Bibliotheken, Werkzeuge, Dienste und Vorlagen mit Lizenz. Wird monatlich vom Workflow «Fremdkomponenten prüfen» (.github/blueprint/third_party.py) verglichen; Änderungen kommen als Issue. Nach der Prüfung «checked» nachführen (--apply).",
+    "groups": {
+        "app": "Dieses Projekt",
+        "laufzeit": "Im Programm bzw. auf dem Server enthalten",
+        "plugin": "Von Plugins bzw. Modulen bei Bedarf installiert",
+        "entwicklung": "Bau, Tests und Entwicklung (nicht ausgeliefert)",
+        "extern": "Externe Programme (von den Nutzer:innen installiert)",
+        "dienst": "Online-Dienste",
+        "vorlage": "Vorlagen, Formatbeschreibungen und Texte"
+    },
+    "items": [
+        {
+            "id": "app",
+            "group": "app",
+            "name": "EduKSX-Glossary",
+            "use": "Dieses Projekt",
+            "license": "AGPL-3.0-or-later",
+            "url": "https://github.com/MarkusKeller8200/EduKSX-Glossary"
+        },
+        {
+            "id": "npm:@eduksx/ui",
+            "group": "laufzeit",
+            "name": "@eduksx/ui",
+            "use": "Gemeinsame Oberflächenbausteine der EduKSX-Module, auch Lucide-Symbole",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/MarkusKeller8200/EduKSX-UI",
+            "check": {
+                "type": "github",
+                "repo": "MarkusKeller8200/EduKSX-UI",
+                "package": "@eduksx/ui"
+            },
+            "checked": {
+                "version": "v0.12.0",
+                "license": "MIT",
+                "date": "2026-12-10"
+            }
+        },
+        {
+            "id": "npm:@inertiajs/react",
+            "group": "laufzeit",
+            "name": "@inertiajs/react",
+            "use": "Verbindung Laravel–React (Seiten)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://inertiajs.com/",
+            "check": {
+                "type": "npm",
+                "package": "@inertiajs/react"
+            },
+            "checked": {
+                "version": "3.11.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@inertiajs/vite",
+            "group": "laufzeit",
+            "name": "@inertiajs/vite",
+            "use": "Inertia-Seiten beim Bauen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://inertiajs.com/",
+            "check": {
+                "type": "npm",
+                "package": "@inertiajs/vite"
+            },
+            "checked": {
+                "version": "3.11.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-avatar",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-avatar",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-avatar"
+            },
+            "checked": {
+                "version": "1.3.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-checkbox",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-checkbox",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-checkbox"
+            },
+            "checked": {
+                "version": "1.4.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-collapsible",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-collapsible",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-collapsible"
+            },
+            "checked": {
+                "version": "1.2.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-dialog",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-dialog",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-dialog"
+            },
+            "checked": {
+                "version": "1.3.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-dropdown-menu",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-dropdown-menu",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-dropdown-menu"
+            },
+            "checked": {
+                "version": "2.2.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-label",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-label",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-label"
+            },
+            "checked": {
+                "version": "2.1.19",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-navigation-menu",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-navigation-menu",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-navigation-menu"
+            },
+            "checked": {
+                "version": "1.4.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-select",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-select",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-select"
+            },
+            "checked": {
+                "version": "2.4.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-separator",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-separator",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-separator"
+            },
+            "checked": {
+                "version": "1.2.2",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-slot",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-slot",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-slot"
+            },
+            "checked": {
+                "version": "1.5.2",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-toggle",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-toggle",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-toggle"
+            },
+            "checked": {
+                "version": "1.2.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-toggle-group",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-toggle-group",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-toggle-group"
+            },
+            "checked": {
+                "version": "1.2.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@radix-ui/react-tooltip",
+            "group": "laufzeit",
+            "name": "@radix-ui/react-tooltip",
+            "use": "Zugängliche UI-Grundbausteine",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://radix-ui.com/primitives",
+            "check": {
+                "type": "npm",
+                "package": "@radix-ui/react-tooltip"
+            },
+            "checked": {
+                "version": "1.4.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@scalar/api-reference",
+            "group": "laufzeit",
+            "name": "@scalar/api-reference",
+            "use": "API-Dokumentation (OpenAPI)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/scalar/scalar",
+            "check": {
+                "type": "npm",
+                "package": "@scalar/api-reference"
+            },
+            "checked": {
+                "version": "1.87.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@tailwindcss/vite",
+            "group": "laufzeit",
+            "name": "@tailwindcss/vite",
+            "use": "Tailwind CSS beim Bauen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://tailwindcss.com",
+            "check": {
+                "type": "npm",
+                "package": "@tailwindcss/vite"
+            },
+            "checked": {
+                "version": "4.3.5",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@types/react",
+            "group": "laufzeit",
+            "name": "@types/react",
+            "use": "Typen für TypeScript",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react",
+            "check": {
+                "type": "npm",
+                "package": "@types/react"
+            },
+            "checked": {
+                "version": "19.3.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@types/react-dom",
+            "group": "laufzeit",
+            "name": "@types/react-dom",
+            "use": "Typen für TypeScript",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom",
+            "check": {
+                "type": "npm",
+                "package": "@types/react-dom"
+            },
+            "checked": {
+                "version": "19.3.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@vitejs/plugin-react",
+            "group": "laufzeit",
+            "name": "@vitejs/plugin-react",
+            "use": "React beim Bauen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#readme",
+            "check": {
+                "type": "npm",
+                "package": "@vitejs/plugin-react"
+            },
+            "checked": {
+                "version": "6.3.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:class-variance-authority",
+            "group": "laufzeit",
+            "name": "class-variance-authority",
+            "use": "Varianten der UI-Bausteine",
+            "license": "Apache-2.0",
+            "vermarkten": "ja",
+            "url": "https://github.com/joe-bell/cva#readme",
+            "check": {
+                "type": "npm",
+                "package": "class-variance-authority"
+            },
+            "checked": {
+                "version": "0.7.1",
+                "license": "Apache-2.0",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:clsx",
+            "group": "laufzeit",
+            "name": "clsx",
+            "use": "CSS-Klassen zusammensetzen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/lukeed/clsx#readme",
+            "check": {
+                "type": "npm",
+                "package": "clsx"
+            },
+            "checked": {
+                "version": "2.1.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:concurrently",
+            "group": "laufzeit",
+            "name": "concurrently",
+            "use": "Entwicklungsserver parallel starten",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/open-cli-tools/concurrently#readme",
+            "check": {
+                "type": "npm",
+                "package": "concurrently"
+            },
+            "checked": {
+                "version": "10.1.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:laravel-vite-plugin",
+            "group": "laufzeit",
+            "name": "laravel-vite-plugin",
+            "use": "Laravel-Anbindung für Vite",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/vite-plugin",
+            "check": {
+                "type": "npm",
+                "package": "laravel-vite-plugin"
+            },
+            "checked": {
+                "version": "3.2.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:lucide-react",
+            "group": "laufzeit",
+            "name": "lucide-react",
+            "use": "Bediensymbole (über @eduksx/ui)",
+            "license": "ISC",
+            "vermarkten": "ja",
+            "url": "https://lucide.dev",
+            "check": {
+                "type": "npm",
+                "package": "lucide-react"
+            },
+            "checked": {
+                "version": "1.88.0",
+                "license": "ISC",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:mermaid",
+            "group": "laufzeit",
+            "name": "mermaid",
+            "use": "Diagramme (ER-Diagramm)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/mermaid-js/mermaid#readme",
+            "check": {
+                "type": "npm",
+                "package": "mermaid"
+            },
+            "checked": {
+                "version": "12.4.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:qrcode",
+            "group": "laufzeit",
+            "name": "qrcode",
+            "use": "QR-Codes (Zwei-Faktor, Teilen)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/soldair/node-qrcode",
+            "check": {
+                "type": "npm",
+                "package": "qrcode"
+            },
+            "checked": {
+                "version": "1.5.4",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:react",
+            "group": "laufzeit",
+            "name": "react",
+            "use": "Oberfläche",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://react.dev/",
+            "check": {
+                "type": "npm",
+                "package": "react"
+            },
+            "checked": {
+                "version": "19.3.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:react-dom",
+            "group": "laufzeit",
+            "name": "react-dom",
+            "use": "Oberfläche im Browser",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://react.dev/",
+            "check": {
+                "type": "npm",
+                "package": "react-dom"
+            },
+            "checked": {
+                "version": "19.3.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:sonner",
+            "group": "laufzeit",
+            "name": "sonner",
+            "use": "Hinweismeldungen (Toasts)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://sonner.emilkowal.ski/",
+            "check": {
+                "type": "npm",
+                "package": "sonner"
+            },
+            "checked": {
+                "version": "2.0.8",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:swagger-ui-dist",
+            "group": "laufzeit",
+            "name": "swagger-ui-dist",
+            "use": "API-Dokumentation (Swagger UI)",
+            "license": "Apache-2.0",
+            "vermarkten": "ja",
+            "url": "https://github.com/swagger-api/swagger-ui#readme",
+            "check": {
+                "type": "npm",
+                "package": "swagger-ui-dist"
+            },
+            "checked": {
+                "version": "5.36.0",
+                "license": "Apache-2.0",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:tailwind-merge",
+            "group": "laufzeit",
+            "name": "tailwind-merge",
+            "use": "CSS-Klassen zusammenführen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/dcastil/tailwind-merge",
+            "check": {
+                "type": "npm",
+                "package": "tailwind-merge"
+            },
+            "checked": {
+                "version": "3.7.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:tailwindcss",
+            "group": "laufzeit",
+            "name": "tailwindcss",
+            "use": "CSS-Framework",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://tailwindcss.com",
+            "check": {
+                "type": "npm",
+                "package": "tailwindcss"
+            },
+            "checked": {
+                "version": "4.3.5",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:tw-animate-css",
+            "group": "laufzeit",
+            "name": "tw-animate-css",
+            "use": "Animationen für Tailwind",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/Wombosvideo/tw-animate-css#readme",
+            "check": {
+                "type": "npm",
+                "package": "tw-animate-css"
+            },
+            "checked": {
+                "version": "1.4.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:typescript",
+            "group": "laufzeit",
+            "name": "typescript",
+            "use": "Typprüfung",
+            "license": "Apache-2.0",
+            "vermarkten": "ja",
+            "url": "https://www.typescriptlang.org/",
+            "check": {
+                "type": "npm",
+                "package": "typescript"
+            },
+            "checked": {
+                "version": "7.0.2",
+                "license": "Apache-2.0",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:vite",
+            "group": "laufzeit",
+            "name": "vite",
+            "use": "Bauen der Oberfläche",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://vite.dev",
+            "check": {
+                "type": "npm",
+                "package": "vite"
+            },
+            "checked": {
+                "version": "8.4.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@laravel/vite-plugin-wayfinder",
+            "group": "entwicklung",
+            "name": "@laravel/vite-plugin-wayfinder",
+            "use": "Routen als TypeScript beim Bauen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/vite-plugin-wayfinder#readme",
+            "check": {
+                "type": "npm",
+                "package": "@laravel/vite-plugin-wayfinder"
+            },
+            "checked": {
+                "version": "0.1.11",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@rolldown/plugin-babel",
+            "group": "entwicklung",
+            "name": "@rolldown/plugin-babel",
+            "use": "React Compiler beim Bauen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/rolldown/plugins/tree/main/packages/babel#readme",
+            "check": {
+                "type": "npm",
+                "package": "@rolldown/plugin-babel"
+            },
+            "checked": {
+                "version": "0.3.2",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@types/chrome",
+            "group": "entwicklung",
+            "name": "@types/chrome",
+            "use": "Typen der Browser-Erweiterung",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/chrome",
+            "check": {
+                "type": "npm",
+                "package": "@types/chrome"
+            },
+            "checked": {
+                "version": "0.3.10",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@types/node",
+            "group": "entwicklung",
+            "name": "@types/node",
+            "use": "Typen für Node.js",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node",
+            "check": {
+                "type": "npm",
+                "package": "@types/node"
+            },
+            "checked": {
+                "version": "26.6.11",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@types/qrcode",
+            "group": "entwicklung",
+            "name": "@types/qrcode",
+            "use": "Typen für qrcode",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/qrcode",
+            "check": {
+                "type": "npm",
+                "package": "@types/qrcode"
+            },
+            "checked": {
+                "version": "1.5.6",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:babel-plugin-react-compiler",
+            "group": "entwicklung",
+            "name": "babel-plugin-react-compiler",
+            "use": "React Compiler",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/facebook/react#readme",
+            "check": {
+                "type": "npm",
+                "package": "babel-plugin-react-compiler"
+            },
+            "checked": {
+                "version": "1.0.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:happy-dom",
+            "group": "entwicklung",
+            "name": "happy-dom",
+            "use": "DOM für JavaScript-Tests",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/capricorn86/happy-dom",
+            "check": {
+                "type": "npm",
+                "package": "happy-dom"
+            },
+            "checked": {
+                "version": "21.0.4",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:vite-plus",
+            "group": "entwicklung",
+            "name": "vite-plus",
+            "use": "Werkzeugkette (Prüfen, Formatieren, Bauen)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://viteplus.dev/guide",
+            "check": {
+                "type": "npm",
+                "package": "vite-plus"
+            },
+            "checked": {
+                "version": "1.9.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@laravel/multiplex",
+            "group": "laufzeit",
+            "name": "@laravel/multiplex",
+            "use": "Entwicklungsbefehle in Tabs",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/multiplex#readme",
+            "check": {
+                "type": "npm",
+                "package": "@laravel/multiplex"
+            },
+            "checked": {
+                "version": "0.4.5",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@rollup/rollup-linux-x64-gnu",
+            "group": "laufzeit",
+            "name": "@rollup/rollup-linux-x64-gnu",
+            "use": "Rollup-Binärdatei (Linux)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://rollupjs.org/",
+            "check": {
+                "type": "npm",
+                "package": "@rollup/rollup-linux-x64-gnu"
+            },
+            "checked": {
+                "version": "4.70.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@rollup/rollup-win32-x64-msvc",
+            "group": "laufzeit",
+            "name": "@rollup/rollup-win32-x64-msvc",
+            "use": "Rollup-Binärdatei (Windows)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://rollupjs.org/",
+            "check": {
+                "type": "npm",
+                "package": "@rollup/rollup-win32-x64-msvc"
+            },
+            "checked": {
+                "version": "4.70.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@tailwindcss/oxide-linux-x64-gnu",
+            "group": "laufzeit",
+            "name": "@tailwindcss/oxide-linux-x64-gnu",
+            "use": "Tailwind-Binärdatei (Linux)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/tailwindlabs/tailwindcss",
+            "check": {
+                "type": "npm",
+                "package": "@tailwindcss/oxide-linux-x64-gnu"
+            },
+            "checked": {
+                "version": "4.3.5",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:@tailwindcss/oxide-win32-x64-msvc",
+            "group": "laufzeit",
+            "name": "@tailwindcss/oxide-win32-x64-msvc",
+            "use": "Tailwind-Binärdatei (Windows)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/tailwindlabs/tailwindcss",
+            "check": {
+                "type": "npm",
+                "package": "@tailwindcss/oxide-win32-x64-msvc"
+            },
+            "checked": {
+                "version": "4.3.5",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:lightningcss-linux-x64-gnu",
+            "group": "laufzeit",
+            "name": "lightningcss-linux-x64-gnu",
+            "use": "CSS-Verarbeitung beim Bauen (Linux)",
+            "license": "MPL-2.0",
+            "vermarkten": {
+                "stufe": "ja",
+                "hinweis": "Nur beim Bauen, wird nicht ausgeliefert"
+            },
+            "url": "https://github.com/parcel-bundler/lightningcss#readme",
+            "check": {
+                "type": "npm",
+                "package": "lightningcss-linux-x64-gnu"
+            },
+            "checked": {
+                "version": "1.33.0",
+                "license": "MPL-2.0",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "npm:lightningcss-win32-x64-msvc",
+            "group": "laufzeit",
+            "name": "lightningcss-win32-x64-msvc",
+            "use": "CSS-Verarbeitung beim Bauen (Windows)",
+            "license": "MPL-2.0",
+            "vermarkten": {
+                "stufe": "ja",
+                "hinweis": "Nur beim Bauen, wird nicht ausgeliefert"
+            },
+            "url": "https://github.com/parcel-bundler/lightningcss#readme",
+            "check": {
+                "type": "npm",
+                "package": "lightningcss-win32-x64-msvc"
+            },
+            "checked": {
+                "version": "1.33.0",
+                "license": "MPL-2.0",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:eduksx/core",
+            "group": "laufzeit",
+            "name": "eduksx/core",
+            "use": "Gemeinsame Bausteine der EduKSX-Module (API, Sicherheit, Protokoll)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
+            "check": {
+                "type": "github",
+                "repo": "MarkusKeller8200/EduKSX-Core",
+                "package": "eduksx/core"
+            },
+            "checked": {
+                "version": "v0.7.0",
+                "license": "MIT",
+                "date": "2026-12-10"
+            }
+        },
+        {
+            "id": "packagist:inertiajs/inertia-laravel",
+            "group": "laufzeit",
+            "name": "inertiajs/inertia-laravel",
+            "use": "Verbindung Laravel–React (Server)",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/inertiajs/inertia-laravel",
+            "check": {
+                "type": "packagist",
+                "package": "inertiajs/inertia-laravel"
+            },
+            "checked": {
+                "version": "3.8.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/framework",
+            "group": "laufzeit",
+            "name": "laravel/framework",
+            "use": "Anwendungs-Framework",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://laravel.com",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/framework"
+            },
+            "checked": {
+                "version": "13.45.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/mcp",
+            "group": "laufzeit",
+            "name": "laravel/mcp",
+            "use": "MCP-Server",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/mcp",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/mcp"
+            },
+            "checked": {
+                "version": "1.3.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/socialite",
+            "group": "laufzeit",
+            "name": "laravel/socialite",
+            "use": "Anmeldung mit Microsoft",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://laravel.com",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/socialite"
+            },
+            "checked": {
+                "version": "5.33.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/tinker",
+            "group": "laufzeit",
+            "name": "laravel/tinker",
+            "use": "Konsole für Wartung",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/tinker",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/tinker"
+            },
+            "checked": {
+                "version": "3.2.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/wayfinder",
+            "group": "laufzeit",
+            "name": "laravel/wayfinder",
+            "use": "Routen als TypeScript",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/wayfinder",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/wayfinder"
+            },
+            "checked": {
+                "version": "0.1.23",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:socialiteproviders/microsoft",
+            "group": "laufzeit",
+            "name": "socialiteproviders/microsoft",
+            "use": "Microsoft-Anmeldung",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/SocialiteProviders/Microsoft",
+            "check": {
+                "type": "packagist",
+                "package": "socialiteproviders/microsoft"
+            },
+            "checked": {
+                "version": "4.10.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:fakerphp/faker",
+            "group": "entwicklung",
+            "name": "fakerphp/faker",
+            "use": "Testdaten",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/FakerPHP/Faker",
+            "check": {
+                "type": "packagist",
+                "package": "fakerphp/faker"
+            },
+            "checked": {
+                "version": "1.24.1",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:larastan/larastan",
+            "group": "entwicklung",
+            "name": "larastan/larastan",
+            "use": "Statische Analyse",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/larastan/larastan",
+            "check": {
+                "type": "packagist",
+                "package": "larastan/larastan"
+            },
+            "checked": {
+                "version": "3.16.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/pail",
+            "group": "entwicklung",
+            "name": "laravel/pail",
+            "use": "Protokolle lesen",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/pail",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/pail"
+            },
+            "checked": {
+                "version": "1.3.0",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/pao",
+            "group": "entwicklung",
+            "name": "laravel/pao",
+            "use": "Testausgabe für Agenten",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/laravel/pao",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/pao"
+            },
+            "checked": {
+                "version": "1.1.6",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:laravel/pint",
+            "group": "entwicklung",
+            "name": "laravel/pint",
+            "use": "Code formatieren",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://laravel.com",
+            "check": {
+                "type": "packagist",
+                "package": "laravel/pint"
+            },
+            "checked": {
+                "version": "1.32.3",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:mockery/mockery",
+            "group": "entwicklung",
+            "name": "mockery/mockery",
+            "use": "Tests (Mocks)",
+            "license": "BSD-3-Clause",
+            "vermarkten": "ja",
+            "url": "https://github.com/mockery/mockery",
+            "check": {
+                "type": "packagist",
+                "package": "mockery/mockery"
+            },
+            "checked": {
+                "version": "1.6.15",
+                "license": "BSD-3-Clause",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:nunomaduro/collision",
+            "group": "entwicklung",
+            "name": "nunomaduro/collision",
+            "use": "Fehlerausgabe in der Konsole",
+            "license": "MIT",
+            "vermarkten": "ja",
+            "url": "https://github.com/nunomaduro/collision",
+            "check": {
+                "type": "packagist",
+                "package": "nunomaduro/collision"
+            },
+            "checked": {
+                "version": "8.9.6",
+                "license": "MIT",
+                "date": "2026-12-07"
+            }
+        },
+        {
+            "id": "packagist:phpunit/phpunit",
+            "group": "entwicklung",
+            "name": "phpunit/phpunit",
+            "use": "Tests",
+            "license": "BSD-3-Clause",
+            "vermarkten": "ja",
+            "url": "https://phpunit.de/",
+            "check": {
+                "type": "packagist",
+                "package": "phpunit/phpunit"
+            },
+            "checked": {
+                "version": "13.5.1",
+                "license": "BSD-3-Clause",
+                "date": "2026-12-07"
+            }
+        }
+    ]
+}

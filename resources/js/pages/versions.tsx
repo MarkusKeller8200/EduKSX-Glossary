@@ -1,6 +1,10 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
-import { versionLabel } from '@/components/version-label';
+import {
+    VersionStamp,
+    versionLabel,
+    versionLabelLong,
+} from '@/components/version-label';
 import type { Release } from '@/types';
 
 /** Versionshistorie aus CHANGELOG.md, neueste zuerst (docs/KONZEPT-VERSIONIERUNG.md, #6). */
@@ -8,7 +12,7 @@ export default function Versions({ releases }: { releases: Release[] }) {
     const { appVersion, links } = usePage().props;
     const issue = (template: string) =>
         links.githubRepo
-            ? `https://github.com/${links.githubRepo}/issues/new?template=${template}&version=${encodeURIComponent(versionLabel(appVersion))}`
+            ? `https://github.com/${links.githubRepo}/issues/new?template=${template}&version=${encodeURIComponent(versionLabelLong(appVersion))}`
             : null;
     const bug = issue('bug_report.yml');
     const idea = issue('feature_request.yml');
@@ -18,7 +22,14 @@ export default function Versions({ releases }: { releases: Release[] }) {
             <Head title="Versionen" />
             <h1 className="text-3xl font-semibold tracking-tight">Versionen</h1>
             <p className="mt-2 text-muted-foreground">
-                Laufend: <strong>{versionLabel(appVersion)}</strong>
+                Laufend: <strong>{versionLabel(appVersion)}</strong>{' '}
+                <VersionStamp
+                    appVersion={appVersion}
+                    className="align-middle text-[0.6875rem]"
+                />
+                {appVersion.stufe !== 'stabil' && appVersion.commit
+                    ? ` (${appVersion.commit})`
+                    : null}
                 {appVersion.dev
                     ? ` – Developer-Stand, ${appVersion.dev.commits} Commits seit ${appVersion.dev.base}`
                     : null}

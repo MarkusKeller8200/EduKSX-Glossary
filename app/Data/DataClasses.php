@@ -36,6 +36,8 @@ final class DataClasses
             'review_interval_months' => DataClass::Internal,
             // Pate der Kategorie (#438): Verweis auf ein Konto
             'sponsor_id' => DataClass::Internal,
+            // Abgleich mit dem Master (#180)
+            'origin' => DataClass::Internal,
         ],
         'category_translations' => [
             'id' => DataClass::Internal,
@@ -184,6 +186,32 @@ final class DataClasses
             'mailer' => DataClass::Internal,
             'error' => DataClass::Internal,
         ],
+        // E-Mail-Versand über den Core-Baustein (#657): Zugangsdaten geheim, Absender und Benutzername personenbezogen
+        'mail_connections' => [
+            'id' => DataClass::Internal,
+            'name' => DataClass::Internal,
+            'provider' => DataClass::Internal,
+            'is_default' => DataClass::Internal,
+            'is_active' => DataClass::Internal,
+            'host' => DataClass::Internal,
+            'port' => DataClass::Internal,
+            'encryption' => DataClass::Internal,
+            'username' => DataClass::Personal,
+            'tenant_id' => DataClass::Internal,
+            'client_id' => DataClass::Internal,
+            'credentials' => DataClass::Secret,
+            'from_address' => DataClass::Personal,
+            'from_name' => DataClass::Personal,
+            'reply_to' => DataClass::Personal,
+            'signature' => DataClass::Personal,
+            'signature_format' => DataClass::Internal,
+            'verified_at' => DataClass::Internal,
+            'created_at' => DataClass::Internal,
+            'created_by_id' => DataClass::Internal,
+            'updated_at' => DataClass::Internal,
+            'updated_by_id' => DataClass::Internal,
+            'lock_version' => DataClass::Internal,
+        ],
         'api_idempotency_keys' => [
             'id' => DataClass::Internal,
             'service_account_id' => DataClass::Internal,
@@ -307,6 +335,8 @@ final class DataClasses
             'watch_hash' => DataClass::Internal,
             'watch_checked_at' => DataClass::Internal,
             'watch_changed_at' => DataClass::Internal,
+            // Abgleich mit dem Master (#180)
+            'origin' => DataClass::Internal,
             'watch_status' => DataClass::Internal,
         ],
         'term_aliases' => [
@@ -464,6 +494,11 @@ final class DataClasses
             'reviewed_by_id' => DataClass::Internal,
             // Prüfintervall (#436): nächste fällige Prüfung, nur für die Redaktion
             'review_due_at' => DataClass::Internal,
+            // Abgleich mit dem Master (#180): Herkunft, Stand im Master, ausgeblendet
+            'origin' => DataClass::Internal,
+            'master_revision' => DataClass::Internal,
+            'synced_at' => DataClass::Internal,
+            'is_hidden' => DataClass::Internal,
         ],
         // Statistik ohne Cookies (#495): Tageszähler ohne Personenbezug
         'usage_counts' => [
@@ -520,6 +555,8 @@ final class DataClasses
             'two_factor_last_step' => DataClass::Internal,
             'status' => DataClass::Internal,
             'blocked_at' => DataClass::Personal,
+            'deletion_scheduled_at' => DataClass::Internal,
+            'deletion_scheduled_by_id' => DataClass::Internal,
             'community_name' => DataClass::Personal,
             'function' => DataClass::Personal,
             'institution_type' => DataClass::Internal,

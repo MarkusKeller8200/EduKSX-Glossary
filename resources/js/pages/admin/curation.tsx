@@ -1,5 +1,10 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ClipboardCheck, FileSearch, SearchX, Sparkles } from 'lucide-react';
+import {
+    ClipboardCheck,
+    FileSearch,
+    SearchX,
+    Sparkles,
+} from '@eduksx/ui/lucide';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';

@@ -1,9 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronUp } from 'lucide-react';
+import { ChevronUp } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import BrandWordmark from '@/components/brand-wordmark';
 import { Button } from '@/components/ui/button';
-import { versionLabel, versionLabelShort } from '@/components/version-label';
+import {
+    VersionStamp,
+    versionLabel,
+    versionLabelShort,
+} from '@/components/version-label';
 import { useViewWidth, widthClass } from '@/hooks/use-view-width';
 import { hasAdminArea } from '@/lib/access';
 import { cn } from '@/lib/utils';
@@ -40,7 +44,11 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                         className="text-link underline-offset-4 hover:underline"
                     >
                         {versionLabel(appVersion)}
-                    </Link>
+                    </Link>{' '}
+                    <VersionStamp
+                        appVersion={appVersion}
+                        className="align-middle text-[0.6875rem]"
+                    />
                     {' · '}
                     <a
                         href="/api/docs"
@@ -156,6 +164,10 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                     >
                         {versionLabelShort(appVersion)}
                     </Link>
+                    <VersionStamp
+                        appVersion={appVersion}
+                        className="text-[0.6875rem] desk:hidden"
+                    />
                     <Button
                         variant="ghost"
                         size="icon"

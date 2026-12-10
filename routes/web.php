@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DevBackupController;
 use App\Http\Controllers\Admin\DuplicateController;
 use App\Http\Controllers\Admin\ExcelController;
 use App\Http\Controllers\Admin\ListController;
+use App\Http\Controllers\Admin\MasterSyncController;
 use App\Http\Controllers\Admin\OrganizationAdminController;
 use App\Http\Controllers\Admin\ProposalController as AdminProposalController;
 use App\Http\Controllers\Admin\RevisionCompareController;
@@ -218,6 +219,10 @@ Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('
     Route::get('begriffe', [TermController::class, 'index'])->middleware('can:edit-terms')->name('admin.terms');
     Route::post('begriffe/veroeffentlichen', [TermController::class, 'publish'])->middleware('can:publish')->name('admin.terms.publish');
     Route::get('begriffe/neu', [TermController::class, 'create'])->middleware('can:edit-terms')->name('admin.terms.create');
+    // Abgleich mit dem Master (#180): ansehen und ein-/ausblenden mit «edit-terms», jetzt abgleichen mit «settings»
+    Route::get('abgleich', [MasterSyncController::class, 'index'])->middleware('can:edit-terms')->name('admin.master-sync');
+    Route::post('abgleich/sichtbarkeit', [MasterSyncController::class, 'visibility'])->middleware('can:edit-terms')->name('admin.master-sync.visibility');
+    Route::post('abgleich/jetzt', [MasterSyncController::class, 'run'])->middleware(['can:settings', 'throttle:5,10'])->name('admin.master-sync.run');
     // Einsammeln und Prüfen (Konzept Einsammeln, Prototyp)
     Route::get('einsammeln', [CurationController::class, 'index'])->middleware('can:edit-terms')->name('admin.curation');
     Route::post('einsammeln/text', [CurationController::class, 'scan'])->middleware(['can:edit-terms', 'throttle:20,1'])->name('admin.curation.scan');
@@ -282,6 +287,9 @@ Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('
         Route::post('benutzer/{user}/entsperren', [UserController::class, 'unblock'])->whereUuid('user')->name('admin.users.unblock');
         Route::post('benutzer/{user}/passwort-link', [UserController::class, 'sendPasswordReset'])->whereUuid('user')->middleware('throttle:10,1')->name('admin.users.password-link');
         Route::post('benutzer/{user}/zwei-faktor', [UserController::class, 'resetTwoFactor'])->whereUuid('user')->name('admin.users.reset-2fa');
+        // Konto löschen mit Frist (#626); wiederherstellen prüft der AccountManager (nur Super-Admins)
+        Route::post('benutzer/{user}/loeschen', [UserController::class, 'destroy'])->whereUuid('user')->name('admin.users.destroy');
+        Route::post('benutzer/{user}/wiederherstellen', [UserController::class, 'restore'])->whereUuid('user')->name('admin.users.restore');
         // Organisationen (#413, #414): Liste und Detail nur lesend
         Route::get('organisationen', [OrganizationAdminController::class, 'index'])->name('admin.organizations');
         Route::get('organisationen/{organization}', [OrganizationAdminController::class, 'show'])->whereUuid('organization')->name('admin.organizations.show');
@@ -338,8 +346,6 @@ Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('
         // Mail-Protokoll (#463): fehlgeschlagene Mails erneut versuchen oder verwerfen
         Route::post('system/mails/{uuid}/wiederholen', [SystemController::class, 'retryMail'])->whereUuid('uuid')->name('admin.system.mail.retry');
         Route::delete('system/mails/{uuid}', [SystemController::class, 'forgetMail'])->whereUuid('uuid')->name('admin.system.mail.forget');
-        Route::post('system/mail', [SystemController::class, 'saveMail'])->middleware('throttle:10,1')->name('admin.system.mail');
-        Route::post('system/mail/entfernen', [SystemController::class, 'removeMail'])->name('admin.system.mail.remove');
         Route::post('system/update', [SystemController::class, 'requestUpdate'])->middleware('throttle:5,1')->name('admin.system.update');
         Route::post('system/dump', [SystemController::class, 'dump'])->middleware('throttle:3,10')->name('admin.system.dump');
         // Sicherungen mit Wiederherstellung, nur auf dev (#355, GLOSSARY_DEV_BACKUPS)

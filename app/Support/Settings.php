@@ -32,6 +32,7 @@ final class Settings
     public const DEFINITIONS = [
         'retention.inactive_months' => ['group' => 'Löschfristen', 'label' => 'Inaktive Community-Konten löschen nach', 'hint' => 'Ohne Anmeldung; vorher kommt ein Hinweis per Mail.', 'type' => 'int', 'min' => 6, 'max' => 60, 'unit' => 'Monaten'],
         'retention.notice_days' => ['group' => 'Löschfristen', 'label' => 'Hinweis vor der Löschung', 'hint' => 'Tage zwischen Hinweis und Löschung.', 'type' => 'int', 'min' => 7, 'max' => 90, 'unit' => 'Tage'],
+        'retention.account_deletion_days' => ['group' => 'Löschfristen', 'label' => 'Durch die Verwaltung gelöschte Konten endgültig löschen nach', 'hint' => 'Bis dahin gesperrt und durch Super-Admins wiederherstellbar.', 'type' => 'int', 'min' => 7, 'max' => 90, 'unit' => 'Tagen'],
         'retention.audit_years' => ['group' => 'Löschfristen', 'label' => 'Audit-Protokoll aufbewahren', 'hint' => 'Danach werden Einträge gelöscht. Höchstfrist der Plattform: 1 Jahr.', 'type' => 'int', 'min' => 1, 'max' => 1, 'unit' => 'Jahre'],
         'retention.proposal_months' => ['group' => 'Löschfristen', 'label' => 'Vorschläge mit Personenbezug', 'hint' => 'Nach Abschluss; danach ohne Personenbezug («Community»).', 'type' => 'int', 'min' => 6, 'max' => 60, 'unit' => 'Monate'],
         'source_check.months' => ['group' => 'Quellenprüfung', 'label' => 'Wiedervorlage der Herkunft nach', 'hint' => 'Seite «Prüfung»: Herkunft nie oder vor dieser Zeit geprüft.', 'type' => 'int', 'min' => 1, 'max' => 60, 'unit' => 'Monaten'],
@@ -46,6 +47,10 @@ final class Settings
         'dump.require_password' => ['group' => 'Betrieb', 'label' => 'Vollständige Dumps nur mit Passwort', 'hint' => 'Administration › System und glossary:dump verlangen ein Passwort (AES-256).', 'type' => 'bool', 'env' => 'GLOSSARY_DUMP_REQUIRE_PASSWORD'],
         'metrics.token' => ['group' => 'Betrieb', 'label' => 'Token für die Metriken (/metrics)', 'hint' => 'Prometheus ruft /metrics mit «Authorization: Bearer <Token>» ab. Ohne Token sind die Metriken aus.', 'type' => 'secret', 'env' => 'GLOSSARY_METRICS_TOKEN'],
         'links.pages_url' => ['group' => 'Hinweise und Links', 'label' => 'Adresse der Lesefassung (GitHub Pages)', 'hint' => 'Mit https://; leer blendet den Link aus.', 'type' => 'url'],
+        // Abgleich mit dem Master (#180, docs/KONZEPT-ABGLEICH.md): nur Rolle «Instanz»
+        'abgleich.enabled' => ['group' => 'Abgleich mit dem Master', 'label' => 'Abgleich mit dem öffentlichen Glossary', 'hint' => 'Holt stündlich die veröffentlichten Begriffe des Masters (nur mit der Rolle «Instanz»). Übernommene Begriffe sind hier schreibgeschützt; unter «Abgleich» lassen sie sich aus- und einblenden.', 'type' => 'bool'],
+        'abgleich.master_url' => ['group' => 'Abgleich mit dem Master', 'label' => 'Adresse des Masters', 'hint' => 'Mit https://, ohne Pfad.', 'type' => 'url'],
+        'abgleich.mode' => ['group' => 'Abgleich mit dem Master', 'label' => 'Neue Begriffe aus dem Master', 'hint' => '«Zuerst prüfen»: neue bleiben ausgeblendet, bis sie unter «Abgleich» eingeblendet werden. Änderungen an übernommenen Begriffen kommen immer direkt.', 'type' => 'choice', 'options' => ['review_new' => 'zuerst prüfen', 'show_new' => 'sofort anzeigen']],
         // Entwicklungs-Sync (#478, DEC-041 A12): Rolle dieser Instanz
         'sync.role' => ['group' => 'Betrieb', 'label' => 'Rolle im Entwicklungs-Sync', 'hint' => '«Master» = öffentliches Glossary (prod), «Test» = Testumgebung, «Entwicklung» = dev (nicht mit APP_ENV=production), «Instanz» = selbst gehostet ohne Entwicklungs-Sync.', 'type' => 'choice', 'options' => ['instance' => 'Instanz', 'master' => 'Master', 'test' => 'Test', 'development' => 'Entwicklung'], 'env' => 'GLOSSARY_SYNC_ROLE'],
         // MCP-Server (#261, DEC-029 O2): öffentlich lesen für KI-Assistenten unter /mcp
@@ -73,6 +78,7 @@ final class Settings
             'retention.inactive_months' => (int) config('glossary.retention.inactive_months', 24),
             'retention.notice_days' => (int) config('glossary.retention.notice_days', 30),
             'retention.audit_years' => (int) config('glossary.retention.audit_years', 1),
+            'retention.account_deletion_days' => (int) config('glossary.retention.account_deletion_days', 30),
             'retention.proposal_months' => 24,
             'source_check.months' => 12,
             'publish.four_eyes' => false,
@@ -87,6 +93,9 @@ final class Settings
             'dump.require_password' => (bool) config('glossary.dump_require_password', false),
             'metrics.token' => (string) config('glossary.metrics_token', ''),
             'sync.role' => (string) config('glossary.sync_role', 'instance'),
+            'abgleich.enabled' => false,
+            'abgleich.master_url' => 'https://glossary.eduksx.ch',
+            'abgleich.mode' => 'review_new',
             'candidates.anonymous' => true,
             'mcp.enabled' => (bool) config('glossary.mcp_enabled', false),
             'candidates.blocklist' => '',
@@ -190,6 +199,11 @@ final class Settings
         // Rolle «Entwicklung» nie in production (#478, DEC-041 A12)
         if (($values['sync.role'] ?? null) === 'development' && self::locked('sync.role') === null && app()->environment('production')) {
             throw new InvalidArgumentException('«Entwicklung» ist mit APP_ENV=production nicht erlaubt.');
+        }
+
+        // Abgleich nur auf einer Instanz (#180, A1): der Master und die eigenen Umgebungen gleichen nie ab
+        if (filter_var($values['abgleich.enabled'] ?? false, FILTER_VALIDATE_BOOL) && ($values['sync.role'] ?? self::get('sync.role')) !== 'instance') {
+            throw new InvalidArgumentException('Den Abgleich mit dem Master gibt es nur mit der Rolle «Instanz».');
         }
 
         return DB::transaction(function () use ($actor, $values): array {

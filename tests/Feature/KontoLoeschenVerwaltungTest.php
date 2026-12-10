@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserAudit;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+/** Konten durch die Verwaltung löschen, mit Frist und Wiederherstellung (#626). */
+final class KontoLoeschenVerwaltungTest extends TestCase
+{
+    public function test_vormerken_sperrt_sofort_und_loescht_nach_der_frist(): void
+    {
+        $admin = $this->admin();
+        $user = $this->userWithRoles([Role::USER], 'konto@example.org');
+        $this->actingAs($admin);
+
+        $this->post("/admin/benutzer/{$user->id}/loeschen")->assertRedirect()->assertSessionHasNoErrors();
+        $user->refresh();
+        $this->assertFalse($user->isActive());
+        $this->assertNotNull($user->deletion_scheduled_at);
+        $this->assertSame($admin->id, $user->deletion_scheduled_by_id);
+        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.deletion_scheduled')->where('result', 'ok')->exists());
+
+        // Liste und Detail zeigen den Tag der endgültigen Löschung
+        $due = now()->addDays(30)->toDateString();
+        $this->get('/admin/benutzer')->assertInertia(fn (Assert $p) => $p
+            ->where('benutzer', fn ($rows): bool => collect($rows)->contains(fn ($r): bool => $r['email'] === 'konto@example.org' && $r['loeschen_am'] === $due)));
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p
+            ->where('benutzer.loeschen_am', $due)
+            ->where('benutzer.darf_wiederherstellen', false));
+
+        // Entsperren geht erst nach dem Wiederherstellen
+        $this->post("/admin/benutzer/{$user->id}/entsperren")->assertSessionHasErrors('konto');
+        $this->assertFalse($user->refresh()->isActive());
+
+        // vor der Frist bleibt das Konto
+        $this->travel(29)->days();
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNotNull(User::query()->find($user->id));
+
+        $this->travel(2)->days();
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNull(User::query()->find($user->id));
+        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.deleted')->exists());
+    }
+
+    public function test_wiederherstellen_nur_durch_super_admins(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'konto@example.org');
+        $this->actingAs($this->admin());
+        $this->post("/admin/benutzer/{$user->id}/loeschen")->assertRedirect();
+
+        $this->post("/admin/benutzer/{$user->id}/wiederherstellen")->assertSessionHasErrors('konto');
+        $this->assertNotNull($user->refresh()->deletion_scheduled_at);
+        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.deletion_restored')->where('result', 'denied')->exists());
+
+        $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'));
+        $this->post("/admin/benutzer/{$user->id}/wiederherstellen")->assertRedirect()->assertSessionHasNoErrors();
+        $user->refresh();
+        $this->assertNull($user->deletion_scheduled_at);
+        $this->assertFalse($user->isActive());   // bleibt gesperrt
+
+        $this->post("/admin/benutzer/{$user->id}/entsperren")->assertSessionHasNoErrors();
+        $this->assertTrue($user->refresh()->isActive());
+
+        // nach dem Wiederherstellen löscht die Frist nichts mehr
+        $this->travel(40)->days();
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNotNull(User::query()->find($user->id));
+    }
+
+    public function test_schutzregeln_und_frist_aus_den_einstellungen(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin);
+
+        // eigenes Konto nicht über die Verwaltung; Developer nur durch Developer
+        $this->post("/admin/benutzer/{$admin->id}/loeschen")->assertSessionHasErrors('konto');
+        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+        $this->post("/admin/benutzer/{$dev->id}/loeschen")->assertSessionHasErrors('konto');
+        $this->assertNull($dev->refresh()->deletion_scheduled_at);
+
+        // Moderation darf keine Konten löschen
+        $user = $this->userWithRoles([Role::USER], 'konto@example.org');
+        $this->actingAs($this->userWithRoles([Role::MODERATOR], 'mod@example.org'));
+        $this->post("/admin/benutzer/{$user->id}/loeschen")->assertForbidden();
+
+        // Serverbefehl mit kürzerer Frist
+        config(['glossary.retention.account_deletion_days' => 7]);
+        $this->artisan('glossary:konto-loeschen', ['konto' => 'konto@example.org'])->assertSuccessful();
+        $this->assertNull($user->refresh()->deletion_scheduled_by_id);
+        $this->travel(8)->days();
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNull(User::query()->find($user->id));
+    }
+}

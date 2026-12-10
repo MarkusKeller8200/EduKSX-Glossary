@@ -2,7 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { versionLabel } from '@/components/version-label';
+import { VersionStamp, versionLabel } from '@/components/version-label';
 import { can } from '@/lib/access';
 
 /** Startseite der Administration. Redaktion, Import und Moderation folgen ab 0.2. */
@@ -78,7 +78,15 @@ export default function Dashboard({
                     <CardHeader>
                         <CardTitle>Version</CardTitle>
                     </CardHeader>
-                    <CardContent>{versionLabel(appVersion)}</CardContent>
+                    <CardContent className="flex items-center gap-2">
+                        {versionLabel(appVersion)}
+                        <VersionStamp appVersion={appVersion} />
+                        {appVersion.commit ? (
+                            <span className="text-sm text-muted-foreground">
+                                {appVersion.commit}
+                            </span>
+                        ) : null}
+                    </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>

@@ -55,6 +55,36 @@ final class GlossaryService
     /** Begriffe, die publishMany() wegen des Vier-Augen-Prinzips übersprungen hat (#106). */
     public int $lastFourEyesSkipped = 0;
 
+    /** Läuft gerade der Abgleich mit dem Master (#180)? Nur dann dürfen Master-Begriffe geändert werden. */
+    private bool $masterSync = false;
+
+    /**
+     * Im Rahmen des Abgleichs mit dem Master ausführen (#180): Master-Begriffe sind sonst schreibgeschützt (A3).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $fn
+     * @return T
+     */
+    public function asMasterSync(callable $fn): mixed
+    {
+        $before = $this->masterSync;
+        $this->masterSync = true;
+        try {
+            return $fn();
+        } finally {
+            $this->masterSync = $before;
+        }
+    }
+
+    /** @throws MasterTermLocked bei einem Begriff aus dem Master ausserhalb des Abgleichs */
+    public function guardMaster(Term $term): void
+    {
+        if ($term->isFromMaster() && ! $this->masterSync) {
+            throw new MasterTermLocked;
+        }
+    }
+
     /**
      * Begriff anlegen (ohne $term) oder ändern. Ergebnis ist immer ein Entwurf; veröffentlicht wird mit publish().
      *
@@ -75,6 +105,9 @@ final class GlossaryService
             throw new InvalidArgumentException('Begriff wurde zusammengeführt und kann nicht mehr geändert werden.');
         }
         $creating = $term === null;
+        if ($term !== null) {
+            $this->guardMaster($term);
+        }
         $term ??= new Term;
         $values = $this->normalize($data, $creating);
         if (array_key_exists('relations', $data)) {
@@ -173,6 +206,8 @@ final class GlossaryService
      */
     public function confirmReview(Term $term, ?User $reviewer): Term
     {
+        $this->guardMaster($term);
+
         return DB::transaction(function () use ($term, $reviewer): Term {
             $before = ['research_basis' => $term->research_basis, 'reviewed_at' => $term->reviewed_at?->toIso8601String(), 'review_due_at' => $term->review_due_at?->toDateString()];
             $term->research_basis = ResearchBasis::HumanReviewed->value;
@@ -197,6 +232,7 @@ final class GlossaryService
      */
     public function publish(Term $term, ?User $approver): Term
     {
+        $this->guardMaster($term);
         $this->guardFourEyes($term, $approver);
 
         return DB::transaction(function () use ($term, $approver): Term {
@@ -222,6 +258,10 @@ final class GlossaryService
         return DB::transaction(function () use ($terms, $approver): int {
             $events = [];
             foreach ($terms as $term) {
+                // Begriffe aus dem Master zeigt bzw. verbirgt der Abgleich (#180)
+                if ($term->isFromMaster() && ! $this->masterSync) {
+                    continue;
+                }
                 try {
                     $this->guardFourEyes($term, $approver);
                 } catch (FourEyesRequired) {
@@ -316,6 +356,7 @@ final class GlossaryService
             $all[$other->id] = $other;
         }
         foreach ($all as $term) {
+            $this->guardMaster($term);
             if ($term->merged_into_id !== null) {
                 throw new InvalidArgumentException('«'.$term->title().'» wurde schon zusammengeführt.');
             }
@@ -431,6 +472,30 @@ final class GlossaryService
         });
     }
 
+    /**
+     * Zusammenführung aus dem Master nachvollziehen (#180, A7): $other wird Weiterleitung auf $target, ohne neue
+     * Revision von $target; persönliche Darstellungen gehen über; war $other öffentlich, steht «merged» im Change-Feed.
+     */
+    public function followMerge(Term $other, Term $target): void
+    {
+        $this->guardMaster($other);
+        DB::transaction(function () use ($other, $target): void {
+            $wasPublished = $other->published_revision_id !== null;
+            $other->merged_into_id = $target->id;
+            $other->merged_at = now()->toImmutable();
+            $other->published_revision_id = null;
+            $other->save();
+            Term::query()->where('merged_into_id', $other->id)->update(['merged_into_id' => $target->id]);
+            $this->moveOverrides($other, $target);
+            if ($wasPublished) {
+                $event = TermPublicationEvent::query()->create([
+                    'term_id' => $other->id, 'action' => 'merged', 'merged_into_id' => $target->id,
+                ] + Journal::eventActor(null));
+                $this->newRelease($target->id, 'merged', null, [$event]);
+            }
+        });
+    }
+
     /** Persönliche Darstellungen von $from auf $to übertragen; Rückgabe: Anzahl mit Widerspruch (bleiben bei $from). */
     private function moveOverrides(Term $from, Term $to): int
     {
@@ -514,6 +579,7 @@ final class GlossaryService
     /** Veröffentlichung zurückziehen: Begriff ist danach nicht mehr öffentlich (Tombstone im Change-Feed). */
     public function unpublish(Term $term, ?User $user): Term
     {
+        $this->guardMaster($term);
         if ($term->published_revision_id === null) {
             return $term;
         }

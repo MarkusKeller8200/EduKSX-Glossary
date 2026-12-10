@@ -6,6 +6,86 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Abgleich mit dem öffentlichen Glossary (#180):** Selbst gehostete Installationen übernehmen auf Wunsch die
+  veröffentlichten Begriffe, Kategorien und Herkünfte des öffentlichen Glossary, stündlich oder mit «Jetzt
+  abgleichen» (Einstellungen › Abgleich mit dem Master). Neue Begriffe bleiben je nach Einstellung zuerst ausgeblendet;
+  unter Administration › Abgleich lassen sie sich einzeln oder gesammelt ein- und ausblenden. Ausgeblendete Begriffe
+  erscheinen nirgends öffentlich. Übernommene Begriffe sind schreibgeschützt; Änderungen, Rückzüge und
+  Zusammenführungen im öffentlichen Glossary werden nachgeführt, Reihenfolge und Farben der Kategorien ebenfalls.
+  Neu auch als Serverbefehl `glossary:abgleich`.
+- **Stufe als Stempel hinter der Version (#649):** Fusszeile, Seite «Versionen» und Administration zeigen hinter der
+  Version die Stufe des laufenden Stands: «DEV» auf dev, «BETA» bzw. «RC» auf test, auf prod nur die Version ohne
+  Stempel; der Commit steht im Tooltip. Die Werte kommen beim Bauen aus `release.py build-info`; ohne Angabe gilt
+  «DEV». Die Status-API liefert neu `app_label` und `app_stage`.
+- **Konten durch die Verwaltung löschen (#626):** Unter «Benutzer» lässt sich ein Konto löschen. Es ist sofort gesperrt
+  und wird nach der Frist (Vorgabe 30 Tage, unter «Einstellungen → Löschfristen») endgültig gelöscht; dabei werden die
+  Angaben auch im Verlauf ersetzt. Bis dahin können Super-Admins es wiederherstellen; es bleibt gesperrt, bis es
+  entsperrt wird. Jeder Schritt steht im Protokoll. Neu auch als Serverbefehl `glossary:konto-loeschen`.
+
+### Geändert
+
+- **E-Mail-Versand über den Baustein von EduKSX-Core (#657):** `eduksx/core` 0.7 statt 0.4. Unter Administration ›
+  System lassen sich mehrere Verbindungen verwalten (SMTP mit Vorlagen für Infomaniak und Hostinger, Microsoft 365 über
+  Graph, Google Workspace über die Gmail-API), je mit Testmail; genau eine ist Standard. Die bisherige Einstellung wird
+  beim Update zur Standard-Verbindung, das Passwort bleibt verschlüsselt und wird nie angezeigt. Steht `MAIL_MAILER` in
+  der Umgebung, gilt wie bisher die Umgebung. Ohne geprüfte Standard-Verbindung bleibt die Selbstregistrierung aus.
+- **Blueprint 0.10.0 übernommen (vorher 0.6.1, #642, #647):** Die Konformitätsprüfung meldet ihr Ergebnis an den
+  Blueprint (auch nach dem Merge eines Update-PRs), CodeQL legt als «Nicht geplant» geschlossene Funde nicht erneut an,
+  die Prüfungen kennen Umgebungsvariablen (`[ci] umgebung`), und erzeugte Markdown- und JSON-Dateien sind
+  Prettier-konform. Die Lizenzübersicht hat neu einen markierten Block, eigener Text darüber bleibt beim Neuerzeugen
+  erhalten. Beim Schliessen eines Issues verschwindet das Status-Label; ist die Testliste nicht abgehakt, öffnet es sich
+  wieder. Neue Versionen von `@eduksx/ui` kommen automatisch als Pull Request. Ein finales Release entsteht nur, wenn
+  sein Meilenstein erledigt ist; Vorabversionen gehen nur auf test.
+- **Lucide-Symbole über `@eduksx/ui` (#645):** `@eduksx/ui` 0.12.0 statt 0.5.1; alle Bediensymbole kommen aus
+  `@eduksx/ui/lucide`, `lucide-react` steht nicht mehr in der eigenen `package.json`. Ältere Symbolnamen auf die
+  aktuellen umgestellt (z. B. `Trash2` → `Trash`, `Filter` → `Funnel`), das Aussehen bleibt gleich.
+- **Lizenzübersicht vollständig (#631):** Alle Fremdkomponenten in `docs/third-party.json` mit Verwendung, Lizenz,
+  Link und Einschätzung zum Vermarkten; `@eduksx/ui` und `eduksx/core` werden über ihre GitHub-Releases geprüft statt
+  über npm bzw. Packagist (dort nicht veröffentlicht). `docs/LIZENZEN.md` neu erzeugt.
+
+### Behoben
+
+- **Composer-Installation trotz fehlerhafter Sicherheitswarnungen (#650):** Zwei Packagist-Warnungen zu
+  `laravel/framework` mit fehlerhafter Versionsangabe sperrten jede Version; nur diese zwei sind ausgenommen, dafür
+  verlangt das Glossary mindestens Laravel 13.46 (wie EduKSX-Core).
+- **Browser-Erweiterung bei unveränderlichen Releases (#640):** Der Workflow lädt die Erweiterung in die Stores, auch
+  wenn das Release keine Dateien mehr annimmt; der stündliche Lauf überspringt solche Releases.
+
+## [0.21.0] – 2026-12-06
+
+### Hinzugefügt
+
+- **Browser-Erweiterung 0.21.0: Stand des Index im Menü (#634):** Unter «Index aktualisieren» steht, wie viele
+  Begriffe mit den Einstellungen erkannt werden, von wie vielen im Index, und wann er zuletzt abgerufen wurde.
+
+### Geändert
+
+- **Stores der Browser-Erweiterung einzeln wählen (#636):** Der Upload lässt sich auf einzelne Stores beschränken
+  (Variable `EXTENSION_STORES` bzw. Eingabe «stores»), etwa zuerst nur Chrome und nach dem Test Edge und Firefox.
+- **Farbschema ohne Cookie (#622, EduKSX-UI DS16):** Hell / Dunkel / Wie System wird nur noch im Browser
+  (`localStorage`) gespeichert; das Cookie `appearance` und die Middleware `HandleAppearance` entfallen, ein vorhandenes
+  Cookie wird gelöscht. Das Skript gegen das Aufblitzen ist der feste Text aus `@eduksx/ui`. Gemeinsame Schlüssel aller
+  Module `eduksx:farbschema` und `eduksx:ansicht` (EduKSX-UI #72); die bisherige Wahl aus `appearance` bzw.
+  `view-width` wird einmalig übernommen. Datenschutzerklärung (Tabelle Cookies/Speicher) nachgeführt.
+- **Umschalter aus `@eduksx/ui`:** Ansicht und Farbschema nutzen die Bausteine `ViewWidthToggle`, `ColorSchemeToggle`
+  und `FullscreenButton` (EduKSX-UI DS9/DS15/DS16) – gleiches Aussehen wie in allen Modulen, neu mit Vollbild-Knopf.
+
+- **Branches aufräumen wie im Blueprint:** Der Ablauf heisst neu `branch-aufraeumen` und ist in allen Projekten gleich.
+  Branches mit offenem Pull Request bleiben stehen, gemergte `release*`-Branches werden ebenfalls gelöscht (Versionen
+  bleiben als Tags), und Branch-Namen wie `repo-…` brechen den Lauf nicht mehr ab.
+- **Einbindung 1.2.0: sicher in React, Vue und anderen Single-Page-Apps (#620):** Die Zeile zur Einbindung markiert
+  Abkürzungen neu, ohne den Text der Seite zu verändern, und folgt Änderungen der Seite selbst – weitere Aufrufe sind
+  nicht mehr nötig. Per Tastatur sind alle Erklärungen über den Knopf «Begriffe auf dieser Seite» erreichbar
+  (Alt+Shift+G). Die bisherige Darstellung bleibt mit `data-mode="wrap"` verfügbar; fest eingebundene ältere Versionen
+  ändern sich nicht.
+
+### Behoben
+
+- **Browser-Erweiterung: Warnungen von Firefox Add-ons (#632):** Icons im Manifest in ihrer echten Grösse,
+  Mindestversion für Firefox für Android 142, Paket für Firefox ohne den dort nicht unterstützten Service Worker.
+
 ## [0.20.0] – 2026-12-04
 
 ### Hinzugefügt

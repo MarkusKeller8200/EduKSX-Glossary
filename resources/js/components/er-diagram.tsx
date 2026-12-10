@@ -7,7 +7,7 @@ import {
     Minus,
     Plus,
     Scan,
-} from 'lucide-react';
+} from '@eduksx/ui/lucide';
 import {
     type PointerEvent as ReactPointerEvent,
     useCallback,

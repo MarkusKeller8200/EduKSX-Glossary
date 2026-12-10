@@ -18,6 +18,8 @@ class StatusController extends Controller
             'name' => 'EduKSX-Glossary API',
             'api_version' => 'v1',
             'app_version' => $version['version'],
+            'app_label' => $version['label'],
+            'app_stage' => $version['stufe'],
             'developer_release' => $version['dev'],
             // Vorschau bis zum öffentlichen Betrieb; danach «stable» mit Stabilitätszusage (DEC-016)
             'stability' => (string) config('glossary.api_stability'),

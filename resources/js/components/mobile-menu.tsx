@@ -1,12 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import type { LucideIcon } from 'lucide-react';
+import type { LucideIcon } from '@eduksx/ui/lucide';
 import {
     BookOpenText,
-    Code2,
+    CodeXml,
     Download,
     Globe,
-    History,
+    RotateCcwClock,
     LifeBuoy,
     ScanText,
     LogIn,
@@ -16,9 +16,11 @@ import {
     ShieldCheck,
     UserRound,
     X,
-} from 'lucide-react';
+} from '@eduksx/ui/lucide';
 import { useEffect, useState } from 'react';
-import AppearanceToggleTab from '@/components/appearance-tabs';
+import AppearanceToggleTab, {
+    KontrastSchalter,
+} from '@/components/appearance-tabs';
 import BrandWordmark from '@/components/brand-wordmark';
 import GlossaryIcon from '@/components/glossary-icon';
 import { Button } from '@/components/ui/button';
@@ -37,8 +39,8 @@ const WEBSITE: { href: string; label: string; icon: LucideIcon }[] = [
     { href: '/', label: 'Begriffe', icon: BookOpenText },
     { href: '/text-pruefen', label: 'Text prüfen', icon: ScanText },
     { href: '/hilfe', label: 'Hilfe', icon: LifeBuoy },
-    { href: '/entwickler', label: 'Entwickler', icon: Code2 },
-    { href: '/versionen', label: 'Versionen', icon: History },
+    { href: '/entwickler', label: 'Entwickler', icon: CodeXml },
+    { href: '/versionen', label: 'Versionen', icon: RotateCcwClock },
 ];
 
 /**
@@ -263,8 +265,9 @@ export default function MobileMenu({
                         ) : null}
                     </nav>
 
-                    <div className="border-t border-border px-4 py-3">
+                    <div className="flex items-center gap-2 border-t border-border px-4 py-3">
                         <AppearanceToggleTab />
+                        <KontrastSchalter />
                     </div>
                 </DialogPrimitive.Content>
             </DialogPrimitive.Portal>

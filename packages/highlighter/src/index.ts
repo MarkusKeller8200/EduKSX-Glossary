@@ -3,9 +3,18 @@
  * Browser-Erweiterung (#153). Sucht lokal, markiert fein, erklärt per Hover und Tastatur, verlinkt per Permalink.
  */
 export { Highlighter, MARK_CLASS } from './highlighter';
-export { loadIndex, localStore } from './loader';
+export { LIST_SHORTCUT, TermList } from './list';
+export {
+    HIGHLIGHT_ACTIVE,
+    HIGHLIGHT_NAME,
+    highlightApi,
+    Marker,
+} from './marker';
+export type { Hit } from './marker';
+export { SKIP, skipNode } from './skip';
+export { indexState, loadIndex, localStore } from './loader';
 export type { IndexStore } from './loader';
-export { Matcher } from './matcher';
+export { Matcher, recognizable } from './matcher';
 export {
     cleanAddress,
     cleanWord,

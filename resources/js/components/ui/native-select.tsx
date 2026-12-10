@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@eduksx/ui/lucide';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 

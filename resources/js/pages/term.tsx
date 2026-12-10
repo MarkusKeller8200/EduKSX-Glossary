@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { X } from 'lucide-react';
+import { X } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { confirmAction } from '@/components/confirm-dialog';

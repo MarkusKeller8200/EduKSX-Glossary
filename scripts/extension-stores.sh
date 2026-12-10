@@ -8,6 +8,8 @@
 # Jeder Store läuft nur, wenn seine Zugangsdaten gesetzt sind (Umgebungsvariablen, siehe extension/store/README.md);
 # sonst wird er mit einem Hinweis übersprungen. Ein Fehler in einem Store bricht die anderen nicht ab, der Lauf endet
 # aber mit Fehler. Zugangsdaten werden nie ausgegeben.
+#
+# STORES wählt die Stores (#636), z. B. «chrome» oder «edge firefox»; ohne Angabe alle drei.
 set -uo pipefail
 
 ZIP="${1:?ZIP der Erweiterung fehlt}"
@@ -101,6 +103,9 @@ firefox() {
     dir=$(mktemp -d)
     meta=$(mktemp --suffix=.json)
     (cd "$dir" && python3 -m zipfile -e "$ZIP" .)
+    # Firefox kennt «background.service_worker» nicht (Warnung bei AMO) und nimmt «background.scripts»; Chrome braucht
+    # den Service Worker, darum fällt er nur im Paket für Firefox weg (wie bei Edge umgekehrt, #545)
+    jq 'del(.background.service_worker)' "$dir/manifest.json" > "$meta" && mv "$meta" "$dir/manifest.json"
     # Lizenz der Version (Pflicht bei AMO für gelistete Versionen): MIT wie der Kern glossary-highlighter (DEC-040)
     jq --arg l "${AMO_LICENSE:-MIT}" '.version.license = $l' "$ROOT/extension/store/amo-metadata.json" > "$meta"
     if npx --yes web-ext@10.8.0 sign --source-dir "$dir" --artifacts-dir "$dir/../amo" --channel listed \
@@ -113,7 +118,10 @@ firefox() {
     rm -rf "$dir" "$meta"
 }
 
-chrome
-edge
-firefox
+for store in ${STORES:-chrome edge firefox}; do
+    case "$store" in
+        chrome | edge | firefox) "$store" ;;
+        *) fehlschlag "Stores" "unbekannter Store «$store» (erlaubt: chrome, edge, firefox)" ;;
+    esac
+done
 exit "$fehler"

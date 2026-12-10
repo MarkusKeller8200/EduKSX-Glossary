@@ -19,9 +19,9 @@ use App\Proposals\ProposalService;
 use App\Search\SearchMisses;
 use App\Statistics\Usage;
 use App\Support\MailLog;
-use App\Support\MailSetup;
 use App\Support\Settings;
 use DateTimeInterface;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,6 +32,7 @@ use Throwable;
  * Löschfristen anwenden (docs/LOESCHKONZEPT.md, #41, #42). Läuft täglich über den Dienst «scheduler».
  *
  * - Unbestätigte Registrierungen: nach 7 Tagen löschen.
+ * - Durch die Verwaltung gelöschte Konten (#626): nach `retention.account_deletion_days` endgültig löschen.
  * - Inaktive Community-Konten (nur Grundrechte, z. B. Gast oder Benutzer): nach 23 Monaten ohne Anmeldung Hinweis per Mail, 30 Tage danach löschen.
  *   Ohne Mailversand kein Hinweis und darum auch keine Löschung.
  * - Audit-Protokoll: Einträge älter als die Aufbewahrungsfrist (vorläufig 5 Jahre) löschen.
@@ -59,10 +60,17 @@ class ApplyRetention extends Command
             $this->deleteUser($user, 'Registrierung nicht bestätigt (7 Tage)', $dry);
         }
 
+        // 1b. Durch die Verwaltung gelöschte Konten (#626): nach der Frist endgültig
+        $deletionDays = Settings::int('retention.account_deletion_days');
+        $scheduled = User::query()->whereNotNull('deletion_scheduled_at')->where('deletion_scheduled_at', '<', now()->subDays($deletionDays))->get();
+        foreach ($scheduled as $user) {
+            $this->deleteUser($user, "Durch die Verwaltung gelöscht ({$deletionDays} Tage)", $dry);
+        }
+
         // 2. Inaktive Community-Konten
         $notified = 0;
         $deleted = 0;
-        if (MailSetup::configured()) {
+        if (MailConnections::configured()) {
             $inactiveSince = now()->subMonths($months)->addDays($noticeDays);
             foreach ($this->inactiveCommunity($inactiveSince) as $user) {
                 if ($user->inactivity_notice_sent_at === null) {
@@ -140,7 +148,7 @@ class ApplyRetention extends Command
         }
 
         $prefix = $dry ? 'Würde: ' : '';
-        $this->info("{$prefix}{$pending->count()} unbestätigte Registrierungen gelöscht, {$notified} Hinweise gesendet, "
+        $this->info("{$prefix}{$pending->count()} unbestätigte Registrierungen und {$scheduled->count()} vorgemerkte Konten gelöscht, {$notified} Hinweise gesendet, "
             ."{$deleted} inaktive Konten gelöscht, {$audit} Protokolleinträge und {$imports} Import-Protokolle entfernt, "
             ."{$proposals} Vorschläge ohne Personenbezug, {$misses} Suchen ohne Treffer, {$keys} Idempotency-Keys, {$mails} Einträge im Mail-Protokoll, {$requests} Bewerbungen, {$trashed} Einträge aus dem Papierkorb.");
 

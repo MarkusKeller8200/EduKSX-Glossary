@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ExternalLink, Link2, Maximize2 } from 'lucide-react';
+import { ExternalLink, LinkHorizontal, Maximize2 } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
 import {
     ListBadge,
@@ -201,7 +201,7 @@ export default function TermCard({
                             className="inline-flex items-center gap-1 font-mono text-link hover:underline"
                             title="Permalink"
                         >
-                            <Link2 className="size-3" aria-hidden />
+                            <LinkHorizontal className="size-3" aria-hidden />
                             /g/{b.code}
                         </a>
                     ) : null}

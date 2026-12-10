@@ -14,6 +14,11 @@ return [
     'source_url' => env('GLOSSARY_SOURCE_URL', 'https://github.com/MarkusKeller8200/EduKSX-Glossary'),
     'build_date' => env('GLOSSARY_BUILD_DATE'),
     'build_describe' => env('GLOSSARY_BUILD_DESCRIBE'),
+    // Stufe des Builds (Blueprint, docs/GITHUB-ABLAUF.md «Stufe in der Anwendung anzeigen», #649): aus
+    // `release.py build-info --stufe dev|beta|rc|stabil` im Workflow «image»; fehlt sie, gilt «dev»
+    'stufe' => env('APP_STUFE'),
+    'app_version' => env('APP_VERSION'),
+    'commit' => env('APP_COMMIT'),
 
     // Repository für «Fehler melden» / «Idee vorschlagen» (vorausgefüllte Issue-Formulare); leer = Knöpfe ausblenden
     'github_repo' => env('GLOSSARY_GITHUB_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
@@ -64,6 +69,7 @@ return [
     'retention' => [
         'inactive_months' => (int) env('GLOSSARY_RETENTION_INACTIVE_MONTHS', 24),
         'notice_days' => 30,
+        'account_deletion_days' => (int) env('GLOSSARY_RETENTION_ACCOUNT_DELETION_DAYS', 30),   // durch die Verwaltung gelöscht (#626)
         'audit_years' => (int) env('GLOSSARY_RETENTION_AUDIT_YEARS', 1),   // Höchstfrist der Plattform: 1 Jahr (#586)
     ],
 
