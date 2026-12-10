@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Stufe als Stempel hinter der Version (#649):** Fusszeile, Seite «Versionen» und Administration zeigen hinter der
+  Version die Stufe des laufenden Stands: «DEV» auf dev, «BETA» bzw. «RC» auf test, auf prod nur die Version ohne
+  Stempel; der Commit steht im Tooltip. Die Werte kommen beim Bauen aus `release.py build-info`; ohne Angabe gilt
+  «DEV». Die Status-API liefert neu `app_label` und `app_stage`.
+
 ### Geändert
 
 - **Blueprint 0.10.0 übernommen (vorher 0.6.1, #642, #647):** Die Konformitätsprüfung meldet ihr Ergebnis an den

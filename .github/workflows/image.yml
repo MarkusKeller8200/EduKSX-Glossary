@@ -42,6 +42,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      issues: read # Meilensteine für die DEV-Version (release.py build-info, #649)
       id-token: write
       attestations: write
     steps:
@@ -61,6 +62,7 @@ jobs:
           # Versionsanzeige (#308): Developer = Commits seit dem letzten Release-Tag (Betas zählen nicht als Basis)
           describe="$(git describe --tags --long --match 'v[0-9]*' --exclude 'v*-*' 2>/dev/null || true)"
           platforms="linux/amd64"
+          stufe="dev" # Stempel in der App (#649): dev, beta/rc, stabil
           # Release bzw. Beta: Zu VERSION gibt es noch keinen Tag (release.py set X.Y.Z --commit). Schlägt der
           # erste Lauf fehl, übernimmt der nächste grüne Push – wie release.yml, das den Tag erst danach anlegt (#316).
           if ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
@@ -71,11 +73,13 @@ jobs:
                 # Vorabversion (Beta): nur test
                 tags="$tags,$image:$version,$image:beta"
                 echo "beta=true" >> "$GITHUB_OUTPUT"
+                case "$version" in *-rc*) stufe="rc" ;; *) stufe="beta" ;; esac
                 ;;
               *)
                 minor="${version%.*}"
                 tags="$tags,$image:$version,$image:$minor,$image:latest,$image:stable,$image:beta"
                 echo "release=true" >> "$GITHUB_OUTPUT"
+                stufe="stabil"
                 ;;
             esac
           fi
@@ -87,7 +91,17 @@ jobs:
             echo "version=$version"
             echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "describe=$describe"
+            echo "stufe=$stufe"
           } >> "$GITHUB_OUTPUT"
+
+      # Version, Stufe und Commit für die Anzeige (Blueprint, docs/GITHUB-ABLAUF.md «Stufe in der Anwendung anzeigen»)
+      - name: Stufe bestimmen
+        id: stufe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STUFE: ${{ steps.meta.outputs.stufe }}
+        run: |
+          python3 .github/blueprint/release.py build-info --stufe "$STUFE" | tee -a "$GITHUB_OUTPUT"
 
       - name: Buildx
         uses: docker/setup-buildx-action@v4
@@ -111,6 +125,9 @@ jobs:
             GLOSSARY_BUILD=${{ github.sha }}
             GLOSSARY_BUILD_DATE=${{ steps.meta.outputs.date }}
             GLOSSARY_BUILD_DESCRIBE=${{ steps.meta.outputs.describe }}
+            APP_VERSION=${{ steps.stufe.outputs.APP_VERSION }}
+            APP_STUFE=${{ steps.stufe.outputs.APP_STUFE }}
+            APP_COMMIT=${{ steps.stufe.outputs.APP_COMMIT }}
           labels: |
             org.opencontainers.image.title=EduKSX-Glossary
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

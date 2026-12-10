@@ -16,7 +16,7 @@ class ApiTest extends TestCase
             ->assertJsonPath('release.release', 0)
             ->assertJsonPath('stability', 'preview')
             ->assertJsonPath('license.name', 'CC BY 4.0')
-            ->assertJsonStructure(['name', 'api_version', 'app_version', 'release', 'openapi', 'docs', 'endpoints']);
+            ->assertJsonStructure(['name', 'api_version', 'app_version', 'app_label', 'app_stage', 'release', 'openapi', 'docs', 'endpoints']);
     }
 
     public function test_openapi_json_und_yaml(): void
