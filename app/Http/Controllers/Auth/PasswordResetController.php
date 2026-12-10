@@ -8,7 +8,7 @@ use App\Access\PasswordPolicy;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -28,14 +28,14 @@ class PasswordResetController extends Controller
 
     public function create(): Response
     {
-        abort_unless(MailSetup::configured(), 404);
+        abort_unless(MailConnections::configured(), 404);
 
         return Inertia::render('auth/forgot-password');
     }
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless(MailSetup::configured(), 404);
+        abort_unless(MailConnections::configured(), 404);
         $data = $request->validate(['email' => ['required', 'email', 'max:190']]);
         $email = strtolower((string) $data['email']);
 

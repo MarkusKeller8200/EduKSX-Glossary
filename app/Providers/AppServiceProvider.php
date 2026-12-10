@@ -13,7 +13,6 @@ use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Support\MailLog;
-use App\Support\MailSettings;
 use App\Support\Settings;
 use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
@@ -44,9 +43,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PublicCache::class);
         // Einstellungen über den Baustein von eduksx/core (#523): Definitionen des Glossary anmelden
         $this->app->afterResolving(CoreSettings::class, fn (CoreSettings $settings) => Settings::register($settings));
-
-        // Mail-Versand aus der Administration (#219): erst übernehmen, wenn Mail gebraucht wird
-        $this->app->afterResolving('mail.manager', fn () => MailSettings::apply());
     }
 
     public function boot(): void
