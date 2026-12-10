@@ -80,7 +80,6 @@ class SystemController extends Controller
         return back()->with('status', 'Die fehlgeschlagene Mail wurde verworfen.');
     }
 
-
     /**
      * Update aus der Administration anstossen (#177): legt einen Auftrag für den Update-Dienst ab. Nur Recht
      * «system» mit zweitem Faktor; ist GLOSSARY_UPDATE_KEY gesetzt, zusätzlich dieser Schlüssel (Entscheid 12.11.2026).
@@ -147,7 +146,6 @@ class SystemController extends Controller
 
         return response()->download($file, $name, ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
-
 
     /**
      * Stand des Versands für die Systemseite, ohne Zugangsdaten (#40, #657).

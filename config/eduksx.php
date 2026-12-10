@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\RequireTwoFactor;
+
 // Konfiguration von eduksx/core (#334), aus vendor/eduksx/core/config/eduksx.php; Modulschlüssel fest «glossary».
 
 return [
@@ -127,7 +129,7 @@ return [
         'environment' => env('MAIL_MAILER') !== null || (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
         'routes' => true,
         'path' => 'admin/system/mail-verbindungen',
-        'middleware' => ['web', 'auth', 'can:administer', App\Http\Middleware\RequireTwoFactor::class, 'can:system'],
+        'middleware' => ['web', 'auth', 'can:administer', RequireTwoFactor::class, 'can:system'],
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
         'endpoints' => [
             'microsoft_login' => 'https://login.microsoftonline.com',
