@@ -8,7 +8,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
-- **Core-Updates per Renovate (#656):** `.github/renovate.json` lässt Renovate wöchentlich nach einer neuen Version von
+- **Core-Updates per Renovate (#656):** `renovate.json` lässt Renovate wöchentlich nach einer neuen Version von
   `eduksx/core` fragen und schlägt sie als Pull Request vor (Versionsangabe und composer.lock angepasst); übernommen
   wird erst mit dem Merge. Andere Pakete bleiben bei Dependabot. Der CI-Job `core-version` warnt, solange eine
   neuere Core-Version vorliegt (kein Abbruch). Im Composer-Eintrag für Core steht dafür `"name": "eduksx/core"`.
@@ -41,13 +41,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Graph, Google Workspace über die Gmail-API), je mit Testmail; genau eine ist Standard. Die bisherige Einstellung wird
   beim Update zur Standard-Verbindung, das Passwort bleibt verschlüsselt und wird nie angezeigt. Steht `MAIL_MAILER` in
   der Umgebung, gilt wie bisher die Umgebung. Ohne geprüfte Standard-Verbindung bleibt die Selbstregistrierung aus.
-- **Blueprint 0.10.0 übernommen (vorher 0.6.1, #642, #647):** Die Konformitätsprüfung meldet ihr Ergebnis an den
+- **Blueprint 0.11.0 übernommen (vorher 0.6.1, #642, #647, #665):** Die Konformitätsprüfung meldet ihr Ergebnis an den
   Blueprint (auch nach dem Merge eines Update-PRs), CodeQL legt als «Nicht geplant» geschlossene Funde nicht erneut an,
   die Prüfungen kennen Umgebungsvariablen (`[ci] umgebung`), und erzeugte Markdown- und JSON-Dateien sind
   Prettier-konform. Die Lizenzübersicht hat neu einen markierten Block, eigener Text darüber bleibt beim Neuerzeugen
   erhalten. Beim Schliessen eines Issues verschwindet das Status-Label; ist die Testliste nicht abgehakt, öffnet es sich
   wieder. Neue Versionen von `@eduksx/ui` kommen automatisch als Pull Request. Ein finales Release entsteht nur, wenn
-  sein Meilenstein erledigt ist; Vorabversionen gehen nur auf test.
+  sein Meilenstein erledigt ist; Vorabversionen gehen nur auf test. Die Renovate-Einstellung für `eduksx/core` liegt
+  neu in `renovate.json` im Hauptordner und kommt aus `.github/blueprint.toml`; Dependabot nimmt Core aus. Blueprint-
+  Dateien tragen Prüfsummen (`.github/blueprint/DATEIEN`), sodass Updates angepasste Dateien sicher erkennen.
 - **Lucide-Symbole über `@eduksx/ui` (#645):** `@eduksx/ui` 0.12.0 statt 0.5.1; alle Bediensymbole kommen aus
   `@eduksx/ui/lucide`, `lucide-react` steht nicht mehr in der eigenen `package.json`. Ältere Symbolnamen auf die
   aktuellen umgestellt (z. B. `Trash2` → `Trash`, `Filter` → `Funnel`), das Aussehen bleibt gleich.
