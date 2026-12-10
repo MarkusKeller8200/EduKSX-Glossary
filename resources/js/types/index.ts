@@ -9,6 +9,12 @@ export type AppVersion = {
         planned: string;
         label: string;
     } | null;
+    /** Stufe des Builds (#649): nur «stabil» ohne Stempel */
+    stufe: 'dev' | 'beta' | 'rc' | 'stabil';
+    /** Angezeigte Version, z. B. «0.22.0-dev.57» */
+    label: string;
+    /** Kurzer Commit des Builds */
+    commit: string | null;
 };
 
 export type AuthUser = {

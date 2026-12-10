@@ -33,9 +33,18 @@ und steht in [GITHUB-ABLAUF.md](GITHUB-ABLAUF.md). Hier steht, was im Glossar da
     - Bei einem Release- oder Beta-Commit gibt das Deployment die Version selbst als Stand weiter, da der Tag erst nach
       dem Bauen entsteht; so zeigen test und prod nie einen Developer-Stand.
 
+- **Stufe als Stempel (#649, Blueprint «Stufe in der Anwendung anzeigen»):** Der Workflow «image» ruft
+  `release.py build-info --stufe dev|beta|rc|stabil` auf und gibt `APP_VERSION`, `APP_STUFE` und `APP_COMMIT` als
+  Build-Argumente ins Image. Stufe: Release-Commit `stabil`, Beta-Commit `beta` (bzw. `rc`), sonst `dev`. Angezeigt
+  wird `APP_VERSION` ohne Build-Info nach «+» (z. B. `0.22.0-dev.57`, die Nummer ist dann die Laufnummer des Builds)
+  und dahinter der Stempel «DEV», «BETA» bzw. «RC» aus `@eduksx/ui` (`StageBadge`, Kontrast AA hell und dunkel), mit
+  Commit im Tooltip; «stabil» ohne Stempel. Fehlt `APP_STUFE` (z. B. lokal), gilt `dev`. Ohne `APP_VERSION` bleibt die
+  Bezeichnung wie oben. Die Status-API führt `app_label` und `app_stage` mit; das Dump-Manifest bleibt bei
+  `app_version` (für die Wiederherstellung zählt nur die Version).
+
 ## Versionshistorie auf der Website
 
-- Fuss jeder Seite: Version bzw. Developer Release, Link auf «Versionen».
+- Fuss jeder Seite: Version bzw. Developer Release mit Stempel der Stufe, Link auf «Versionen».
 - Seite **«Versionen»**: alle Einträge aus dem CHANGELOG, neueste zuerst; «Unveröffentlicht» als Developer
   Release markiert. Knöpfe «Fehler melden» und «Idee vorschlagen» füllen die laufende Version im Issue-Formular vor.
 - Optional je Version ein Abschnitt `### Für Nutzer:innen` in Alltagssprache (wie «Für Mitarbeitende» im Intranet).

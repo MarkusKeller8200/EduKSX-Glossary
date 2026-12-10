@@ -14,6 +14,11 @@ return [
     'source_url' => env('GLOSSARY_SOURCE_URL', 'https://github.com/MarkusKeller8200/EduKSX-Glossary'),
     'build_date' => env('GLOSSARY_BUILD_DATE'),
     'build_describe' => env('GLOSSARY_BUILD_DESCRIBE'),
+    // Stufe des Builds (Blueprint, docs/GITHUB-ABLAUF.md «Stufe in der Anwendung anzeigen», #649): aus
+    // `release.py build-info --stufe dev|beta|rc|stabil` im Workflow «image»; fehlt sie, gilt «dev»
+    'stufe' => env('APP_STUFE'),
+    'app_version' => env('APP_VERSION'),
+    'commit' => env('APP_COMMIT'),
 
     // Repository für «Fehler melden» / «Idee vorschlagen» (vorausgefüllte Issue-Formulare); leer = Knöpfe ausblenden
     'github_repo' => env('GLOSSARY_GITHUB_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
