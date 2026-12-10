@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import type { LucideIcon } from 'lucide-react';
+import type { LucideIcon } from '@eduksx/ui/lucide';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,

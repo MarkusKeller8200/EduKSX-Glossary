@@ -1,4 +1,4 @@
-import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, RotateCcw, SlidersHorizontal } from '@eduksx/ui/lucide';
 import type { GridSort } from '@/components/data-grid';
 import { Button } from '@/components/ui/button';
 import {

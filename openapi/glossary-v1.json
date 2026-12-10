@@ -2225,6 +2225,23 @@
           "app_version": {
             "type": "string"
           },
+          "app_label": {
+            "type": "string",
+            "description": "Angezeigte Version des laufenden Stands, z. B. 0.22.0-dev.57, 0.22.0-beta.1 oder 0.22.0",
+            "examples": [
+              "0.22.0-dev.57"
+            ]
+          },
+          "app_stage": {
+            "type": "string",
+            "description": "Stufe des laufenden Stands; nur stabil wird ohne Stempel angezeigt",
+            "enum": [
+              "dev",
+              "beta",
+              "rc",
+              "stabil"
+            ]
+          },
           "developer_release": {
             "type": [
               "object",

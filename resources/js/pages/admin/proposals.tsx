@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { proposalStatusClass } from '@/lib/proposals';
 import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
-import { Eye } from 'lucide-react';
+import { Eye } from '@eduksx/ui/lucide';
 
 type Vorschlag = {
     id: string;

@@ -1,4 +1,4 @@
-import { Download, Share, X } from 'lucide-react';
+import { Download, Share, X } from '@eduksx/ui/lucide';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { HANDY_QUERY } from '@/hooks/use-handy';

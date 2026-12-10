@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { FileDown } from 'lucide-react';
+import { FileDown } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {

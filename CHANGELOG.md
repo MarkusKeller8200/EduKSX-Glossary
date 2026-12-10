@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Stufe als Stempel hinter der Version (#649):** Fusszeile, Seite «Versionen» und Administration zeigen hinter der
+  Version die Stufe des laufenden Stands: «DEV» auf dev, «BETA» bzw. «RC» auf test, auf prod nur die Version ohne
+  Stempel; der Commit steht im Tooltip. Die Werte kommen beim Bauen aus `release.py build-info`; ohne Angabe gilt
+  «DEV». Die Status-API liefert neu `app_label` und `app_stage`.
+
 ### Geändert
 
 - **Blueprint 0.10.0 übernommen (vorher 0.6.1, #642, #647):** Die Konformitätsprüfung meldet ihr Ergebnis an den
@@ -15,12 +22,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   erhalten. Beim Schliessen eines Issues verschwindet das Status-Label; ist die Testliste nicht abgehakt, öffnet es sich
   wieder. Neue Versionen von `@eduksx/ui` kommen automatisch als Pull Request. Ein finales Release entsteht nur, wenn
   sein Meilenstein erledigt ist; Vorabversionen gehen nur auf test.
+- **Lucide-Symbole über `@eduksx/ui` (#645):** `@eduksx/ui` 0.12.0 statt 0.5.1; alle Bediensymbole kommen aus
+  `@eduksx/ui/lucide`, `lucide-react` steht nicht mehr in der eigenen `package.json`. Ältere Symbolnamen auf die
+  aktuellen umgestellt (z. B. `Trash2` → `Trash`, `Filter` → `Funnel`), das Aussehen bleibt gleich.
 - **Lizenzübersicht vollständig (#631):** Alle Fremdkomponenten in `docs/third-party.json` mit Verwendung, Lizenz,
   Link und Einschätzung zum Vermarkten; `@eduksx/ui` und `eduksx/core` werden über ihre GitHub-Releases geprüft statt
   über npm bzw. Packagist (dort nicht veröffentlicht). `docs/LIZENZEN.md` neu erzeugt.
 
 ### Behoben
 
+- **Composer-Installation trotz fehlerhafter Sicherheitswarnungen (#650):** Zwei Packagist-Warnungen zu
+  `laravel/framework` mit fehlerhafter Versionsangabe sperrten jede Version; nur diese zwei sind ausgenommen, dafür
+  verlangt das Glossary mindestens Laravel 13.46 (wie EduKSX-Core).
 - **Browser-Erweiterung bei unveränderlichen Releases (#640):** Der Workflow lädt die Erweiterung in die Stores, auch
   wenn das Release keine Dateien mehr annimmt; der stündliche Lauf überspringt solche Releases.
 

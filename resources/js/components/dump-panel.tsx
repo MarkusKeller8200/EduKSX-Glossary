@@ -1,4 +1,4 @@
-import { Database, Download, LockKeyhole } from 'lucide-react';
+import { Database, Download, LockKeyhole } from '@eduksx/ui/lucide';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';

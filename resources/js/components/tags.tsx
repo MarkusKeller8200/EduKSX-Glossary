@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink } from '@eduksx/ui/lucide';
 import { Badge } from '@/components/ui/badge';
 import {
     Dialog,

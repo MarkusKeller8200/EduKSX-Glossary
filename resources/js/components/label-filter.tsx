@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '@eduksx/ui/lucide';
 import { Button } from '@/components/ui/button';
 import { isColorName, palette } from '@/lib/colors';
 import { cn } from '@/lib/utils';

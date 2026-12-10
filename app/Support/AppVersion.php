@@ -18,6 +18,9 @@ final class AppVersion
 
     public const UNRELEASED = '## [Unveröffentlicht]';
 
+    /** Stufen des Builds (Blueprint release.py build-info); nur «stabil» zeigt keinen Stempel (#649). */
+    public const STUFEN = ['dev', 'beta', 'rc', 'stabil'];
+
     /**
      * Quellcode genau dieser Version (AGPL-3.0 §13, #336): Release-Tag, bei einem Developer Release der Commit des
      * Builds, sonst das Repository.
@@ -38,7 +41,7 @@ final class AppVersion
     }
 
     /**
-     * @return array{version: string, build: string|null, build_date: string|null, prototype: bool, dev: array{commits: int, base: string, planned: string, label: string}|null}
+     * @return array{version: string, build: string|null, build_date: string|null, prototype: bool, dev: array{commits: int, base: string, planned: string, label: string}|null, stufe: string, label: string, commit: string|null}
      */
     public static function info(): array
     {
@@ -46,14 +49,54 @@ final class AppVersion
         $build = config('glossary.build');
         $date = config('glossary.build_date');
         $describe = config('glossary.build_describe');
+        $build = is_string($build) && $build !== '' ? $build : null;
+        $dev = self::developerRelease($version, is_string($describe) && $describe !== '' ? $describe : null);
 
         return [
             'version' => $version,
-            'build' => is_string($build) && $build !== '' ? $build : null,
+            'build' => $build,
             'build_date' => is_string($date) && $date !== '' ? $date : null,
             'prototype' => str_starts_with($version, '0.'),
-            'dev' => self::developerRelease($version, is_string($describe) && $describe !== '' ? $describe : null),
+            'dev' => $dev,
+            'stufe' => self::stufe(),
+            'label' => self::label($version, $dev),
+            'commit' => self::commit($build),
         ];
+    }
+
+    /** Stufe aus APP_STUFE (dev, beta, rc, stabil); fehlt sie oder ist sie unbekannt, gilt «dev» (#649). */
+    public static function stufe(): string
+    {
+        $stufe = strtolower(trim((string) config('glossary.stufe', '')));
+
+        return in_array($stufe, self::STUFEN, true) ? $stufe : 'dev';
+    }
+
+    /**
+     * Angezeigte Version: APP_VERSION aus dem Build ohne Build-Info nach «+» (z. B. «0.22.0-dev.57»), sonst wie
+     * bisher der Developer-Stand aus `git describe` bzw. die Version aus VERSION.
+     *
+     * @param  array{label: string}|null  $dev
+     */
+    public static function label(string $version, ?array $dev): string
+    {
+        $app = trim((string) config('glossary.app_version', ''));
+        if ($app !== '') {
+            return explode('+', $app, 2)[0];
+        }
+
+        return $dev !== null ? $dev['label'] : $version;
+    }
+
+    /** Kurzer Commit: APP_COMMIT, sonst aus GLOSSARY_BUILD (Hash am Ende, 7 Zeichen). */
+    public static function commit(?string $build): ?string
+    {
+        $commit = trim((string) config('glossary.commit', ''));
+        if ($commit === '' && $build !== null && preg_match('/([0-9a-f]{7,40})$/', $build, $m) === 1) {
+            $commit = $m[1];
+        }
+
+        return $commit !== '' ? substr($commit, 0, 7) : null;
     }
 
     /**
