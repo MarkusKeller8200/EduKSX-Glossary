@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\Locale;
 use Closure;
-use EduKSX\Core\Http\ProblemException;
+use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 

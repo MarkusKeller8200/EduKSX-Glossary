@@ -2,7 +2,7 @@
 @php
     $nonce = \Illuminate\Support\Facades\Vite::cspNonce();
     try {
-        $fehlernummer = \EduKSX\Core\Http\Middleware\AssignRequestId::forRequest(request());
+        $fehlernummer = \EduKSX\Core\RequestId::forRequest(request());
     } catch (\Throwable) {
         $fehlernummer = null;
     }

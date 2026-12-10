@@ -4,7 +4,7 @@ namespace App\Http;
 
 use App\Models\ServiceAccount;
 use Closure;
-use EduKSX\Core\Http\ProblemException;
+use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

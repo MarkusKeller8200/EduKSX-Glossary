@@ -13,7 +13,7 @@ use App\Models\TermRevision;
 use App\Search\SearchMisses;
 use EduKSX\Core\Http\CursorPagination;
 use EduKSX\Core\Http\ETag;
-use EduKSX\Core\Http\ProblemException;
+use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;

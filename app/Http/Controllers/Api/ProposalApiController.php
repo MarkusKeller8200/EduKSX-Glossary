@@ -8,7 +8,7 @@ use App\Models\Proposal;
 use App\Models\ServiceAccountToken;
 use App\Models\Term;
 use App\Proposals\ProposalService;
-use EduKSX\Core\Http\ProblemException;
+use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
