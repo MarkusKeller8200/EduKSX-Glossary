@@ -19,6 +19,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **E-Mail-Versand über den Baustein von EduKSX-Core (#657):** `eduksx/core` 0.7 statt 0.4. Unter Administration ›
+  System lassen sich mehrere Verbindungen verwalten (SMTP mit Vorlagen für Infomaniak und Hostinger, Microsoft 365 über
+  Graph, Google Workspace über die Gmail-API), je mit Testmail; genau eine ist Standard. Die bisherige Einstellung wird
+  beim Update zur Standard-Verbindung, das Passwort bleibt verschlüsselt und wird nie angezeigt. Steht `MAIL_MAILER` in
+  der Umgebung, gilt wie bisher die Umgebung. Ohne geprüfte Standard-Verbindung bleibt die Selbstregistrierung aus.
 - **Blueprint 0.10.0 übernommen (vorher 0.6.1, #642, #647):** Die Konformitätsprüfung meldet ihr Ergebnis an den
   Blueprint (auch nach dem Merge eines Update-PRs), CodeQL legt als «Nicht geplant» geschlossene Funde nicht erneut an,
   die Prüfungen kennen Umgebungsvariablen (`[ci] umgebung`), und erzeugte Markdown- und JSON-Dateien sind

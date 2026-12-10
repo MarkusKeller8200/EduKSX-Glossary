@@ -341,8 +341,6 @@ Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('
         // Mail-Protokoll (#463): fehlgeschlagene Mails erneut versuchen oder verwerfen
         Route::post('system/mails/{uuid}/wiederholen', [SystemController::class, 'retryMail'])->whereUuid('uuid')->name('admin.system.mail.retry');
         Route::delete('system/mails/{uuid}', [SystemController::class, 'forgetMail'])->whereUuid('uuid')->name('admin.system.mail.forget');
-        Route::post('system/mail', [SystemController::class, 'saveMail'])->middleware('throttle:10,1')->name('admin.system.mail');
-        Route::post('system/mail/entfernen', [SystemController::class, 'removeMail'])->name('admin.system.mail.remove');
         Route::post('system/update', [SystemController::class, 'requestUpdate'])->middleware('throttle:5,1')->name('admin.system.update');
         Route::post('system/dump', [SystemController::class, 'dump'])->middleware('throttle:3,10')->name('admin.system.dump');
         // Sicherungen mit Wiederherstellung, nur auf dev (#355, GLOSSARY_DEV_BACKUPS)

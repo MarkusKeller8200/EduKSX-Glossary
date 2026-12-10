@@ -138,6 +138,17 @@ final class Purposes
             'tables' => ['mail_log'],
             'operations' => [],
         ],
+        // Mail-Verbindungen aus eduksx/core (#657)
+        'mail_connections' => [
+            'purpose' => 'Mailversand über eine eingerichtete Verbindung (Absender, Zugangsdaten)',
+            'basis' => 'Betrieb des Verzeichnisses',
+            'scope' => 'Plattform/intern',
+            'subjects' => 'Betreiber (Absender- und Antwortadresse, Benutzername); Zugangsdaten verschlüsselt',
+            'recipients' => 'Systemverwaltung (Recht «system»); Mailserver bzw. Mail-Dienst der Verbindung',
+            'retention' => 'bis die Verbindung entfernt wird',
+            'tables' => ['mail_connections'],
+            'operations' => [],
+        ],
     ];
 
     /** Zweck einer Tabelle; null, wenn keiner festgelegt ist. */

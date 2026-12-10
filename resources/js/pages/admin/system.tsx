@@ -1,4 +1,6 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { createCoreMailClient, MailConnections } from '@eduksx/ui';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { useMemo } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -10,20 +12,15 @@ import MailLogPanel, { type MailUebersicht } from '@/components/mail-log-panel';
 import RestorePanel from '@/components/restore-panel';
 import type { Sicherung } from '@/components/restore-panel';
 import UpdatePanel, { type UpdateStand } from '@/components/update-panel';
-import MailSettingsForm, {
-    type MailEinstellung,
-} from '@/components/mail-settings-form';
 
+/** Stand des Versands (#657): Umgebung oder Standard-Verbindung des Core-Bausteins */
 type Mail = {
-    mailer: string;
-    host: string | null;
-    port: number | null;
-    scheme: string | null;
+    locked: boolean;
+    configured: boolean;
+    versandweg: string;
     from: string;
     from_name: string;
     queue: string;
-    configured: boolean;
-    quelle: string;
 };
 
 type Pruefung = {
@@ -46,7 +43,6 @@ export default function System({
     warteschlange,
     version,
     pruefung,
-    mailEinstellung,
     update,
     dump,
     sicherungen,
@@ -56,30 +52,30 @@ export default function System({
     warteschlange: { offen: number; fehlgeschlagen: number };
     version: string;
     pruefung: Pruefung[];
-    mailEinstellung: MailEinstellung;
     update: UpdateStand;
     dump: { passwortPflicht: boolean };
     sicherungen: Sicherung[] | null;
 }) {
     const { auth } = usePage().props;
     const form = useForm({ an: auth.user?.email ?? '' });
+    // Verbindungen über die Endpunkte von eduksx/core (#657)
+    const mailClient = useMemo(
+        () => createCoreMailClient('/admin/system/mail-verbindungen'),
+        [],
+    );
     const submit = (e: FormEvent) => {
         e.preventDefault();
         form.post('/admin/system/testmail', { preserveScroll: true });
     };
     const zeilen: [string, string][] = [
-        ['Mailer', mail.mailer],
         [
             'Eingestellt über',
-            mail.quelle === 'umgebung'
+            mail.locked
                 ? 'Umgebung des Servers (MAIL_*)'
-                : mail.quelle === 'administration'
-                  ? 'Administration (unten)'
-                  : 'Vorgabe (kein Versand)',
+                : 'Verbindungen in der Administration (unten)',
         ],
-        ['Server', mail.host ? `${mail.host}:${mail.port ?? ''}` : '–'],
-        ['Verschlüsselung', mail.scheme ?? '–'],
-        ['Absender', `${mail.from_name} <${mail.from}>`],
+        ['Versandweg', mail.versandweg],
+        ['Absender', mail.from ? `${mail.from_name} <${mail.from}>` : '–'],
         ['Warteschlange (QUEUE_CONNECTION)', mail.queue],
         [
             'Aufträge',
@@ -160,10 +156,11 @@ export default function System({
                     )}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Der Dienst wird in der Umgebung des Servers eingestellt
-                    (Microsoft 365, Google, SMTP des Anbieters oder
-                    Versanddienst; Anleitung in DEPLOY.md). Ohne eingerichteten
-                    Versand bleibt die Selbstregistrierung ausgeschaltet.
+                    Versand über Verbindungen (SMTP, Microsoft 365 oder Google
+                    Workspace) unten, oder über die Umgebung des Servers
+                    (MAIL_*, Anleitung in DEPLOY.md; sperrt die Verbindungen).
+                    Ohne eingerichteten Versand bleibt die Selbstregistrierung
+                    ausgeschaltet.
                 </p>
                 <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[16rem_1fr]">
                     {zeilen.map(([k, v]) => (
@@ -174,44 +171,38 @@ export default function System({
                     ))}
                 </dl>
 
-                <form onSubmit={submit} className="mt-6 grid gap-3">
-                    <div className="grid gap-2">
-                        <Label htmlFor="an">Testmail senden an</Label>
-                        <Input
-                            id="an"
-                            type="email"
-                            value={form.data.an}
-                            onChange={(e) => form.setData('an', e.target.value)}
-                            required
-                        />
-                        <InputError message={form.errors.an} />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            Testmail senden
-                        </Button>
-                        {/* Formular steht weiter unten (#405) */}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                const ziel =
-                                    document.getElementById(
-                                        'versand-einrichten',
-                                    );
-                                ziel?.scrollIntoView({
-                                    behavior: 'smooth',
-                                    block: 'start',
-                                });
-                                document
-                                    .getElementById('mailer')
-                                    ?.focus({ preventScroll: true });
-                            }}
-                        >
-                            Mailserver einrichten
-                        </Button>
-                    </div>
-                </form>
+                {mail.locked ? (
+                    <form onSubmit={submit} className="mt-6 grid gap-3">
+                        <div className="grid gap-2">
+                            <Label htmlFor="an">Testmail senden an</Label>
+                            <Input
+                                id="an"
+                                type="email"
+                                value={form.data.an}
+                                onChange={(e) =>
+                                    form.setData('an', e.target.value)
+                                }
+                                required
+                            />
+                            <InputError message={form.errors.an} />
+                        </div>
+                        <div>
+                            <Button type="submit" disabled={form.processing}>
+                                Testmail senden
+                            </Button>
+                        </div>
+                    </form>
+                ) : (
+                    <MailConnections
+                        className="mt-6"
+                        title="Verbindungen"
+                        client={mailClient}
+                        testRecipient={auth.user?.email ?? undefined}
+                        onChange={() =>
+                            router.reload({ only: ['mail', 'pruefung'] })
+                        }
+                    />
+                )}
             </section>
 
             <MailLogPanel mails={mails} />
@@ -226,11 +217,6 @@ export default function System({
             ) : null}
 
             <UpdatePanel update={update} />
-
-            <MailSettingsForm
-                einstellung={mailEinstellung}
-                an={auth.user?.email ?? ''}
-            />
         </>
     );
 }

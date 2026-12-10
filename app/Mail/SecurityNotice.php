@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -42,7 +42,7 @@ class SecurityNotice extends Mailable implements ShouldQueue
     /** Hinweis senden, wenn der Mailversand eingerichtet ist; ein Fehler beim Versand bricht die Aktion nicht ab. */
     public static function sendTo(User $user, string $kind): void
     {
-        if (! MailSetup::configured()) {
+        if (! MailConnections::configured()) {
             return;
         }
         try {

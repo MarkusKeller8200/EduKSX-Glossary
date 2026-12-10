@@ -5,9 +5,9 @@ namespace App\Access;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\MailSetup;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 
@@ -72,7 +72,7 @@ final class AccountManager
             if (! $target->isActive()) {
                 throw new AccessDenied('Das Konto ist gesperrt oder noch nicht bestätigt.');
             }
-            if (! MailSetup::configured()) {
+            if (! MailConnections::configured()) {
                 throw new AccessDenied('Der Mailversand ist nicht eingerichtet.');
             }
         });

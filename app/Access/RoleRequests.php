@@ -7,7 +7,7 @@ use App\Mail\RoleRequestSubmitted;
 use App\Models\Role;
 use App\Models\RoleRequest;
 use App\Models\User;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -92,7 +92,7 @@ final class RoleRequests
     /** Mail an alle aktiven Konten, die entscheiden dürfen (Recht «manage-users»), Entscheid 16.11.2026. */
     private function notifyAdmins(User $applicant): void
     {
-        if (! MailSetup::configured()) {
+        if (! MailConnections::configured()) {
             return;
         }
         $roleIds = DB::table('role_permissions')->where('permission', 'manage-users')->pluck('role_id');
@@ -139,7 +139,7 @@ final class RoleRequests
             ])->save();
             Audit::log($actor, $target, $accept ? 'role.request_accepted' : 'role.request_rejected', ['rolle' => 'Moderator']);
         });
-        if (MailSetup::configured()) {
+        if (MailConnections::configured()) {
             try {
                 Mail::to($target->email)->send(new RoleRequestDecided($accept, $note));
             } catch (Throwable $e) {

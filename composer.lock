@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "017d3b4cfb90097d99ec219ed4a74c2b",
+    "content-hash": "16230e21f48fe0834b5dd3405ef0dc64",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.4.0",
+            "version": "v0.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
-                "reference": "9a6ba8d6892ee9f6bb77b6b6c206f04bd9fbc987"
+                "reference": "7da8818d4b2f1439bd9e8350bbb2b1cc64566510"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/9a6ba8d6892ee9f6bb77b6b6c206f04bd9fbc987",
-                "reference": "9a6ba8d6892ee9f6bb77b6b6c206f04bd9fbc987",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/7da8818d4b2f1439bd9e8350bbb2b1cc64566510",
+                "reference": "7da8818d4b2f1439bd9e8350bbb2b1cc64566510",
                 "shasum": ""
             },
             "require": {
@@ -464,10 +464,17 @@
                 "php": "^8.5"
             },
             "require-dev": {
+                "larastan/larastan": "^3.0",
                 "laravel/pint": "^1.20",
                 "orchestra/testbench": "^11.0",
-                "phpunit/phpunit": "^12.0"
+                "phpat/phpat": "^0.12.5",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^12.0 || ^13.0"
             },
+            "bin": [
+                "bin/eduksx-coverage",
+                "bin/eduksx-msi"
+            ],
             "type": "library",
             "extra": {
                 "laravel": {
@@ -478,7 +485,7 @@
                 "eduksx": {
                     "module": "core",
                     "standards": {
-                        "db": "1.2.1",
+                        "db": "1.5",
                         "api": "1.1.1"
                     }
                 }
@@ -500,11 +507,38 @@
                 "lint": [
                     "@php vendor/bin/pint --test"
                 ],
+                "analyse": [
+                    "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+                ],
+                "test:coverage": [
+                    "@php bin/eduksx-coverage --run --min=80 --path=src --bereiche=tests/bausteine.php --testsuite=unit,feature,vertrag,integration"
+                ],
+                "test:integration": [
+                    "@php vendor/bin/phpunit --testsuite integration"
+                ],
+                "test:extern": [
+                    "@php vendor/bin/phpunit --testsuite extern"
+                ],
+                "test:mutation": [
+                    "infection --threads=max --log-verbosity=all",
+                    "@php bin/eduksx-msi build/infection.json --bereiche=tests/bausteine.php"
+                ],
+                "test:alles": [
+                    "bash tests/dienste/testplattform.sh test"
+                ],
+                "dienste:start": [
+                    "bash tests/dienste/zertifikate.sh",
+                    "docker compose -f compose.test.yaml up -d --wait postgres mailpit mailpit-tls wiremock"
+                ],
+                "dienste:stopp": [
+                    "docker compose -f compose.test.yaml --profile php --profile ui down"
+                ],
                 "ci:check": [
                     "python3 .github/blueprint/release.py check",
                     "@spec:check",
                     "@lint",
-                    "@test"
+                    "@analyse",
+                    "@test:coverage"
                 ],
                 "spec:check": [
                     "@php bin/spec.php check"
@@ -519,7 +553,7 @@
                 }
             ],
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
-            "time": "2026-11-26T01:16:37+00:00"
+            "time": "2026-12-08T08:48:34+00:00"
         },
         {
             "name": "egulias/email-validator",
@@ -3071,16 +3105,16 @@
         },
         {
             "name": "opis/json-schema",
-            "version": "2.6.2",
+            "version": "2.6.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/opis/json-schema.git",
-                "reference": "b87b424da3fbeaab09567910fda48dc88d9dcbd8"
+                "reference": "fa37275e1604aee00d2868a22c432302e4455751"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opis/json-schema/zipball/b87b424da3fbeaab09567910fda48dc88d9dcbd8",
-                "reference": "b87b424da3fbeaab09567910fda48dc88d9dcbd8",
+                "url": "https://api.github.com/repos/opis/json-schema/zipball/fa37275e1604aee00d2868a22c432302e4455751",
+                "reference": "fa37275e1604aee00d2868a22c432302e4455751",
                 "shasum": ""
             },
             "require": {
@@ -3130,22 +3164,22 @@
             ],
             "support": {
                 "issues": "https://github.com/opis/json-schema/issues",
-                "source": "https://github.com/opis/json-schema/tree/2.6.2"
+                "source": "https://github.com/opis/json-schema/tree/2.6.3"
             },
-            "time": "2026-11-08T08:09:42+00:00"
+            "time": "2026-11-24T20:14:32+00:00"
         },
         {
             "name": "opis/string",
-            "version": "2.1.0",
+            "version": "2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/opis/string.git",
-                "reference": "3e4d2aaff518ac518530b89bb26ed40f4503635e"
+                "reference": "56523d2610f4bf77b7400644b4cadf578b157a11"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opis/string/zipball/3e4d2aaff518ac518530b89bb26ed40f4503635e",
-                "reference": "3e4d2aaff518ac518530b89bb26ed40f4503635e",
+                "url": "https://api.github.com/repos/opis/string/zipball/56523d2610f4bf77b7400644b4cadf578b157a11",
+                "reference": "56523d2610f4bf77b7400644b4cadf578b157a11",
                 "shasum": ""
             },
             "require": {
@@ -3192,22 +3226,22 @@
             ],
             "support": {
                 "issues": "https://github.com/opis/string/issues",
-                "source": "https://github.com/opis/string/tree/2.1.0"
+                "source": "https://github.com/opis/string/tree/2.2.0"
             },
-            "time": "2025-10-17T12:38:41+00:00"
+            "time": "2026-11-24T21:41:01+00:00"
         },
         {
             "name": "opis/uri",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/opis/uri.git",
-                "reference": "0f3ca49ab1a5e4a6681c286e0b2cc081b93a7d5a"
+                "reference": "d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opis/uri/zipball/0f3ca49ab1a5e4a6681c286e0b2cc081b93a7d5a",
-                "reference": "0f3ca49ab1a5e4a6681c286e0b2cc081b93a7d5a",
+                "url": "https://api.github.com/repos/opis/uri/zipball/d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47",
+                "reference": "d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47",
                 "shasum": ""
             },
             "require": {
@@ -3255,9 +3289,9 @@
             ],
             "support": {
                 "issues": "https://github.com/opis/uri/issues",
-                "source": "https://github.com/opis/uri/tree/1.1.0"
+                "source": "https://github.com/opis/uri/tree/1.2.0"
             },
-            "time": "2021-05-22T15:57:08+00:00"
+            "time": "2026-11-24T20:01:02+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",

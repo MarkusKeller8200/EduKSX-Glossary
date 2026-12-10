@@ -6,7 +6,7 @@ use App\Access\Audit;
 use App\Mail\ConfirmEmailChange;
 use App\Mail\EmailChangeNotice;
 use App\Models\User;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +32,7 @@ class EmailChangeController extends Controller
     {
         $user = $this->currentUser($request);
         abort_if($user->is_processing_restricted, 423, 'Die Bearbeitung dieses Kontos ist eingeschränkt.');
-        if (! MailSetup::configured()) {
+        if (! MailConnections::configured()) {
             throw ValidationException::withMessages(['email' => 'Der Mailversand ist nicht eingerichtet – die Adresse lässt sich noch nicht ändern.']);
         }
         $data = $request->validate([

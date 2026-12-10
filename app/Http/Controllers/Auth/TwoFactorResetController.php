@@ -9,7 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\TwoFactorRemoved;
 use App\Mail\TwoFactorResetLink;
 use App\Models\User;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -50,7 +50,7 @@ class TwoFactorResetController extends Controller
 
             throw ValidationException::withMessages(['code' => 'Für dieses Konto setzt die Administration den zweiten Faktor zurück (erhöhte Rechte).']);
         }
-        if (! MailSetup::configured()) {
+        if (! MailConnections::configured()) {
             throw ValidationException::withMessages(['code' => 'Der Mailversand ist nicht eingerichtet – bitte an die Administration wenden.']);
         }
         $key = '2fa-reset|'.$user->id;
@@ -105,7 +105,7 @@ class TwoFactorResetController extends Controller
         $this->twoFactor->reset($user);
         $this->accounts->endSessions($user);
         Audit::log($user, $user, 'mfa.reset', ['durch' => 'Link per Mail']);
-        if (MailSetup::configured()) {
+        if (MailConnections::configured()) {
             Mail::to($user->email)->send(new TwoFactorRemoved('über den Link per Mail'));
         }
         // Nach der nächsten Anmeldung das Einrichten anbieten (#403)
