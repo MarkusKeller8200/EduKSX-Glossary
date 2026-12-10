@@ -84,6 +84,11 @@ eines Issues ist keine Release-Freigabe.
    kein höherer offen ist); dessen Titel bei Bedarf um das Thema ergänzen. Ausschalten:
    `versionierung.meilenstein_pflicht = false`.
 
+**Eigener Release-Workflow:** Legt ein Projekt Tag und Release selbst an (z. B. ein Installer-Workflow), steht dessen
+Datei in `versionierung.release_workflow`; dann kommt `release.yml` nicht ins Projekt, und der eigene Workflow ruft
+`release.py regel-pruefen X.Y.Z` vor und `release.py meilenstein-abschliessen X.Y.Z` nach dem Release auf. Das
+Glossary nutzt `release.yml` des Blueprints (Vorgabe).
+
 Tags und Releases legt nur GitHub Actions an, mit dem Repository-Token. KI-Agenten und Menschen ändern dafür nur
 die Versionsdatei.
 
@@ -149,3 +154,8 @@ https://github.com/<owner>/<repo>/issues/new?template=feature_request.yml&title=
 - Deploy-Keys gelten nur für dieses Repository und sind, wo möglich, nur lesend. Der private Teil liegt nur dort, wo
   er gebraucht wird, z. B. auf dem Server.
 - KI-Agenten (Claude, Copilot) halten sich an `AGENTS.md` bzw. `.github/copilot-instructions.md`.
+- Abhängigkeiten: Dependabot für Composer, npm und Actions. Interne Pakete aus eigenen Repositorys (`eduksx/core`)
+  aktualisiert Renovate (`[renovate]` in `.github/blueprint.toml`, `renovate.json`, wöchentlich, Label
+  `abhaengigkeiten`, kein Automerge); Dependabot nimmt sie aus. Die Renovate-App wird von Hand installiert.
+- Workflows, die Pull Requests anlegen («Blueprint aktualisieren», «Pakete aus Releases»), brauchen das Secret
+  `BLUEPRINT_ADMIN_TOKEN`; ohne Secret melden sie nur einen Hinweis.
