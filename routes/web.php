@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DevBackupController;
 use App\Http\Controllers\Admin\DuplicateController;
 use App\Http\Controllers\Admin\ExcelController;
 use App\Http\Controllers\Admin\ListController;
+use App\Http\Controllers\Admin\MasterSyncController;
 use App\Http\Controllers\Admin\OrganizationAdminController;
 use App\Http\Controllers\Admin\ProposalController as AdminProposalController;
 use App\Http\Controllers\Admin\RevisionCompareController;
@@ -218,6 +219,10 @@ Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('
     Route::get('begriffe', [TermController::class, 'index'])->middleware('can:edit-terms')->name('admin.terms');
     Route::post('begriffe/veroeffentlichen', [TermController::class, 'publish'])->middleware('can:publish')->name('admin.terms.publish');
     Route::get('begriffe/neu', [TermController::class, 'create'])->middleware('can:edit-terms')->name('admin.terms.create');
+    // Abgleich mit dem Master (#180): ansehen und ein-/ausblenden mit «edit-terms», jetzt abgleichen mit «settings»
+    Route::get('abgleich', [MasterSyncController::class, 'index'])->middleware('can:edit-terms')->name('admin.master-sync');
+    Route::post('abgleich/sichtbarkeit', [MasterSyncController::class, 'visibility'])->middleware('can:edit-terms')->name('admin.master-sync.visibility');
+    Route::post('abgleich/jetzt', [MasterSyncController::class, 'run'])->middleware(['can:settings', 'throttle:5,10'])->name('admin.master-sync.run');
     // Einsammeln und Prüfen (Konzept Einsammeln, Prototyp)
     Route::get('einsammeln', [CurationController::class, 'index'])->middleware('can:edit-terms')->name('admin.curation');
     Route::post('einsammeln/text', [CurationController::class, 'scan'])->middleware(['can:edit-terms', 'throttle:20,1'])->name('admin.curation.scan');

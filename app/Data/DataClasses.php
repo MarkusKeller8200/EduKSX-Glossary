@@ -36,6 +36,8 @@ final class DataClasses
             'review_interval_months' => DataClass::Internal,
             // Pate der Kategorie (#438): Verweis auf ein Konto
             'sponsor_id' => DataClass::Internal,
+            // Abgleich mit dem Master (#180)
+            'origin' => DataClass::Internal,
         ],
         'category_translations' => [
             'id' => DataClass::Internal,
@@ -333,6 +335,8 @@ final class DataClasses
             'watch_hash' => DataClass::Internal,
             'watch_checked_at' => DataClass::Internal,
             'watch_changed_at' => DataClass::Internal,
+            // Abgleich mit dem Master (#180)
+            'origin' => DataClass::Internal,
             'watch_status' => DataClass::Internal,
         ],
         'term_aliases' => [
@@ -490,6 +494,11 @@ final class DataClasses
             'reviewed_by_id' => DataClass::Internal,
             // Prüfintervall (#436): nächste fällige Prüfung, nur für die Redaktion
             'review_due_at' => DataClass::Internal,
+            // Abgleich mit dem Master (#180): Herkunft, Stand im Master, ausgeblendet
+            'origin' => DataClass::Internal,
+            'master_revision' => DataClass::Internal,
+            'synced_at' => DataClass::Internal,
+            'is_hidden' => DataClass::Internal,
         ],
         // Statistik ohne Cookies (#495): Tageszähler ohne Personenbezug
         'usage_counts' => [

@@ -47,6 +47,10 @@ final class Settings
         'dump.require_password' => ['group' => 'Betrieb', 'label' => 'Vollständige Dumps nur mit Passwort', 'hint' => 'Administration › System und glossary:dump verlangen ein Passwort (AES-256).', 'type' => 'bool', 'env' => 'GLOSSARY_DUMP_REQUIRE_PASSWORD'],
         'metrics.token' => ['group' => 'Betrieb', 'label' => 'Token für die Metriken (/metrics)', 'hint' => 'Prometheus ruft /metrics mit «Authorization: Bearer <Token>» ab. Ohne Token sind die Metriken aus.', 'type' => 'secret', 'env' => 'GLOSSARY_METRICS_TOKEN'],
         'links.pages_url' => ['group' => 'Hinweise und Links', 'label' => 'Adresse der Lesefassung (GitHub Pages)', 'hint' => 'Mit https://; leer blendet den Link aus.', 'type' => 'url'],
+        // Abgleich mit dem Master (#180, docs/KONZEPT-ABGLEICH.md): nur Rolle «Instanz»
+        'abgleich.enabled' => ['group' => 'Abgleich mit dem Master', 'label' => 'Abgleich mit dem öffentlichen Glossary', 'hint' => 'Holt stündlich die veröffentlichten Begriffe des Masters (nur mit der Rolle «Instanz»). Übernommene Begriffe sind hier schreibgeschützt; unter «Abgleich» lassen sie sich aus- und einblenden.', 'type' => 'bool'],
+        'abgleich.master_url' => ['group' => 'Abgleich mit dem Master', 'label' => 'Adresse des Masters', 'hint' => 'Mit https://, ohne Pfad.', 'type' => 'url'],
+        'abgleich.mode' => ['group' => 'Abgleich mit dem Master', 'label' => 'Neue Begriffe aus dem Master', 'hint' => '«Zuerst prüfen»: neue bleiben ausgeblendet, bis sie unter «Abgleich» eingeblendet werden. Änderungen an übernommenen Begriffen kommen immer direkt.', 'type' => 'choice', 'options' => ['review_new' => 'zuerst prüfen', 'show_new' => 'sofort anzeigen']],
         // Entwicklungs-Sync (#478, DEC-041 A12): Rolle dieser Instanz
         'sync.role' => ['group' => 'Betrieb', 'label' => 'Rolle im Entwicklungs-Sync', 'hint' => '«Master» = öffentliches Glossary (prod), «Test» = Testumgebung, «Entwicklung» = dev (nicht mit APP_ENV=production), «Instanz» = selbst gehostet ohne Entwicklungs-Sync.', 'type' => 'choice', 'options' => ['instance' => 'Instanz', 'master' => 'Master', 'test' => 'Test', 'development' => 'Entwicklung'], 'env' => 'GLOSSARY_SYNC_ROLE'],
         // MCP-Server (#261, DEC-029 O2): öffentlich lesen für KI-Assistenten unter /mcp
@@ -89,6 +93,9 @@ final class Settings
             'dump.require_password' => (bool) config('glossary.dump_require_password', false),
             'metrics.token' => (string) config('glossary.metrics_token', ''),
             'sync.role' => (string) config('glossary.sync_role', 'instance'),
+            'abgleich.enabled' => false,
+            'abgleich.master_url' => 'https://glossary.eduksx.ch',
+            'abgleich.mode' => 'review_new',
             'candidates.anonymous' => true,
             'mcp.enabled' => (bool) config('glossary.mcp_enabled', false),
             'candidates.blocklist' => '',
@@ -192,6 +199,11 @@ final class Settings
         // Rolle «Entwicklung» nie in production (#478, DEC-041 A12)
         if (($values['sync.role'] ?? null) === 'development' && self::locked('sync.role') === null && app()->environment('production')) {
             throw new InvalidArgumentException('«Entwicklung» ist mit APP_ENV=production nicht erlaubt.');
+        }
+
+        // Abgleich nur auf einer Instanz (#180, A1): der Master und die eigenen Umgebungen gleichen nie ab
+        if (filter_var($values['abgleich.enabled'] ?? false, FILTER_VALIDATE_BOOL) && ($values['sync.role'] ?? self::get('sync.role')) !== 'instance') {
+            throw new InvalidArgumentException('Den Abgleich mit dem Master gibt es nur mit der Rolle «Instanz».');
         }
 
         return DB::transaction(function () use ($actor, $values): array {

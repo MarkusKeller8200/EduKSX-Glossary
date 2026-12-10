@@ -1,7 +1,7 @@
 # Konzept: Abgleich mit dem öffentlichen Glossary (Master)
 
-Stand: **Entwurf 14.11.2026, Abschnitt 4a beschlossen 21.11.2026** (**DEC-041**, #180, #478; Abschnitte 1–4 bleiben
-Vorschlag bis zur Umsetzung von #180). Konkretisiert U11 aus [KONZEPT-UPDATES.md](KONZEPT-UPDATES.md)
+Stand: **Entwurf 14.11.2026, Abschnitt 4a beschlossen 21.11.2026, A1–A11 beschlossen 10.12.2026** (**DEC-041**, #180,
+#478; umgesetzt in 0.22.0, Abweichungen in Abschnitt 4b). Konkretisiert U11 aus [KONZEPT-UPDATES.md](KONZEPT-UPDATES.md)
 (DEC-027). Auftrag aus dem Chat (14.11.2026):
 
 > Das öffentliche Glossary soll der Master sein. Jeder, der ein eigenes Glossary verwendet, soll seines mit dem Master
@@ -34,23 +34,23 @@ Vorschlag bis zur Umsetzung von #180). Konkretisiert U11 aus [KONZEPT-UPDATES.md
    Export, Index für die Einbindung, Permalink (`/g/{code}` → 404), GitHub Pages oder Plugins. In der Administration
    bleiben sie mit Hinweis «ausgeblendet» sichtbar.
 
-## 3. Entscheide (Vorschlag)
+## 3. Entscheide (beschlossen 10.12.2026)
 
-| Nr. | Frage                                            | Vorschlag                                                                                                                                                                                                                                                                          | Status    |
-| --- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| A1  | Wer ist Master?                                  | das öffentliche Glossary; eine Instanz gleicht nur mit **einem** Master ab; der Master selbst gleicht nie ab (Einstellung dort gesperrt)                                                                                                                                           | VORSCHLAG |
-| A2  | Kennung der Master-Begriffe                      | gleiche UUID und gleicher Permalink-Code wie im Master; Spalte `terms.origin` (`local` / `master`), dazu `master_revision` und `synced_at`                                                                                                                                         | VORSCHLAG |
-| A3  | Master-Begriffe lokal ändern?                    | **nein** – sie sind in der Instanz schreibgeschützt (Änderungen gehören in den Master, z. B. als Vorschlag dort); anpassen lässt sich die Darstellung wie bisher über Organisation bzw. «Meine Darstellung»                                                                        | VORSCHLAG |
-| A4  | Ausblenden                                       | eigenes Merkmal der Instanz `terms.is_hidden` (Vorgabe nein), nur für Master-Begriffe; ändert der Abgleich nie; jede Änderung mit wer/wann im Änderungsprotokoll                                                                                                                   | VORSCHLAG |
-| A5  | Wirkung «ausgeblendet»                           | wie nicht veröffentlicht: überall ausser in der Administration unsichtbar; Permalink 404; Verweise und Beziehungen darauf werden nicht angezeigt                                                                                                                                   | VORSCHLAG |
-| A6  | Art der Übernahme                                | wählbar je Instanz: **«alle neuen anzeigen»** (neue Master-Begriffe sofort sichtbar) oder **«neue zuerst prüfen»** (neue sind ausgeblendet, bis sie gewählt werden) – Vorgabe «neue zuerst prüfen»; Änderungen an bereits übernommenen Begriffen kommen immer direkt               | VORSCHLAG |
-| A7  | Zurückgezogen / zusammengeführt im Master        | folgt dem Master: zurückgezogen → zurückgezogen, zusammengeführt → Weiterleitung auf das Ziel; ein ausgeblendetes Ziel bleibt ausgeblendet                                                                                                                                         | VORSCHLAG |
-| A8  | Kategorien, Herkunft, Übersetzungen, Beziehungen | werden mit den Begriffen übernommen und sind wie diese schreibgeschützt – **mit Reihenfolge (`sort_order`) und Farbe der Labels (`color`)** wie im Master (Chat 14.11.2026); eigene Kategorien und Herkünfte behalten ihre Reihenfolge und Farbe und stehen nach denen des Masters | VORSCHLAG |
-| A9  | Konflikte mit eigenen Begriffen                  | gleiche Abkürzung bzw. Bezeichnung: beide bleiben, Hinweis in «Doppelte»; gleicher Slug: der Master-Begriff erhält einen Zusatz (`-master`); gleiche UUID oder gleicher Code: nicht möglich (eigene Begriffe haben eigene)                                                         | VORSCHLAG |
-| A10 | Zeitplan                                         | stündlich über den Dienst «scheduler», dazu «Jetzt abgleichen» in der Administration und `php artisan glossary:abgleich`                                                                                                                                                           | VORSCHLAG |
-| A11 | Fehler beim Abgleich                             | nichts teilweise übernehmen (Transaktion je Lauf); Meldung in der Administration und im Protokoll; nächster Lauf setzt beim letzten Cursor fort                                                                                                                                    | VORSCHLAG |
+| Nr. | Frage                                            | Vorschlag                                                                                                                                                                                                                                                                          | Status      |
+| --- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| A1  | Wer ist Master?                                  | das öffentliche Glossary; eine Instanz gleicht nur mit **einem** Master ab; der Master selbst gleicht nie ab (Einstellung dort gesperrt)                                                                                                                                           | BESCHLOSSEN |
+| A2  | Kennung der Master-Begriffe                      | gleiche UUID und gleicher Permalink-Code wie im Master; Spalte `terms.origin` (`local` / `master`), dazu `master_revision` und `synced_at`                                                                                                                                         | BESCHLOSSEN |
+| A3  | Master-Begriffe lokal ändern?                    | **nein** – sie sind in der Instanz schreibgeschützt (Änderungen gehören in den Master, z. B. als Vorschlag dort); anpassen lässt sich die Darstellung wie bisher über Organisation bzw. «Meine Darstellung»                                                                        | BESCHLOSSEN |
+| A4  | Ausblenden                                       | eigenes Merkmal der Instanz `terms.is_hidden` (Vorgabe nein), nur für Master-Begriffe; ändert der Abgleich nie; jede Änderung mit wer/wann im Änderungsprotokoll                                                                                                                   | BESCHLOSSEN |
+| A5  | Wirkung «ausgeblendet»                           | wie nicht veröffentlicht: überall ausser in der Administration unsichtbar; Permalink 404; Verweise und Beziehungen darauf werden nicht angezeigt                                                                                                                                   | BESCHLOSSEN |
+| A6  | Art der Übernahme                                | wählbar je Instanz: **«alle neuen anzeigen»** (neue Master-Begriffe sofort sichtbar) oder **«neue zuerst prüfen»** (neue sind ausgeblendet, bis sie gewählt werden) – Vorgabe «neue zuerst prüfen»; Änderungen an bereits übernommenen Begriffen kommen immer direkt               | BESCHLOSSEN |
+| A7  | Zurückgezogen / zusammengeführt im Master        | folgt dem Master: zurückgezogen → zurückgezogen, zusammengeführt → Weiterleitung auf das Ziel; ein ausgeblendetes Ziel bleibt ausgeblendet                                                                                                                                         | BESCHLOSSEN |
+| A8  | Kategorien, Herkunft, Übersetzungen, Beziehungen | werden mit den Begriffen übernommen und sind wie diese schreibgeschützt – **mit Reihenfolge (`sort_order`) und Farbe der Labels (`color`)** wie im Master (Chat 14.11.2026); eigene Kategorien und Herkünfte behalten ihre Reihenfolge und Farbe und stehen nach denen des Masters | BESCHLOSSEN |
+| A9  | Konflikte mit eigenen Begriffen                  | gleiche Abkürzung bzw. Bezeichnung: beide bleiben, Hinweis in «Doppelte»; gleicher Slug: der Master-Begriff erhält einen Zusatz (`-master`); gleiche UUID oder gleicher Code: nicht möglich (eigene Begriffe haben eigene)                                                         | BESCHLOSSEN |
+| A10 | Zeitplan                                         | stündlich über den Dienst «scheduler», dazu «Jetzt abgleichen» in der Administration und `php artisan glossary:abgleich`                                                                                                                                                           | BESCHLOSSEN |
+| A11 | Fehler beim Abgleich                             | nichts teilweise übernehmen (Transaktion je Lauf); Meldung in der Administration und im Protokoll; nächster Lauf setzt beim letzten Cursor fort                                                                                                                                    | BESCHLOSSEN |
 
-## 4. Datenmodell (Vorschlag)
+## 4. Datenmodell
 
 - `terms`: `origin` (`local`/`master`, CHECK), `master_revision` (Zahl, leer bei eigenen), `synced_at`, `is_hidden`
   (Wahrheitswert, Vorgabe falsch). Nur ergänzt, nichts umbenannt (U18).
@@ -58,6 +58,28 @@ Vorschlag bis zur Umsetzung von #180). Konkretisiert U11 aus [KONZEPT-UPDATES.md
 - `settings`: `sync.enabled`, `sync.master_url`, `sync.mode` (`show_new` / `review_new`), `sync.cursor`, `sync.last_run_at`,
   `sync.last_result`.
 - Datenklassen: alle neuen Spalten «intern»; der Abgleich überträgt keine Personendaten (DB B2).
+
+## 4b. Umsetzung (0.22.0, #180)
+
+- **Einstellungen** heissen `abgleich.enabled`, `abgleich.master_url` (Vorgabe `https://glossary.eduksx.ch`) und
+  `abgleich.mode` (`review_new` / `show_new`), Gruppe «Abgleich mit dem Master», damit sie sich nicht mit dem
+  Entwicklungs-Sync (`sync.role`) vermischen. Cursor, letzter Lauf und Ergebnis stehen als interner Eintrag
+  `abgleich.state` in `settings` (ohne Anzeige unter «Einstellungen»). Einschalten nur mit der Rolle «Instanz» (A1).
+- **Ausgeblendet (A4, A5)** heisst technisch: der Master-Begriff ist in der Instanz **nicht veröffentlicht**. Damit
+  gelten alle bestehenden Regeln für Website, Suche, API, Export, Index, Permalink und Einbindung ohne Sonderfälle, und
+  Abnehmer der Instanz (z. B. das Intranet) sehen im Change-Feed «unpublished». `is_hidden` hält die Wahl der Instanz
+  fest; `master_revision` leer heisst «im Master zurückgezogen» – solche Begriffe bringt auch «Einblenden» nicht zurück.
+- **Schreibschutz (A3)** in `GlossaryService`: Speichern, Veröffentlichen, Zurückziehen, Zusammenführen und «Recherche
+  geprüft» lehnen Master-Begriffe ab; «Veröffentlichen» mehrerer Begriffe überspringt sie. Nur der Abgleich ändert sie.
+- **Slug (A9):** wie bei jedem neuen Begriff eindeutig gemacht (`-2`, `-3` …) statt Zusatz `-master`.
+- **Listen (A8):** Reihenfolge des Masters als `sort_order` 1, 2, …; eigene Einträge werden einmalig um 1000 nach hinten
+  geschoben. Ein eigener Eintrag mit demselben Schlüssel wie im Master wird zum Master-Eintrag. Übersetzungen der Listen
+  folgen später.
+- **Fehler (A11):** Ein Lauf ist eine Transaktion; Netz- oder Formatfehler übernehmen nichts. Ein einzelner Begriff mit
+  ungültigen Werten wird übersprungen und im Ergebnis genannt, damit er nicht jeden weiteren Lauf blockiert.
+- **Oberfläche:** Administration › **Abgleich** (Stand, «Jetzt abgleichen», Liste mit Filter Ausgeblendet/Sichtbar/Alle,
+  Ein- und Ausblenden mehrerer Begriffe); Befehl `glossary:abgleich [--neu]`, stündlich um :25 über den Dienst
+  «scheduler».
 
 ## 4a. Entwicklungs-Sync zwischen dev, test und prod (beschlossen 21.11.2026, #478)
 
@@ -118,6 +140,7 @@ ohne Weiterleitungen, mit Zeit- und Grössenlimit.
 
 ## 8. Verlauf
 
+- 10.12.2026: A1–A11 beschlossen («nach den Vorschlägen umsetzen») und umgesetzt (#180); Abweichungen in 4b.
 - 23.11.2026: A16 und A17 nach Chat neu: Vergleichstabelle, Richtung pro Datensatz, jüngerer Stand als Vorgabe, Status
   wie auf der Quelle, nie löschen; «Holen» bleibt als «Ersetzen» (#503).
 - 21.11.2026: Abschnitt 4a für alle Paare dev/test/prod erweitert (#478, #381 zusammengeführt), Rolle `test`,
