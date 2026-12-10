@@ -520,6 +520,8 @@ final class DataClasses
             'two_factor_last_step' => DataClass::Internal,
             'status' => DataClass::Internal,
             'blocked_at' => DataClass::Personal,
+            'deletion_scheduled_at' => DataClass::Internal,
+            'deletion_scheduled_by_id' => DataClass::Internal,
             'community_name' => DataClass::Personal,
             'function' => DataClass::Personal,
             'institution_type' => DataClass::Internal,

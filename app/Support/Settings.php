@@ -32,6 +32,7 @@ final class Settings
     public const DEFINITIONS = [
         'retention.inactive_months' => ['group' => 'Löschfristen', 'label' => 'Inaktive Community-Konten löschen nach', 'hint' => 'Ohne Anmeldung; vorher kommt ein Hinweis per Mail.', 'type' => 'int', 'min' => 6, 'max' => 60, 'unit' => 'Monaten'],
         'retention.notice_days' => ['group' => 'Löschfristen', 'label' => 'Hinweis vor der Löschung', 'hint' => 'Tage zwischen Hinweis und Löschung.', 'type' => 'int', 'min' => 7, 'max' => 90, 'unit' => 'Tage'],
+        'retention.account_deletion_days' => ['group' => 'Löschfristen', 'label' => 'Durch die Verwaltung gelöschte Konten endgültig löschen nach', 'hint' => 'Bis dahin gesperrt und durch Super-Admins wiederherstellbar.', 'type' => 'int', 'min' => 7, 'max' => 90, 'unit' => 'Tagen'],
         'retention.audit_years' => ['group' => 'Löschfristen', 'label' => 'Audit-Protokoll aufbewahren', 'hint' => 'Danach werden Einträge gelöscht. Höchstfrist der Plattform: 1 Jahr.', 'type' => 'int', 'min' => 1, 'max' => 1, 'unit' => 'Jahre'],
         'retention.proposal_months' => ['group' => 'Löschfristen', 'label' => 'Vorschläge mit Personenbezug', 'hint' => 'Nach Abschluss; danach ohne Personenbezug («Community»).', 'type' => 'int', 'min' => 6, 'max' => 60, 'unit' => 'Monate'],
         'source_check.months' => ['group' => 'Quellenprüfung', 'label' => 'Wiedervorlage der Herkunft nach', 'hint' => 'Seite «Prüfung»: Herkunft nie oder vor dieser Zeit geprüft.', 'type' => 'int', 'min' => 1, 'max' => 60, 'unit' => 'Monaten'],
@@ -73,6 +74,7 @@ final class Settings
             'retention.inactive_months' => (int) config('glossary.retention.inactive_months', 24),
             'retention.notice_days' => (int) config('glossary.retention.notice_days', 30),
             'retention.audit_years' => (int) config('glossary.retention.audit_years', 1),
+            'retention.account_deletion_days' => (int) config('glossary.retention.account_deletion_days', 30),
             'retention.proposal_months' => 24,
             'source_check.months' => 12,
             'publish.four_eyes' => false,

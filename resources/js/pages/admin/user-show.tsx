@@ -19,6 +19,10 @@ type Benutzer = {
     letzte_anmeldung: string | null;
     status: string;
     gesperrt_am: string | null;
+    /** zum Löschen vorgemerkt (#626) */
+    geloescht_am: string | null;
+    loeschen_am: string | null;
+    darf_wiederherstellen: boolean;
     zweiter_faktor: boolean;
     angelegt: string | null;
     angaben: {
@@ -134,7 +138,17 @@ export default function UserShow({
                         </p>
                     ) : null}
                     <p className="mt-2 flex flex-wrap gap-2 text-sm">
-                        {b.status === 'blocked' ? (
+                        {b.geloescht_am ? (
+                            <Badge variant="destructive">
+                                gelöscht am {datum(b.geloescht_am)}, endgültig
+                                am{' '}
+                                {b.loeschen_am
+                                    ? new Date(
+                                          b.loeschen_am,
+                                      ).toLocaleDateString('de-CH')
+                                    : '–'}
+                            </Badge>
+                        ) : b.status === 'blocked' ? (
                             <Badge variant="secondary">
                                 gesperrt seit {datum(b.gesperrt_am)}
                             </Badge>
@@ -148,7 +162,29 @@ export default function UserShow({
                         </Badge>
                     </p>
                 </div>
-                {b.selbst ? null : (
+                {b.selbst ? null : b.geloescht_am ? (
+                    <div className="flex flex-wrap gap-2">
+                        {b.darf_wiederherstellen ? (
+                            <Button
+                                variant="outline"
+                                disabled={sending}
+                                onClick={() =>
+                                    aktion(
+                                        'wiederherstellen',
+                                        'Konto wiederherstellen? Es bleibt gesperrt, bis es entsperrt wird.',
+                                    )
+                                }
+                            >
+                                Wiederherstellen
+                            </Button>
+                        ) : null}
+                        <Button variant="outline" asChild>
+                            <a href={`/admin/benutzer/${b.id}/daten`}>
+                                Daten exportieren
+                            </a>
+                        </Button>
+                    </div>
+                ) : (
                     <div className="flex flex-wrap gap-2">
                         {b.status === 'blocked' ? (
                             <Button
@@ -210,6 +246,18 @@ export default function UserShow({
                                 Zweiten Faktor zurücksetzen
                             </Button>
                         ) : null}
+                        <Button
+                            variant="destructive"
+                            disabled={sending}
+                            onClick={() =>
+                                aktion(
+                                    'loeschen',
+                                    'Konto löschen? Es wird sofort gesperrt und nach Ablauf der Frist endgültig gelöscht; bis dahin können Super-Admins es wiederherstellen. Danach werden auch die Angaben im Verlauf ersetzt.',
+                                )
+                            }
+                        >
+                            Konto löschen
+                        </Button>
                     </div>
                 )}
             </div>

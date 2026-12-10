@@ -630,6 +630,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `two_factor_last_step` | intern |
 | `status` | intern |
 | `blocked_at` | personenbezogen |
+| `deletion_scheduled_at` | intern |
+| `deletion_scheduled_by_id` | intern |
 | `community_name` | personenbezogen |
 | `function` | personenbezogen |
 | `institution_type` | intern |

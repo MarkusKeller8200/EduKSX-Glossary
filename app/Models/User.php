@@ -118,6 +118,7 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'immutable_datetime',
             'two_factor_last_step' => 'integer',
             'blocked_at' => 'immutable_datetime',
+            'deletion_scheduled_at' => 'immutable_datetime',
             'last_login_on' => 'immutable_date',
         ];
     }
