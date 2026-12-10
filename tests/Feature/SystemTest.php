@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Mail\TestMail;
 use App\Models\Role;
 use App\Models\UserAudit;
-use App\Support\MailSetup;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -28,13 +28,13 @@ class SystemTest extends TestCase
     public function test_versand_gilt_nur_mit_echtem_mailer_und_absender_als_eingerichtet(): void
     {
         config(['mail.default' => 'log', 'mail.from.address' => 'noreply@eduksx.ch']);
-        $this->assertFalse(MailSetup::configured());
+        $this->assertFalse(MailConnections::configured());
 
         config(['mail.default' => 'smtp', 'mail.from.address' => 'hello@example.com']);
-        $this->assertFalse(MailSetup::configured());
+        $this->assertFalse(MailConnections::configured());
 
         config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
-        $this->assertTrue(MailSetup::configured());
+        $this->assertTrue(MailConnections::configured());
     }
 
     public function test_testmail_wird_versendet_und_protokolliert(): void

@@ -5,7 +5,9 @@ namespace App\Access;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\MailSetup;
+use App\Support\Settings;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 
@@ -37,7 +39,11 @@ final class AccountManager
 
     public function unblock(?User $actor, User $target): void
     {
-        $this->authorize($actor, $target, 'account.unblocked', fn () => null);
+        $this->authorize($actor, $target, 'account.unblocked', function () use ($target): void {
+            if ($target->deletion_scheduled_at !== null) {
+                throw new AccessDenied('Das Konto ist zum Löschen vorgemerkt; zuerst wiederherstellen.');
+            }
+        });
         $target->forceFill(['status' => 'active', 'blocked_at' => null])->save();
     }
 
@@ -66,7 +72,7 @@ final class AccountManager
             if (! $target->isActive()) {
                 throw new AccessDenied('Das Konto ist gesperrt oder noch nicht bestätigt.');
             }
-            if (! MailSetup::configured()) {
+            if (! MailConnections::configured()) {
                 throw new AccessDenied('Der Mailversand ist nicht eingerichtet.');
             }
         });
@@ -103,6 +109,62 @@ final class AccountManager
 
         $this->endSessions($target);
         $target->delete();
+    }
+
+    /**
+     * Konto durch die Verwaltung löschen (#626, docs/LOESCHKONZEPT.md): sofort gesperrt und vorläufig gelöscht
+     * (Sitzungen beendet); endgültig löscht `glossary:loeschfristen` nach der Frist. Bis dahin können Super-Admins
+     * (Recht «system») das Konto wiederherstellen.
+     */
+    public function scheduleDeletion(?User $actor, User $target): void
+    {
+        $this->authorize($actor, $target, 'account.deletion_scheduled', function () use ($actor, $target): void {
+            if ($actor !== null && $actor->id === $target->id) {
+                throw new AccessDenied('Das eigene Konto unter «Mein Konto» löschen.');
+            }
+            if ($target->deletion_scheduled_at !== null) {
+                throw new AccessDenied('Das Konto ist bereits zum Löschen vorgemerkt.');
+            }
+            if ($target->isDeveloper() && ! $this->othersActive(fn (User $u): bool => $u->isDeveloper(), $target)) {
+                throw new AccessDenied('Das letzte aktive Developer-Konto kann nicht gelöscht werden.');
+            }
+            if ($target->hasPermission('manage-users') && ! $this->othersActive(fn (User $u): bool => $u->hasPermission('manage-users'), $target)) {
+                throw new AccessDenied('Das letzte aktive Konto mit «Benutzer und Rollen verwalten» kann nicht gelöscht werden.');
+            }
+        });
+
+        $target->forceFill([
+            'status' => 'blocked',
+            'blocked_at' => $target->blocked_at ?? now(),
+            'deletion_scheduled_at' => now(),
+            'deletion_scheduled_by_id' => $actor?->id,
+        ])->save();
+        $this->endSessions($target);
+    }
+
+    /** Vorgemerktes Konto wiederherstellen (#626): nur Super-Admins bzw. Server; das Konto bleibt gesperrt. */
+    public function restoreDeletion(?User $actor, User $target): void
+    {
+        try {
+            if ($actor !== null && ! $actor->hasPermission('system')) {
+                throw new AccessDenied('Wiederherstellen können nur Super-Admins.');
+            }
+            if ($target->deletion_scheduled_at === null) {
+                throw new AccessDenied('Das Konto ist nicht zum Löschen vorgemerkt.');
+            }
+        } catch (AccessDenied $e) {
+            Audit::log($actor, $target, 'account.deletion_restored', ['reason' => $e->getMessage()], 'denied');
+
+            throw $e;
+        }
+        Audit::log($actor, $target, 'account.deletion_restored');
+        $target->forceFill(['deletion_scheduled_at' => null, 'deletion_scheduled_by_id' => null])->save();
+    }
+
+    /** Tag der endgültigen Löschung eines vorgemerkten Kontos; null, wenn nicht vorgemerkt. */
+    public static function deletionDue(User $user): ?CarbonImmutable
+    {
+        return $user->deletion_scheduled_at?->addDays(Settings::int('retention.account_deletion_days'));
     }
 
     /** Alle Sitzungen eines Kontos sofort beenden (Datenbank-Sitzungen). */

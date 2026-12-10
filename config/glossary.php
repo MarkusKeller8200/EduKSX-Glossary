@@ -69,6 +69,7 @@ return [
     'retention' => [
         'inactive_months' => (int) env('GLOSSARY_RETENTION_INACTIVE_MONTHS', 24),
         'notice_days' => 30,
+        'account_deletion_days' => (int) env('GLOSSARY_RETENTION_ACCOUNT_DELETION_DAYS', 30),   // durch die Verwaltung gelöscht (#626)
         'audit_years' => (int) env('GLOSSARY_RETENTION_AUDIT_YEARS', 1),   // Höchstfrist der Plattform: 1 Jahr (#586)
     ],
 

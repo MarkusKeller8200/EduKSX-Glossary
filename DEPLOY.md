@@ -96,12 +96,15 @@ docker compose exec app php artisan glossary:developer E-MAIL --grund="Erstes Se
 
 3. Prüfen: `https://glossary.eduksx.ch/up`, `https://glossary.eduksx.ch/versionen`, Anmelden unter `/anmelden`.
 
-## 6. E-Mail-Versand (#40, #219)
+## 6. E-Mail-Versand (#40, #219, #657)
 
-**Einfachster Weg:** Administration → System → «Versand einrichten» (Recht `system`): Anbieter wählen, Zugang
-eintragen, «Speichern und testen». Das Passwort wird verschlüsselt in der Datenbank gespeichert. Das geht nur, wenn
-`MAIL_MAILER` **nicht** in der Umgebung bzw. `.env` des Servers steht – sonst gilt die Umgebung (Vorrang) und das
-Formular ist gesperrt. Alternative für den Betrieb mit Secrets: wie folgt über `.env`.
+**Einfachster Weg:** Administration → System → «Verbindungen» (Recht `system`, Baustein von `eduksx/core`): Verbindung
+anlegen (Vorlage Infomaniak, Hostinger oder eigener SMTP-Server; Microsoft 365 über Graph bzw. Google Workspace über die
+Gmail-API, beide nur mit OAuth), Testmail senden. Erst nach einer erfolgreichen Testmail gilt die Standard-Verbindung
+als eingerichtet. Zugangsdaten stehen verschlüsselt (APP_KEY) in der Tabelle `mail_connections` und werden nie
+angezeigt. Eine bis 0.21 gespeicherte Einstellung wird beim Update zur Standard-Verbindung. Das geht nur, wenn
+`MAIL_MAILER` **nicht** in der Umgebung bzw. `.env` des Servers steht – sonst gilt die Umgebung (Vorrang) und die
+Verbindungen sind gesperrt. Alternative für den Betrieb mit Secrets: wie folgt über `.env`.
 
 Der Versand ist an keinen Anbieter gebunden. Eingestellt wird er in `/docker/glossary/.env` auf dem Server;
 Zugangsdaten nie ins Repository. Danach `docker compose up -d` und in der Administration unter **System** eine

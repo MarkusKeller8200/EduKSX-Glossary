@@ -13,13 +13,29 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   wird erst mit dem Merge. Andere Pakete bleiben bei Dependabot. Der CI-Job `core-version` warnt, solange eine
   neuere Core-Version vorliegt (kein Abbruch). Im Composer-Eintrag für Core steht dafür `"name": "eduksx/core"`.
   Einrichten: Renovate-App (github.com/apps/renovate) nur für dieses Repository installieren.
+- **Abgleich mit dem öffentlichen Glossary (#180):** Selbst gehostete Installationen übernehmen auf Wunsch die
+  veröffentlichten Begriffe, Kategorien und Herkünfte des öffentlichen Glossary, stündlich oder mit «Jetzt
+  abgleichen» (Einstellungen › Abgleich mit dem Master). Neue Begriffe bleiben je nach Einstellung zuerst ausgeblendet;
+  unter Administration › Abgleich lassen sie sich einzeln oder gesammelt ein- und ausblenden. Ausgeblendete Begriffe
+  erscheinen nirgends öffentlich. Übernommene Begriffe sind schreibgeschützt; Änderungen, Rückzüge und
+  Zusammenführungen im öffentlichen Glossary werden nachgeführt, Reihenfolge und Farben der Kategorien ebenfalls.
+  Neu auch als Serverbefehl `glossary:abgleich`.
 - **Stufe als Stempel hinter der Version (#649):** Fusszeile, Seite «Versionen» und Administration zeigen hinter der
   Version die Stufe des laufenden Stands: «DEV» auf dev, «BETA» bzw. «RC» auf test, auf prod nur die Version ohne
   Stempel; der Commit steht im Tooltip. Die Werte kommen beim Bauen aus `release.py build-info`; ohne Angabe gilt
   «DEV». Die Status-API liefert neu `app_label` und `app_stage`.
+- **Konten durch die Verwaltung löschen (#626):** Unter «Benutzer» lässt sich ein Konto löschen. Es ist sofort gesperrt
+  und wird nach der Frist (Vorgabe 30 Tage, unter «Einstellungen → Löschfristen») endgültig gelöscht; dabei werden die
+  Angaben auch im Verlauf ersetzt. Bis dahin können Super-Admins es wiederherstellen; es bleibt gesperrt, bis es
+  entsperrt wird. Jeder Schritt steht im Protokoll. Neu auch als Serverbefehl `glossary:konto-loeschen`.
 
 ### Geändert
 
+- **E-Mail-Versand über den Baustein von EduKSX-Core (#657):** `eduksx/core` 0.7 statt 0.4. Unter Administration ›
+  System lassen sich mehrere Verbindungen verwalten (SMTP mit Vorlagen für Infomaniak und Hostinger, Microsoft 365 über
+  Graph, Google Workspace über die Gmail-API), je mit Testmail; genau eine ist Standard. Die bisherige Einstellung wird
+  beim Update zur Standard-Verbindung, das Passwort bleibt verschlüsselt und wird nie angezeigt. Steht `MAIL_MAILER` in
+  der Umgebung, gilt wie bisher die Umgebung. Ohne geprüfte Standard-Verbindung bleibt die Selbstregistrierung aus.
 - **Blueprint 0.10.0 übernommen (vorher 0.6.1, #642, #647):** Die Konformitätsprüfung meldet ihr Ergebnis an den
   Blueprint (auch nach dem Merge eines Update-PRs), CodeQL legt als «Nicht geplant» geschlossene Funde nicht erneut an,
   die Prüfungen kennen Umgebungsvariablen (`[ci] umgebung`), und erzeugte Markdown- und JSON-Dateien sind

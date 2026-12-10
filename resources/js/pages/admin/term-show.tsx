@@ -33,6 +33,9 @@ type Begriff = Record<string, unknown> & {
     geprueft_am: string | null;
     /** Prüfintervall (#436): nächste fällige Prüfung (JJJJ-MM-TT) */
     naechste_pruefung?: string | null;
+    /** Abgleich mit dem Master (#180): schreibgeschützt, ggf. ausgeblendet */
+    aus_master?: boolean;
+    ausgeblendet?: boolean;
     nutzung?: {
         aufrufe: number;
         hilfreich_ja: number;
@@ -294,7 +297,7 @@ export default function TermShow({
                         </span>
                     </p>
                 </div>
-                {b.zusammengefuehrt_in ? null : (
+                {b.zusammengefuehrt_in || b.aus_master ? null : (
                     <div className="flex flex-wrap gap-2">
                         <Button asChild variant="outline">
                             <Link href={`/admin/begriffe/${b.id}/bearbeiten`}>
@@ -393,6 +396,26 @@ export default function TermShow({
             {formFehler ? (
                 <Alert className="mt-6" variant="destructive" role="alert">
                     <AlertDescription>{formFehler}</AlertDescription>
+                </Alert>
+            ) : null}
+
+            {b.aus_master ? (
+                <Alert className="mt-6" role="note">
+                    <AlertDescription>
+                        Dieser Begriff stammt aus dem öffentlichen Glossary und
+                        ist hier schreibgeschützt. Änderungen bitte dort
+                        vorschlagen.{' '}
+                        {b.ausgeblendet
+                            ? 'Er ist ausgeblendet und erscheint nirgends öffentlich.'
+                            : null}{' '}
+                        <Link
+                            href="/admin/abgleich"
+                            className="text-link underline-offset-4 hover:underline"
+                        >
+                            Ein- und ausblenden unter «Abgleich»
+                        </Link>
+                        .
+                    </AlertDescription>
                 </Alert>
             ) : null}
 

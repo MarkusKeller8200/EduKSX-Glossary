@@ -9,6 +9,7 @@ use App\Enums\ResearchBasis;
 use App\Enums\TermStatus;
 use App\Glossary\FourEyesRequired;
 use App\Glossary\GlossaryService;
+use App\Glossary\MasterTermLocked;
 use App\Glossary\OfficialFieldLocked;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
@@ -149,6 +150,9 @@ class TermController extends Controller
                 'recherche' => $term->research_basis,
                 'geprueft_am' => $term->reviewed_at?->toIso8601String(),
                 'naechste_pruefung' => $term->review_due_at?->toDateString(),   // Prüfintervall (#436)
+                // Abgleich mit dem Master (#180): schreibgeschützt, ggf. ausgeblendet
+                'aus_master' => $term->isFromMaster(),
+                'ausgeblendet' => $term->isFromMaster() && $term->is_hidden,
                 // Aufrufe und Rückmeldungen (#437, P5/P6), nur Zähler, nur für die Redaktion
                 'nutzung' => $term->published_revision_id !== null ? Usage::forTerm($term->code) : null,
                 'geprueft_von' => $term->reviewed_by_id !== null ? User::query()->whereKey($term->reviewed_by_id)->value('name') : null,
@@ -219,8 +223,12 @@ class TermController extends Controller
         return redirect("/admin/begriffe/{$term->id}")->with('status', 'Begriff angelegt (Entwurf).');
     }
 
-    public function edit(Term $term): Response
+    public function edit(Term $term): Response|RedirectResponse
     {
+        if ($term->isFromMaster()) {
+            return redirect("/admin/begriffe/{$term->id}")->withErrors(['form' => (new MasterTermLocked)->getMessage()]);
+        }
+
         return Inertia::render('admin/term-form', [
             'begriff' => ['id' => $term->id, 'titel' => $term->title()],
             'werte' => $this->formData($term),
@@ -296,7 +304,7 @@ class TermController extends Controller
         $before = $term->published_revision_id;
         try {
             $term = $this->glossary->publish($term, $this->currentUserOrNull($request));
-        } catch (FourEyesRequired $e) {
+        } catch (FourEyesRequired|MasterTermLocked $e) {
             return back()->withErrors(['veroeffentlichen' => $e->getMessage()])->with('status', $e->getMessage());
         }
 
@@ -310,7 +318,11 @@ class TermController extends Controller
             return back()->withErrors(['recherche' => 'Begriff wurde zusammengeführt.']);
         }
         $wasAi = $term->research_basis === ResearchBasis::AiAssisted->value;
-        $term = $this->glossary->confirmReview($term, $this->currentUserOrNull($request));
+        try {
+            $term = $this->glossary->confirmReview($term, $this->currentUserOrNull($request));
+        } catch (MasterTermLocked $e) {
+            return back()->withErrors(['recherche' => $e->getMessage()]);
+        }
         // Prüfintervall (#436): dieselbe Aktion ist «geprüft, unverändert»
         $next = $term->review_due_at?->format('d.m.Y');
 
@@ -319,7 +331,11 @@ class TermController extends Controller
 
     public function unpublish(Request $request, Term $term): RedirectResponse
     {
-        $this->glossary->unpublish($term, $this->currentUserOrNull($request));
+        try {
+            $this->glossary->unpublish($term, $this->currentUserOrNull($request));
+        } catch (MasterTermLocked $e) {
+            return back()->withErrors(['veroeffentlichen' => $e->getMessage()]);
+        }
 
         return back()->with('status', 'Veröffentlichung zurückgezogen – der Begriff ist nicht mehr öffentlich.');
     }

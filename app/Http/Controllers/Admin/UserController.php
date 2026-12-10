@@ -47,6 +47,8 @@ class UserController extends Controller
         'mfa.recovery_used' => 'Wiederherstellungscode verwendet',
         'account.password' => 'Passwort geändert',
         'account.deleted' => 'Konto gelöscht',
+        'account.deletion_scheduled' => 'Konto zum Löschen vorgemerkt',
+        'account.deletion_restored' => 'Gelöschtes Konto wiederhergestellt',
         'role.requested' => 'Als Moderator/in beworben',
         'account.notices_reset' => 'Hinweise wieder angezeigt',
         'role.request_withdrawn' => 'Bewerbung zurückgezogen',
@@ -81,6 +83,7 @@ class UserController extends Controller
             'id' => $u->id, 'name' => 'Bearbeitung eingeschränkt', 'community_name' => null, 'einrichtung' => '', 'email' => '',
             'rollen' => [], 'status' => $u->status, 'zweiter_faktor' => false,
             'organisation' => null, 'letzte_anmeldung' => null, 'angelegt' => null,
+            'loeschen_am' => AccountManager::deletionDue($u)?->toDateString(),
         ] : [
             'id' => $u->id,
             'name' => $u->name,
@@ -93,6 +96,8 @@ class UserController extends Controller
             'organisation' => $memberships[$u->id] ?? null,
             'letzte_anmeldung' => $u->last_login_on?->toDateString(),
             'angelegt' => $u->created_at?->toDateString(),
+            // zum Löschen vorgemerkt (#626): Tag der endgültigen Löschung
+            'loeschen_am' => AccountManager::deletionDue($u)?->toDateString(),
         ])->all();
 
         return Inertia::render('admin/users', ['benutzer' => $users]);
@@ -192,6 +197,10 @@ class UserController extends Controller
                 'letzte_anmeldung' => $user->last_login_on?->toDateString(),
                 'status' => $user->status,
                 'gesperrt_am' => $user->blocked_at?->toIso8601String(),
+                // zum Löschen vorgemerkt (#626): vorläufig gelöscht am, endgültig am; wiederherstellen nur Super-Admins
+                'geloescht_am' => $user->deletion_scheduled_at?->toIso8601String(),
+                'loeschen_am' => AccountManager::deletionDue($user)?->toDateString(),
+                'darf_wiederherstellen' => $actor->hasPermission('system'),
                 'zweiter_faktor' => $user->hasTwoFactor(),
                 'angelegt' => $user->created_at?->toIso8601String(),
                 // Alle Angaben lesend (#414), ohne Geheimnisse (Passwort, zweiter Faktor, Tokens) – docs/DATENKLASSEN.md
@@ -270,6 +279,20 @@ class UserController extends Controller
     public function resetTwoFactor(Request $request, User $user): RedirectResponse
     {
         return $this->account(fn () => $this->accounts->resetTwoFactor($this->currentUser($request), $user), 'Zweiter Faktor zurückgesetzt – bei der nächsten Anmeldung neu einrichten.');
+    }
+
+    /** Konto löschen (#626): sofort gesperrt, endgültig nach der Frist. */
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        $this->account(fn () => $this->accounts->scheduleDeletion($this->currentUser($request), $user), '');
+
+        return back()->with('status', 'Konto gelöscht – gesperrt bis zur endgültigen Löschung am '.AccountManager::deletionDue($user)?->format('d.m.Y').'.');
+    }
+
+    /** Vorgemerktes Konto wiederherstellen (#626): nur Super-Admins; bleibt gesperrt. */
+    public function restore(Request $request, User $user): RedirectResponse
+    {
+        return $this->account(fn () => $this->accounts->restoreDeletion($this->currentUser($request), $user), 'Konto wiederhergestellt – es bleibt gesperrt, bis es entsperrt wird.');
     }
 
     // ---------- intern ----------

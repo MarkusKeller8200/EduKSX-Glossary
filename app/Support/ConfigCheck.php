@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -89,14 +90,18 @@ final class ConfigCheck
         }
 
         // Mail und Warteschlange
-        $mailHint = MailSettings::unverified()
-            ? 'In der Administration eingestellt, aber noch ohne erfolgreiche Testmail (Systemseite).'
+        // Versand über den Core-Baustein (#657): Umgebung oder geprüfte Standard-Verbindung
+        $default = MailConnections::locked() ? null : MailConnections::default();
+        $mailHint = $default !== null && ! $default->verified()
+            ? 'Standard-Verbindung eingestellt, aber noch ohne erfolgreiche Testmail (Systemseite).'
             : 'Ohne Versand gibt es keine Registrierung und kein «Passwort vergessen» (Systemseite oder MAIL_MAILER, MAIL_FROM_ADDRESS).';
-        $add('Mail', 'Versand eingerichtet', MailSetup::configured() ? self::OK : self::WARNUNG,
-            MailSetup::configured() ? (string) config('mail.default').' ('.MailSettings::source().')' : $mailHint);
+        $add('Mail', 'Versand eingerichtet', MailConnections::configured() ? self::OK : self::WARNUNG,
+            MailConnections::configured()
+                ? (MailConnections::locked() ? (string) config('mail.default').' (Umgebung)' : (string) $default?->name.' (Administration)')
+                : $mailHint);
         $sync = config('queue.default') === 'sync';
-        $add('Mail', 'Warteschlange (QUEUE_CONNECTION)', $production && $sync && MailSetup::configured() ? self::WARNUNG : self::OK,
-            $production && $sync && MailSetup::configured() ? 'Mit «sync» gibt es keine Wiederholung bei Fehlern; «database» mit Dienst «worker» verwenden.' : (string) config('queue.default'));
+        $add('Mail', 'Warteschlange (QUEUE_CONNECTION)', $production && $sync && MailConnections::configured() ? self::WARNUNG : self::OK,
+            $production && $sync && MailConnections::configured() ? 'Mit «sync» gibt es keine Wiederholung bei Fehlern; «database» mit Dienst «worker» verwenden.' : (string) config('queue.default'));
 
         // Paare: beide oder keiner
         foreach ([
