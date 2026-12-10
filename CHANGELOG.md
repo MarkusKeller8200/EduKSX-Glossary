@@ -12,6 +12,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Version die Stufe des laufenden Stands: «DEV» auf dev, «BETA» bzw. «RC» auf test, auf prod nur die Version ohne
   Stempel; der Commit steht im Tooltip. Die Werte kommen beim Bauen aus `release.py build-info`; ohne Angabe gilt
   «DEV». Die Status-API liefert neu `app_label` und `app_stage`.
+- **Konten durch die Verwaltung löschen (#626):** Unter «Benutzer» lässt sich ein Konto löschen. Es ist sofort gesperrt
+  und wird nach der Frist (Vorgabe 30 Tage, unter «Einstellungen → Löschfristen») endgültig gelöscht; dabei werden die
+  Angaben auch im Verlauf ersetzt. Bis dahin können Super-Admins es wiederherstellen; es bleibt gesperrt, bis es
+  entsperrt wird. Jeder Schritt steht im Protokoll. Neu auch als Serverbefehl `glossary:konto-loeschen`.
 
 ### Geändert
 

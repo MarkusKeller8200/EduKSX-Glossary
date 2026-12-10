@@ -24,6 +24,8 @@ type Konto = {
     organisation: { id: string; name: string; rolle: string } | null;
     letzte_anmeldung: string | null;
     angelegt: string | null;
+    /** zum Löschen vorgemerkt (#626): Tag der endgültigen Löschung */
+    loeschen_am: string | null;
 };
 
 const GRUPPIERT = 'glossary.admin.users.gruppiert';
@@ -250,7 +252,14 @@ export default function Users({ benutzer }: { benutzer: Konto[] }) {
                                 `${b.status}${b.zweiter_faktor ? '' : ' ohne2fa'}`,
                             cell: (b) => (
                                 <div className="flex flex-wrap gap-1">
-                                    {b.status === 'blocked' ? (
+                                    {b.loeschen_am ? (
+                                        <Badge variant="destructive">
+                                            gelöscht, endgültig{' '}
+                                            {new Date(
+                                                b.loeschen_am,
+                                            ).toLocaleDateString('de-CH')}
+                                        </Badge>
+                                    ) : b.status === 'blocked' ? (
                                         <Badge variant="secondary">
                                             gesperrt
                                         </Badge>
