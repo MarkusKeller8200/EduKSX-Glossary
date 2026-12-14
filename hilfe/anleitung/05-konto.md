@@ -1,7 +1,7 @@
 ---
 titel: Konto anlegen und anmelden
 gruppe: konto
-routen: login, login.*, register, password.*, sso.*, two-factor.*
+routen: login, login.*, register, register.*, password.*, sso.*, two-factor.*
 ---
 
 Zum Lesen brauchen Sie kein Konto. Mit einem Konto können Sie Begriffe vorschlagen, exportieren und die Darstellung
