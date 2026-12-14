@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Access\RoleRequests;
 use App\Models\User;
 use App\Support\AppVersion;
+use App\Support\Manual;
 use App\Support\Palette;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -43,6 +44,8 @@ class HandleInertiaRequests extends Middleware
                 ? ['fehlt' => app(RoleRequests::class)->missing($user)]
                 : null,
             'appVersion' => AppVersion::info(),
+            // Kapitel der Anleitung zur aktuellen Seite (#671), für die Hilfe-Schaltfläche
+            'hilfeKapitel' => fn (): ?string => (new Manual)->chapterFor($request->route()?->getName()),
             'links' => [
                 // einstellbar (#106); leer = Link ausblenden
                 'githubRepo' => Settings::string('links.github_repo') ?: null,

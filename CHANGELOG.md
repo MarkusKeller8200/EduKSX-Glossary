@@ -6,6 +6,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- **Anleitung und Neuigkeiten (#671, Stufe 1):** Die Hilfe hat einen neuen ersten Reiter «Anleitung» mit allen
+  Funktionen in einfacher Sprache, Bildschirmfotos (Desktop und Handy), Suche und Sprungmarke je Kapitel
+  (`/hilfe/anleitung#<kapitel>`). Das Fragezeichen im Kopf öffnet das Kapitel zur aktuellen Seite. «Versionen» zeigt je
+  Version «Das ist neu» in einfacher Sprache. Quelle ist der Ordner `hilfe/` (Kapitel, Neuigkeiten, Bilder); GitHub
+  Pages veröffentlicht dieselben Inhalte unter `anleitung/` und `neuigkeiten/` mit Suche (Pagefind). Die
+  Bildschirmfotos nimmt der Workflow «doku-bilder» mit Playwright auf. Ein Test prüft, dass jede Seite ein Kapitel hat
+  und alle Bilder vorhanden sind (docs/KONZEPT-DOKU.md).
+
 ## [0.22.0] – 2026-12-10
 
 ### Hinzugefügt

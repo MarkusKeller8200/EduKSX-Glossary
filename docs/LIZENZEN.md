@@ -91,5 +91,7 @@ Erzeugt aus `docs/third-party.json` mit `python3 .github/blueprint/third_party.p
 | [mockery/mockery](https://github.com/mockery/mockery)                                         | Tests (Mocks)                              | BSD-3-Clause | ✅ ja      |
 | [nunomaduro/collision](https://github.com/nunomaduro/collision)                               | Fehlerausgabe in der Konsole               | MIT          | ✅ ja      |
 | [phpunit/phpunit](https://phpunit.de/)                                                        | Tests                                      | BSD-3-Clause | ✅ ja      |
+| [Playwright](https://playwright.dev)                                                          | Bildschirmfotos der Anleitung              | Apache-2.0   | ✅ ja      |
+| [Pagefind](https://pagefind.app)                                                              | Suche der Anleitung (Pages)                | MIT          | ✅ ja      |
 
 <!-- /third-party:liste -->

@@ -5,6 +5,12 @@ Stand 22.11.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses D
 
 ## Zuerst klären
 
+0. **Stand 14.12.2026 – Pilot Anleitung (#671):** Konzept docs/KONZEPT-DOKU.md (PR `doku-konzept-671`), Stufe 1 auf
+   Branch `doku-stufe1-671`. Anleitung in `hilfe/anleitung/` (ein Kapitel je Bereich, Kopf `routen:` verbindet Seiten
+   mit Kapiteln; `AnleitungTest` meldet Seiten ohne Kapitel), Neuigkeiten in `hilfe/neuigkeiten/X.Y.Z.md`,
+   Bildschirmfotos mit Workflow «doku-bilder» (auf einem Arbeitsbranch starten). Offen: Stufe 2 (Testkonten auf test,
+   test braucht zuerst Daten), Stufe 3 (KI-Workflow, wartet auf Console/Key `ANTHROPIC_API_KEY`).
+
 1. **Entscheide vom 21.11.2026 abnehmen** (vom Agenten nach Auftrag «nach bestem Ermessen» getroffen, Liste in der
    Übergabe im claude.ai-Projekt und unten unter «Entscheide zum Merken»). Insbesondere DEC-041 Abschnitt 4a
    (Entwicklungs-Sync), DEC-042 (Melden aus der Erweiterung) und die Verschiebungen in 0.19.0.

@@ -64,6 +64,9 @@ Route::get('versionen', [PageController::class, 'versions'])->name('versions');
 Route::get('legals', [PageController::class, 'legals'])->name('legals');
 Route::get('impressum', [PageController::class, 'imprint'])->name('imprint');
 Route::get('hilfe', [PageController::class, 'help'])->name('help');
+// Anleitung (#671): eigener Reiter der Hilfe, Kapitel als Sprungmarke (#<kapitel>); Bilder aus hilfe/bilder
+Route::get('hilfe/anleitung', [PageController::class, 'manual'])->name('help.manual');
+Route::get('hilfe/bilder/{datei}', [PageController::class, 'manualImage'])->where('datei', '[a-z0-9-]+\.png')->name('help.image');
 // Einbindung für Entwickler (#155, DEC-026)
 Route::get('entwickler', [PageController::class, 'developers'])->name('developers');
 // Begriff melden aus Browser-Erweiterung und Einbindung (#480, DEC-042): CORS nur für Erweiterungen und eingetragene

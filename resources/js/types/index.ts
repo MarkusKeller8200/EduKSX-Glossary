@@ -37,6 +37,8 @@ export type SharedData = {
     /** einmaliger Hinweis «Als Moderator/in bewerben» (#460); null = nicht zeigen */
     moderatorHinweis: { fehlt: string[] } | null;
     appVersion: AppVersion;
+    /** Kapitel der Anleitung zur aktuellen Seite (#671); null = Anfang der Anleitung */
+    hilfeKapitel: string | null;
     links: {
         githubRepo: string | null;
         pages: string | null;

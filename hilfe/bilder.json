@@ -1,0 +1,42 @@
+{
+    "oeffentlich": "https://glossary.eduksx.ch",
+    "angemeldet": "https://glossary-test.eduksx.ch",
+    "bilder": [
+        {
+            "name": "startseite",
+            "pfad": "/"
+        },
+        {
+            "name": "begriff",
+            "pfad": "{erster-begriff}"
+        },
+        {
+            "name": "text-pruefen",
+            "pfad": "/text-pruefen"
+        },
+        {
+            "name": "mit-ki-recherchieren",
+            "pfad": "/mit-ki-recherchieren"
+        },
+        {
+            "name": "versionen",
+            "pfad": "/versionen"
+        },
+        {
+            "name": "hilfe",
+            "pfad": "/hilfe"
+        },
+        {
+            "name": "entwickler",
+            "pfad": "/entwickler"
+        },
+        {
+            "name": "anmelden",
+            "pfad": "/anmelden"
+        },
+        {
+            "name": "registrieren",
+            "pfad": "/registrieren"
+        }
+    ]
+}
