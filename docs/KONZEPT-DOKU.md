@@ -85,8 +85,8 @@ In Stufen; jede Stufe ist für sich nützlich.
 
 ## 5. Issues
 
-| Issue | Inhalt          | Status   |
-| ----- | --------------- | -------- |
+| Issue | Inhalt          | Status                             |
+| ----- | --------------- | ---------------------------------- |
 | #671  | Pilot Stufe 1–3 | `_2 in Arbeit` (Stufe 1 umgesetzt) |
 
 ## 6. Verlauf
