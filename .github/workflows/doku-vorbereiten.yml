@@ -1,0 +1,150 @@
+name: doku-vorbereiten
+
+# Doku zu einer Version mit Claude vorbereiten (#671, docs/KONZEPT-DOKU.md Stufe 3). Von Hand starten, auf dem Branch
+# des PRs «Version X.Y.Z» («Use workflow from»): Bildschirmfotos neu, dann schreibt Claude nach hilfe/PROMPTS.md
+#   - Neuigkeiten hilfe/neuigkeiten/X.Y.Z.md und die Entwickler-Release-Note docs/releases/X.Y.Z.md,
+#   - die betroffenen Kapitel der Anleitung (oder alle, mit «vollstaendig»).
+# Alles wird auf denselben Branch committet; geprüft und freigegeben wird im PR. Kein Tag, kein Release, kein Merge.
+#
+# Einrichten (Projektverantwortliche:r): Secret ANTHROPIC_API_KEY (Console, mit Ausgabengrenze). Optional die
+# Variablen DOKU_MODELL_ANLEITUNG und DOKU_MODELL_NEUIGKEITEN (Modell je Aufgabe, E10); leer = Standard der Action.
+# Ohne Secret endet der Lauf mit einem Hinweis, ohne Kosten.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (X.Y.Z), wie im CHANGELOG'
+        required: true
+      vollstaendig:
+        description: 'Ganze Anleitung überarbeiten (sonst nur betroffene Kapitel)'
+        type: boolean
+        default: false
+      bilder:
+        description: 'Bildschirmfotos neu aufnehmen'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: doku-vorbereiten-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  doku:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Voraussetzungen
+        id: pruefen
+        env:
+          HAT_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version «$VERSION» hat nicht die Form X.Y.Z."; exit 1
+          fi
+          if [ "$HAT_KEY" != "true" ]; then
+            echo "::notice::Secret ANTHROPIC_API_KEY fehlt – Lauf übersprungen (docs/KONZEPT-DOKU.md, E9)."
+            echo "los=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "los=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pruefen.outputs.los == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Bildschirmfotos
+        if: steps.pruefen.outputs.los == 'true' && inputs.bilder
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+          npx playwright install --with-deps chromium
+          node scripts/doku-bilder.mjs
+
+      - name: Neuigkeiten und Release-Note
+        id: neuigkeiten
+        if: steps.pruefen.outputs.los == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --permission-mode acceptEdits
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git log:*),Bash(git diff:*),Bash(git tag:*)"
+            --max-turns 40
+            ${{ vars.DOKU_MODELL_NEUIGKEITEN && format('--model {0}', vars.DOKU_MODELL_NEUIGKEITEN) || '' }}
+          prompt: |
+            Lies zuerst hilfe/PROMPTS.md und halte dich genau daran.
+            Version: ${{ inputs.version }}. Grundlage ist der Abschnitt dieser Version in CHANGELOG.md
+            (oder «Unveröffentlicht», falls es den Abschnitt noch nicht gibt) und die Änderungen seit dem letzten Tag
+            (git log, git diff).
+            1. Schreibe hilfe/neuigkeiten/${{ inputs.version }}.md (Neuigkeiten in einfacher Sprache).
+            2. Schreibe docs/releases/${{ inputs.version }}.md (Release-Note für Entwickler:innen).
+            Ändere keine anderen Dateien. Kein git commit, kein push.
+
+      - name: Anleitung
+        id: anleitung
+        if: steps.pruefen.outputs.los == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --permission-mode acceptEdits
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git log:*),Bash(git diff:*),Bash(git tag:*)"
+            --max-turns 120
+            ${{ vars.DOKU_MODELL_ANLEITUNG && format('--model {0}', vars.DOKU_MODELL_ANLEITUNG) || '' }}
+          prompt: |
+            Lies zuerst hilfe/PROMPTS.md und halte dich genau daran.
+            Aufgabe: die Anleitung in hilfe/anleitung/ für Version ${{ inputs.version }} nachführen.
+            ${{ inputs.vollstaendig && 'Überarbeite alle Kapitel vollständig: jede Funktion der Anwendung soll erklärt sein. Prüfe dafür routes/web.php und die Seiten in resources/js/pages/.' || 'Ändere nur Kapitel, die von den Änderungen seit dem letzten Tag betroffen sind (CHANGELOG.md, git log, git diff). Ist nichts betroffen, ändere nichts.' }}
+            Schau dir die Bildschirmfotos in hilfe/bilder/ an, damit Bezeichnungen und Abläufe stimmen.
+            Neue Seiten (Routennamen) brauchen ein Kapitel. Ändere nur Dateien in hilfe/anleitung/ und hilfe/bilder.json.
+            Kein git commit, kein push.
+
+      - name: Verbrauch
+        if: always() && steps.pruefen.outputs.los == 'true'
+        env:
+          DATEI_N: ${{ steps.neuigkeiten.outputs.execution_file }}
+          DATEI_A: ${{ steps.anleitung.outputs.execution_file }}
+          REPO: ${{ github.repository }}
+          LAUF: ${{ github.run_id }}
+        run: |
+          eintrag() {
+            [ -f "$2" ] || { jq -n --arg a "$1" '{aufgabe: $a, status: "kein Ergebnis"}'; return; }
+            jq --arg a "$1" '[.[] | select(.type == "result")] | last // {} |
+              {aufgabe: $a, status: (.subtype // "unbekannt"), kosten_usd: .total_cost_usd, runden: .num_turns,
+               dauer_s: ((.duration_ms // 0) / 1000 | floor), tokens: .usage}' "$2"
+          }
+          jq -n --arg repo "$REPO" --arg lauf "$LAUF" --arg version "$VERSION" --arg datum "$(date -u +%FT%TZ)" \
+            --argjson n "$(eintrag neuigkeiten "$DATEI_N")" --argjson a "$(eintrag anleitung "$DATEI_A")" \
+            '{repo: $repo, lauf: $lauf, version: $version, datum: $datum, aufgaben: [$n, $a]}' > verbrauch.json
+          {
+            echo "### KI-Verbrauch $VERSION"
+            echo "| Aufgabe | Status | Kosten (USD) | Runden |"
+            echo "|---|---|---|---|"
+            jq -r '.aufgaben[] | "| \(.aufgabe) | \(.status) | \(.kosten_usd // "–") | \(.runden // "–") |"' verbrauch.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pruefen.outputs.los == 'true'
+        with:
+          name: verbrauch-${{ inputs.version }}
+          path: verbrauch.json
+
+      - name: Auf den Branch committen
+        if: steps.pruefen.outputs.los == 'true'
+        run: |
+          rm -f verbrauch.json
+          git add hilfe
+          if [ -d docs/releases ]; then git add docs/releases; fi
+          if git diff --cached --quiet; then echo "Keine Änderungen."; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Doku zu Version $VERSION vorbereitet (Refs #671)"
+          git push
