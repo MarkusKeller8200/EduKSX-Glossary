@@ -1,0 +1,47 @@
+name: doku-bilder
+
+# Bildschirmfotos der Anleitung neu aufnehmen (#671, docs/KONZEPT-DOKU.md): scripts/doku-bilder.mjs mit Playwright
+# (Apache-2.0), Seiten aus hilfe/bilder.json, je Desktop und Handy. Nur von Hand starten, auf einem Arbeitsbranch:
+# die Bilder werden auf genau diesen Branch committet (auf main nicht möglich, dort nur als Artefakt).
+on:
+  workflow_dispatch:
+    inputs:
+      nur:
+        description: 'Nur diese Bilder (Namen mit Komma, leer = alle)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: doku-bilder-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bilder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Playwright
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
+          npx playwright install --with-deps chromium
+      - name: Bilder aufnehmen
+        env:
+          NUR: ${{ inputs.nur }}
+        run: |
+          if [ -n "$NUR" ]; then node scripts/doku-bilder.mjs --nur "$NUR"; else node scripts/doku-bilder.mjs; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: doku-bilder
+          path: hilfe/bilder/*.png
+      - name: Auf den Branch committen
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git add hilfe/bilder
+          if git diff --cached --quiet; then echo "Keine geänderten Bilder."; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Bildschirmfotos der Anleitung aktualisiert (Refs #671)"
+          git push

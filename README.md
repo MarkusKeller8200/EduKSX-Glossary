@@ -9,7 +9,7 @@ reduzierte Lesefassung: https://markuskeller8200.github.io/EduKSX-Glossary/
 
 - **Website:** Suche, Filter nach Kategorie und Herkunft, Balken (mit «Mehr Details»), Tabelle oder Kacheln, Version
   je Begriff, Detailseite mit Verlauf, Permalink `/g/{Code}`; Ansichten Mobil, Darstellungsoptimiert, Breit und Voll;
-  installierbar als WebApp; Hilfe nach Rolle (`/hilfe`).
+  installierbar als WebApp; Hilfe mit Anleitung (`/hilfe/anleitung`, Quelle `hilfe/`) und nach Rolle (`/hilfe`).
 - **Konten:** Registrierung mit Bestätigung, Microsoft-Anmeldung, zweiter Faktor (Pflicht ab Moderator und für
   Organisations-Admins, Selbst-Zurücksetzen per Mail), E-Mail ändern mit Bestätigung, Verlauf, «Meine Daten».
 - **Organisationen:** gründen, einladen, eigene Darstellung der Begriffe, Freigaben, Servicekonten mit Scope `read-org`.

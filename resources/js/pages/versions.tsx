@@ -7,8 +7,17 @@ import {
 } from '@/components/version-label';
 import type { Release } from '@/types';
 
-/** Versionshistorie aus CHANGELOG.md, neueste zuerst (docs/KONZEPT-VERSIONIERUNG.md, #6). */
-export default function Versions({ releases }: { releases: Release[] }) {
+/**
+ * Versionshistorie aus CHANGELOG.md, neueste zuerst (docs/KONZEPT-VERSIONIERUNG.md, #6). Je Version zuerst «Das ist
+ * neu» in einfacher Sprache aus hilfe/neuigkeiten (#671), falls vorhanden.
+ */
+export default function Versions({
+    releases,
+    neuigkeiten,
+}: {
+    releases: Release[];
+    neuigkeiten: Record<string, string>;
+}) {
     const { appVersion, links } = usePage().props;
     const issue = (template: string) =>
         links.githubRepo
@@ -71,6 +80,17 @@ export default function Versions({ releases }: { releases: Release[] }) {
                                 </span>
                             ) : null}
                         </h2>
+                        {neuigkeiten[release.version] ? (
+                            <section className="mt-3 rounded-lg border border-border bg-muted/40 p-4">
+                                <h3 className="font-medium">Das ist neu</h3>
+                                <div
+                                    className="markdown mt-1"
+                                    dangerouslySetInnerHTML={{
+                                        __html: neuigkeiten[release.version],
+                                    }}
+                                />
+                            </section>
+                        ) : null}
                         {release.sections.map((section) => (
                             <section key={section.title} className="mt-3">
                                 <h3 className="font-medium">{section.title}</h3>

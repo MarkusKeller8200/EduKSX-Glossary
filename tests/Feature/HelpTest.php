@@ -9,7 +9,7 @@ use App\Models\Role;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** Hilfeseite mit den Feldern eines Begriffs (#135). */
+/** Hilfeseite mit Anleitung (#671) und den Feldern eines Begriffs (#135). */
 class HelpTest extends TestCase
 {
     public function test_seite_ohne_anmeldung(): void
@@ -44,10 +44,10 @@ class HelpTest extends TestCase
     public function test_reiter_je_rolle(): void
     {
         $keys = fn (array $reiter): array => array_column($reiter, 'key');
-        $this->get('/hilfe')->assertInertia(fn (Assert $p) => $p->where('reiter', fn ($r): bool => $keys(collect($r)->toArray()) === ['benutzer', 'org-admin', 'moderator']));
+        $this->get('/hilfe')->assertInertia(fn (Assert $p) => $p->where('reiter', fn ($r): bool => $keys(collect($r)->toArray()) === ['anleitung', 'benutzer', 'org-admin', 'moderator']));
 
         $this->actingAs($this->admin())->get('/hilfe')
-            ->assertInertia(fn (Assert $p) => $p->where('reiter', fn ($r): bool => $keys(collect($r)->toArray()) === ['benutzer', 'org-admin', 'moderator', 'admin']));
+            ->assertInertia(fn (Assert $p) => $p->where('reiter', fn ($r): bool => $keys(collect($r)->toArray()) === ['anleitung', 'benutzer', 'org-admin', 'moderator', 'admin']));
 
         $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'))->get('/hilfe')
             ->assertInertia(fn (Assert $p) => $p->where('reiter', fn ($r): bool => in_array('developer', $keys(collect($r)->toArray()), true))

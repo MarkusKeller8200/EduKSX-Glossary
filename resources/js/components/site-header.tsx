@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LogIn, LogOut, UserRound } from '@eduksx/ui/lucide';
+import { CircleHelp, LogIn, LogOut, UserRound } from '@eduksx/ui/lucide';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import AppearanceToggleTab, {
@@ -37,7 +37,9 @@ export default function SiteHeader({
     area: 'website' | 'admin';
     children?: ReactNode;
 }) {
-    const { auth } = usePage().props;
+    const { auth, hilfeKapitel } = usePage().props;
+    // Hilfe zur aktuellen Seite (#671): Kapitel der Anleitung als Sprungmarke
+    const hilfe = `/hilfe/anleitung${hilfeKapitel ? `#${hilfeKapitel}` : ''}`;
     const { view } = useViewWidth();
     const admin = hasAdminArea(auth);
     const rolle = auth.user
@@ -97,6 +99,20 @@ export default function SiteHeader({
 
                 {/* Handy (#227): Person, Ab-/Anmelden und Ausklappen auf der Titelzeile */}
                 <div className="flex min-w-0 flex-1 items-center justify-end gap-1 text-sm desk:hidden">
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0"
+                    >
+                        <Link
+                            href={hilfe}
+                            aria-label="Hilfe zu dieser Seite"
+                            title="Hilfe zu dieser Seite"
+                        >
+                            <CircleHelp aria-hidden />
+                        </Link>
+                    </Button>
                     {auth.user ? (
                         <>
                             <Link
@@ -166,6 +182,15 @@ export default function SiteHeader({
                     </div>
                     <AppearanceToggleTab />
                     <KontrastSchalter />
+                    <Button asChild variant="ghost" size="icon">
+                        <Link
+                            href={hilfe}
+                            aria-label="Hilfe zu dieser Seite"
+                            title="Hilfe zu dieser Seite"
+                        >
+                            <CircleHelp aria-hidden />
+                        </Link>
+                    </Button>
                     {auth.user ? (
                         <>
                             <Link

@@ -1,8 +1,11 @@
 # EduKSX-Glossary – Projektstand
 
-> Stand JJJJ-MM-TT (hh:mm): ein bis drei Sätze – was umgesetzt ist, was im Beta-Test ist, was als Nächstes kommt.
+> Stand 2026-12-14: Pilot «Anleitung und Neuigkeiten» (#671, docs/KONZEPT-DOKU.md) Stufe 1 umgesetzt: Reiter
+> «Anleitung» in der Hilfe, Hilfe-Schaltfläche je Seite, Neuigkeiten unter «Versionen», Anleitung auf GitHub Pages mit
+> Suche. Als Nächstes Stufe 2 (Testkonten auf test für Bildschirmfotos mit Anmeldung) und Stufe 3 (KI-Workflow, wartet
+> auf die Verknüpfung der Console).
 >
-> Davor JJJJ-MM-TT: … (neueste Einträge oben; ältere gelegentlich nach PROJEKTSTAND-ARCHIV.md verschieben)
+> Davor: siehe docs/UEBERGABE.md (neueste Einträge oben; ältere gelegentlich nach PROJEKTSTAND-ARCHIV.md verschieben)
 
 ## Umgesetzt
 

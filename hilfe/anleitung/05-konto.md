@@ -1,0 +1,23 @@
+---
+titel: Konto anlegen und anmelden
+gruppe: konto
+routen: login, login.*, register, register.*, password.*, sso.*, two-factor.*
+---
+
+Zum Lesen brauchen Sie kein Konto. Mit einem Konto können Sie Begriffe vorschlagen, exportieren und die Darstellung
+eines Begriffs für sich anpassen.
+
+![Konto anlegen](bilder/registrieren.png)
+
+1. «Anmelden» oben rechts, dann «Konto anlegen».
+2. Name, E-Mail und ein Passwort mit mindestens 15 Zeichen eingeben, die Datenschutzerklärung zur Kenntnis nehmen.
+3. Den Link in der Bestätigungs-E-Mail öffnen.
+
+Statt mit Passwort können Sie sich auch mit einem Microsoft-Konto anmelden. Passwort vergessen? Unter «Anmelden» führt
+«Passwort vergessen» zu einem Link per E-Mail.
+
+![Anmelden](bilder/anmelden.png)
+
+**Zweiter Faktor:** Für Moderation, Verwaltung und Organisations-Admins ist ein zweiter Faktor Pflicht, sonst freiwillig.
+Sie richten ihn unter «Mein Konto» mit einer Authenticator-App ein. Haben Sie das Gerät verloren, setzen Sie den zweiten
+Faktor über einen Link per E-Mail zurück.

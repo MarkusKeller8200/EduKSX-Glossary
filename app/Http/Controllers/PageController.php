@@ -14,6 +14,7 @@ use App\Statistics\Usage;
 use App\Support\AppVersion;
 use App\Support\DataModel;
 use App\Support\Download;
+use App\Support\Manual;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -162,7 +163,7 @@ class PageController extends Controller
     }
 
     /** Hilfe: Felder eines Begriffs (#135). */
-    public function help(Request $request): Response
+    public function help(Request $request, ?string $start = null): Response
     {
         // Reiter je Rolle (#166): Admin und Developer nur mit dieser Rolle
         $roles = $this->currentUserOrNull($request)?->roleKeys() ?? [];
@@ -175,12 +176,36 @@ class PageController extends Controller
 
         $fields = array_map(fn (array $f): array => $f + ['tab' => FieldGuide::GROUP_TABS[$f['gruppe']] ?? 'benutzer'], FieldGuide::FIELDS);
 
+        // Anleitung (#671) als erster Reiter, für alle sichtbar
+        $tabs = ['anleitung' => 'Anleitung'] + $tabs;
+        $manual = new Manual;
+
         return Inertia::render('help', [
             'reiter' => array_map(fn (string $key, string $label): array => ['key' => $key, 'label' => $label], array_keys($tabs), array_values($tabs)),
+            'start' => $start,
+            'anleitung' => [
+                'gruppen' => array_map(fn (string $key, string $label): array => ['key' => $key, 'label' => $label], array_keys(Manual::GRUPPEN), array_values(Manual::GRUPPEN)),
+                'kapitel' => array_map(fn (array $c): array => array_diff_key($c, ['routen' => true]), $manual->chapters()),
+            ],
             // Felder gehören zu den Reitern Gast/Benutzer, Organisations-Admin und Moderator (immer sichtbar)
             'felder' => array_values($fields),
             'weiteres' => array_values(array_filter(FieldGuide::EXTRAS, fn (array $e): bool => isset($tabs[$e['tab']]))),
         ]);
+    }
+
+    /** Anleitung (#671): Hilfe mit geöffnetem Reiter «Anleitung»; das Kapitel wählt die Sprungmarke im Browser. */
+    public function manual(Request $request): Response
+    {
+        return $this->help($request, 'anleitung');
+    }
+
+    /** Bild der Anleitung aus hilfe/bilder (nur einfache Dateinamen, siehe Manual::imagePath). */
+    public function manualImage(string $datei): SymfonyResponse
+    {
+        $path = (new Manual)->imagePath($datei);
+        abort_if($path === null, 404);
+
+        return response()->file($path, ['Cache-Control' => 'public, max-age=86400']);
     }
 
     /** Rechtliches, verwendete Quellprojekte und Drittlizenzen (Prüfstand). */
@@ -211,6 +236,8 @@ class PageController extends Controller
     {
         return Inertia::render('versions', [
             'releases' => AppVersion::changelog(),
+            // Neuigkeiten in einfacher Sprache je Version (#671), Schlüssel: Version
+            'neuigkeiten' => (new Manual)->news(),
         ]);
     }
 }

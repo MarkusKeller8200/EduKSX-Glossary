@@ -85,12 +85,16 @@ In Stufen; jede Stufe ist für sich nützlich.
 
 ## 5. Issues
 
-| Issue | Inhalt          | Status   |
-| ----- | --------------- | -------- |
-| #671  | Pilot Stufe 1–3 | `triage` |
+| Issue | Inhalt          | Status                             |
+| ----- | --------------- | ---------------------------------- |
+| #671  | Pilot Stufe 1–3 | `_2 in Arbeit` (Stufe 1 umgesetzt) |
 
 ## 6. Verlauf
 
 - 2026-12-14: Konzept angelegt (Auftrag im Chat).
 - 2026-12-14: Konzept abgenommen; E1–E8, E10–E12 beschlossen, E9 offen bis zur Verknüpfung der Console.
 - 2026-12-14: E6 angepasst: test hat keine Begriffe, öffentliche Seiten deshalb von prod (Entscheid im Chat).
+- 2026-12-14: Stufe 1 umgesetzt: `hilfe/` (17 Kapitel, Neuigkeiten 0.22.0, Bilder von prod), `App\Support\Manual`,
+  Reiter «Anleitung», Hilfe-Schaltfläche im Kopf, «Das ist neu» unter «Versionen», `scripts/anleitung-export.php` mit
+  Pagefind in `pages.yml`, Workflow `doku-bilder`, Test `AnleitungTest`. Noch offen aus Abschnitt 4 «Tests»: Prüfung
+  auf tote Links.
