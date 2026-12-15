@@ -25,6 +25,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Bildschirmfotos nimmt der Workflow «doku-bilder» mit Playwright auf. Ein Test prüft, dass jede Seite ein Kapitel hat
   und alle Bilder vorhanden sind (docs/KONZEPT-DOKU.md).
 
+### Behoben
+
+- **Beta-Image für TEST:** Das Release wartet jetzt auch auf den Workflow «image». Vorher legte release.yml den Tag
+  schon an, bevor das Image gebaut war; das Image von 0.23.0-beta.1 bekam darum die Tags `:0.23.0-beta.1` und `:beta`
+  nicht, und TEST wurde nicht aktualisiert. Steht der Tag bereits auf demselben Commit, gilt der Stand trotzdem als
+  Beta bzw. Release. Neue Vorabversion 0.23.0-beta.2.
+
 ## [0.22.0] – 2026-12-10
 
 ### Hinzugefügt
