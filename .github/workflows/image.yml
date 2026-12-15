@@ -68,7 +68,9 @@ jobs:
           stufe="dev" # Stempel in der App (#649): dev, beta/rc, stabil
           # Release bzw. Beta: Zu VERSION gibt es noch keinen Tag (release.py set X.Y.Z --commit). Schlägt der
           # erste Lauf fehl, übernimmt der nächste grüne Push – wie release.yml, das den Tag erst danach anlegt (#316).
-          if ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+          # Steht der Tag schon auf genau diesem Commit (release.yml war schneller), gilt dasselbe (#679).
+          tag_commit="$(git rev-parse -q --verify "refs/tags/v$version^{commit}" 2>/dev/null || true)"
+          if [ -z "$tag_commit" ] || [ "$tag_commit" = "$GITHUB_SHA" ]; then
             # Tag entsteht erst nach diesem Workflow (release.yml): Stand gilt als genau diese Version
             describe="v$version-0-g$sha"
             case "$version" in
