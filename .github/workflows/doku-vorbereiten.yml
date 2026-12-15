@@ -61,6 +61,8 @@ jobs:
 
       - name: Bildschirmfotos
         if: steps.pruefen.outputs.los == 'true' && inputs.bilder
+        env:
+          DOKU_LOGIN_TOKEN: ${{ secrets.DOKU_LOGIN_TOKEN }}
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0
           npx playwright install --with-deps chromium

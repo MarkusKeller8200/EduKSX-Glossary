@@ -54,6 +54,9 @@ return [
     // Selbstregistrierung (#302): Vorgabe des Schalters in den Einstellungen; wirkt nur mit eingerichtetem Versand
     'registration_open' => (bool) env('GLOSSARY_REGISTRATION_OPEN', false),
 
+    // Testkonten für die Bildschirmfotos der Anleitung (#671): nur auf test setzen (langer Zufallswert); leer = aus
+    'doku_login_token' => (string) env('GLOSSARY_DOKU_LOGIN_TOKEN', ''),
+
     // Papierkorb (#286): Tage bis zur endgültigen Löschung; einstellen nur im Betrieb (Super-Admin)
     'trash_days' => (int) env('GLOSSARY_TRASH_DAYS', 30),
 

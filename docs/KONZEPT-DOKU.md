@@ -101,3 +101,8 @@ In Stufen; jede Stufe ist für sich nützlich.
   `ANTHROPIC_API_KEY` übersprungen), Vorgaben `hilfe/PROMPTS.md`, Verbrauch als Artefakt `verbrauch-X.Y.Z`
   (`verbrauch.json`) und in der Zusammenfassung des Laufs. Modelle über die Variablen `DOKU_MODELL_ANLEITUNG` und
   `DOKU_MODELL_NEUIGKEITEN`. Test auf tote Links ergänzt.
+- 2026-12-15: Stufe 2 umgesetzt (E7 A): `GLOSSARY_DOKU_LOGIN_TOKEN` nur auf test, `php artisan glossary:doku-konten`
+  legt Testkonten Benutzer, Moderation und Administration unter `doku.example` an (zufälliges Passwort, zweiter Faktor
+  mit unbekanntem Schlüssel, Datenschutz und News beantwortet); `POST /doku/anmelden` mit `X-Doku-Token` meldet sie
+  an. Auf dem Master gesperrt (Prüfung «Testkonten Anleitung» meldet Fehler). `hilfe/bilder.json` mit Seiten je Rolle,
+  Secret `DOKU_LOGIN_TOKEN` für die Workflows.

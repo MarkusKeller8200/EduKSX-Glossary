@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\TermController;
 use App\Http\Controllers\Admin\TrashController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Auth\DokuLoginController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -171,6 +172,9 @@ Route::middleware('guest')->group(function () {
     Route::get('passwort-zuruecksetzen/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
     Route::post('passwort-zuruecksetzen', [PasswordResetController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
 });
+// Testkonten für die Bildschirmfotos der Anleitung (#671, E7): nur mit GLOSSARY_DOKU_LOGIN_TOKEN, sonst 404
+Route::post('doku/anmelden', [DokuLoginController::class, 'store'])
+    ->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:10,1')->name('doku.login');
 Route::post('abmelden', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 // Anmeldung mit Microsoft (#45): auch für angemeldete Konten (Verknüpfen nach Passwortbestätigung)
 Route::get('anmelden/microsoft', [SsoController::class, 'redirect'])->middleware('throttle:20,1')->name('sso.microsoft');
