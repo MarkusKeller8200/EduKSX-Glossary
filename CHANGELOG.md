@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Doku mit KI vorbereiten (#671, Stufe 3):** Der Workflow «doku-vorbereiten» schreibt auf dem Branch eines
+  Versions-PRs die Neuigkeiten, die Entwickler-Release-Note (`docs/releases/X.Y.Z.md`) und die betroffenen Kapitel der
+  Anleitung nach den Vorgaben in `hilfe/PROMPTS.md` und nimmt die Bildschirmfotos neu auf. Freigabe nur über den PR.
+  Läuft erst mit dem Secret `ANTHROPIC_API_KEY`; der Verbrauch steht im Artefakt `verbrauch-X.Y.Z`. Die Anleitung wird
+  zusätzlich auf tote Links geprüft.
 - **Anleitung und Neuigkeiten (#671, Stufe 1):** Die Hilfe hat einen neuen ersten Reiter «Anleitung» mit allen
   Funktionen in einfacher Sprache, Bildschirmfotos (Desktop und Handy), Suche und Sprungmarke je Kapitel
   (`/hilfe/anleitung#<kapitel>`). Das Fragezeichen im Kopf öffnet das Kapitel zur aktuellen Seite. «Versionen» zeigt je

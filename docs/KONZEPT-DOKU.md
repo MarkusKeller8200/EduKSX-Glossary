@@ -96,5 +96,8 @@ In Stufen; jede Stufe ist für sich nützlich.
 - 2026-12-14: E6 angepasst: test hat keine Begriffe, öffentliche Seiten deshalb von prod (Entscheid im Chat).
 - 2026-12-14: Stufe 1 umgesetzt: `hilfe/` (17 Kapitel, Neuigkeiten 0.22.0, Bilder von prod), `App\Support\Manual`,
   Reiter «Anleitung», Hilfe-Schaltfläche im Kopf, «Das ist neu» unter «Versionen», `scripts/anleitung-export.php` mit
-  Pagefind in `pages.yml`, Workflow `doku-bilder`, Test `AnleitungTest`. Noch offen aus Abschnitt 4 «Tests»: Prüfung
-  auf tote Links.
+  Pagefind in `pages.yml`, Workflow `doku-bilder`, Test `AnleitungTest`.
+- 2026-12-14: Stufe 3 vorbereitet: Workflow `doku-vorbereiten` (von Hand auf dem Branch des Versions-PRs, ohne Secret
+  `ANTHROPIC_API_KEY` übersprungen), Vorgaben `hilfe/PROMPTS.md`, Verbrauch als Artefakt `verbrauch-X.Y.Z`
+  (`verbrauch.json`) und in der Zusammenfassung des Laufs. Modelle über die Variablen `DOKU_MODELL_ANLEITUNG` und
+  `DOKU_MODELL_NEUIGKEITEN`. Test auf tote Links ergänzt.
