@@ -37,6 +37,51 @@
         {
             "name": "registrieren",
             "pfad": "/registrieren"
+        },
+        {
+            "name": "mein-konto",
+            "pfad": "/konto",
+            "rolle": "benutzer"
+        },
+        {
+            "name": "vorschlaege",
+            "pfad": "/vorschlaege",
+            "rolle": "benutzer"
+        },
+        {
+            "name": "vorschlag-neu",
+            "pfad": "/vorschlaege/neu",
+            "rolle": "benutzer"
+        },
+        {
+            "name": "admin-uebersicht",
+            "pfad": "/admin",
+            "rolle": "moderator"
+        },
+        {
+            "name": "admin-begriffe",
+            "pfad": "/admin/begriffe",
+            "rolle": "moderator"
+        },
+        {
+            "name": "admin-kandidaten",
+            "pfad": "/admin/kandidaten",
+            "rolle": "moderator"
+        },
+        {
+            "name": "admin-vorschlaege",
+            "pfad": "/admin/vorschlaege",
+            "rolle": "moderator"
+        },
+        {
+            "name": "admin-benutzer",
+            "pfad": "/admin/benutzer",
+            "rolle": "admin"
+        },
+        {
+            "name": "admin-einstellungen",
+            "pfad": "/admin/einstellungen",
+            "rolle": "admin"
         }
     ]
 }

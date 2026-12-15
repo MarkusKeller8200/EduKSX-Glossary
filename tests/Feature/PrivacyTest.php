@@ -98,7 +98,7 @@ class PrivacyTest extends TestCase
     {
         DB::table('user_audit')->insert([
             ['action' => 'alt', 'result' => 'ok', 'created_at' => now()->subYears(6)],
-            ['action' => 'neu', 'result' => 'ok', 'created_at' => now()->subYears(1)],
+            ['action' => 'neu', 'result' => 'ok', 'created_at' => now()->subMonths(6)],
         ]);
 
         $this->artisan('glossary:loeschfristen')->assertSuccessful();

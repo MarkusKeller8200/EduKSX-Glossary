@@ -114,6 +114,14 @@ final class ConfigCheck
                 $hasA === $hasB ? ($hasA ? 'eingeschaltet' : 'aus') : 'Nur einer der beiden Werte ist gesetzt – der Dienst bleibt aus.');
         }
 
+        // Testkonten der Anleitung (#671): nur auf test, nie auf dem Master (prod)
+        $token = (string) config('glossary.doku_login_token');
+        $master = config('glossary.sync_role') === 'master';
+        $add('Dienste', 'Testkonten Anleitung (GLOSSARY_DOKU_LOGIN_TOKEN)',
+            $token === '' ? self::OK : ($master ? self::FEHLER : (strlen($token) < 32 ? self::WARNUNG : self::OK)),
+            $token === '' ? 'aus' : ($master ? 'Nur auf test setzen – auf dem Master ist die Anmeldung gesperrt.'
+                : (strlen($token) < 32 ? 'Mindestens 32 zufällige Zeichen verwenden.' : 'eingeschaltet')));
+
         return $checks;
     }
 

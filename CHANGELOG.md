@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Testkonten für die Bildschirmfotos (#671, Stufe 2):** Mit `GLOSSARY_DOKU_LOGIN_TOKEN` (nur auf test) legt
+  `php artisan glossary:doku-konten` Testkonten je Rolle unter `doku.example` an; die Workflows «doku-bilder» und
+  «doku-vorbereiten» melden sich damit über `POST /doku/anmelden` an und fotografieren auch Konto, Vorschläge und
+  Administration. Ohne Token gibt es weder Konten noch Anmeldung, auf dem Master ist beides gesperrt.
 - **Doku mit KI vorbereiten (#671, Stufe 3):** Der Workflow «doku-vorbereiten» schreibt auf dem Branch eines
   Versions-PRs die Neuigkeiten, die Entwickler-Release-Note (`docs/releases/X.Y.Z.md`) und die betroffenen Kapitel der
   Anleitung nach den Vorgaben in `hilfe/PROMPTS.md` und nimmt die Bildschirmfotos neu auf. Freigabe nur über den PR.

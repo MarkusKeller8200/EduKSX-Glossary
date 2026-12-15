@@ -1,8 +1,10 @@
 // Bildschirmfotos für die Anleitung (#671, docs/KONZEPT-DOKU.md): fotografiert die Seiten aus hilfe/bilder.json
 // je Desktop und Mobil, nach hilfe/bilder/<name>-desktop.png und <name>-mobil.png. Öffentliche Seiten kommen von prod
-// (nur veröffentlichte Begriffe), Seiten mit Anmeldung später von test (E6, E7). Stufe 1: nur öffentliche Seiten.
+// (nur veröffentlichte Begriffe), Seiten mit «rolle» von test mit den Testkonten (E6, E7): Anmeldung über
+// POST /doku/anmelden mit DOKU_LOGIN_TOKEN (Secret, gleich wie GLOSSARY_DOKU_LOGIN_TOKEN auf test). Ohne Token werden
+// diese Bilder übersprungen.
 //
-// Aufruf: node scripts/doku-bilder.mjs [--basis https://…] [--nur name1,name2]
+// Aufruf: node scripts/doku-bilder.mjs [--basis https://…] [--angemeldet https://…] [--nur name1,name2]
 // Braucht Playwright mit Chromium (im Workflow doku-bilder.yml installiert, nicht Teil der Anwendung).
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -25,6 +27,12 @@ const basis = (
     process.env.DOKU_BASIS ??
     config.oeffentlich
 ).replace(/\/$/, '');
+const angemeldet = (
+    arg('angemeldet') ??
+    process.env.DOKU_ANGEMELDET ??
+    config.angemeldet
+).replace(/\/$/, '');
+const token = process.env.DOKU_LOGIN_TOKEN ?? '';
 const nur = arg('nur')?.split(',');
 const groessen = {
     desktop: { viewport: { width: 1280, height: 800 } },
@@ -51,47 +59,85 @@ const laden = async (page, url) => {
     }
 };
 
+// Bilder nach Rolle (leer = ohne Anmeldung), je Rolle ein eigener Browser-Kontext mit eigener Sitzung
+const gruppen = new Map();
+for (const bild of config.bilder) {
+    if (nur && !nur.includes(bild.name)) {
+        continue;
+    }
+    const rolle = bild.rolle ?? '';
+    gruppen.set(rolle, [...(gruppen.get(rolle) ?? []), bild]);
+}
+if (!token && [...gruppen.keys()].some((r) => r !== '')) {
+    console.warn(
+        'DOKU_LOGIN_TOKEN fehlt: Bilder mit Anmeldung werden übersprungen.',
+    );
+}
+
 const browser = await chromium.launch();
 let fehler = 0;
 try {
     for (const [groesse, optionen] of Object.entries(groessen)) {
-        const context = await browser.newContext({
-            ...optionen,
-            locale: 'de-CH',
-            colorScheme: 'light',
-        });
-        await context.addInitScript(ohneHinweise);
-        const page = await context.newPage();
-        for (const bild of config.bilder) {
-            if (nur && !nur.includes(bild.name)) {
+        for (const [rolle, bilder] of gruppen) {
+            if (rolle !== '' && !token) {
                 continue;
             }
-            try {
-                let pfad = bild.pfad;
-                if (pfad === '{erster-begriff}') {
-                    await laden(page, `${basis}/`);
-                    pfad = await page
-                        .locator('a[href^="/begriffe/"]')
-                        .first()
-                        .getAttribute('href');
+            const ziel = rolle === '' ? basis : angemeldet;
+            const context = await browser.newContext({
+                ...optionen,
+                locale: 'de-CH',
+                colorScheme: 'light',
+            });
+            await context.addInitScript(ohneHinweise);
+            if (rolle !== '') {
+                const antwort = await context.request.post(
+                    `${ziel}/doku/anmelden`,
+                    {
+                        headers: { 'X-Doku-Token': token },
+                        form: { rolle },
+                    },
+                );
+                if (antwort.status() !== 204) {
+                    fehler++;
+                    console.error(
+                        `Anmeldung als ${rolle} auf ${ziel} fehlgeschlagen (${antwort.status()}) – Testkonten angelegt?`,
+                    );
+                    await context.close();
+                    continue;
                 }
-                await laden(page, `${basis}${pfad}`);
-                await page.evaluate(() => document.fonts.ready);
-                const datei = join(
-                    root,
-                    'hilfe/bilder',
-                    `${bild.name}-${groesse}.png`,
-                );
-                await page.screenshot({ path: datei, animations: 'disabled' });
-                console.log(`${bild.name}-${groesse}.png  ${pfad}`);
-            } catch (e) {
-                fehler++;
-                console.error(
-                    `Fehler bei ${bild.name} (${groesse}): ${e.message}`,
-                );
             }
+            const page = await context.newPage();
+            for (const bild of bilder) {
+                try {
+                    let pfad = bild.pfad;
+                    if (pfad === '{erster-begriff}') {
+                        await laden(page, `${ziel}/`);
+                        pfad = await page
+                            .locator('a[href^="/begriffe/"]')
+                            .first()
+                            .getAttribute('href');
+                    }
+                    await laden(page, `${ziel}${pfad}`);
+                    await page.evaluate(() => document.fonts.ready);
+                    const datei = join(
+                        root,
+                        'hilfe/bilder',
+                        `${bild.name}-${groesse}.png`,
+                    );
+                    await page.screenshot({
+                        path: datei,
+                        animations: 'disabled',
+                    });
+                    console.log(`${bild.name}-${groesse}.png  ${ziel}${pfad}`);
+                } catch (e) {
+                    fehler++;
+                    console.error(
+                        `Fehler bei ${bild.name} (${groesse}): ${e.message}`,
+                    );
+                }
+            }
+            await context.close();
         }
-        await context.close();
     }
 } finally {
     await browser.close();
