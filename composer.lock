@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "77164d486310704803a0e7d19b39e6cd",
+    "content-hash": "e3c50a49bcdce07c5449c9696e1c2b74",
     "packages": [
         {
             "name": "brick/math",
@@ -449,7 +449,7 @@
             "version": "v0.8.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
+                "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
                 "reference": "106548c979f7274609781c05554bfbbc1cbe69f3"
             },
             "dist": {
