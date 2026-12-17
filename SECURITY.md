@@ -16,4 +16,14 @@ Mitwirkenden, und Benachrichtigungen gehen per E-Mail hinaus.
 ## Was dich erwartet
 
 - Eingangsbestätigung innerhalb von **5 Arbeitstagen**.
-- Einschätzung und, wenn nötig, Korrektur; danach Eintrag im CHANGELOG unter «Behoben» (ohne Angriffsdetails).
+- Einschätzung und, wenn bestätigt, Korrektur in der nächsten Version – je nach Schwere als Bugfix-Version. Danach
+  Eintrag im CHANGELOG unter «Behoben» (ohne Angriffsdetails), auf Wunsch mit Nennung der meldenden Person.
+- Wird die Meldung abgelehnt (z. B. kein Sicherheitsproblem oder ausserhalb des Projekts), gibt es eine Begründung.
+
+## Grundsätze
+
+- Personendaten nur so weit wie nötig bearbeiten (Datensparsamkeit); Testdaten immer erfunden
+- Personendaten nach IDG (Kanton Zürich) bzw. DSG bearbeiten (Zweckbindung, Verhältnismässigkeit, Informationssicherheit)
+- Zugangsdaten, Tokens und Schlüssel nie im Repository; nur verschlüsselt bzw. im Schlüsselbund speichern
+- Anmeldung mit eigenem Konto (bestätigte Registrierung) oder Microsoft-Anmeldung; zweiter Faktor Pflicht ab
+  Moderator und für Organisations-Admins
