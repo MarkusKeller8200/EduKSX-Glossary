@@ -22,6 +22,8 @@ Refs #
 - [ ] Neue oder geänderte Funktionen haben Tests
 - [ ] Eintrag in `CHANGELOG.md` unter «Unveröffentlicht» (Neu / Geändert / Behoben)
 - [ ] Doku nachgeführt
+- [ ] Neue Abhängigkeiten in `docs/third-party.json` eingetragen (Lizenz geprüft)
+- [ ] Keine Abweichung vom Architekturkonzept – sonst Entscheid im Architektur-Repository `MarkusKeller8200/EduKSX-Architektur` verlinkt
 - [ ] Begriffe mit Quelle bzw. Definition, alphabetisch eingeordnet
 - [ ] Keine echten Personendaten
 - [ ] `VERSION` nicht geändert (Versionen setzt Projektverantwortliche:r)

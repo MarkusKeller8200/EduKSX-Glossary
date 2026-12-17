@@ -23,6 +23,29 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: platform
+    attributes:
+      label: Browser / Gerät
+      options:
+        - Chrome
+        - Edge
+        - Firefox
+        - Safari
+        - Smartphone / Tablet
+        - anderes
+    validations:
+      required: true
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Umgebung
+      options:
+        - Produktion
+        - Test
+        - lokal / Entwicklung
+    validations:
+      required: false
+  - type: dropdown
     id: area
     attributes:
       label: Bereich
@@ -57,4 +80,4 @@ body:
     id: extra
     attributes:
       label: Weitere Hinweise
-      description: Bildschirmfoto, Gerät/Browser/Betriebssystem, Häufigkeit
+      description: Bildschirmfoto, Häufigkeit, ungefähre Uhrzeit (hilft beim Finden im Server-Protokoll)

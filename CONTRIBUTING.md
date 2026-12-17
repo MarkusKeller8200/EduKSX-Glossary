@@ -1,6 +1,6 @@
 # Mitmachen bei EduKSX-Glossary
 
-Danke für Rückmeldungen und Beiträge! **Datenschutz:** Keine echten Personendaten, Zugangsdaten oder Bildschirmfotos mit Personendaten anhängen.
+Danke für Rückmeldungen und Beiträge! **Datenschutz:** Keine echten Personendaten, Zugangsdaten oder Bildschirmfotos mit Personendaten anhängen. Bitte halte dich an den [Verhaltenskodex](CODE_OF_CONDUCT.md).
 
 ## Fehler melden und Ideen vorschlagen
 
@@ -36,6 +36,7 @@ Status eines Issues:
 2. Commit-Nachricht: erste Zeile kurz, darunter das Warum; mit `Refs #n` auf Issues verweisen.
 3. **CHANGELOG.md:** Eintrag unter «Unveröffentlicht» (Neu / Geändert / Behoben).
 4. Pull Request gegen `main` mit ausgefüllter Checkliste; `composer ci:check` muss grün sein.
+5. **Abhängigkeiten:** Neue Bibliotheken, Werkzeuge oder Dienste in `docs/third-party.json` eintragen (mit Lizenz; `python3 .github/blueprint/third_party.py --erfassen` übernimmt sie aus den Paketdateien).
 
 ## Versionen und Releases
 
