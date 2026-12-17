@@ -6,6 +6,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **Plan «Kopien durch Core ersetzen» (17.12.2026, #681, Status: Im Test):** `docs/PLAN-CORE-UEBERNAHME-2026-12.md`;
+  Folge-Issues #692 bis #700 (`triage`), in Core #187 und #188. Achtung: Tabelle `role_requests` gibt es auch in Core
+  mit anderem Aufbau, die Core-Migration dazu nie veröffentlichen.
+- **Prüfung der öffentlichen API (17.12.2026, #684, Status: Im Test):** Bericht im Issue, Abweichungen als #701 bis
+  #704 (`triage`). Spectral und oasdiff laufen in `ci.yml`.
+
 - **Blueprint 0.13.0 übernommen (17.12.2026, Status: Erledigt):** Update 0.11.1 → 0.13.0 mit PR #689, davor
   Sicherheitsupdates Guzzle 8.8.1 und Symfony 8.2.2 (PR #690, `composer audit` war rot). Konformität 40 bestanden,
   0 nicht bestanden; neue Seite https://markuskeller8200.github.io/EduKSX-Glossary/einstellungen.html. Ablauf neu:
