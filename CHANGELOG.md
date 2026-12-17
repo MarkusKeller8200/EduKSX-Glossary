@@ -33,6 +33,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Sicherheitsupdates:** Guzzle 8.8.1 (Proxy-Header auf CLI-Servern, GHSA-jxpx-53gf-mvvw) und Symfony 8.2.2
+  (http-foundation, http-kernel, mime, routing, mailer, error-handler); `composer audit` meldete hohe Befunde.
 - **Beta-Image für TEST:** Das Release wartet jetzt auch auf den Workflow «image». Vorher legte release.yml den Tag
   schon an, bevor das Image gebaut war; das Image von 0.23.0-beta.1 bekam darum die Tags `:0.23.0-beta.1` und `:beta`
   nicht, und TEST wurde nicht aktualisiert. Steht der Tag bereits auf demselben Commit, gilt der Stand trotzdem als
