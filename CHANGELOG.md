@@ -16,6 +16,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Hinzugefügt
 
+- **Endtest im Browser (#683):** Workflow `endtest` (nur von Hand, nach einer Vorabversion auf test und vor jedem
+  Release) öffnet sieben Hauptabläufe je Rolle, Desktop und Mobil, und prüft jede Seite mit axe-core. Die Prüfungen
+  je Push bleiben unverändert. Beschreibung in `docs/BARRIEREFREIHEIT.md`.
 - **Testkonten für die Bildschirmfotos (#671, Stufe 2):** Mit `GLOSSARY_DOKU_LOGIN_TOKEN` (nur auf test) legt
   `php artisan glossary:doku-konten` Testkonten je Rolle unter `doku.example` an; die Workflows «doku-bilder» und
   «doku-vorbereiten» melden sich damit über `POST /doku/anmelden` an und fotografieren auch Konto, Vorschläge und
