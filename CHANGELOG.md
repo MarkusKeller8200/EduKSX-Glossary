@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
+- Plan zur Übernahme der Bausteine aus Core (#681): `docs/PLAN-CORE-UEBERNAHME-2026-12.md` mit zwölf Bausteinen,
+  Unterschieden, Risiko und Reihenfolge; Folge-Issues #692 bis #700. Noch nichts umgestellt.
 - `AGENTS.md` mit Abschnitt «Arbeitsweise»: Grundsätze (Konzepte, Datenschutz, Bedienbarkeit, Geschwindigkeit,
   Wartbarkeit), Tokenkosten, Fragen und Entscheide als Kachel mit Empfehlung und «Eigener Text». Steht hier statt in
   `CLAUDE.md`, weil `/CLAUDE.md` in `.gitignore` steht (my-github-blueprint #176).
