@@ -49,7 +49,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 - Repo **MarkusKeller8200/EduKSX-Glossary**: Laravel 13, PHP 8.4, Inertia React/TS, SQLite oder PostgreSQL.
 - Ops-Repo **MarkusKeller8200/markussx-operation** (Server, Komodo, Caddy, Stacks, Operation Center).
-- **EduKSX-Architektur** ist final und eingefroren (0.3.0). `eduksx/core` kommt über ein VCS-Repository.
+- **EduKSX-Architektur** ist final und eingefroren (0.3.0). `eduksx/core` kommt seit 17.12.2026 von Packagist (EduKSX-Core #166).
 
 ## Arbeitsregeln
 
