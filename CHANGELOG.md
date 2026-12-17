@@ -6,6 +6,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Doku
+
+- `AGENTS.md` mit Abschnitt «Arbeitsweise»: Grundsätze (Konzepte, Datenschutz, Bedienbarkeit, Geschwindigkeit,
+  Wartbarkeit), Tokenkosten, Fragen und Entscheide als Kachel mit Empfehlung und «Eigener Text». Steht hier statt in
+  `CLAUDE.md`, weil `/CLAUDE.md` in `.gitignore` steht (my-github-blueprint #176).
+
 ### Hinzugefügt
 
 - **Testkonten für die Bildschirmfotos (#671, Stufe 2):** Mit `GLOSSARY_DOKU_LOGIN_TOKEN` (nur auf test) legt
