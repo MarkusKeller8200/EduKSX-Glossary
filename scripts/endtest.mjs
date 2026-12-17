@@ -86,7 +86,7 @@ const axeFunde = async (page) => {
                 .filter((v) => ['serious', 'critical'].includes(v.impact))
                 .map((v) => v.id),
         ),
-    ].sort();
+    ].toSorted();
 };
 
 const ablaeufe = config.ablaeufe.filter((a) => !nur || nur.includes(a.name));
