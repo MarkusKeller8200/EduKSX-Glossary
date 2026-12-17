@@ -1,10 +1,20 @@
 # Übergabe EduKSX-Glossary
 
-Stand 22.11.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 17.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
+
+- **Blueprint 0.13.0 übernommen (17.12.2026, Status: Erledigt):** Update 0.11.1 → 0.13.0 mit PR #689, davor
+  Sicherheitsupdates Guzzle 8.8.1 und Symfony 8.2.2 (PR #690, `composer audit` war rot). Konformität 40 bestanden,
+  0 nicht bestanden; neue Seite https://markuskeller8200.github.io/EduKSX-Glossary/einstellungen.html. Ablauf neu:
+  Workflow «Blueprint aktualisieren» per API starten (`…/actions/workflows/blueprint-aktualisieren.yml/dispatches`),
+  er legt den PR selbst an; die Abläufe stehen im Skill `.claude/skills/github-ablauf/SKILL.md`. «Preserve this
+  repository» ist gesetzt (`archive_program` in `von_hand_erledigt`).
+- **Offen aus dem Blueprint-Update (Status: Offen):** Handpunkte «nach Bedarf» (Social Preview, Projekt-Board,
+  Codespaces, Interaction limits). Der Lauf «Blueprint aktualisieren» kann die gemeinsamen Skills aus EduKSX-Registry
+  nicht lesen (`gh` ohne Token im Skript, vermutlich Fehler im Blueprint); ohne Folgen, solange `skills_gemeinsam = []`.
 
 0. **Stand 14.12.2026 – Pilot Anleitung (#671):** Konzept docs/KONZEPT-DOKU.md (PR `doku-konzept-671`), Stufe 1 auf
    Branch `doku-stufe1-671`. Anleitung in `hilfe/anleitung/` (ein Kapitel je Bereich, Kopf `routen:` verbindet Seiten
@@ -87,6 +97,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Entscheide zum Merken
 
+- **Blueprint 0.13.0 (17.12.2026):** pages.yml erzeugt die Seite «Repository-Einstellungen»
+  (`[pages] einstellungen = true`); neue Teile von GITHUB-ABLAUF.md und UEBERGABE.md eingearbeitet; `.claude/skills/`
+  wird versioniert (Rest von `.claude` und `CLAUDE.md` bleibt ignoriert); `workflows_als = "kopie"`; bug_report.yml
+  mit Browser/Gerät und Umgebung; PR-Vorlage und CONTRIBUTING mit Fremdkomponenten und Architektur-Repo; SECURITY mit
+  Ablauf und Grundsätzen (ohne Entra ID); `eigene_dateien` bleibt leer, damit Vorlagenänderungen als Konflikt auffallen.
 - **Meilensteine (21.11.2026):** #437, #438 (Einsammeln Stufe 3/4) und #180 (Abgleich der Instanzen) nach
   **0.19.0 – Einsammeln**; #450 in #351 zusammengeführt, #351 nach 0.19.0. 0.18.0 enthält #474, #478, #479, #480, #481,
   #397. Die Tabelle `term_candidates` kommt mit #480; #435 erweitert sie (Alias, Kanäle «text» und «search»).
