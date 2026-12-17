@@ -64,8 +64,9 @@ const laden = async (page, url) => {
     return antwort?.status() ?? 0;
 };
 
+const begriffLink = 'main a[href^="/begriffe/"]';
 const ersterBegriff = (page) =>
-    page.locator('a[href^="/begriffe/"]').first().getAttribute('href');
+    page.locator(begriffLink).first().getAttribute('href');
 
 // axe-core auf der geladenen Seite: Regel-IDs der Funde mit Schwere serious oder critical
 const axeFunde = async (page) => {
@@ -86,7 +87,7 @@ const axeFunde = async (page) => {
                 .filter((v) => ['serious', 'critical'].includes(v.impact))
                 .map((v) => v.id),
         ),
-    ].toSorted();
+    ].toSorted((a, b) => a.localeCompare(b));
 };
 
 const ablaeufe = config.ablaeufe.filter((a) => !nur || nur.includes(a.name));
@@ -125,20 +126,27 @@ try {
             }
             const page = await context.newPage();
             const seitenfehler = [];
-            page.on('pageerror', (e) => seitenfehler.push(e.message));
+            page.on('pageerror', (e) =>
+                seitenfehler.push(
+                    `${new URL(page.url()).pathname}: ${e.message}`,
+                ),
+            );
             for (const schritt of ablauf.schritte) {
                 const ort = `${ablauf.name} (${groesse})`;
                 try {
                     if (schritt.suche) {
-                        // die ersten Zeichen des ersten Begriffs eintippen: er muss in der Liste bleiben
-                        const erster = page
-                            .locator('a[href^="/begriffe/"]')
-                            .first();
+                        // das erste Wort des ersten Begriffs eintippen: er muss in der Liste bleiben
+                        const erster = page.locator(begriffLink).first();
                         const href = await erster.getAttribute('href');
-                        const text = (await erster.innerText()).trim();
-                        await page.fill(schritt.suche, text.slice(0, 4));
+                        // gesucht wird über die Bezeichnung (letztes Element mit translate="no" im Link)
+                        const bezeichnung = await erster
+                            .locator('[translate="no"]')
+                            .last()
+                            .innerText();
+                        const text = bezeichnung.trim().split(/\s+/)[0];
+                        await page.fill(schritt.suche, text);
                         await page
-                            .locator(`a[href="${href}"]`)
+                            .locator(`main a[href="${href}"]`)
                             .first()
                             .waitFor({ state: 'visible', timeout: 5000 });
                         continue;
@@ -214,7 +222,9 @@ if (schalter('axe-bekannt')) {
             .sort(([a], [b]) => a.localeCompare(b)),
     );
     writeFileSync(bekanntDatei, `${JSON.stringify(sortiert, null, 4)}\n`);
-    console.log(`Bekannte Funde geschrieben: ${bekanntDatei}`);
+    console.log(
+        `Bekannte Funde geschrieben (${Object.values(sortiert).flat().length} Einträge): ${bekanntDatei}`,
+    );
 }
 const bericht = { ziel, geprueft, fehler, uebersprungen, funde, neu, erledigt };
 if (arg('bericht')) {

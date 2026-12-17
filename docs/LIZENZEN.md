@@ -73,25 +73,26 @@ Erzeugt aus `docs/third-party.json` mit `python3 .github/blueprint/third_party.p
 
 ### Bau, Tests und Entwicklung (nicht ausgeliefert)
 
-| Komponente                                                                                    | Verwendung                                 | Lizenz       | Vermarkten |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------ | ---------- |
-| [@laravel/vite-plugin-wayfinder](https://github.com/laravel/vite-plugin-wayfinder#readme)     | Routen als TypeScript beim Bauen           | MIT          | ✅ ja      |
-| [@rolldown/plugin-babel](https://github.com/rolldown/plugins/tree/main/packages/babel#readme) | React Compiler beim Bauen                  | MIT          | ✅ ja      |
-| [@types/chrome](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/chrome)  | Typen der Browser-Erweiterung              | MIT          | ✅ ja      |
-| [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node)      | Typen für Node.js                          | MIT          | ✅ ja      |
-| [@types/qrcode](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/qrcode)  | Typen für qrcode                           | MIT          | ✅ ja      |
-| [babel-plugin-react-compiler](https://github.com/facebook/react#readme)                       | React Compiler                             | MIT          | ✅ ja      |
-| [happy-dom](https://github.com/capricorn86/happy-dom)                                         | DOM für JavaScript-Tests                   | MIT          | ✅ ja      |
-| [vite-plus](https://viteplus.dev/guide)                                                       | Werkzeugkette (Prüfen, Formatieren, Bauen) | MIT          | ✅ ja      |
-| [fakerphp/faker](https://github.com/FakerPHP/Faker)                                           | Testdaten                                  | MIT          | ✅ ja      |
-| [larastan/larastan](https://github.com/larastan/larastan)                                     | Statische Analyse                          | MIT          | ✅ ja      |
-| [laravel/pail](https://github.com/laravel/pail)                                               | Protokolle lesen                           | MIT          | ✅ ja      |
-| [laravel/pao](https://github.com/laravel/pao)                                                 | Testausgabe für Agenten                    | MIT          | ✅ ja      |
-| [laravel/pint](https://laravel.com)                                                           | Code formatieren                           | MIT          | ✅ ja      |
-| [mockery/mockery](https://github.com/mockery/mockery)                                         | Tests (Mocks)                              | BSD-3-Clause | ✅ ja      |
-| [nunomaduro/collision](https://github.com/nunomaduro/collision)                               | Fehlerausgabe in der Konsole               | MIT          | ✅ ja      |
-| [phpunit/phpunit](https://phpunit.de/)                                                        | Tests                                      | BSD-3-Clause | ✅ ja      |
-| [Playwright](https://playwright.dev)                                                          | Bildschirmfotos der Anleitung              | Apache-2.0   | ✅ ja      |
-| [Pagefind](https://pagefind.app)                                                              | Suche der Anleitung (Pages)                | MIT          | ✅ ja      |
+| Komponente                                                                                    | Verwendung                                        | Lizenz       | Vermarkten |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------ | ---------- |
+| [@laravel/vite-plugin-wayfinder](https://github.com/laravel/vite-plugin-wayfinder#readme)     | Routen als TypeScript beim Bauen                  | MIT          | ✅ ja      |
+| [@rolldown/plugin-babel](https://github.com/rolldown/plugins/tree/main/packages/babel#readme) | React Compiler beim Bauen                         | MIT          | ✅ ja      |
+| [@types/chrome](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/chrome)  | Typen der Browser-Erweiterung                     | MIT          | ✅ ja      |
+| [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node)      | Typen für Node.js                                 | MIT          | ✅ ja      |
+| [@types/qrcode](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/qrcode)  | Typen für qrcode                                  | MIT          | ✅ ja      |
+| [babel-plugin-react-compiler](https://github.com/facebook/react#readme)                       | React Compiler                                    | MIT          | ✅ ja      |
+| [happy-dom](https://github.com/capricorn86/happy-dom)                                         | DOM für JavaScript-Tests                          | MIT          | ✅ ja      |
+| [vite-plus](https://viteplus.dev/guide)                                                       | Werkzeugkette (Prüfen, Formatieren, Bauen)        | MIT          | ✅ ja      |
+| [fakerphp/faker](https://github.com/FakerPHP/Faker)                                           | Testdaten                                         | MIT          | ✅ ja      |
+| [larastan/larastan](https://github.com/larastan/larastan)                                     | Statische Analyse                                 | MIT          | ✅ ja      |
+| [laravel/pail](https://github.com/laravel/pail)                                               | Protokolle lesen                                  | MIT          | ✅ ja      |
+| [laravel/pao](https://github.com/laravel/pao)                                                 | Testausgabe für Agenten                           | MIT          | ✅ ja      |
+| [laravel/pint](https://laravel.com)                                                           | Code formatieren                                  | MIT          | ✅ ja      |
+| [mockery/mockery](https://github.com/mockery/mockery)                                         | Tests (Mocks)                                     | BSD-3-Clause | ✅ ja      |
+| [nunomaduro/collision](https://github.com/nunomaduro/collision)                               | Fehlerausgabe in der Konsole                      | MIT          | ✅ ja      |
+| [phpunit/phpunit](https://phpunit.de/)                                                        | Tests                                             | BSD-3-Clause | ✅ ja      |
+| [Playwright](https://playwright.dev)                                                          | Bildschirmfotos der Anleitung, Endtest im Browser | Apache-2.0   | ✅ ja      |
+| [axe-core](https://github.com/dequelabs/axe-core)                                             | Prüfung der Barrierefreiheit im Endtest           | MPL-2.0      | ✅ ja      |
+| [Pagefind](https://pagefind.app)                                                              | Suche der Anleitung (Pages)                       | MIT          | ✅ ja      |
 
 <!-- /third-party:liste -->
