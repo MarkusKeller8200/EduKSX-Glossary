@@ -1255,7 +1255,7 @@
             "id": "npm:playwright",
             "group": "entwicklung",
             "name": "Playwright",
-            "use": "Bildschirmfotos der Anleitung",
+            "use": "Bildschirmfotos der Anleitung, Endtest im Browser",
             "license": "Apache-2.0",
             "vermarkten": "ja",
             "url": "https://playwright.dev",
@@ -1267,6 +1267,24 @@
                 "version": "1.66.0",
                 "license": "Apache-2.0",
                 "date": "2026-12-14"
+            }
+        },
+        {
+            "id": "npm:axe-core",
+            "group": "entwicklung",
+            "name": "axe-core",
+            "use": "Prüfung der Barrierefreiheit im Endtest",
+            "license": "MPL-2.0",
+            "vermarkten": "ja",
+            "url": "https://github.com/dequelabs/axe-core",
+            "check": {
+                "type": "npm",
+                "package": "axe-core"
+            },
+            "checked": {
+                "version": "4.14.1",
+                "license": "MPL-2.0",
+                "date": "2026-12-17"
             }
         },
         {

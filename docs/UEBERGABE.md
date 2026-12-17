@@ -6,6 +6,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **Endtest im Browser (17.12.2026, #683, Status: Im Test):** Workflow `endtest`, `scripts/endtest.mjs`,
+  Abläufe in `tests/endtest/ablaeufe.json`. Lokal nur gegen einen Nachbau geprüft, weil die Testinstanz aus der
+  Cloud-Sitzung nicht erreichbar ist: erster echter Lauf nach dem Merge, dabei `tests/endtest/axe-bekannt.json`
+  füllen. Abläufe, die speichern, fehlen noch.
+
 - **Plan «Kopien durch Core ersetzen» (17.12.2026, #681, Status: Im Test):** `docs/PLAN-CORE-UEBERNAHME-2026-12.md`;
   Folge-Issues #692 bis #700 (`triage`), in Core #187 und #188. Achtung: Tabelle `role_requests` gibt es auch in Core
   mit anderem Aufbau, die Core-Migration dazu nie veröffentlichen.

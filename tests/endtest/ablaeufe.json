@@ -1,0 +1,67 @@
+{
+    "ziel": "https://glossary-test.eduksx.ch",
+    "ablaeufe": [
+        {
+            "name": "begriff-finden",
+            "titel": "Begriff suchen und öffnen",
+            "schritte": [
+                { "oeffne": "/" },
+                { "suche": "#suche" },
+                { "oeffne": "{erster-begriff}" }
+            ]
+        },
+        {
+            "name": "text-pruefen",
+            "titel": "Text prüfen",
+            "schritte": [{ "oeffne": "/text-pruefen", "erwarte": "textarea" }]
+        },
+        {
+            "name": "informieren",
+            "titel": "Versionen, Hilfe und Angaben für Entwickler lesen",
+            "schritte": [
+                { "oeffne": "/versionen" },
+                { "oeffne": "/hilfe" },
+                { "oeffne": "/entwickler" },
+                { "oeffne": "/mit-ki-recherchieren" }
+            ]
+        },
+        {
+            "name": "zugang",
+            "titel": "Anmelden und Registrieren",
+            "schritte": [
+                { "oeffne": "/anmelden", "erwarte": "form" },
+                { "oeffne": "/registrieren", "erwarte": "form" }
+            ]
+        },
+        {
+            "name": "vorschlagen",
+            "titel": "Konto und Vorschläge als Benutzer:in",
+            "rolle": "benutzer",
+            "schritte": [
+                { "oeffne": "/konto" },
+                { "oeffne": "/vorschlaege" },
+                { "oeffne": "/vorschlaege/neu", "erwarte": "form" }
+            ]
+        },
+        {
+            "name": "moderieren",
+            "titel": "Begriffe und Vorschläge als Moderator:in",
+            "rolle": "moderator",
+            "schritte": [
+                { "oeffne": "/admin" },
+                { "oeffne": "/admin/begriffe" },
+                { "oeffne": "/admin/kandidaten" },
+                { "oeffne": "/admin/vorschlaege" }
+            ]
+        },
+        {
+            "name": "verwalten",
+            "titel": "Benutzer und Einstellungen als Admin",
+            "rolle": "admin",
+            "schritte": [
+                { "oeffne": "/admin/benutzer" },
+                { "oeffne": "/admin/einstellungen" }
+            ]
+        }
+    ]
+}

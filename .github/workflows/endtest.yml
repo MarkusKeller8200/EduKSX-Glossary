@@ -1,0 +1,43 @@
+name: endtest
+
+# Endtest (#683, KONZEPT-QUALITAET §4a, Prüfstufe 2): Hauptabläufe im Browser und Barrierefreiheit mit axe-core
+# (MPL-2.0) gegen die Testinstanz, scripts/endtest.mjs mit Playwright (Apache-2.0). Nur von Hand starten: nach einer
+# Vorabversion auf test und vor jedem Release. Läuft nie bei einem Push, damit die schnellen Prüfungen kurz bleiben.
+on:
+  workflow_dispatch:
+    inputs:
+      nur:
+        description: 'Nur diese Abläufe (Namen mit Komma, leer = alle)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: endtest
+  cancel-in-progress: true
+
+jobs:
+  endtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Playwright und axe-core
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.0 axe-core@4.14.1
+          npx playwright install --with-deps chromium
+      - name: Hauptabläufe und Barrierefreiheit
+        env:
+          NUR: ${{ inputs.nur }}
+          # Testkonten auf test; ohne Secret scheitert der Lauf, weil die Abläufe mit Anmeldung fehlen
+          DOKU_LOGIN_TOKEN: ${{ secrets.DOKU_LOGIN_TOKEN }}
+        run: |
+          if [ -n "$NUR" ]; then node scripts/endtest.mjs --bericht endtest.json --nur "$NUR"; else node scripts/endtest.mjs --bericht endtest.json; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: endtest
+          path: endtest.json
+          if-no-files-found: ignore
