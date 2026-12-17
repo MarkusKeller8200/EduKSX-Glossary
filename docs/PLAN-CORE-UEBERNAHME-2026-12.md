@@ -28,7 +28,7 @@ Stufe = Kennzeichnung in Core nach 0.8.0. Risiko: tief, mittel, hoch.
 | 7 | Datenklassen, Änderungsverlauf | `app/Data/DataClass*.php`, `DataChanges.php`, `RecordsDataChanges.php` | `Data\*` (`@api`) | Tabelle gleich; Glossary mit festen Modellen und Quellen; Rahmenliste und Zwecke fehlen in Core (EduKSX-Core #187) | mittel | #696 | Offen |
 | 8 | Servicekonten | `app/Access/Service/*`, drei Tabellen | `Service\ServiceAccounts` (`@experimental`) | Präfix der Tokens, Fremdschlüssel, Zusatzspalten; alte Tokens müssen weiter gelten | mittel | #697 | Offen |
 | 9 | Metriken | `app/Metrics/*`, Route `/metrics` | `Platform\Metrics` (`@experimental`) | Namen der Messwerte, Token, Gruppen; Route darf nicht doppelt entstehen | mittel | #698 | Offen |
-| 10 | Anmeldung: Drosselung, Sitzung | `LoginController`, `RequireTwoFactor` | `Auth\LoginThrottle`, `LocalLogin`, `SessionTimeout` (`@api`), `StepUp` (`@experimental`) | Core etwas strenger; Masken und Konten bleiben im Modul | hoch | #699 | Offen |
+| 10 | Anmeldung: Drosselung, Sitzung | `LoginController`, `RequireTwoFactor` | `Auth\LoginThrottle`, `Auth\LocalLogin`, `Http\Middleware\SessionTimeout` (`@api`), `StepUp` (`@experimental`) | Core etwas strenger; Masken und Konten bleiben im Modul | hoch | #699 | Offen |
 | 11 | Sicherheitsprotokoll | `app/Access/Audit.php`, Tabelle `user_audit`, rund 66 Aufrufstellen | `Security\SecurityLog` (`@api`) | Anderer Aufbau, Anzeige nur im Glossary; braucht zuerst EduKSX-Core #188 | hoch | #700 | Offen |
 | 12 | Rechte und Rollen | `app/Access/Permission.php`, `RoleManager.php` | `Access\Abilities`, `AbilityMatrix` (`@experimental`) | Glossary mit Rollen in der Datenbank, Core in der Konfiguration | hoch | #682 | Offen |
 
