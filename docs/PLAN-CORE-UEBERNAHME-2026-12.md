@@ -45,14 +45,14 @@ Stufe = Kennzeichnung in Core nach 0.8.0. Risiko: tief, mittel, hoch.
 Nach Risiko, Anmeldung zuletzt. Je Schritt: Tests vorher, Umstellung, Tests nachher, eigener PR; bei Anmeldung, Rechten,
 Protokollen und Servicekonten prüft der `privacy-reviewer`.
 
-| Schritt | Inhalt                                 | Voraussetzung                                           | Status |
-| ------- | -------------------------------------- | ------------------------------------------------------- | ------ |
-| 1       | #692 TOTP und Wiederherstellungscodes  | –                                                       | Offen  |
-| 2       | #693 Logformat und Einstellungen       | –                                                       | Offen  |
-| 3       | #694 Mail-Protokoll und Testmail       | –                                                       | Offen  |
-| 4       | #695 Passwortregeln                    | Entscheid zum Schalter der externen Prüfung             | Offen  |
-| 5       | #696 Datenklassen und Änderungsverlauf | EduKSX-Core #187                                        | Offen  |
-| 6       | #697 Servicekonten                     | nächstes Core-Release                                   | Offen  |
-| 7       | #698 Metriken                          | nächstes Core-Release, Anzeigen im Betrieb              | Offen  |
-| 8       | #699 Anmeldung                         | Schritte 1 bis 7                                        | Offen  |
-| 9       | #700 Sicherheitsprotokoll, #682 Rechte | Erweiterungen in Core (EduKSX-Core #188, Rollenkonzept) | Offen  |
+| Schritt | Inhalt                                 | Voraussetzung                                                                                                                                                | Status |
+| ------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| 1       | #692 TOTP und Wiederherstellungscodes  | –                                                                                                                                                            | Offen  |
+| 2       | #693 Logformat und Einstellungen       | –                                                                                                                                                            | Offen  |
+| 3       | #694 Mail-Protokoll und Testmail       | –                                                                                                                                                            | Offen  |
+| 4       | #695 Passwortregeln                    | Entscheid zum Schalter der externen Prüfung                                                                                                                  | Offen  |
+| 5       | #696 Datenklassen und Änderungsverlauf | EduKSX-Core #187                                                                                                                                             | Offen  |
+| 6       | #697 Servicekonten                     | nächstes Core-Release                                                                                                                                        | Offen  |
+| 7       | #698 Metriken                          | nächstes Core-Release, Anzeigen im Betrieb                                                                                                                   | Offen  |
+| 8       | #699 Anmeldung                         | Schritte 1 bis 7                                                                                                                                             | Offen  |
+| 9       | #700 Sicherheitsprotokoll, #682 Rechte | EduKSX-Core #188; für #682 die Etappen 2a bis 2c (EduKSX-Core #148, #156, #157), Zuordnung in [PLAN-RECHTE-MATRIX-2026-12.md](PLAN-RECHTE-MATRIX-2026-12.md) | Offen  |
