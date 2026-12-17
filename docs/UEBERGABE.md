@@ -1,7 +1,8 @@
 # Übergabe EduKSX-Glossary
 
 Stand 22.11.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
-`docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß).
+`docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
+einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 

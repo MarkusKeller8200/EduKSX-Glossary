@@ -29,7 +29,7 @@ Versionsnummer für einen bewusst freigegebenen Stand steht.
 - Der Workflow `issue-milestone.yml` ordnet neue Issues ohne Meilenstein nach ihrem Label der passenden Sammlung zu.
 - Release-Meilensteine heissen z. B. «0.2.0 – Thema». Jede offizielle Version hat einen gleichlautenden
   Meilenstein. Es gibt kein eigenes Planungs-Issue; die Issues im Meilenstein genügen.
-- Meilensteine lassen sich mit Kommentaren `/milestone list|create|close|reopen` auf dem Admin-Issue verwalten
+- Meilensteine lassen sich mit Kommentaren `/milestone list|create|close|reopen|move` auf dem Admin-Issue verwalten
   (`.github/blueprint/MILESTONE-ADMIN.md`).
 
 ## 2. Versionen
@@ -121,6 +121,34 @@ Nur «stabil» kommt ohne Stempel.
   `fetch-depth: 0`, damit die Build-Nummer stimmt.
 - Stempel hell und dunkel mit genügend Kontrast (WCAG AA).
 
+**Zwei Varianten:**
+
+| Variante           | Wann                                                                       | Stufe festgelegt                 |
+| ------------------ | -------------------------------------------------------------------------- | -------------------------------- |
+| Stufe beim Build   | jede Umgebung bekommt einen eigenen Build                                  | `build-info --stufe …` im Build  |
+| Stufe zur Laufzeit | dasselbe Image wird von DEV nach TEST und PROD befördert (nur neu getaggt) | `APP_STUFE` im Stack je Umgebung |
+
+**Stufe zur Laufzeit** (befördertes Image, z. B. `:main` → `:test` auf dasselbe Manifest):
+
+1. Beim Build nur die DEV-Werte: `release.py build-info --laufzeit` gibt `APP_VERSION` (künftige DEV-Version, z. B.
+   `0.5.0-dev.312+20261214.0800`), `APP_VERSION_RELEASE` (Inhalt von `{{versionsdatei}}`) und `APP_COMMIT` aus, alle
+   drei als Build-Argumente. Der Workflow braucht `issues: read` und `GH_TOKEN`, damit die künftige Version aus dem
+   offenen Release-Meilenstein kommt (sonst `planned`).
+2. Je Umgebung setzt der Stack `APP_STUFE`: `dev` auf DEV, `beta` bzw. `rc` auf TEST, `stabil` auf PROD. Fehlt sie,
+   gilt `dev`.
+3. Anzeige zur Laufzeit (Vorgabe: `laufzeit_anzeige` in `release.py`):
+
+   | `APP_STUFE`     | Version                          | Stempel                       |
+   | --------------- | -------------------------------- | ----------------------------- |
+   | `dev` oder leer | `APP_VERSION` ohne Teil nach «+» | «DEV», Commit                 |
+   | `beta` / `rc`   | `APP_VERSION_RELEASE`            | «Beta» / «RC», Commit         |
+   | `stabil`        | `APP_VERSION_RELEASE` (final)    | keiner, Commit nur im Tooltip |
+
+   Steht bei `stabil` eine Vorabversion in `APP_VERSION_RELEASE`, bleibt der Stempel: nie ein Vorab-Stand ohne Stempel.
+
+4. Vor dem Ausrollen nach TEST bzw. PROD prüft `release.py stufe-pruefen --stufe beta|rc|stabil` die Regel «beta/rc
+   nur mit Vorabversion, stabil nur final» (Exit 1, sonst die künftige Anzeige).
+
 ### Rückmeldungen als GitHub-Issue vorbereiten
 
 Wünsche oder Fehler aus der Anwendung können direkt als vorausgefülltes Issue-Formular geöffnet werden – ohne Token,
@@ -159,3 +187,46 @@ https://github.com/<owner>/<repo>/issues/new?template=feature_request.yml&title=
   `abhaengigkeiten`, kein Automerge); Dependabot nimmt sie aus. Die Renovate-App wird von Hand installiert.
 - Workflows, die Pull Requests anlegen («Blueprint aktualisieren», «Pakete aus Releases»), brauchen das Secret
   `BLUEPRINT_ADMIN_TOKEN`; ohne Secret melden sie nur einen Hinweis.
+
+## 6. Prüfungen und Übergabe
+
+**Regel – reine Doku-Änderungen:** Ändert ein Pull Request bzw. Push nur Dokumentation (`*.md`, `docs/**`, `LICENSE`,
+`.github/ISSUE_TEMPLATE/**`; anpassbar mit `doku_muster`), laufen weder Tests noch CodeQL-Analyse. Übersprungen wird im
+Job `plan`, nie mit `paths-ignore`: Ein ganz ausbleibender Workflow meldet keinen Status, und eine Pflichtprüfung würde den
+Merge blockieren. Als Pflichtprüfung taugen deshalb `pruefungen` bzw. `plan`, nicht die Analyse-Jobs `CodeQL · …`
+(übersprungen bzw. je nach Sprache verschieden benannt). Schalter: `nur_doku_ueberspringen` in `[ci]` und `[codeql]`.
+Der Pages-Ordner (`[pages] ordner`, z. B. `site/**`) zählt ebenfalls als Doku, solange `doku_muster` leer ist.
+
+**Eigener Test-Workflow** (z. B. `tests.yml` bei `[ci] aktiv = false`): Dieselbe Regel gilt mit einem ersten Job, der
+`ci_plan.py nur-doku` aufruft. Bei reiner Doku ist die Ausgabe `nur_doku` gleich `true`, die Tests werden übersprungen
+und der Grund steht in der Zusammenfassung. Ein übersprungener Job zählt für die Pflichtprüfung als erfolgreich.
+Zeitplan und «Run workflow» prüfen immer alles. Fehlt der Schritt, meldet «Konformität prüfen» einen Hinweis.
+
+```yaml
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      nur_doku: ${{ steps.doku.outputs.nur_doku }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: doku
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/blueprint/ci_plan.py nur-doku
+
+  tests:
+    needs: plan
+    if: ${{ needs.plan.outputs.nur_doku != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "eigene Tests"
+```
+
+**Abschluss eines Chats oder Threads:** Ist in einem Chat oder Thread (z. B. in einem Claude-Projekt) alles erledigt,
+führt der Agent die Übergabe (`docs/UEBERGABE.md`) nach und schliesst den Chat bzw. Thread danach; bleibt etwas offen,
+bleibt er offen.
