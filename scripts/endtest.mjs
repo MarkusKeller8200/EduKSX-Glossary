@@ -65,10 +65,19 @@ const laden = async (page, url) => {
 };
 
 const begriffLink = 'main a[href^="/begriffe/"]';
-const ersterBegriff = (page) =>
-    page.locator(begriffLink).first().getAttribute('href');
+const ersterBegriff = async (page) => {
+    const link = page.locator(begriffLink).first();
+    try {
+        await link.waitFor({ state: 'visible', timeout: 5000 });
+    } catch {
+        throw new Error(
+            'kein Begriff auf der Startseite (Testdaten vorhanden?)',
+        );
+    }
+    return link;
+};
 
-// axe-core auf der geladenen Seite: Regel-IDs der Funde mit Schwere serious oder critical
+// axe-core auf der geladenen Seite: Funde mit Schwere serious oder critical, Regel-ID → betroffene Elemente
 const axeFunde = async (page) => {
     if (!(await page.evaluate(() => 'axe' in window))) {
         await page.addScriptTag({ content: axeQuelle });
@@ -81,19 +90,24 @@ const axeFunde = async (page) => {
             },
         }),
     );
-    return [
-        ...new Set(
-            ergebnis.violations
-                .filter((v) => ['serious', 'critical'].includes(v.impact))
-                .map((v) => v.id),
-        ),
-    ].toSorted((a, b) => a.localeCompare(b));
+    // je Regel bis zu drei betroffene Elemente (CSS-Selektor), damit der Fund auffindbar ist
+    return Object.fromEntries(
+        ergebnis.violations
+            .filter((v) => ['serious', 'critical'].includes(v.impact))
+            .map((v) => [
+                v.id,
+                v.nodes.slice(0, 3).map((n) => n.target.join(' ')),
+            ])
+            .toSorted(([a], [b]) => a.localeCompare(b)),
+    );
 };
 
 const ablaeufe = config.ablaeufe.filter((a) => !nur || nur.includes(a.name));
 const fehler = [];
 const uebersprungen = [];
+const ausgelassen = [];
 const funde = {};
+const elemente = {};
 const geprueft = [];
 
 const browser = await chromium.launch();
@@ -112,10 +126,21 @@ try {
             });
             await context.addInitScript(ohneHinweise);
             if (rolle !== '') {
-                const antwort = await context.request.post(
-                    `${ziel}/doku/anmelden`,
-                    { headers: { 'X-Doku-Token': token }, form: { rolle } },
-                );
+                const anmelden = () =>
+                    context.request.post(`${ziel}/doku/anmelden`, {
+                        headers: { 'X-Doku-Token': token },
+                        form: { rolle },
+                    });
+                let antwort = await anmelden();
+                if (antwort.status() === 429) {
+                    // Drosselung der Anmeldung: einmal warten und wiederholen
+                    const warten = Math.min(
+                        Number(antwort.headers()['retry-after'] ?? 60) || 60,
+                        65,
+                    );
+                    await new Promise((r) => setTimeout(r, warten * 1000));
+                    antwort = await anmelden();
+                }
                 if (antwort.status() !== 204) {
                     fehler.push(
                         `${ablauf.name} (${groesse}): Anmeldung als ${rolle} fehlgeschlagen (${antwort.status()})`,
@@ -136,7 +161,7 @@ try {
                 try {
                     if (schritt.suche) {
                         // das erste Wort des ersten Begriffs eintippen: er muss in der Liste bleiben
-                        const erster = page.locator(begriffLink).first();
+                        const erster = await ersterBegriff(page);
                         const href = await erster.getAttribute('href');
                         // gesucht wird über die Bezeichnung (letztes Element mit translate="no" im Link)
                         const bezeichnung = await erster
@@ -153,9 +178,21 @@ try {
                     }
                     let pfad = schritt.oeffne;
                     if (pfad === '{erster-begriff}') {
-                        pfad = await ersterBegriff(page);
+                        if (new URL(page.url()).pathname !== '/') {
+                            await laden(page, `${ziel}/`);
+                        }
+                        pfad = await (
+                            await ersterBegriff(page)
+                        ).getAttribute('href');
                     }
                     const status = await laden(page, `${ziel}${pfad}`);
+                    if (status === 404 && schritt.optional) {
+                        ausgelassen.push(`${ort}: ${pfad}`);
+                        console.log(
+                            `--  ${ort}  ${pfad}  auf dieser Instanz ausgeschaltet`,
+                        );
+                        continue;
+                    }
                     if (status >= 400 || status === 0) {
                         throw new Error(`HTTP ${status}`);
                     }
@@ -169,9 +206,11 @@ try {
                         .waitFor({ state: 'visible', timeout: 5000 });
                     const schluessel = `${groesse}${schritt.oeffne === '{erster-begriff}' ? '/begriffe/{begriff}' : pfad}${rolle ? ` [${rolle}]` : ''}`;
                     geprueft.push(schluessel);
-                    const regeln = await axeFunde(page);
+                    const gefunden = await axeFunde(page);
+                    const regeln = Object.keys(gefunden);
                     if (regeln.length > 0) {
                         funde[schluessel] = regeln;
+                        elemente[schluessel] = gefunden;
                     }
                     console.log(
                         `ok  ${ort}  ${pfad}${regeln.length ? `  axe: ${regeln.join(', ')}` : ''}`,
@@ -226,7 +265,17 @@ if (schalter('axe-bekannt')) {
         `Bekannte Funde geschrieben (${Object.values(sortiert).flat().length} Einträge): ${bekanntDatei}`,
     );
 }
-const bericht = { ziel, geprueft, fehler, uebersprungen, funde, neu, erledigt };
+const bericht = {
+    ziel,
+    geprueft,
+    fehler,
+    uebersprungen,
+    ausgelassen,
+    funde,
+    elemente,
+    neu,
+    erledigt,
+};
 if (arg('bericht')) {
     writeFileSync(arg('bericht'), `${JSON.stringify(bericht, null, 2)}\n`);
 }

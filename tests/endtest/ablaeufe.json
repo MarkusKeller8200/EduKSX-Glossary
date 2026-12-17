@@ -30,7 +30,11 @@
             "titel": "Anmelden und Registrieren",
             "schritte": [
                 { "oeffne": "/anmelden", "erwarte": "form" },
-                { "oeffne": "/registrieren", "erwarte": "form" }
+                {
+                    "oeffne": "/registrieren",
+                    "erwarte": "form",
+                    "optional": true
+                }
             ]
         },
         {
