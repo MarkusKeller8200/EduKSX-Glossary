@@ -43,6 +43,24 @@ class AccessTest extends TestCase
         $this->assertFalse($ohne->needsTwoFactor());
     }
 
+    /** Rechte jeder Rolle vollständig festhalten: Ausgangspunkt für die Umstellung auf die Rechte-Matrix aus Core (#682). */
+    public function test_rechte_je_rolle_vollstaendig(): void
+    {
+        $basic = ['propose', 'export', 'personal-display', 'create-organization'];
+        $erwartet = [
+            Role::GUEST => [],
+            Role::USER => $basic,
+            Role::ORG_ADMIN => [...$basic, 'service-tokens'],
+            Role::MODERATOR => [...$basic, 'moderate', 'edit-terms'],
+            Role::ADMIN => [...$basic, 'moderate', 'edit-terms', 'publish', 'edit-official', 'manage-users', 'import', 'lists', 'service-tokens'],
+            Role::DEVELOPER => [...$basic, 'moderate', 'edit-terms', 'publish', 'edit-official', 'manage-users', 'import', 'lists', 'service-tokens', 'settings', 'system'],
+        ];
+        $this->assertEqualsCanonicalizing(array_keys($erwartet), Role::query()->pluck('key')->all());
+        foreach ($erwartet as $key => $rechte) {
+            $this->assertEqualsCanonicalizing($rechte, Role::byKey($key)->permissionKeys(), "Rolle «{$key}»");
+        }
+    }
+
     public function test_gast_liest_benutzer_mit_grundrechten_ohne_zweiten_faktor(): void
     {
         $gast = $this->userWithRoles([Role::GUEST], 'g@example.org', twoFactor: false);

@@ -14,6 +14,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **Plan «Kopien durch Core ersetzen» (17.12.2026, #681, Status: Im Test):** `docs/PLAN-CORE-UEBERNAHME-2026-12.md`;
   Folge-Issues #692 bis #700 (`triage`), in Core #187 und #188. Achtung: Tabelle `role_requests` gibt es auch in Core
   mit anderem Aufbau, die Core-Migration dazu nie veröffentlichen.
+- **Rechte-Matrix aus Core (17.12.2026, #682, Status: Offen, Vorbereitung Im Test):** `docs/PLAN-RECHTE-MATRIX-2026-12.md`
+  mit Zuordnung der Rechte und Rollen, Lücken L1 bis L10 und Reihenfolge. Umstellung erst nach EduKSX-Core #148, #156
+  und #157; `admin` und `org-admin` müssen dann aufgeteilt werden.
 - **Prüfung der öffentlichen API (17.12.2026, #684, Status: Im Test):** Bericht im Issue, Abweichungen als #701 bis
   #704 (`triage`). Spectral und oasdiff laufen in `ci.yml`.
 

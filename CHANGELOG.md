@@ -17,6 +17,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
+- Rechte-Matrix aus Core (#682), Vorbereitung: `docs/PLAN-RECHTE-MATRIX-2026-12.md` ordnet die 14 Rechte und sechs Rollen
+  dem Berechtigungsmanifest zu und nennt Lücken und Reihenfolge; ein Test hält die Rechte jeder Rolle vollständig fest.
+  Noch nichts umgestellt, die Umstellung wartet auf EduKSX-Core #148, #156 und #157.
 - Plan zur Übernahme der Bausteine aus Core (#681): `docs/PLAN-CORE-UEBERNAHME-2026-12.md` mit zwölf Bausteinen,
   Unterschieden, Risiko und Reihenfolge; Folge-Issues #692 bis #700. Noch nichts umgestellt.
 - `AGENTS.md` mit Abschnitt «Arbeitsweise»: Grundsätze (Konzepte, Datenschutz, Bedienbarkeit, Geschwindigkeit,
