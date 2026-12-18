@@ -366,6 +366,83 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `updated_by_id` | intern |
 | `updated_at` | intern |
 
+## `security_events`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `event_id` | intern |
+| `occurred_at` | intern |
+| `organization_id` | intern |
+| `action` | intern |
+| `actor_type` | intern |
+| `actor_id` | intern |
+| `actor_ref` | intern |
+| `reason` | intern |
+| `details` | intern |
+| `request_id` | intern |
+| `previous_hash` | intern |
+| `hash` | intern |
+| `target_type` | intern |
+| `target_id` | intern |
+| `target_ref` | intern |
+| `result` | intern |
+| `hash_version` | intern |
+| `erased_at` | intern |
+
+## `security_holds`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `kind` | intern |
+| `case_ref` | personenbezogen |
+| `responsible_id` | personenbezogen |
+| `review_on` | intern |
+| `released_at` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `security_hold_entries`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `security_hold_id` | intern |
+| `security_event_id` | intern |
+| `forget_mode` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `security_hold_requests`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `security_hold_id` | intern |
+| `step` | intern |
+| `state` | intern |
+| `payload` | personenbezogen |
+| `requested_by_id` | personenbezogen |
+| `decided_by_id` | personenbezogen |
+| `decided_at` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `security_target_ends`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `target_type` | intern |
+| `target_id` | intern |
+| `ended_at` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
 ## `source_translations`
 
 | Spalte | Klasse |

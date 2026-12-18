@@ -4,7 +4,6 @@ namespace App\Access;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -213,29 +212,17 @@ final class RoleManager
      */
     private function guard(?User $actor, ?User $target, ?Role $role, string $action, callable $rules, ?string $label = null, ?array $old = null, ?array $new = null): void
     {
-        SecurityEvents::assertKnown($action);
-        $entry = [
-            'actor_id' => $actor?->id,
-            'actor_label' => $actor === null ? ($label ?? self::SERVER) : $label,
-            'target_user_id' => $target?->id,
-            'target_role_id' => $role?->id,
-            'action' => $action,
-            'old_values' => $old,
-            'new_values' => $new ?? ($role !== null ? ['role' => $role->key] : null),
-        ];
+        $new ??= ($role !== null ? ['role' => $role->key] : null);
         try {
             if ($target?->is_processing_restricted) {
                 throw new AccessDenied('Die Bearbeitung dieses Kontos ist eingeschränkt.');
             }
             $rules();
         } catch (AccessDenied $e) {
-            UserAudit::query()->create(array_merge($entry, [
-                'result' => 'denied',
-                'new_values' => ['reason' => $e->getMessage()] + ($entry['new_values'] ?? []),
-            ]));
+            SecurityEvents::record($actor, $target, $action, ['reason' => $e->getMessage()] + ($new ?? []), 'denied', $label, $role?->id, $old);
 
             throw $e;
         }
-        UserAudit::query()->create($entry + ['result' => 'ok']);
+        SecurityEvents::record($actor, $target, $action, $new, 'ok', $label, $role?->id, $old);
     }
 }

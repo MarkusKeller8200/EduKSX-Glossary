@@ -111,7 +111,7 @@ final class OrganizationService
             if ($name !== $organization->name) {
                 $this->requireFreeName($name);
             }
-        }, ['organization' => $organization->name, 'name' => $name]);
+        }, ['organization' => $organization->name, 'organization_id' => $organization->id, 'name' => $name]);
         $organization->forceFill(['name' => $name])->save();
     }
 
@@ -133,7 +133,7 @@ final class OrganizationService
             if (Organization::query()->where('entra_tenant_id', $tenant)->whereKeyNot($organization->id)->exists()) {
                 throw new AccessDenied('Dieser Tenant gehört schon zu einer anderen Organisation.');
             }
-        }, ['organization' => $organization->name, 'tenant' => $tenant]);
+        }, ['organization' => $organization->name, 'organization_id' => $organization->id, 'tenant' => $tenant]);
         $organization->forceFill(['entra_tenant_id' => $tenant])->save();
     }
 
@@ -172,14 +172,14 @@ final class OrganizationService
             if (Organization::query()->where('email_domain', $domain)->whereKeyNot($organization->id)->exists()) {
                 throw new AccessDenied('Diese Domain gehört schon zu einer anderen Organisation.');
             }
-        }, ['organization' => $organization->name, 'domain' => $domain]);
+        }, ['organization' => $organization->name, 'organization_id' => $organization->id, 'domain' => $domain]);
         $organization->forceFill(['email_domain' => $domain, 'is_domain_auto_join' => $domain !== null && $organization->is_domain_auto_join])->save();
     }
 
     /** Domain lösen durch die Administration (#462), z. B. bei zu Unrecht beanspruchter Domain. */
     public function clearDomainByAdmin(User $actor, Organization $organization): void
     {
-        Audit::log($actor, null, 'organization.domain_cleared', ['organization' => $organization->name, 'domain' => $organization->email_domain]);
+        Audit::log($actor, null, 'organization.domain_cleared', ['organization' => $organization->name, 'organization_id' => $organization->id, 'domain' => $organization->email_domain]);
         $organization->forceFill(['email_domain' => null, 'is_domain_auto_join' => false])->save();
     }
 
@@ -211,7 +211,7 @@ final class OrganizationService
             if ($on && $organization->email_domain === null) {
                 throw new AccessDenied('Zuerst die Domain der Organisation festlegen.');
             }
-        }, ['organization' => $organization->name, 'an' => $on]);
+        }, ['organization' => $organization->name, 'organization_id' => $organization->id, 'an' => $on]);
         $organization->forceFill(['is_domain_auto_join' => $on])->save();
         if (! $on) {
             return 0;
@@ -249,7 +249,7 @@ final class OrganizationService
             'role' => OrganizationMember::MEMBER, 'status' => 'active', 'joined_via' => 'domain',
         ]);
         OrganizationInvitation::query()->whereRaw('lower(email) = ?', [mb_strtolower($user->email)])->delete();
-        Audit::log(null, $user, 'organization.joined', ['organization' => $organization->name, 'via' => 'Domain']);
+        Audit::log(null, $user, 'organization.joined', ['organization' => $organization->name, 'organization_id' => $organization->id, 'via' => 'Domain']);
         if (MailConnections::configured()) {
             try {
                 Mail::to($user->email)->send(new JoinedByDomain($organization->name, (string) $organization->email_domain));
@@ -316,14 +316,14 @@ final class OrganizationService
         $invitation = OrganizationInvitation::query()->firstOrNew(['organization_id' => $organization->id, 'email' => mb_strtolower($user->email)]);
         if (! $invitation->exists || $invitation->expires_at->isPast()) {
             $invitation->forceFill(['invited_by_id' => null, 'expires_at' => now()->addDays(OrganizationInvitation::DAYS)])->save();
-            Audit::log(null, $user, 'organization.invited_by_tenant', ['organization' => $organization->name]);
+            Audit::log(null, $user, 'organization.invited_by_tenant', ['organization' => $organization->name, 'organization_id' => $organization->id]);
         }
     }
 
     /** Organisation mit Darstellung, Einladungen und Servicekonten löschen; Konten bleiben bestehen. */
     public function delete(User $actor, Organization $organization): void
     {
-        $this->guard($actor, null, 'organization.deleted', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name]);
+        $this->guard($actor, null, 'organization.deleted', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name, 'organization_id' => $organization->id]);
         $this->dissolve($organization);
     }
 
@@ -335,7 +335,7 @@ final class OrganizationService
      */
     public function invite(User $actor, Organization $organization, string $addresses): array
     {
-        $this->guard($actor, null, 'organization.invited', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name]);
+        $this->guard($actor, null, 'organization.invited', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name, 'organization_id' => $organization->id]);
 
         $result = ['eingeladen' => [], 'uebersprungen' => [], 'ungueltig' => []];
         $parts = preg_split('/[\s;,]+/', $addresses) ?: [];
@@ -365,7 +365,7 @@ final class OrganizationService
             }
             $result['eingeladen'][] = $email;
         }
-        Audit::log($actor, null, 'organization.invitations', ['organization' => $organization->name, 'count' => count($result['eingeladen'])]);
+        Audit::log($actor, null, 'organization.invitations', ['organization' => $organization->name, 'organization_id' => $organization->id, 'count' => count($result['eingeladen'])]);
 
         return $result;
     }
@@ -373,7 +373,7 @@ final class OrganizationService
     public function revokeInvitation(User $actor, OrganizationInvitation $invitation): void
     {
         $organization = $invitation->organization;
-        $this->guard($actor, null, 'organization.invitation_revoked', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name]);
+        $this->guard($actor, null, 'organization.invitation_revoked', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name, 'organization_id' => $organization->id]);
         $invitation->delete();
     }
 
@@ -412,7 +412,7 @@ final class OrganizationService
             if ($this->membershipOf($user) !== null) {
                 throw new AccessDenied('Zuerst die bisherige Organisation verlassen.');
             }
-        }, ['organization' => $invitation->organization->name]);
+        }, ['organization' => $invitation->organization->name, 'organization_id' => $invitation->organization->id]);
         DB::transaction(function () use ($user, $invitation): void {
             OrganizationMember::query()->create([
                 'organization_id' => $invitation->organization_id, 'user_id' => $user->id,
@@ -447,7 +447,7 @@ final class OrganizationService
             ]);
             $invitation->delete();
         });
-        Audit::log($user, $user, 'organization.joined', ['organization' => $organization->name, 'via' => $via]);
+        Audit::log($user, $user, 'organization.joined', ['organization' => $organization->name, 'organization_id' => $organization->id, 'via' => $via]);
         $inviter = $invitation->invited_by_id !== null ? User::query()->find($invitation->invited_by_id) : null;
         if ($inviter !== null && $inviter->isActive() && MailConnections::configured()) {
             try {
@@ -491,7 +491,7 @@ final class OrganizationService
 
     public function decline(User $user, OrganizationInvitation $invitation): void
     {
-        $this->guard($user, $user, 'organization.declined', fn () => $this->requireOwnInvitation($user, $invitation), ['organization' => $invitation->organization->name]);
+        $this->guard($user, $user, 'organization.declined', fn () => $this->requireOwnInvitation($user, $invitation), ['organization' => $invitation->organization->name, 'organization_id' => $invitation->organization->id]);
         $invitation->delete();
     }
 
@@ -503,7 +503,7 @@ final class OrganizationService
             if ($blocked && $member->isAdmin() && ! $this->otherAdminRemains($member)) {
                 throw new AccessDenied('Der letzte Organisations-Admin kann nicht gesperrt werden.');
             }
-        }, ['organization' => $member->organization->name]);
+        }, ['organization' => $member->organization->name, 'organization_id' => $member->organization->id]);
 
         $member->forceFill(['status' => $blocked ? 'blocked' : 'active'])->save();
         // Gesperrte Organisations-Admins verlieren die Verwaltung und damit die globale Rolle
@@ -532,7 +532,7 @@ final class OrganizationService
             if (! $target->hasTwoFactor()) {
                 throw new AccessDenied('Für dieses Konto ist kein zweiter Faktor eingerichtet.');
             }
-        }, ['organization' => $member->organization->name, 'durch' => 'Organisations-Admin']);
+        }, ['organization' => $member->organization->name, 'organization_id' => $member->organization->id, 'durch' => 'Organisations-Admin']);
 
         app(TwoFactor::class)->reset($target);
         app(AccountManager::class)->endSessions($target);
@@ -550,7 +550,7 @@ final class OrganizationService
             if ($member->isAdmin() && ! $this->otherAdminRemains($member)) {
                 throw new AccessDenied('Der letzte Organisations-Admin kann nicht entfernt werden.');
             }
-        }, ['organization' => $member->organization->name]);
+        }, ['organization' => $member->organization->name, 'organization_id' => $member->organization->id]);
         $this->drop($member);
     }
 
@@ -565,7 +565,7 @@ final class OrganizationService
             if (! $admin && $member->isAdmin() && ! $this->otherAdminRemains($member)) {
                 throw new AccessDenied('Es braucht mindestens einen Organisations-Admin.');
             }
-        }, ['organization' => $member->organization->name]);
+        }, ['organization' => $member->organization->name, 'organization_id' => $member->organization->id]);
 
         if ($admin === $member->isAdmin()) {
             return;
@@ -588,7 +588,7 @@ final class OrganizationService
                     ? 'Zuerst ein anderes Mitglied zum Organisations-Admin ernennen.'
                     : 'Als einziges Mitglied die Organisation löschen statt austreten.');
             }
-        }, ['organization' => $member->organization->name]);
+        }, ['organization' => $member->organization->name, 'organization_id' => $member->organization->id]);
         $this->drop($member);
     }
 
@@ -599,7 +599,7 @@ final class OrganizationService
      */
     public function setDisplay(User $actor, Organization $organization, Term $term, array $values): ?OrganizationTermOverride
     {
-        $this->guard($actor, null, 'organization.display', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name, 'term' => $term->slug]);
+        $this->guard($actor, null, 'organization.display', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name, 'organization_id' => $organization->id, 'term' => $term->slug]);
 
         $override = OrganizationTermOverride::query()->where('organization_id', $organization->id)->where('term_id', $term->id)->first()
             ?? new OrganizationTermOverride;
@@ -640,7 +640,7 @@ final class OrganizationService
             }
             $successor->forceFill(['role' => OrganizationMember::ADMIN, 'status' => 'active'])->save();
             $service->grantRole($successor);
-            Audit::log(null, $successor->user, 'organization.admin_granted', ['organization' => $member->organization->name, 'reason' => 'Kontolöschung'], 'ok', self::LABEL);
+            Audit::log(null, $successor->user, 'organization.admin_granted', ['organization' => $member->organization->name, 'organization_id' => $member->organization->id, 'reason' => 'Kontolöschung'], 'ok', self::LABEL);
         }
         $member->delete();
     }
@@ -656,7 +656,7 @@ final class OrganizationService
                 throw new AccessDenied('Dieser Vorschlag gehört zu keiner Organisation.');
             }
             $this->requireAdmin($actor, $organization);
-        }, ['organization' => $organization?->name, 'proposal' => $proposal->id]);
+        }, ['organization' => $organization?->name, 'organization_id' => $organization?->id, 'proposal' => $proposal->id]);
         app(ProposalService::class)->decideForOrganization($proposal, $actor, $confirm, $reason);
     }
 
@@ -684,7 +684,7 @@ final class OrganizationService
                 throw new AccessDenied('Die Person ist kein aktives Mitglied einer Organisation.');
             }
             $this->requireAdmin($actor, $organization);
-        }, ['organization' => $organization?->name, 'term' => $override->term->slug]);
+        }, ['organization' => $organization?->name, 'organization_id' => $organization?->id, 'term' => $override->term->slug]);
 
         if (! $approve) {
             $override->delete();
@@ -751,7 +751,7 @@ final class OrganizationService
             if (Organization::query()->whereRaw('lower(name) = ?', [mb_strtolower($organization->name)])->exists()) {
                 throw new AccessDenied('Eine andere Organisation trägt inzwischen diesen Namen.');
             }
-        }, ['organization' => $organization->name]);
+        }, ['organization' => $organization->name, 'organization_id' => $organization->id]);
         DB::transaction(function () use ($organization): void {
             $by = $organization->deleted_by_id !== null ? User::query()->find($organization->deleted_by_id) : null;
             $organization->restoreFromTrash();

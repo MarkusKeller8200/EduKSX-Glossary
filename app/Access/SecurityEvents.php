@@ -2,6 +2,9 @@
 
 namespace App\Access;
 
+use App\Models\User;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
 use LogicException;
 
 /**
@@ -11,8 +14,9 @@ use LogicException;
  * `IN`: geht ins Sicherheitsprotokoll, mit Art des Ziels (`account`, `role`, `organization` oder null).
  * `OUT`: geht nicht ins Sicherheitsprotokoll (sonst Verhaltensprotokoll, E33); der Wert nennt, wo der Nachweis bleibt.
  *
- * Solange #736 nicht umgeschaltet ist, schreibt `Audit::log()` weiter nach `user_audit`; diese Liste wird vorher
- * vorgelegt. Ein Schlüssel ohne Zuordnung bricht in Tests ab ({@see self::assertKnown()}).
+ * Freigegeben am 18.12.2026 (Kachel zu #736): Schlüssel aus `IN` schreibt {@see self::record()} ins
+ * Sicherheitsprotokoll des Core; `user_audit` wird nicht mehr beschrieben, nur noch gelesen (Altbestand, Variante A).
+ * Ein Schlüssel ohne Zuordnung bricht in Tests ab ({@see self::assertKnown()}).
  */
 final class SecurityEvents
 {
@@ -104,6 +108,65 @@ final class SecurityEvents
         'system.mail_forget' => 'Mail-Protokoll (mail_log)',
         'abgleich.run' => 'Ablaufprotokoll des Abgleichs',
     ];
+
+    /**
+     * Angaben, die ins Sicherheitsprotokoll dürfen: Schlüssel, Kennzahlen, feste Werte. Namen von Organisationen,
+     * Domains, Dateinamen, Gegenstellen und Freitexte fallen weg (Plan Abschnitt 5, P1–P3, P7).
+     */
+    public const DETAILS = [
+        'role', 'requested', 'permissions', 'permissions_old', 'provider', 'via', 'rolle', 'remaining', 'count', 'self',
+        'durch', 'an', 'proposal', 'mailer', 'ziel', 'von', 'anlass', 'verschluesselt', 'tabellen', 'zeilen',
+        'anonymisiert', 'entfallen', 'konten_behalten', 'version', 'schluessel_neu', 'rows', 'pushed', 'pulled',
+        'conflicts', 'errors', 'adressen', 'ziele', 'akteure', 'servicekonten',
+    ];
+
+    /** Bezeichnung eines Serverbefehls → Auslöser (K7); Namen von Personen stehen nie hier. */
+    public const TRIGGERS = [
+        RoleManager::SERVER => 'console',
+        'Löschfrist' => 'retention',
+        'Abgleich' => 'sync',
+        'automatisch' => 'automatic',
+    ];
+
+    /**
+     * Schritt ins Sicherheitsprotokoll schreiben (#736, Schritt 6). Schlüssel aus `OUT` schreiben nichts: Ihr Nachweis
+     * bleibt dort, wo `OUT` es nennt.
+     *
+     * @param  array<mixed>|null  $new  bisherige Angaben; nur {@see DETAILS} und `organization_id` werden übernommen
+     * @param  array<mixed>|null  $old
+     */
+    public static function record(?User $actor, ?User $target, string $action, ?array $new = null, string $result = 'ok', ?string $label = null, ?string $roleId = null, ?array $old = null): void
+    {
+        self::assertKnown($action);
+        if (! self::secured($action)) {
+            return;
+        }
+        $new ??= [];
+        $organizationId = isset($new['organization_id']) && is_string($new['organization_id']) ? $new['organization_id'] : null;
+        $details = array_intersect_key($new, array_flip(self::DETAILS));
+        if (isset($old['permissions'])) {
+            $details['permissions_old'] = $old['permissions'];
+        }
+        if ($actor === null) {
+            $details['trigger'] = self::TRIGGERS[$label ?? RoleManager::SERVER] ?? 'system';
+        }
+        $reason = isset($new['reason']) && is_string($new['reason']) ? $new['reason'] : null;
+        $targetId = match (self::IN[$action]) {
+            'account' => $target?->id,
+            'role' => $roleId,
+            'organization' => $organizationId,
+            default => null,
+        };
+        SecurityLog::step(
+            $action,
+            $targetId !== null ? ['type' => (string) self::IN[$action], 'id' => (string) $targetId] : null,
+            in_array($result, SecurityLog::RESULTS, true) ? $result : 'failed',
+            $organizationId,
+            $details,
+            $reason,
+            $actor !== null ? new Actor('person', (string) $actor->id) : Actor::system(),
+        );
+    }
 
     public static function known(string $action): bool
     {
