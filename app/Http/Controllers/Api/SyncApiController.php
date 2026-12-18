@@ -25,7 +25,7 @@ class SyncApiController extends Controller
 {
     public function __construct(private readonly ServiceAccountManager $accounts) {}
 
-    /** GET /api/sync/state – Rolle, Scopes des Tokens und Prüfsummen (Scope glossary:sync.read oder .write). */
+    /** GET /api/v1/sync/state – Rolle, Scopes des Tokens und Prüfsummen (Scope glossary:sync.read oder .write). */
     public function state(Request $request, ContentState $state): JsonResponse
     {
         $token = $this->token($request);
@@ -40,7 +40,7 @@ class SyncApiController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
-    /** GET /api/sync/dump – anonymisierter Dump ohne Konten (Scope glossary:sync.read). */
+    /** GET /api/v1/sync/dump – anonymisierter Dump ohne Konten (Scope glossary:sync.read). */
     public function dump(Request $request): BinaryFileResponse
     {
         $token = $this->token($request);
@@ -53,7 +53,7 @@ class SyncApiController extends Controller
     }
 
     /**
-     * POST /api/sync/items – einzelne Begriffe und Listeneinträge vollständig lesen (Scope glossary:sync.read), für
+     * POST /api/v1/sync/items – einzelne Begriffe und Listeneinträge vollständig lesen (Scope glossary:sync.read), für
      * den Sync pro Datensatz in Richtung «von dort nach hier» (#503). Begriffe mit Revision und Veröffentlichung.
      */
     public function items(Request $request, ContentState $state): JsonResponse
@@ -87,7 +87,7 @@ class SyncApiController extends Controller
         return response()->json(['terms' => $terms, ...$lists])->header('Cache-Control', 'no-store');
     }
 
-    /** POST /api/sync/upload – Begriffe und Listen anlegen bzw. nachführen, je Begriff Entwurf oder veröffentlicht (Scope glossary:sync.write). */
+    /** POST /api/v1/sync/upload – Begriffe und Listen anlegen bzw. nachführen, je Begriff Entwurf oder veröffentlicht (Scope glossary:sync.write). */
     public function upload(Request $request, UploadReceiver $receiver): JsonResponse
     {
         $token = $this->token($request);

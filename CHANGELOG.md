@@ -8,6 +8,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **API näher am Standard (#701, #702, #703, #704):** Eine wiederholte Antwort trägt neu die Kopfzeile `Idempotent-Replayed: true`;
+  `Idempotency-Replayed` kommt bis 1.0 zusätzlich mit. Ein `Idempotency-Key` gilt je Servicekonto, Methode und Pfad:
+  Derselbe Schlüssel auf einem anderen Endpunkt ist ein neuer Auftrag.
+  Vorschläge einreichen und zurückziehen braucht neu den Scope `glossary:proposals.write` (#702); Tokens mit dem
+  bisherigen `glossary:proposals.create` funktionieren bis 1.0 weiter, beim Anlegen wird der alte Name umgesetzt (gespeichert
+  bleiben beide, damit ein Rücksprung auf die Vorversion die Konten nicht sperrt).
+  Die internen Endpunkte des Entwicklungs-Syncs liegen neu unter `/api/v1/sync/*` und stehen in
+  `openapi/glossary-v1.json`, markiert als intern (#703); die öffentliche Beschreibung, die API-Doku und die
+  Postman-Sammlung zeigen sie nicht. `/api/sync/*` gilt bis 1.0 weiter, und eine Gegenstelle mit älterem Stand wird
+  über diesen Pfad erreicht.
+  **Bricht:** Das Zurückziehen eines Vorschlags (`DELETE /api/v1/proposals/{id}`) antwortet neu mit `204` ohne Inhalt
+  (#704); den Stand liefert `GET`. Die Wiederholung mit demselben ETag ergibt wieder `204`. Die Felder von `changes`
+  beim Einreichen sind beschrieben, die Beschreibung nennt API-Standard 1.3.
 - **Zweiter Faktor aus Core (#692):** Einmalcodes (TOTP) und Wiederherstellungscodes kommen aus `eduksx/core`
   (`Auth\Totp`, `Auth\RecoveryCodes`); die eigene Klasse `App\Support\Totp` und ihr Test entfallen. Ablauf,
   Speichern und Protokoll bleiben im Glossary. Früher gespeicherte Wiederherstellungscodes gelten weiter (neuer Test).

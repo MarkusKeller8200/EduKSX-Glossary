@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
-/** Änderung an einem Begriff vorschlagen (#491): nur mit Scope «glossary:proposals.create». */
+/** Änderung an einem Begriff vorschlagen (#491): nur mit Scope «glossary:proposals.write». */
 #[Name('glossary_propose_term_change')]
 #[Title('Änderung vorschlagen')]
 #[Description('Änderung oder Ergänzung eines bestehenden Begriffs vorschlagen (z. B. fehlender Hauptlink, Kurzbeschreibung, Beschreibung, Übersetzung). «term» = ID oder Slug eines veröffentlichten Begriffs, Entwürfe nur über die ID. Nur geänderte Felder angeben; landet in der Moderation.')]

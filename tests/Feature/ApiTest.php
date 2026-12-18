@@ -30,18 +30,47 @@ class ApiTest extends TestCase
         $this->assertStringStartsWith('application/yaml', (string) $this->get('/api/openapi.yaml')->assertOk()->headers->get('Content-Type'));
     }
 
+    /** Jede Route unter /api steht in der Beschreibung, auch die internen (#703, API-Standard G4). */
     public function test_jede_route_der_api_ist_beschrieben(): void
     {
         $spec = json_decode((string) file_get_contents(base_path('openapi/glossary-v1.json')), true);
+        // die Beschreibung selbst und die Doku-Seiten sind keine Operationen
+        $ohne = ['api/openapi.json', 'api/openapi.yaml', 'api/postman.json', 'api/docs', 'api/swagger'];
+        $geprueft = 0;
         foreach (app('router')->getRoutes() as $route) {
             $uri = $route->uri();
             // Routen von eduksx/core (eduksx.*, z. B. Empfang S4) beschreibt spec/ der Plattform
-            if (! str_starts_with($uri, 'api/v1') || str_starts_with((string) $route->getName(), 'eduksx.')) {
+            // /api/sync/* ist der frühere Pfad von /api/v1/sync/* (bis 1.0, #703)
+            $name = (string) $route->getName();
+            if (! str_starts_with($uri, 'api/') || in_array($uri, $ohne, true) || str_starts_with($name, 'eduksx.') || str_starts_with($name, 'api.sync.')) {
                 continue;
             }
-            $path = '/'.substr($uri, strlen('api/'));
-            $this->assertArrayHasKey(rtrim($path, '/') ?: '/v1', $spec['paths'], "Route {$uri} fehlt in openapi/glossary-v1.json");
+            $path = rtrim('/'.substr($uri, strlen('api/')), '/');
+            $this->assertArrayHasKey($path, $spec['paths'], "Route {$uri} fehlt in openapi/glossary-v1.json");
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $this->assertArrayHasKey(strtolower($method), $spec['paths'][$path], "{$method} {$uri} fehlt in openapi/glossary-v1.json");
+            }
+            $geprueft++;
         }
+        $this->assertGreaterThan(15, $geprueft);
+        foreach (['/v1/sync/state', '/v1/sync/items', '/v1/sync/dump', '/v1/sync/upload'] as $path) {
+            foreach ($spec['paths'][$path] as $operation) {
+                $this->assertTrue($operation['x-eduksx-internal'] ?? false, "{$path} ist nicht als intern markiert");
+            }
+        }
+    }
+
+    /** Öffentliche Beschreibung, Doku und Postman zeigen die internen Endpunkte nicht (#703). */
+    public function test_oeffentliche_beschreibung_ohne_interne_endpunkte(): void
+    {
+        foreach (['/api/openapi.json', '/api/openapi.yaml'] as $url) {
+            $spec = json_decode((string) $this->get($url)->assertOk()->getContent(), true);
+            $this->assertArrayNotHasKey('/v1/sync/state', $spec['paths']);
+            $this->assertArrayHasKey('/v1/proposals', $spec['paths']);
+            $this->assertStringNotContainsString('x-eduksx-internal', (string) json_encode($spec));
+            $this->assertNotContains('Entwicklungs-Sync', array_column($spec['tags'], 'name'));
+        }
+        $this->assertStringNotContainsString('/sync/', (string) $this->get('/api/postman.json')->assertOk()->getContent());
     }
 
     /** Postman-Sammlung (#158): jeder Endpunkt der OpenAPI-Beschreibung ist enthalten und herunterladbar. */
@@ -60,7 +89,10 @@ class ApiTest extends TestCase
             }
         }
         foreach ($spec['paths'] as $path => $operations) {
-            foreach (array_keys($operations) as $method) {
+            foreach ($operations as $method => $operation) {
+                if ($operation['x-eduksx-internal'] ?? false) {
+                    continue;   // interne Endpunkte gehören nicht in die Sammlung (#703)
+                }
                 $this->assertContains("{$method} {$path}", $requests, "{$method} {$path} fehlt in der Postman-Sammlung");
             }
         }

@@ -5,7 +5,8 @@ Aufruf:  python3 scripts/postman.py          → schreibt openapi/glossary-v1.po
          python3 scripts/postman.py --check  → Fehler, wenn die Datei nicht dem aktuellen Stand entspricht
 
 Variablen der Sammlung: baseUrl (Vorgabe Produktion) und token (Servicekonto, leer). Ordner je Tag der
-OpenAPI-Beschreibung; Beispielwerte aus den Parametern bzw. dem Beispiel des Anfrage-Inhalts.
+OpenAPI-Beschreibung; Beispielwerte aus den Parametern bzw. dem Beispiel des Anfrage-Inhalts. Interne Endpunkte
+(`x-eduksx-internal: true`) lässt die Sammlung aus.
 """
 
 import json
@@ -95,7 +96,8 @@ def build() -> dict:
     for path, item in spec["paths"].items():
         for method in METHODS:
             op = item.get(method)
-            if op is None:
+            # interne Endpunkte (x-eduksx-internal, API-Standard G4, #703) gehören nicht in die Sammlung
+            if op is None or op.get("x-eduksx-internal"):
                 continue
             tag = (op.get("tags") or ["Allgemein"])[0]
             folders.setdefault(tag, []).append(request(path, method, op, spec))

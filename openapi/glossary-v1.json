@@ -14,7 +14,7 @@
       "url": "https://creativecommons.org/licenses/by/4.0/deed.de"
     },
     "x-eduksx-module": "glossary",
-    "x-eduksx-api-standard": "1.1"
+    "x-eduksx-api-standard": "1.3"
   },
   "servers": [
     {
@@ -45,7 +45,12 @@
     },
     {
       "name": "Organisation",
-      "description": "Begriffe in der Darstellung einer Organisation (#148). Nur mit Token eines Servicekontos der Organisation (Scope «read-org»); nie zwischengespeichert."
+      "description": "Begriffe in der Darstellung einer Organisation (#148). Nur mit Token eines Servicekontos der Organisation (Scope «glossary:terms.read»); nie zwischengespeichert."
+    },
+    {
+      "name": "Entwicklungs-Sync",
+      "description": "Intern: Abgleich zwischen den eigenen Umgebungen dev, test und prod (#478). Nicht Teil der öffentlichen API; erscheint nicht in der öffentlichen Doku. Der frühere Pfad /api/sync/… gilt bis 1.0 weiter.",
+      "x-eduksx-internal": true
     }
   ],
   "paths": {
@@ -1008,7 +1013,152 @@
                   },
                   "changes": {
                     "type": "object",
-                    "description": "Vorgeschlagene Felder: official_abbreviation, official_name, short_description, description, url (Hauptlink), links (weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»), alternative_aliases, official_aliases, categories (Schlüssel), sources (Schlüssel der Herkunft), search_terms, note, status, valid_from und valid_until (JJJJ-MM-TT), is_active (true/false), translations (Sprache → Felder abbreviation, name, short_description, description), research_basis (nur «ai_assisted» = KI-unterstützt)"
+                    "description": "Vorgeschlagene Felder; mindestens eines. Unbekannte Felder werden ignoriert. Listen als Array oder als Text, getrennt mit «;».",
+                    "properties": {
+                      "official_abbreviation": {
+                        "type": "string",
+                        "description": "Abkürzung (höchstens 255 Zeichen)"
+                      },
+                      "official_name": {
+                        "type": "string",
+                        "description": "Bezeichnung (höchstens 255 Zeichen)"
+                      },
+                      "short_description": {
+                        "type": "string",
+                        "description": "Kurzbeschreibung (höchstens 160 Zeichen)"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "Beschreibung (höchstens 5000 Zeichen)"
+                      },
+                      "url": {
+                        "type": "string",
+                        "description": "Hauptlink, beginnt mit http:// oder https://"
+                      },
+                      "links": {
+                        "description": "Weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "alternative_aliases": {
+                        "description": "Alternative Schreibweisen",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "official_aliases": {
+                        "description": "Offizielle Aliase",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "categories": {
+                        "description": "Kategorien (Schlüssel)",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "sources": {
+                        "description": "Herkunft (Schlüssel)",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "search_terms": {
+                        "type": "string",
+                        "description": "Suchbegriffe (höchstens 1000 Zeichen)"
+                      },
+                      "note": {
+                        "type": "string",
+                        "description": "Notiz für die Redaktion (höchstens 5000 Zeichen)"
+                      },
+                      "status": {
+                        "type": "string",
+                        "description": "Status des Begriffs: `current`, `historical` oder `under_review`"
+                      },
+                      "valid_from": {
+                        "type": "string",
+                        "description": "Gültig ab, JJJJ-MM-TT; leer entfernt das Datum"
+                      },
+                      "valid_until": {
+                        "type": "string",
+                        "description": "Gültig bis, JJJJ-MM-TT; leer entfernt das Datum"
+                      },
+                      "is_active": {
+                        "description": "Aktiv",
+                        "oneOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "translations": {
+                        "type": "object",
+                        "description": "Übersetzungen: Sprache → Felder `abbreviation`, `name`, `short_description`, `description`",
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "research_basis": {
+                        "type": "string",
+                        "description": "Recherche; nur `ai_assisted` (KI-unterstützt) kann vorgeschlagen werden"
+                      }
+                    }
                   },
                   "reason": {
                     "type": "string",
@@ -1040,14 +1190,24 @@
               "ETag": {
                 "$ref": "#/components/headers/ETag"
               },
-              "Idempotency-Replayed": {
-                "description": "`true`, wenn die Antwort eine Wiederholung ist",
+              "Idempotent-Replayed": {
+                "description": "`true`, wenn die Antwort eine Wiederholung ist (B3)",
                 "schema": {
                   "type": "string",
                   "enum": [
                     "true"
                   ]
                 }
+              },
+              "Idempotency-Replayed": {
+                "description": "Bisheriger Name von `Idempotent-Replayed`, wird bis 1.0 zusätzlich gesendet",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                },
+                "deprecated": true
               }
             }
           },
@@ -1067,7 +1227,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           }
         },
-        "x-eduksx-ability": "glossary:proposals.create",
+        "x-eduksx-ability": "glossary:proposals.write",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKey"
@@ -1167,18 +1327,11 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Zurückgezogen (Status `withdrawn`)",
+          "204": {
+            "description": "Zurückgezogen (Status `withdrawn`), ohne Inhalt. Die Wiederholung mit dem ETag, mit dem zurückgezogen wurde, ergibt wieder 204.",
             "headers": {
               "ETag": {
                 "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Proposal"
-                }
               }
             }
           },
@@ -1204,8 +1357,8 @@
             "$ref": "#/components/responses/TooManyRequests"
           }
         },
-        "x-eduksx-ability": "glossary:proposals.create",
-        "description": "Zieht einen offenen Vorschlag des eigenen Servicekontos zurück. Verlangt `If-Match` mit dem ETag aus GET bzw. POST.",
+        "x-eduksx-ability": "glossary:proposals.write",
+        "description": "Zieht einen offenen Vorschlag des eigenen Servicekontos zurück. Verlangt `If-Match` mit dem ETag aus GET bzw. POST. Antwort `204` ohne Inhalt; den Stand zeigt danach GET. Wiederholung mit demselben ETag: `204`, mit einem anderen: `412`; abgeschlossene Vorschläge: `409`.",
         "x-eduksx-purpose": "proposals",
         "x-eduksx-data-classes": [
           "public",
@@ -1370,6 +1523,348 @@
           "public",
           "internal"
         ]
+      }
+    },
+    "/v1/sync/state": {
+      "get": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Stand für den Abgleich",
+        "operationId": "getSyncState",
+        "description": "Rolle der Instanz, Sync-Scopes des Tokens und Prüfsummen der Inhalte. Braucht den Scope `glossary:sync.read` oder `glossary:sync.write`.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rolle, Scopes und Prüfsummen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.read",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ]
+      }
+    },
+    "/v1/sync/items": {
+      "post": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Datensätze für den Abgleich lesen",
+        "operationId": "readSyncItems",
+        "description": "Liest einzelne Begriffe (mit Revision und Stand der Veröffentlichung) und Listeneinträge vollständig. Nur auf einer Instanz, die als Quelle am Sync teilnimmt. Lesend, darum ohne `Idempotency-Key`.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Begriffe und Listeneinträge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "terms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "term": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "revision": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.read",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "terms": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "categories": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  },
+                  "sources": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sync/dump": {
+      "get": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Anonymisierten Dump holen",
+        "operationId": "getSyncDump",
+        "description": "ZIP mit allen Inhaltstabellen, ohne Konten und Personendaten. Nur auf einer Instanz, die als Quelle am Sync teilnimmt.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ZIP-Datei",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/zip"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.read",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ]
+      }
+    },
+    "/v1/sync/upload": {
+      "post": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Begriffe und Listen übertragen",
+        "operationId": "uploadSyncItems",
+        "description": "Legt Begriffe und Listeneinträge an bzw. führt sie nach, je Begriff als Entwurf oder veröffentlicht. Braucht den Scope `glossary:sync.write`, für «direkt veröffentlichen» zusätzlich `glossary:sync.publish`. Konflikte (anderer Stand als `base_revision`) stehen je Begriff in der Antwort.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ergebnis je Begriff",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "terms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.write",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "publish": {
+                    "type": "boolean"
+                  },
+                  "terms": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "term"
+                      ],
+                      "properties": {
+                        "base_revision": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "term": {
+                          "type": "object",
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "additionalProperties": true
+                        },
+                        "publish": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "categories": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "sources": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -2641,7 +3136,7 @@
       "serviceToken": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Token eines Servicekontos («glossary_sa_…»; ältere «gls_…» gelten bis zum Ablauf), in der Administration unter «Servicekonten» erstellt; befristet, widerrufbar. Scopes: `glossary:proposals.create`, `glossary:proposals.read`, `glossary:terms.read` (Konten einer Organisation sehen deren Darstellung)."
+        "description": "Token eines Servicekontos («glossary_sa_…»; ältere «gls_…» gelten bis zum Ablauf), in der Administration unter «Servicekonten» erstellt; befristet, widerrufbar. Scopes: `glossary:proposals.write`, `glossary:proposals.read`, `glossary:terms.read` (Konten einer Organisation sehen deren Darstellung). Der frühere Name `glossary:proposals.create` gilt bis 1.0 weiter."
       }
     },
     "parameters": {
@@ -2742,7 +3237,7 @@
           "pattern": "^[\\x21-\\x7E]+$"
         },
         "example": "intranet-2026-11-15-0001",
-        "description": "Wiederholung derselben Anfrage mit demselben Schlüssel liefert dieselbe Antwort, ohne einen zweiten Vorschlag anzulegen (24 Stunden, B3). Gleicher Schlüssel mit anderem Inhalt: 422 `idempotency_key_reused`."
+        "description": "Wiederholung derselben Anfrage mit demselben Schlüssel liefert dieselbe Antwort (Kopfzeile `Idempotent-Replayed: true`), ohne einen zweiten Vorschlag anzulegen (24 Stunden, B3). Der Schlüssel gilt je Servicekonto, Methode und Pfad: derselbe Schlüssel auf einem anderen Endpunkt ist ein neuer Auftrag. Gleicher Schlüssel mit anderem Inhalt: 422 `idempotency_key_reused`."
       },
       "IfMatch": {
         "name": "If-Match",

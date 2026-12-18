@@ -251,6 +251,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `id` | intern |
 | `service_account_id` | intern |
 | `idempotency_key` | intern |
+| `scope` | intern |
 | `request_hash` | intern |
 | `response_status` | intern |
 | `response_body` | intern |

@@ -216,6 +216,7 @@ final class DataClasses
             'id' => DataClass::Internal,
             'service_account_id' => DataClass::Internal,
             'idempotency_key' => DataClass::Internal,
+            'scope' => DataClass::Internal,
             'request_hash' => DataClass::Internal,
             'response_status' => DataClass::Internal,
             'response_body' => DataClass::Internal,

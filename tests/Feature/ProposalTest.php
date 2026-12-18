@@ -212,7 +212,7 @@ class ProposalTest extends TestCase
         $other = $manager->create($owner, 'Lesend', 'Nur Prüfung', []);
         ['plain' => $noScope] = $manager->createToken($owner, $other, 'Prod', 30);
         $this->postJson('/api/v1/proposals', ['changes' => ['official_name' => 'X']], ['Authorization' => "Bearer {$noScope}"])->assertForbidden()
-            ->assertHeader('WWW-Authenticate', 'Bearer realm="glossary", error="insufficient_scope", scope="glossary:proposals.create"');   // #613
+            ->assertHeader('WWW-Authenticate', 'Bearer realm="glossary", error="insufficient_scope", scope="glossary:proposals.write"');   // #613
         $this->postJson('/api/v1/proposals', ['changes' => ['official_name' => 'X']])->assertUnauthorized();
     }
 
