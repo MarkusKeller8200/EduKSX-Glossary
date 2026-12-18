@@ -201,13 +201,13 @@ Gegenstelle (ohne Konten, anonymisiert).
    dev braucht dafür `APP_ENV=staging` in `/docker/glossary/.env` (das Image setzt `production`; Entscheid
    23.11.2026). Sichere Cookies bleiben über `SESSION_SECURE_COOKIE=true` aus `compose.yaml` aktiv.
 2. **Servicekonto auf test und prod** (Administration › Servicekonten, als Developer): Scopes `glossary:sync.read` und
-   `glossary:sync.write`, damit veröffentlichte Begriffe veröffentlicht ankommen zusätzlich `glossary:sync.publish`. Token kopieren (nur einmal
+   `glossary:sync.write`, damit veröffentlichte Begriffe veröffentlicht ankommen zusätzlich `glossary:sync.admin`. Token kopieren (nur einmal
    sichtbar).
 3. **Gegenstellen auf dev** (Administration › System › Sync): «prod» `https://glossary.eduksx.ch` und «test»
    `https://glossary-test.eduksx.ch` mit dem jeweiligen Token. Auf test die Gegenstelle «prod» für test ↔ prod.
 4. **Ablauf:** auf dev die Gegenstelle öffnen (Vergleich), Richtung je Zeile prüfen (← übernehmen, – überspringen,
    → senden; vorgeschlagen wird der jüngere Stand, Konflikte sind rot) und «Synchronisieren». Gelöscht wird nie;
-   Begriffe kommen mit dem Status der Quelle an, veröffentlicht nur mit `glossary:sync.publish` auf der Gegenstelle.
+   Begriffe kommen mit dem Status der Quelle an, veröffentlicht nur mit `glossary:sync.admin` auf der Gegenstelle.
 5. Sicherungen vor dem Übernehmen bzw. Ersetzen liegen in `storage/app/backups/sync/` (werden nicht automatisch
    gelöscht).
 

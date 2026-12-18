@@ -100,7 +100,8 @@ final class DevSync
             'role' => $remote['role'],
             'push' => self::mayPush($remote),
             'pull' => self::mayPull($remote),
-            'publish' => in_array('glossary:sync.publish', $remote['scopes'], true),
+            // neuer Name seit #725; eine Gegenstelle mit älterem Stand meldet noch «glossary:sync.publish»
+            'publish' => array_intersect(['glossary:sync.admin', 'glossary:sync.publish'], $remote['scopes']) !== [],
             'rows' => $this->rows($local, $remote, (array) ($peer->base ?? []), self::mayPush($remote), self::mayPull($remote), $peer),
         ];
     }

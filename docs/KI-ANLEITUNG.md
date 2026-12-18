@@ -229,7 +229,7 @@ in den Prompt, in Dateien oder in den Chat.
 **Über MCP:** Assistenten mit MCP-Konnektor (z. B. Claude) nutzen statt der API den Server
 `https://glossary.eduksx.ch/mcp` mit dem Token als `Authorization: Bearer …`. Mit dem Scope erscheinen die Werkzeuge
 `glossary_propose_term`, `glossary_propose_term_change` und `glossary_get_proposal_status`; mit dem Scope
-`glossary:terms.drafts` zusätzlich `glossary_get_draft` (Arbeitsstand, auch Entwürfe). Felder und Regeln wie unten.
+`glossary:term-drafts.read` zusätzlich `glossary_get_draft` (Arbeitsstand, auch Entwürfe). Felder und Regeln wie unten.
 
 ### Ablauf
 

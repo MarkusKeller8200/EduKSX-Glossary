@@ -267,7 +267,7 @@ export default function Sync({
                     <p className="text-sm text-muted-foreground sm:col-span-2">
                         Auf der Gegenstelle ein Servicekonto mit
                         «glossary:sync.read», «glossary:sync.write» und optional
-                        «glossary:sync.publish» anlegen. Der Token wird hier
+                        «glossary:sync.admin» anlegen. Der Token wird hier
                         verschlüsselt gespeichert und nicht mehr angezeigt.
                     </p>
                     <div className="flex items-end">
@@ -598,7 +598,7 @@ function GegenstelleDetail({
                     ) : null}
                     {darfSync && vergleich.push && !vergleich.publish ? (
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Ohne Scope «glossary:sync.publish» kommen Begriffe
+                            Ohne Scope «glossary:sync.admin» kommen Begriffe
                             dort als Entwurf an, auch wenn sie hier
                             veröffentlicht sind.
                         </p>

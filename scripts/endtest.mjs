@@ -187,11 +187,13 @@ try {
                         // das erste Wort des ersten Begriffs eintippen: er muss in der Liste bleiben
                         const erster = await ersterBegriff(page);
                         const href = await erster.getAttribute('href');
-                        // gesucht wird über die Bezeichnung (letztes Element mit translate="no" im Link)
-                        const bezeichnung = await erster
-                            .locator('[translate="no"]')
-                            .last()
-                            .innerText();
+                        // gesucht wird über die Bezeichnung (letztes Element mit translate="no" im Link); in den
+                        // Kacheln (Handy) trägt der Link selbst translate="no" und hat kein solches Kind (#728)
+                        const kinder = erster.locator('[translate="no"]');
+                        const bezeichnung =
+                            (await kinder.count()) > 0
+                                ? await kinder.last().innerText()
+                                : await erster.innerText();
                         const text = bezeichnung.trim().split(/\s+/)[0];
                         await page.fill(schritt.suche, text);
                         await page

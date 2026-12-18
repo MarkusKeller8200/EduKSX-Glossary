@@ -35,23 +35,33 @@ final class ServiceAccountManager
         'glossary:proposals.read' => 'Eigene Vorschläge und ihren Stand lesen',
         'glossary:terms.read' => 'Begriffe in der Darstellung der eigenen Organisation lesen (nur Organisations-Admins)',
         // MCP Phase 2 (#491): Arbeitsstand inkl. Entwürfen lesen, z. B. damit eine KI Einträge vervollständigt
-        'glossary:terms.drafts' => 'Arbeitsstand aller Begriffe lesen, auch Entwürfe und interne Notiz (für KI-Recherche über MCP)',
+        'glossary:term-drafts.read' => 'Arbeitsstand aller Begriffe lesen, auch Entwürfe und interne Notiz (für KI-Recherche über MCP)',
         // KI-Recherche Variante B (#605): Kandidaten über MCP auflisten
         'glossary:candidates.read' => 'Kandidaten (fehlende Begriffe) mit Fundstellen auflisten (für KI-Recherche über MCP)',
         // Entwicklungs-Sync (#478, DEC-041 4a): nur zwischen den eigenen Umgebungen dev, test und prod
         'glossary:sync.read' => 'Entwicklungs-Sync: Stand vergleichen, Datensätze lesen und anonymisierten Dump holen (ohne Konten)',
         'glossary:sync.write' => 'Entwicklungs-Sync: Begriffe und Listen anlegen und nachführen (als Entwurf)',
-        'glossary:sync.publish' => 'Entwicklungs-Sync: Begriffe veröffentlichen, wenn sie auf der Quelle veröffentlicht sind',
+        'glossary:sync.admin' => 'Entwicklungs-Sync: Begriffe veröffentlichen, wenn sie auf der Quelle veröffentlicht sind',
     ];
 
     /**
      * Alte Namen → neue; gespeicherte alte Namen gelten weiter. Bis 0.13 «propose» und «read-org» (#323), bis 0.22
-     * «glossary:proposals.create» (Aktion nicht nach Standard C2, #702; Alias bis 1.0). Die Auflösung ist transitiv.
+     * «glossary:proposals.create» (Aktion nicht nach Standard C2, #702), «glossary:terms.drafts» und
+     * «glossary:sync.publish» (#725); diese drei als Alias bis 1.0. Die Auflösung ist transitiv.
      */
     public const LEGACY_SCOPES = [
         'propose' => ['glossary:proposals.create', 'glossary:proposals.read'],
         'read-org' => ['glossary:terms.read'],
         'glossary:proposals.create' => ['glossary:proposals.write'],
+        'glossary:terms.drafts' => ['glossary:term-drafts.read'],
+        'glossary:sync.publish' => ['glossary:sync.admin'],
+    ];
+
+    /** Neue Namen → bisherige, die bis 1.0 mitgespeichert werden (Rücksprung auf die Vorversion, U18; #702, #725). */
+    private const STORED_ALIASES = [
+        'glossary:proposals.write' => 'glossary:proposals.create',
+        'glossary:term-drafts.read' => 'glossary:terms.drafts',
+        'glossary:sync.admin' => 'glossary:sync.publish',
     ];
 
     /** Recht der handelnden Person, das ein Scope voraussetzt (null: Organisations-Admin, ORG_SCOPE). */
@@ -59,11 +69,11 @@ final class ServiceAccountManager
         'glossary:proposals.write' => 'propose',
         'glossary:proposals.read' => 'propose',
         'glossary:terms.read' => null,
-        'glossary:terms.drafts' => 'edit-terms',
+        'glossary:term-drafts.read' => 'edit-terms',
         'glossary:candidates.read' => 'edit-terms',
         'glossary:sync.read' => 'system',
         'glossary:sync.write' => 'edit-terms',
-        'glossary:sync.publish' => 'publish',
+        'glossary:sync.admin' => 'publish',
     ];
 
     /** Scope der Organisations-Sicht (#148): Die Organisation kommt aus dem Servicekonto. */
@@ -96,7 +106,7 @@ final class ServiceAccountManager
     }
 
     /**
-     * Zum Speichern: neben `glossary:proposals.write` auch den bisherigen Namen ablegen, damit die Vorversion nach einem
+     * Zum Speichern: neben den neuen Namen (STORED_ALIASES) auch die bisherigen ablegen, damit die Vorversion nach einem
      * Rücksprung das Konto weiter anerkennt (U18, #702). Angezeigt wird nur der neue Name (current()). Ab 1.0 entfernen.
      *
      * @param  list<string>  $scopes
@@ -104,8 +114,10 @@ final class ServiceAccountManager
      */
     private static function stored(array $scopes): array
     {
-        if (in_array('glossary:proposals.write', $scopes, true) && ! in_array('glossary:proposals.create', $scopes, true)) {
-            $scopes[] = 'glossary:proposals.create';
+        foreach (self::STORED_ALIASES as $current => $legacy) {
+            if (in_array($current, $scopes, true) && ! in_array($legacy, $scopes, true)) {
+                $scopes[] = $legacy;
+            }
         }
 
         return $scopes;
