@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $email_domain Domain der Organisation (#462), eindeutig
  * @property bool $is_domain_auto_join Konten der Domain automatisch aufnehmen (#462); seit RO14 SG5 immer aus
  * @property bool $is_domain_suggestion Konten der Domain sehen die Organisation als Vorschlag und fragen den Beitritt an
- *           (Opt-in der Organisations-Admins, Datenschutzprüfung P9 Auflage 43)
+ *                                      (Opt-in der Organisations-Admins, Datenschutzprüfung P9 Auflage 43)
  * @property CarbonImmutable|null $verified_at durch die Plattform verifiziert (RO14 SG6); null = «nicht verifiziert»
  * @property CarbonImmutable|null $locked_at durch die Plattform gesperrt (RO14 SG6)
  * @property CarbonImmutable|null $created_at
