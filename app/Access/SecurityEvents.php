@@ -55,6 +55,9 @@ final class SecurityEvents
         'role.request_withdrawn' => 'account',
         'role.request_accepted' => 'account',
         'role.request_rejected' => 'account',
+        // Grundrechte (RO12 GK8, GK9)
+        'rights.refused' => 'account',
+        'rights.limit_exceeded' => 'account',
         // Organisation: Rechte und Zugang
         'organization.admin_granted' => 'account',
         'organization.admin_revoked' => 'account',
@@ -63,7 +66,17 @@ final class SecurityEvents
         'organization.member_removed' => 'account',
         'organization.domain' => 'organization',
         'organization.domain_cleared' => 'organization',
-        'organization.domain_auto_join' => 'organization',
+        'organization.domain_auto_join' => 'organization',   // nur Altbestand; ersetzt durch domain_suggestion (SG5)
+        'organization.domain_suggestion' => 'organization',
+        'organization.join_confirmed' => 'account',
+        'organization.join_rejected' => 'account',
+        // Gründung und Plattform (RO14 SG3, SG6)
+        'organization.created' => 'organization',
+        'organization.reported' => 'organization',
+        'organization.renamed_by_platform' => 'organization',
+        'organization.locked' => 'organization',
+        'organization.unlocked' => 'organization',
+        'organization.verified' => 'organization',
         'organization.tenant' => 'organization',
         'organization.deleted' => 'organization',
         'organization.restored' => 'organization',
@@ -88,9 +101,9 @@ final class SecurityEvents
         'account.notices_reset' => 'Konto: Hinweise (nur Anzeige)',
         'news.answered' => 'Konto: Einwilligung Neuigkeiten',
         'privacy.acknowledged' => 'Konto: Version und Zeitpunkt der Kenntnisnahme',
-        'organization.created' => 'Änderungsverlauf (data_changes)',
         'organization.renamed' => 'Änderungsverlauf (data_changes)',
         'organization.display' => 'Änderungsverlauf (data_changes)',
+        'organization.join_requested' => 'Beitrittsanfrage (organization_join_requests)',
         'organization.invited' => 'Einladung (organization_invitations)',
         'organization.invitations' => 'Einladung (organization_invitations)',
         'organization.invitation_revoked' => 'Einladung (organization_invitations)',
@@ -114,7 +127,7 @@ final class SecurityEvents
      * Domains, Dateinamen, Gegenstellen und Freitexte fallen weg (Plan Abschnitt 5, P1–P3, P7).
      */
     public const DETAILS = [
-        'role', 'requested', 'permissions', 'permissions_old', 'provider', 'via', 'rolle', 'remaining', 'count', 'self',
+        'role', 'right', 'grund', 'an', 'requested', 'permissions', 'permissions_old', 'provider', 'via', 'rolle', 'remaining', 'count', 'self',
         'durch', 'proposal', 'mailer', 'ziel', 'von', 'anlass', 'verschluesselt', 'tabellen', 'zeilen',
         'anonymisiert', 'entfallen', 'konten_behalten', 'version', 'schluessel_neu', 'rows', 'pushed', 'pulled',
         'conflicts', 'errors', 'adressen', 'ziele', 'akteure', 'servicekonten',

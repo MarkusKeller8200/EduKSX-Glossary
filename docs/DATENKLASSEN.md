@@ -107,6 +107,15 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `expires_at` | intern |
 | `created_at` | intern |
 
+## `organization_join_requests`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `user_id` | intern |
+| `created_at` | intern |
+
 ## `organization_members`
 
 | Spalte | Klasse |
@@ -138,6 +147,9 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `deleted_by_id` | intern |
 | `email_domain` | intern |
 | `is_domain_auto_join` | intern |
+| `is_domain_suggestion` | intern |
+| `verified_at` | intern |
+| `locked_at` | intern |
 
 ## `proposal_events`
 
@@ -744,6 +756,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `blocked_at` | personenbezogen |
 | `deletion_scheduled_at` | intern |
 | `deletion_scheduled_by_id` | intern |
+| `organization_founding_blocked_until` | intern |
 | `community_name` | personenbezogen |
 | `function` | personenbezogen |
 | `institution_type` | intern |

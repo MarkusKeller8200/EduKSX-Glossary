@@ -4,12 +4,18 @@ namespace Tests\Feature;
 
 use App\Access\Permission;
 use App\Access\Schema2\Manifest;
+use App\Access\Schema2\PlatformGrantNotice;
 use App\Access\Schema2\PreviousRoles;
+use App\Mail\PlatformRoleGrantedNotice;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use EduKSX\Core\Access\AccessManifest;
+use EduKSX\Core\Access\PlatformAssignments;
+use EduKSX\Core\Access\PlatformRoleGranted;
 use EduKSX\Core\Access\RoleTakeoverSource;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -31,7 +37,7 @@ class RollenmodellVorbauTest extends TestCase
         $abilities = array_keys(Manifest::definition()['abilities']);
         foreach (Permission::keys() as $permission) {
             if (Permission::isBasic($permission)) {
-                $this->assertArrayNotHasKey($permission, Manifest::PERMISSIONS, 'Grundrechte bleiben ausserhalb (Architektur #262)');
+                $this->assertArrayNotHasKey($permission, Manifest::PERMISSIONS, 'Grundrechte bleiben ausserhalb (RO12)');
 
                 continue;
             }
@@ -40,6 +46,28 @@ class RollenmodellVorbauTest extends TestCase
                 $this->assertContains($ability, $abilities, $permission);
             }
         }
+    }
+
+    public function test_grundrechte_abschliessend_ausgewiesen(): void
+    {
+        // GK7: abschliessende Liste; «Organisation gründen» ist Selbstgründung nach RO14, kein Grundrecht
+        $this->assertSame(['propose', 'export', 'personal-display'], array_keys(Manifest::BASIC_RIGHTS));
+        $this->assertEqualsCanonicalizing(Permission::BASIC, [...array_keys(Manifest::BASIC_RIGHTS), Manifest::SELF_FOUNDING]);
+        foreach (array_keys(Manifest::BASIC_RIGHTS) as $permission) {
+            $this->assertSame(Permission::NORMAL, Permission::classOf($permission), $permission);   // GK4
+        }
+        // GK5: Servicekonten reichen Vorschläge nur über ein Recht im Manifest ein, nie über das Grundrecht
+        $ability = Manifest::definition()['abilities'][Manifest::SERVICE_PERMISSIONS['propose']];
+        $this->assertSame(['service'], $ability['actors']);
+        $this->assertContains('proposal_service', array_keys(Manifest::ROLES));
+        // RO13: nur die Moderation ist fachliche Plattformrolle; ihre Rechte sind fachlich und ohne Aussenwirkung
+        $this->assertSame(['moderator'], Manifest::PROFESSIONAL_PLATFORM_ROLES);
+        foreach (Manifest::ROLES['moderator'] as $right) {
+            $this->assertSame('functional', Manifest::definition()['abilities'][$right]['category']);
+        }
+        $this->assertNotContains('terms.publish', Manifest::ROLES['moderator']);
+        $this->assertNotContains('terms.update_official', Manifest::ROLES['moderator']);
+        $this->assertNotContains('terms.import', Manifest::ROLES['moderator']);
     }
 
     public function test_zerlegung_der_standardrollen(): void
@@ -112,6 +140,48 @@ class RollenmodellVorbauTest extends TestCase
         $developer = $preview->firstWhere('role', Role::DEVELOPER);
         $this->assertSame([], $developer['platform'] ?? null);
         $this->assertContains('system', $developer['unmapped'] ?? []);
+    }
+
+    /** @return array{platform: list<string>, organization: list<string>, unmapped: list<string>} */
+    public function test_moderation_ist_fachliche_plattformrolle_mit_leichter_stufe(): void
+    {
+        $manifest = Manifest::definition();
+        $this->assertSame(['moderator'], AccessManifest::functionalPlatformRoles($manifest));
+        // Vergabe nur mit dem Recht der Rechteverwaltung, das selbst nicht in der leichten Stufe liegt (FP3)
+        config(['eduksx.access' => $manifest, 'eduksx.access_platform.grant_ability' => Manifest::GRANT_ABILITY]);
+        $this->assertSame('users.manage', PlatformAssignments::grantAbility());
+        // Redaktion, Benutzerverwaltung und Servicekonten bleiben bei E41
+        foreach (['editor', 'user_manager', 'service_manager', 'proposal_service'] as $role) {
+            $this->assertNotContains($role, AccessManifest::functionalPlatformRoles($manifest));
+        }
+    }
+
+    public function test_meldung_an_den_plattformbetrieb_ohne_namen(): void
+    {
+        Mail::fake();
+        // ohne Betriebsrolle (Modell ausgeschaltet) geht keine Meldung
+        (new PlatformGrantNotice)->handle(new PlatformRoleGranted('zuweisung-1'));
+        Mail::assertNothingOutgoing();
+
+        $html = (new PlatformRoleGrantedNotice)->render();
+        $this->assertStringContainsString('/rechte/plattform', $html);
+        $this->assertStringNotContainsString('zuweisung-1', $html);
+    }
+
+    public function test_meldung_ohne_empfaenger_oder_mailversand_warnt_im_log(): void
+    {
+        // P9 Auflage 52: Die Meldung geht nicht still verloren; die Warnung enthält keine Kennungen
+        Mail::fake();
+        Log::spy();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@plattform.example']);
+        (new PlatformGrantNotice)->handle(new PlatformRoleGranted('zuweisung-1'));
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => str_contains($message, 'keine Empfänger')
+            && ! str_contains($message.json_encode($context), 'zuweisung-1'))->once();
+
+        config(['mail.default' => 'log']);
+        (new PlatformGrantNotice)->handle(new PlatformRoleGranted('zuweisung-2'));
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'kein Mailversand'))->once();
+        Mail::assertNothingOutgoing();
     }
 
     /** @return array{platform: list<string>, organization: list<string>, unmapped: list<string>} */

@@ -100,6 +100,12 @@ final class DataClasses
             'expires_at' => DataClass::Internal,
             'created_at' => DataClass::Internal,
         ],
+        'organization_join_requests' => [
+            'id' => DataClass::Internal,
+            'organization_id' => DataClass::Internal,
+            'user_id' => DataClass::Internal,
+            'created_at' => DataClass::Internal,
+        ],
         'organization_members' => [
             'id' => DataClass::Internal,
             'organization_id' => DataClass::Internal,
@@ -125,6 +131,9 @@ final class DataClasses
             'deleted_by_id' => DataClass::Internal,
             'email_domain' => DataClass::Internal,
             'is_domain_auto_join' => DataClass::Internal,
+            'is_domain_suggestion' => DataClass::Internal,
+            'verified_at' => DataClass::Internal,
+            'locked_at' => DataClass::Internal,
         ],
         'proposal_events' => [
             'id' => DataClass::Internal,
@@ -625,6 +634,7 @@ final class DataClasses
             'blocked_at' => DataClass::Personal,
             'deletion_scheduled_at' => DataClass::Internal,
             'deletion_scheduled_by_id' => DataClass::Internal,
+            'organization_founding_blocked_until' => DataClass::Internal,
             'community_name' => DataClass::Personal,
             'function' => DataClass::Personal,
             'institution_type' => DataClass::Internal,

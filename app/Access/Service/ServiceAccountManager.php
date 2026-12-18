@@ -3,6 +3,7 @@
 namespace App\Access\Service;
 
 use App\Access\AccessDenied;
+use App\Models\Organization;
 use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
 use App\Models\ServiceAccountToken;
@@ -250,6 +251,24 @@ final class ServiceAccountManager
         $token = $this->core->authenticate($plain, $scope);
 
         return $token instanceof ServiceAccountToken ? $token : null;
+    }
+
+    /**
+     * Gehört das Servicekonto des Tokens zu einer durch die Plattform gesperrten Organisation (RO14 SG6, P9 Auflage
+     * 48)? Dann weisen API und MCP das Token ab; die Abweisung steht im Protokoll der Servicekonten.
+     */
+    public function rejectIfOrganizationLocked(ServiceAccountToken $token): bool
+    {
+        $organizationId = $token->account->organization_id ?? null;
+        if ($organizationId === null) {
+            return false;
+        }
+        $locked = Organization::withTrashed()->whereKey($organizationId)->whereNotNull('locked_at')->exists();
+        if ($locked) {
+            $this->logUse($token, 'token.used', ['reason' => 'organization_locked'], 'denied');
+        }
+
+        return $locked;
     }
 
     /** Gültiges Token, dem nur der Scope fehlt (#613)? Ohne Protokoll und ohne «zuletzt genutzt». */

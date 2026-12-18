@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Schreibende API nur mit Token eines Servicekontos (#47): «Authorization: Bearer gls_…», optional mit Scope
  * (`service.token:propose`). Keine Sitzung, kein Cookie; das Token steht danach unter dem Attribut «service_token».
+ * Tokens von Servicekonten einer gesperrten Organisation weist sie mit 403 `organization_locked` ab.
  */
 class AuthenticateServiceToken
 {
@@ -30,6 +31,12 @@ class AuthenticateServiceToken
             // Fehlerformat nach API-Standard A6 (#320)
             throw ProblemException::common(401, 'unauthenticated', 'Gültiges Token eines Servicekontos nötig.', [
                 'WWW-Authenticate' => 'Bearer realm="glossary"',
+                'Cache-Control' => 'no-store',
+            ]);
+        }
+        // Servicekonto einer durch die Plattform gesperrten Organisation (RO14 SG6, P9 Auflage 48)
+        if ($this->manager->rejectIfOrganizationLocked($token)) {
+            throw new ProblemException(403, 'organization_locked', 'Die Organisation dieses Servicekontos ist durch die Plattform gesperrt.', [
                 'Cache-Control' => 'no-store',
             ]);
         }
