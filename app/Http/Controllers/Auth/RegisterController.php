@@ -99,10 +99,8 @@ class RegisterController extends Controller
             $account->forceFill(['status' => 'active', 'email_verified_at' => now()])->save();
             Audit::log($account, $account, 'account.verified');
             // Einladung an diese Adresse: jetzt Mitglied (#461)
-            $organizations = app(OrganizationService::class);
-            $joined = $organizations->joinOnVerifiedEmail($account, 'Registrierung')
-                // sonst über die Domain der Adresse (#462); Hinweis bei der Anmeldung zählt dann als gezeigt
-                ?? $organizations->joinOnDomain($account);
+            // Über die Domain der Adresse nur noch ein Vorschlag unter «Meine Organisation» (RO14 SG5)
+            $joined = app(OrganizationService::class)->joinOnVerifiedEmail($account, 'Registrierung');
         }
 
         return redirect('/anmelden')->with('status', 'E-Mail-Adresse bestätigt. Sie können sich jetzt anmelden.'

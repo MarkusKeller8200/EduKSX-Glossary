@@ -10,6 +10,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Rollenmodell der Plattform (Vorbereitung, #682):** Entwurf der Rechte und Rollen nach dem neuen Rollenmodell und
   Übernahme der bisherigen Rollen vorbereitet, noch ausgeschaltet. Rechte und Rollen ändern sich nicht.
+  **Selbst gegründete Organisationen:** Ein Konto gründet höchstens eine Organisation; nach dem Löschen gilt eine
+  Sperrfrist (Einstellung «Sperrfrist für eine neue Gründung», Vorgabe 90 Tage). Je Organisation höchstens 50 offene
+  Einladungen, gültig 14 Tage. Über die E-Mail-Domain wird niemand mehr automatisch aufgenommen: Konten mit der Domain
+  sehen die Organisation als Vorschlag und treten selbst bei; bestehende Schalter sind ausgeschaltet. Organisationen
+  sind als «nicht verifiziert» gekennzeichnet, bis die Verwaltung sie prüft; sie lassen sich melden, und die Verwaltung
+  kann sie umbenennen, sperren oder als verifiziert markieren. Bei der Löschung eines Kontos entfällt die Angabe, wer
+  eine Organisation gegründet hat.
 - **Core 0.9.0 (Vorbereitung):** Das Glossary baut auf dem Stand von `eduksx/core` nach 0.8.0 auf. Bis Core 0.9.0
   erscheint, verweist `composer.json` auf `dev-main as 0.9.0`; vor dem Release kommt wieder eine feste Version hinein.
 - **Servicekonten aus Core (#697):** Anlegen, Tokens, Scopes, Prüfung und Protokoll laufen über

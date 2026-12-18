@@ -127,6 +127,9 @@ Route::middleware(['auth', 'throttle:30,1'])->prefix('organisation')->group(func
     Route::put('domain/automatisch', [OrganizationController::class, 'domainAutoJoin'])->name('organization.domain.auto');
     Route::post('loeschen', [OrganizationController::class, 'destroy'])->name('organization.destroy');
     Route::post('austreten', [OrganizationController::class, 'leave'])->name('organization.leave');
+    // Vorschlag über die Domain (RO14 SG5) und Melden (SG6)
+    Route::post('vorschlag/{organization}', [OrganizationController::class, 'joinSuggestion'])->whereUuid('organization')->name('organization.suggestion.join');
+    Route::post('{organization}/melden', [OrganizationController::class, 'report'])->whereUuid('organization')->middleware('throttle:organization-report')->name('organization.report');
     Route::post('einladungen', [OrganizationController::class, 'invite'])->middleware('throttle:10,1')->name('organization.invite');
     Route::delete('einladungen/{invitation}', [OrganizationController::class, 'revokeInvitation'])->whereNumber('invitation')->name('organization.invitation.destroy');
     Route::post('einladungen/{invitation}/annehmen', [OrganizationController::class, 'accept'])->whereNumber('invitation')->name('organization.invitation.accept');
@@ -297,10 +300,15 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         // Konto löschen mit Frist (#626); wiederherstellen prüft der AccountManager (nur Super-Admins)
         Route::post('benutzer/{user}/loeschen', [UserController::class, 'destroy'])->whereUuid('user')->name('admin.users.destroy');
         Route::post('benutzer/{user}/wiederherstellen', [UserController::class, 'restore'])->whereUuid('user')->name('admin.users.restore');
-        // Organisationen (#413, #414): Liste und Detail nur lesend
+        // Organisationen (#413, #414): Liste und Detail
         Route::get('organisationen', [OrganizationAdminController::class, 'index'])->name('admin.organizations');
         Route::get('organisationen/{organization}', [OrganizationAdminController::class, 'show'])->whereUuid('organization')->name('admin.organizations.show');
         Route::delete('organisationen/{organization}/domain', [OrganizationAdminController::class, 'clearDomain'])->whereUuid('organization')->name('admin.organizations.domain');
+        // Rechteverwaltung der Plattform (RO14 SG6): umbenennen, sperren, verifizieren (zweiter Faktor über /admin)
+        Route::put('organisationen/{organization}/name', [OrganizationAdminController::class, 'rename'])->whereUuid('organization')->name('admin.organizations.rename');
+        Route::post('organisationen/{organization}/sperren', [OrganizationAdminController::class, 'lock'])->whereUuid('organization')->name('admin.organizations.lock');
+        Route::post('organisationen/{organization}/entsperren', [OrganizationAdminController::class, 'unlock'])->whereUuid('organization')->name('admin.organizations.unlock');
+        Route::post('organisationen/{organization}/verifizieren', [OrganizationAdminController::class, 'verify'])->whereUuid('organization')->name('admin.organizations.verify');
         Route::get('rollen', [RoleController::class, 'index'])->name('admin.roles');
         Route::post('rollen', [RoleController::class, 'store'])->name('admin.roles.store');
         Route::put('rollen/{role}', [RoleController::class, 'update'])->whereUuid('role')->name('admin.roles.update');

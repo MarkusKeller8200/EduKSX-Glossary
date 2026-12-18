@@ -69,6 +69,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->attributes->get('service_token') instanceof ServiceAccountToken
             ? 'mcp-token:'.$request->attributes->get('service_token')->id
             : 'mcp:'.$request->ip()));
+        // Organisation melden (RO14 SG6): 5 je Stunde und Konto, eigener Zähler
+        RateLimiter::for('organization-report', fn (Request $request) => Limit::perHour(5)->by('org-report:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
         // CSP (#397): erst nach den Kopfzeilen von eduksx/core erzwingen bzw. die interne Kopfzeile entfernen
         // Leichte Stufe der Plattformrollen (Core E88, RO13 FP6): Vergabe dem Plattformbetrieb melden

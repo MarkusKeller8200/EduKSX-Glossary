@@ -1,15 +1,15 @@
 <x-mail::message>
-# Konten aufgenommen
+# Neue Mitglieder
 
-In die Organisation **{{ $organization }}** wurden {{ count($names) }} Konto/Konten mit einer bestätigten Adresse
-{{ '@'.$domain }} automatisch aufgenommen:
+Der Organisation **{{ $organization }}** sind {{ count($names) }} Konto/Konten mit einer bestätigten Adresse
+{{ '@'.$domain }} über den Vorschlag zur Domain selbst beigetreten:
 
 @foreach ($names as $name)
 - {{ $name }}
 @endforeach
 
-Die Personen wurden informiert und können jederzeit austreten. Die automatische Aufnahme schalten Sie unter «Meine
-Organisation → Verwaltung» aus.
+Die Personen können jederzeit austreten. Soll die Organisation nicht mehr vorgeschlagen werden, lösen Sie die Domain
+unter «Meine Organisation → Verwaltung».
 
 <x-mail::button :url="$url">
 Organisation ansehen

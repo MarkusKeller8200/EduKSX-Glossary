@@ -11,8 +11,8 @@ use App\Enums\MemberStatus;
 use App\Glossary\TwoFactor;
 use App\Mail\DomainMembersJoined;
 use App\Mail\InvitationAccepted;
-use App\Mail\JoinedByDomain;
 use App\Mail\OrganizationInvitationMail;
+use App\Mail\OrganizationReported;
 use App\Mail\TwoFactorRemoved;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
@@ -26,7 +26,9 @@ use App\Models\TermUserOverride;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Proposals\ProposalService;
+use App\Support\Settings;
 use EduKSX\Core\Mail\MailConnections;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,7 +38,12 @@ use Throwable;
 /**
  * Einzige Stelle, die Organisationen ändert (#148, DEC-025, docs/KONZEPT-ORGANISATION.md).
  *
- * - Gründen ab Recht «create-organization» (Benutzer); die gründende Person wird Organisations-Admin.
+ * - Gründen ab Recht «create-organization» (Benutzer); die gründende Person wird Organisations-Admin (nur die Rolle
+ *   «Organisations-Admin», keine Fachrechte). Selbstgründung nach Architektur KONZEPT-ROLLEN RO14 (SG1–SG7):
+ *   höchstens eine gegründete Organisation je Konto, Sperrfrist nach dem Löschen (Einstellung
+ *   «organizations.refound_days»), Einladungen begrenzt und 14 Tage gültig, keine automatische Aufnahme über die
+ *   Domain (nur Vorschlag, die Person tritt selbst bei), Kennzeichen «nicht verifiziert», Meldemöglichkeit, Umbenennen,
+ *   Sperren und Verifizieren durch die Rechteverwaltung der Plattform, Gründer bei Kontolöschung anonymisiert.
  * - Höchstens eine Organisation je Konto.
  * - Verwalten (Name, Einladungen, Mitglieder, Darstellung) nur aktive Organisations-Admins dieser Organisation mit
  *   bestätigtem zweitem Faktor.
@@ -54,6 +61,13 @@ final class OrganizationService
 {
     /** Bezeichnung im Rollen-Protokoll, wenn die Organisation die Rolle vergibt oder entzieht. */
     public const LABEL = 'Organisation';
+
+    /** Gründe für «Organisation melden» (RO14 SG6): Schlüssel → Bezeichnung; im Protokoll nur der Schlüssel. */
+    public const REPORT_REASONS = [
+        'taeuschung' => 'täuscht eine Schule oder Behörde vor',
+        'name' => 'unangemessener Name',
+        'anderes' => 'anderes',
+    ];
 
     public function __construct(private readonly RoleManager $roles) {}
 
@@ -91,6 +105,10 @@ final class OrganizationService
             if ($this->membershipOf($actor) !== null) {
                 throw new AccessDenied('Ein Konto gehört höchstens einer Organisation an.');
             }
+            $blocked = $this->foundingBlockedReason($actor);
+            if ($blocked !== null) {
+                throw new AccessDenied($blocked);
+            }
             $this->requireFreeName($name);
         }, ['name' => $name]);
 
@@ -101,6 +119,28 @@ final class OrganizationService
 
             return $organization;
         });
+    }
+
+    /**
+     * Grund, warum das Konto keine Organisation gründen kann (RO14 SG2), sonst null: höchstens eine selbst gegründete
+     * Organisation je Konto; nach dem Löschen einer selbst gegründeten Organisation gilt die Sperrfrist
+     * «organizations.refound_days» (ab dem Löschen).
+     */
+    public function foundingBlockedReason(User $user): ?string
+    {
+        if (Organization::query()->where('created_by_id', $user->id)->exists()) {
+            return 'Ein Konto gründet höchstens eine Organisation.';
+        }
+        $days = Settings::int('organizations.refound_days');
+        $deleted = Organization::onlyTrashed()->where('created_by_id', $user->id)->max('deleted_at');
+        if ($days > 0 && $deleted !== null) {
+            $until = CarbonImmutable::parse((string) $deleted)->addDays($days);
+            if ($until->isFuture()) {
+                return 'Nach dem Löschen einer selbst gegründeten Organisation ist eine neue Gründung erst ab dem '.$until->format('d.m.Y').' möglich.';
+            }
+        }
+
+        return null;
     }
 
     public function rename(User $actor, Organization $organization, string $name): void
@@ -173,7 +213,7 @@ final class OrganizationService
                 throw new AccessDenied('Diese Domain gehört schon zu einer anderen Organisation.');
             }
         }, ['organization' => $organization->name, 'domain' => $domain]);
-        $organization->forceFill(['email_domain' => $domain, 'is_domain_auto_join' => $domain !== null && $organization->is_domain_auto_join])->save();
+        $organization->forceFill(['email_domain' => $domain, 'is_domain_auto_join' => false])->save();
     }
 
     /** Domain lösen durch die Administration (#462), z. B. bei zu Unrecht beanspruchter Domain. */
@@ -201,62 +241,58 @@ final class OrganizationService
     }
 
     /**
-     * Automatische Aufnahme ein- bzw. ausschalten (#462). Beim Einschalten werden die bestehenden Konten mit der Domain
-     * aufgenommen; die Org-Admins und die Personen erhalten eine Mail. Liefert die Anzahl aufgenommener Konten.
+     * Automatische Aufnahme (#462) nur noch ausschalten: Seit RO14 SG5 (Entscheid 18.12.2026 «Aus, Einladung mit
+     * Vorschlag») nimmt keine Organisation Konten ohne deren Zutun auf. Einschalten wird abgewiesen.
      */
-    public function setDomainAutoJoin(User $actor, Organization $organization, bool $on): int
+    public function setDomainAutoJoin(User $actor, Organization $organization, bool $on): void
     {
         $this->guard($actor, null, 'organization.domain_auto_join', function () use ($actor, $organization, $on): void {
             $this->requireAdmin($actor, $organization);
-            if ($on && $organization->email_domain === null) {
-                throw new AccessDenied('Zuerst die Domain der Organisation festlegen.');
+            if ($on) {
+                throw new AccessDenied('Eine automatische Aufnahme über die Domain gibt es nicht mehr. Konten mit dieser Domain sehen die Organisation als Vorschlag und treten selbst bei.');
             }
-        }, ['organization' => $organization->name, 'an' => $on]);
-        $organization->forceFill(['is_domain_auto_join' => $on])->save();
-        if (! $on) {
-            return 0;
-        }
-        $joined = [];
-        foreach ($this->domainCandidates((string) $organization->email_domain)->get() as $user) {
-            $this->joinByDomain($user, $organization);
-            $joined[] = $user->name;
-        }
-        $this->notifyAdminsOfDomainJoins($organization, $joined);
-
-        return count($joined);
+        }, ['organization_id' => $organization->id, 'an' => $on]);
+        $organization->forceFill(['is_domain_auto_join' => false])->save();
     }
 
-    /** Neues bzw. eben bestätigtes Konto (#462): Domain mit automatischer Aufnahme → Mitglied, Mails. */
-    public function joinOnDomain(User $user): ?Organization
+    /**
+     * Vorschlag (RO14 SG5): Organisation mit der Domain der bestätigten Adresse, solange das Konto aktiv ist und keiner
+     * Organisation angehört. Öffentliche Mail-Anbieter und gesperrte Organisationen nie. Die Person tritt selbst bei.
+     */
+    public function domainSuggestion(User $user): ?Organization
     {
         if (! $user->isActive() || $user->email_verified_at === null || $this->membershipOf($user) !== null) {
             return null;
         }
-        $organization = Organization::query()->where('email_domain', self::domainOf($user->email))->where('is_domain_auto_join', true)->first();
-        if ($organization === null) {
+        $domain = self::domainOf($user->email);
+        if ($domain === '' || in_array($domain, self::PUBLIC_DOMAINS, true)) {
             return null;
         }
-        $this->joinByDomain($user, $organization);
-        $this->notifyAdminsOfDomainJoins($organization, [$user->name]);
 
-        return $organization;
+        return Organization::query()->where('email_domain', $domain)->whereNull('locked_at')->first();
     }
 
-    private function joinByDomain(User $user, Organization $organization): void
+    /** Dem Vorschlag folgen (RO14 SG5): Die Person tritt selbst bei; die Organisations-Admins erhalten eine Mail. */
+    public function joinBySuggestion(User $user, Organization $organization): void
     {
-        OrganizationMember::query()->create([
+        $this->guard($user, $user, 'organization.joined', function () use ($user, $organization): void {
+            if ($organization->isLocked()) {
+                throw new AccessDenied('Diese Organisation ist gesperrt.');
+            }
+            if ($this->membershipOf($user) !== null) {
+                throw new AccessDenied('Zuerst die bisherige Organisation verlassen.');
+            }
+            if ($this->domainSuggestion($user)?->id !== $organization->id) {
+                throw new AccessDenied('Diese Organisation ist für Ihr Konto nicht vorgeschlagen.');
+            }
+        }, ['organization_id' => $organization->id, 'via' => 'Vorschlag']);
+        OrganizationMember::query()->forceCreate([
             'organization_id' => $organization->id, 'user_id' => $user->id,
             'role' => OrganizationMember::MEMBER, 'status' => 'active', 'joined_via' => 'domain',
+            // selbst beigetreten: kein Hinweis «aufgenommen» bei der nächsten Anmeldung
+            'notice_shown_at' => now(),
         ]);
-        OrganizationInvitation::query()->whereRaw('lower(email) = ?', [mb_strtolower($user->email)])->delete();
-        Audit::log(null, $user, 'organization.joined', ['organization' => $organization->name, 'via' => 'Domain']);
-        if (MailConnections::configured()) {
-            try {
-                Mail::to($user->email)->send(new JoinedByDomain($organization->name, (string) $organization->email_domain));
-            } catch (Throwable $e) {
-                Log::warning('Mail «In Organisation aufgenommen» fehlgeschlagen', ['exception' => $e::class]);
-            }
-        }
+        $this->notifyAdminsOfDomainJoins($organization, [$user->name]);
     }
 
     /** @param  list<string>  $names */
@@ -270,7 +306,7 @@ final class OrganizationService
             try {
                 Mail::to($admin->user->email)->send(new DomainMembersJoined($organization->name, (string) $organization->email_domain, $names));
             } catch (Throwable $e) {
-                Log::warning('Mail «Konten der Domain aufgenommen» fehlgeschlagen', ['exception' => $e::class]);
+                Log::warning('Mail «Konten der Domain beigetreten» fehlgeschlagen', ['exception' => $e::class]);
             }
         }
     }
@@ -310,7 +346,7 @@ final class OrganizationService
             return;
         }
         $organization = Organization::query()->where('entra_tenant_id', mb_strtolower($tenant))->first();
-        if ($organization === null) {
+        if ($organization === null || $organization->isLocked()) {
             return;
         }
         $invitation = OrganizationInvitation::query()->firstOrNew(['organization_id' => $organization->id, 'email' => mb_strtolower($user->email)]);
@@ -331,13 +367,17 @@ final class OrganizationService
      * Einladen: Adressen getrennt mit «;», «,», Leerzeichen oder Zeilenumbruch. Bestehende Einladungen werden
      * verlängert; Mitglieder dieser Organisation übersprungen.
      *
-     * @return array{eingeladen: list<string>, uebersprungen: list<string>, ungueltig: list<string>}
+     * Höchstens OrganizationInvitation::MAX_OPEN offene Einladungen je Organisation (RO14 SG4); weitere Adressen kommen
+     * unter «begrenzt» zurück, ohne Einladung. Verlängern einer offenen Einladung zählt nicht neu.
+     *
+     * @return array{eingeladen: list<string>, uebersprungen: list<string>, ungueltig: list<string>, begrenzt: list<string>}
      */
     public function invite(User $actor, Organization $organization, string $addresses): array
     {
         $this->guard($actor, null, 'organization.invited', fn () => $this->requireAdmin($actor, $organization), ['organization' => $organization->name]);
 
-        $result = ['eingeladen' => [], 'uebersprungen' => [], 'ungueltig' => []];
+        $result = ['eingeladen' => [], 'uebersprungen' => [], 'ungueltig' => [], 'begrenzt' => []];
+        $open = $organization->invitations()->where('expires_at', '>', now())->count();
         $parts = preg_split('/[\s;,]+/', $addresses) ?: [];
         foreach (array_unique(array_map(fn (string $a): string => mb_strtolower(trim($a)), $parts)) as $email) {
             if ($email === '') {
@@ -355,17 +395,30 @@ final class OrganizationService
 
                 continue;
             }
+            $renewal = $organization->invitations()->where('email', $email)->where('expires_at', '>', now())->exists();
+            if (! $renewal && $open >= OrganizationInvitation::MAX_OPEN) {
+                $result['begrenzt'][] = $email;
+
+                continue;
+            }
             $expires = now()->addDays(OrganizationInvitation::DAYS);
             OrganizationInvitation::query()->updateOrCreate(
                 ['organization_id' => $organization->id, 'email' => $email],
                 ['invited_by_id' => $actor->id, 'expires_at' => $expires],
             );
+            if (! $renewal) {
+                $open++;
+            }
             if (MailConnections::configured()) {
-                Mail::to($email)->send(new OrganizationInvitationMail($organization->name, $actor->name, $expires->format('d.m.Y')));
+                Mail::to($email)->send(new OrganizationInvitationMail($organization->name, $actor->name, $expires->format('d.m.Y'), $organization->isVerified()));
             }
             $result['eingeladen'][] = $email;
         }
         Audit::log($actor, null, 'organization.invitations', ['organization' => $organization->name, 'count' => count($result['eingeladen'])]);
+        if ($result['begrenzt'] !== []) {
+            // Grenze überschritten (GK9-Muster): nur Kennung und Anzahl, keine Adressen
+            Audit::log($actor, null, 'organization.invitations', ['organization_id' => $organization->id, 'reason' => 'Grenze offener Einladungen', 'count' => count($result['begrenzt'])], 'denied');
+        }
 
         return $result;
     }
@@ -409,6 +462,9 @@ final class OrganizationService
     {
         $this->guard($user, $user, 'organization.joined', function () use ($user, $invitation): void {
             $this->requireOwnInvitation($user, $invitation);
+            if ($invitation->organization->isLocked()) {
+                throw new AccessDenied('Diese Organisation ist gesperrt.');
+            }
             if ($this->membershipOf($user) !== null) {
                 throw new AccessDenied('Zuerst die bisherige Organisation verlassen.');
             }
@@ -436,7 +492,7 @@ final class OrganizationService
         $invitation = OrganizationInvitation::query()->whereRaw('lower(email) = ?', [mb_strtolower($user->email)])
             ->where('expires_at', '>', now())->where('created_at', '<', $user->created_at ?? now())
             ->with('organization')->orderBy('created_at')->orderBy('id')->first();
-        if ($invitation === null) {
+        if ($invitation === null || $invitation->organization->isLocked()) {
             return null;
         }
         $organization = $invitation->organization;
@@ -625,6 +681,8 @@ final class OrganizationService
      */
     public static function forget(User $user): void
     {
+        // Angabe, wer gegründet hat, anonymisieren (RO14 SG7), auch im Papierkorb
+        Organization::withTrashed()->where('created_by_id', $user->id)->update(['created_by_id' => null]);
         $member = OrganizationMember::query()->where('user_id', $user->id)->with('organization')->first();
         if ($member === null) {
             return;
@@ -692,6 +750,99 @@ final class OrganizationService
             return;
         }
         $override->forceFill(['approved_organization_id' => $organization?->id, 'approved_by_id' => $actor->id, 'approved_at' => now()])->save();
+    }
+
+    // ---------- Rechteverwaltung der Plattform (RO14 SG6) ----------
+
+    /**
+     * Organisation melden (RO14 SG6), z. B. wenn sie eine Schule oder Behörde vortäuscht. Nur eine Organisation, die das
+     * Konto sieht (eigene, Vorschlag oder offene Einladung). Im Protokoll nur Kennung und Grund-Schlüssel; die Mail an
+     * die Rechteverwaltung nennt die meldende Person nicht.
+     */
+    public function report(User $user, Organization $organization, string $reason): void
+    {
+        $this->guard($user, null, 'organization.reported', function () use ($user, $organization, $reason): void {
+            if (! $user->isActive()) {
+                throw new AccessDenied('Melden können nur aktive Konten.');
+            }
+            if (! array_key_exists($reason, self::REPORT_REASONS)) {
+                throw new AccessDenied('Bitte einen Grund auswählen.');
+            }
+            if (! $this->canSee($user, $organization)) {
+                throw new AccessDenied('Diese Organisation ist für Ihr Konto nicht sichtbar.');
+            }
+        }, ['organization_id' => $organization->id, 'grund' => array_key_exists($reason, self::REPORT_REASONS) ? $reason : 'ungueltig']);
+        $this->notifyPlatform($user, $organization, $reason);
+    }
+
+    /** Umbenennen durch die Rechteverwaltung der Plattform (Recht «manage-users», zweiter Faktor). */
+    public function renameByPlatform(User $actor, Organization $organization, string $name): void
+    {
+        $name = trim($name);
+        $this->guard($actor, null, 'organization.renamed_by_platform', function () use ($actor, $organization, $name): void {
+            $this->requirePlatform($actor);
+            if ($name !== $organization->name) {
+                $this->requireFreeName($name);
+            }
+        }, ['organization_id' => $organization->id]);
+        $organization->forceFill(['name' => $name])->save();
+    }
+
+    /** Sperren bzw. entsperren durch die Rechteverwaltung der Plattform (Recht «manage-users», zweiter Faktor). */
+    public function lockByPlatform(User $actor, Organization $organization, bool $lock): void
+    {
+        $this->guard($actor, null, $lock ? 'organization.locked' : 'organization.unlocked', fn () => $this->requirePlatform($actor), ['organization_id' => $organization->id]);
+        $organization->forceFill(['locked_at' => $lock ? now() : null])->save();
+    }
+
+    /** Als verifiziert markieren durch die Rechteverwaltung der Plattform (Recht «manage-users», zweiter Faktor). */
+    public function verify(User $actor, Organization $organization): void
+    {
+        $this->guard($actor, null, 'organization.verified', function () use ($actor, $organization): void {
+            $this->requirePlatform($actor);
+            if ($organization->isVerified()) {
+                throw new AccessDenied('Die Organisation ist schon verifiziert.');
+            }
+        }, ['organization_id' => $organization->id]);
+        $organization->forceFill(['verified_at' => now()])->save();
+    }
+
+    /** Sieht das Konto diese Organisation? Eigene Mitgliedschaft, Vorschlag oder gültige Einladung. */
+    public function canSee(User $user, Organization $organization): bool
+    {
+        if ($this->membershipOf($user)?->organization_id === $organization->id || $this->domainSuggestion($user)?->id === $organization->id) {
+            return true;
+        }
+
+        return $organization->invitations()->whereRaw('lower(email) = ?', [mb_strtolower($user->email)])->where('expires_at', '>', now())->exists();
+    }
+
+    /** Mail an alle aktiven Konten mit «manage-users» (Muster RoleRequests), ohne die meldende Person zu nennen. */
+    private function notifyPlatform(User $reporter, Organization $organization, string $reason): void
+    {
+        if (! MailConnections::configured()) {
+            return;
+        }
+        $roleIds = DB::table('role_permissions')->where('permission', 'manage-users')->pluck('role_id');
+        $admins = User::query()->where('status', 'active')->whereKeyNot($reporter->id)
+            ->whereIn('id', DB::table('user_roles')->whereIn('role_id', $roleIds)->select('user_id'))->get();
+        foreach ($admins as $admin) {
+            try {
+                Mail::to($admin->email)->send(new OrganizationReported($organization->id, $organization->name, self::REPORT_REASONS[$reason]));
+            } catch (Throwable $e) {
+                Log::warning('Mail «Organisation gemeldet» fehlgeschlagen', ['exception' => $e::class]);
+            }
+        }
+    }
+
+    private function requirePlatform(User $actor): void
+    {
+        if (! $actor->isActive() || ! $actor->hasPermission('manage-users')) {
+            throw new AccessDenied('Das darf nur die Rechteverwaltung der Plattform (Recht «Benutzer und Rollen verwalten»).');
+        }
+        if (! $actor->hasTwoFactor()) {
+            throw new AccessDenied('Dafür zuerst den zweiten Faktor einrichten.');
+        }
     }
 
     // ---------- intern ----------
@@ -795,6 +946,9 @@ final class OrganizationService
     {
         if (! $actor->isActive() || ! $this->isAdmin($actor, $organization)) {
             throw new AccessDenied('Das dürfen nur Organisations-Admins dieser Organisation.');
+        }
+        if ($organization->isLocked()) {
+            throw new AccessDenied('Die Organisation ist durch die Plattform gesperrt; Verwaltung, Einladungen und Beitritte sind nicht möglich.');
         }
         if (! $actor->hasTwoFactor()) {
             throw new AccessDenied('Für die Verwaltung der Organisation zuerst den zweiten Faktor einrichten.');

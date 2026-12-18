@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Mail\DomainMembersJoined;
-use App\Mail\JoinedByDomain;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Role;
@@ -12,7 +11,10 @@ use App\Organizations\OrganizationService;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
-/** Konten mit der Domain der Organisation automatisch aufnehmen (#462). */
+/**
+ * Domain der Organisation (#462). Seit RO14 SG5 (Entscheid 18.12.2026) keine automatische Aufnahme mehr: Konten mit der
+ * Domain sehen die Organisation als Vorschlag und treten selbst bei (weitere Fälle in SelbstgruendungTest).
+ */
 final class DomainAufnahmeTest extends TestCase
 {
     protected function setUp(): void
@@ -40,7 +42,7 @@ final class DomainAufnahmeTest extends TestCase
         return $u;
     }
 
-    public function test_domain_aus_bestaetigter_adresse_und_aufnahme_bestehender_konten(): void
+    public function test_domain_aus_bestaetigter_adresse_nur_vorschlag_und_selbst_beitreten(): void
     {
         [$organization, $admin] = $this->organisation();
         $lea = $this->konto('lea@schule-muster.ch');
@@ -50,26 +52,35 @@ final class DomainAufnahmeTest extends TestCase
         $this->actingAs($admin)->put('/organisation/domain', ['setzen' => true])->assertSessionHasNoErrors();
         $this->assertSame('schule-muster.ch', $organization->fresh()->email_domain);
 
-        $this->put('/organisation/domain/automatisch', ['an' => true])->assertSessionHasNoErrors()->assertSessionHas('status');
-        $this->assertSame('domain', OrganizationMember::query()->where('user_id', $lea->id)->value('joined_via'));
-        $this->assertNull(OrganizationMember::query()->where('user_id', $unbestaetigt->id)->first());
-        $this->assertNull(OrganizationMember::query()->where('user_id', $fremd->id)->first());
-        Mail::assertQueued(JoinedByDomain::class, fn (JoinedByDomain $m): bool => $m->hasTo('lea@schule-muster.ch'));
-        Mail::assertQueued(DomainMembersJoined::class, fn (DomainMembersJoined $m): bool => $m->hasTo('admin@schule-muster.ch') && $m->names === [$lea->name]);
+        // Einschalten der automatischen Aufnahme abgewiesen (SG5); niemand aufgenommen
+        $this->put('/organisation/domain/automatisch', ['an' => true])->assertSessionHasErrors('domain');
+        $this->assertFalse($organization->fresh()->is_domain_auto_join);
+        $this->assertNull(OrganizationMember::query()->where('user_id', $lea->id)->first());
 
-        // Hinweis bei der nächsten Anmeldung genau einmal
-        $this->assertSame('Schule Muster', app(OrganizationService::class)->pendingDomainNotice($lea));
-        $this->assertNull(app(OrganizationService::class)->pendingDomainNotice($lea));
+        // Vorschlag nur für bestätigte Adressen der Domain
+        $service = app(OrganizationService::class);
+        $this->assertSame($organization->id, $service->domainSuggestion($lea)?->id);
+        $this->assertNull($service->domainSuggestion($unbestaetigt));
+        $this->assertNull($service->domainSuggestion($fremd));
+
+        $this->actingAs($lea)->post("/organisation/vorschlag/{$organization->id}")->assertSessionHasNoErrors();
+        $this->assertSame('domain', OrganizationMember::query()->where('user_id', $lea->id)->value('joined_via'));
+        Mail::assertQueued(DomainMembersJoined::class, fn (DomainMembersJoined $m): bool => $m->hasTo('admin@schule-muster.ch') && $m->names === [$lea->name]);
+        // selbst beigetreten: kein Hinweis «aufgenommen» bei der nächsten Anmeldung
+        $this->assertNull($service->pendingDomainNotice($lea));
     }
 
-    public function test_neues_konto_nach_bestaetigung_aufgenommen(): void
+    public function test_neues_konto_nach_bestaetigung_nicht_aufgenommen(): void
     {
-        [$organization, $admin] = $this->organisation();
+        [$organization] = $this->organisation();
         $organization->forceFill(['email_domain' => 'schule-muster.ch', 'is_domain_auto_join' => true])->save();
         $neu = $this->konto('neu@schule-muster.ch');
 
-        $this->assertSame($organization->id, app(OrganizationService::class)->joinOnDomain($neu)?->id);
-        Mail::assertQueued(DomainMembersJoined::class);
+        // auch mit (altem) Schalter: kein Beitritt ohne Zutun, nur Vorschlag
+        $this->actingAs($neu)->get('/organisation')->assertOk();
+        $this->assertNull(OrganizationMember::query()->where('user_id', $neu->id)->first());
+        $this->assertSame($organization->id, app(OrganizationService::class)->domainSuggestion($neu)?->id);
+        Mail::assertNotQueued(DomainMembersJoined::class);
     }
 
     public function test_oeffentliche_anbieter_und_doppelte_domain_abgewiesen(): void

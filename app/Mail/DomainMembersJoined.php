@@ -8,7 +8,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Hinweis an die Org-Admins: Konten mit der Domain der Organisation wurden aufgenommen (#462). */
+/** Hinweis an die Org-Admins: Konten mit der Domain der Organisation sind über den Vorschlag beigetreten (#462, RO14 SG5). */
 class DomainMembersJoined extends Mailable implements ShouldQueue
 {
     use Queueable;
@@ -23,7 +23,7 @@ class DomainMembersJoined extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Konten der Domain aufgenommen – '.config('app.name'));
+        return new Envelope(subject: 'Neue Mitglieder über die Domain – '.config('app.name'));
     }
 
     public function content(): Content

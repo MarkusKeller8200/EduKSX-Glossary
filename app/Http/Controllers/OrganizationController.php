@@ -48,13 +48,26 @@ class OrganizationController extends Controller
             'servicekonten' => 0,
             'vorschlaege' => [],
             'darstellungen' => [],
+            // wer einlädt, ist die Organisation (RO14 SG4); Kennzeichen «nicht verifiziert» (SG6)
             'meine_einladungen' => array_map(fn (OrganizationInvitation $i): array => [
                 'id' => $i->id,
                 'organisation' => $i->organization->name,
+                'organisation_id' => $i->organization_id,
+                'verifiziert' => $i->organization->isVerified(),
+                'gesperrt' => $i->organization->isLocked(),
                 'gueltig_bis' => $i->expires_at->toDateString(),
             ], $this->organizations->invitationsFor($user)),
             'darf_gruenden' => $member === null && $user->hasPermission('create-organization'),
+            // Sperrfrist bzw. schon gegründet (RO14 SG2)
+            'gruenden_gesperrt' => $member === null && $user->hasPermission('create-organization') ? $this->organizations->foundingBlockedReason($user) : null,
+            // Vorschlag über die Domain der bestätigten Adresse (RO14 SG5): die Person tritt selbst bei
+            'vorschlag' => null,
+            'meldegruende' => OrganizationService::REPORT_REASONS,
         ];
+        $suggestion = $this->organizations->domainSuggestion($user);
+        if ($suggestion !== null) {
+            $props['vorschlag'] = ['id' => $suggestion->id, 'name' => $suggestion->name, 'verifiziert' => $suggestion->isVerified()];
+        }
         if ($member === null || $organization === null) {
             return Inertia::render('organization/show', $props);
         }
@@ -66,13 +79,15 @@ class OrganizationController extends Controller
             'admin' => $admin,
             'zwei_faktor' => $user->hasTwoFactor(),
             'gegruendet' => $organization->created_at?->toDateString(),
+            // RO14 SG6: Kennzeichen und Sperre durch die Plattform
+            'verifiziert' => $organization->isVerified(),
+            'plattform_gesperrt' => $organization->isLocked(),
             // Mandant (X3, #284): Microsoft-Tenant und die Tenants, mit denen der Admin selbst verknüpft ist
             'tenant' => $organization->entra_tenant_id,
             'meine_tenants' => $admin ? $this->organizations->tenantsOf($user) : [],
             // Domain (#462): eine je Organisation, aus der bestätigten Adresse des Org-Admins
             'domain' => $admin ? [
                 'aktuell' => $organization->email_domain,
-                'automatisch' => $organization->is_domain_auto_join,
                 'meine' => OrganizationService::domainOf($user->email),
                 'meine_bestaetigt' => $user->email_verified_at !== null,
                 'oeffentlich' => in_array(OrganizationService::domainOf($user->email), OrganizationService::PUBLIC_DOMAINS, true),
@@ -194,19 +209,32 @@ class OrganizationController extends Controller
             $set ? 'Domain gespeichert.' : 'Domain gelöst.', 'domain');
     }
 
-    /** Konten der Domain automatisch aufnehmen ein/aus (#462). */
+    /**
+     * Automatische Aufnahme (#462): nur noch ausschalten; Einschalten weist der Service ab (RO14 SG5, Entscheid
+     * 18.12.2026).
+     */
     public function domainAutoJoin(Request $request): RedirectResponse
     {
         $data = $request->validate(['an' => ['required', 'boolean']]);
         $user = $this->currentUser($request);
-        $count = 0;
-        $response = $this->run(function () use ($user, $data, &$count): void {
-            $count = $this->organizations->setDomainAutoJoin($user, $this->organizationOf($user), (bool) $data['an']);
-        }, '', 'domain');
 
-        return $response->with('status', (bool) $data['an']
-            ? "Automatische Aufnahme eingeschaltet – {$count} Konto/Konten aufgenommen; sie wurden informiert."
-            : 'Automatische Aufnahme ausgeschaltet.');
+        return $this->run(fn () => $this->organizations->setDomainAutoJoin($user, $this->organizationOf($user), (bool) $data['an']),
+            'Automatische Aufnahme ausgeschaltet.', 'domain');
+    }
+
+    /** Dem Vorschlag über die Domain folgen (RO14 SG5): selbst beitreten. */
+    public function joinSuggestion(Request $request, Organization $organization): RedirectResponse
+    {
+        return $this->run(fn () => $this->organizations->joinBySuggestion($this->currentUser($request), $organization), 'Willkommen in der Organisation.');
+    }
+
+    /** Organisation melden (RO14 SG6): Grund als Schlüssel; die Rechteverwaltung der Plattform erhält eine Mail. */
+    public function report(Request $request, Organization $organization): RedirectResponse
+    {
+        $data = $request->validate(['grund' => ['required', 'string', 'in:'.implode(',', array_keys(OrganizationService::REPORT_REASONS))]]);
+
+        return $this->run(fn () => $this->organizations->report($this->currentUser($request), $organization, (string) $data['grund']),
+            'Danke – die Meldung ist bei der Verwaltung der Plattform.');
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -233,6 +261,10 @@ class OrganizationController extends Controller
         }
         if ($result['ungueltig'] !== []) {
             $message .= ', ungültig: '.implode(', ', $result['ungueltig']);
+        }
+        if ($result['begrenzt'] !== []) {
+            // RO14 SG4: höchstens MAX_OPEN offene Einladungen je Organisation
+            $message .= ', nicht eingeladen (höchstens '.OrganizationInvitation::MAX_OPEN.' offene Einladungen): '.implode(', ', $result['begrenzt']);
         }
 
         return back()->with('status', $message.'.');

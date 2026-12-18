@@ -138,6 +138,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `deleted_by_id` | intern |
 | `email_domain` | intern |
 | `is_domain_auto_join` | intern |
+| `verified_at` | intern |
+| `locked_at` | intern |
 
 ## `proposal_events`
 

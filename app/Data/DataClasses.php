@@ -125,6 +125,8 @@ final class DataClasses
             'deleted_by_id' => DataClass::Internal,
             'email_domain' => DataClass::Internal,
             'is_domain_auto_join' => DataClass::Internal,
+            'verified_at' => DataClass::Internal,
+            'locked_at' => DataClass::Internal,
         ],
         'proposal_events' => [
             'id' => DataClass::Internal,

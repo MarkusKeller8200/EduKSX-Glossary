@@ -5,7 +5,7 @@ schreibende Web-Route nennt ihre API-Operation (Routen-Attribut `eduksx.operatio
 Geprüft von `tests/Feature/ApiFirstRoutenTest.php` mit der Liste `tests/ApiFirst/fehlende-operationen.php`; die
 Prüfung aus `eduksx/core` (Konformitätstest D8) kommt dazu, sobald es sie gibt.
 
-Zusammenfassung: 121 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme beantragt, 101 mit fehlender Operation.
+Zusammenfassung: 127 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme beantragt, 107 mit fehlender Operation.
 
 | Route                             | Methode | Pfad (ohne Präfix der Gruppe)                         | Controller                                   | Operation bzw. Art                                               | Status   |
 | --------------------------------- | ------- | ----------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | -------- |
@@ -28,6 +28,8 @@ Zusammenfassung: 121 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme be
 | `organization.domain.auto`        | PUT     | `domain/automatisch`                                  | `OrganizationController@domainAutoJoin`      | Operation fehlt                                                  | Offen    |
 | `organization.destroy`            | POST    | `loeschen`                                            | `OrganizationController@destroy`             | Operation fehlt                                                  | Offen    |
 | `organization.leave`              | POST    | `austreten`                                           | `OrganizationController@leave`               | Operation fehlt                                                  | Offen    |
+| `organization.suggestion.join`    | POST    | `vorschlag/{organization}`                            | `OrganizationController@joinSuggestion`      | Operation fehlt                                                  | Offen    |
+| `organization.report`             | POST    | `{organization}/melden`                               | `OrganizationController@report`              | Operation fehlt                                                  | Offen    |
 | `organization.invite`             | POST    | `einladungen`                                         | `OrganizationController@invite`              | Operation fehlt                                                  | Offen    |
 | `organization.invitation.destroy` | DELETE  | `einladungen/{invitation}`                            | `OrganizationController@revokeInvitation`    | Operation fehlt                                                  | Offen    |
 | `organization.invitation.accept`  | POST    | `einladungen/{invitation}/annehmen`                   | `OrganizationController@accept`              | Operation fehlt                                                  | Offen    |
@@ -100,6 +102,10 @@ Zusammenfassung: 121 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme be
 | `admin.users.destroy`             | POST    | `benutzer/{user}/loeschen`                            | `UserController@destroy`                     | Operation fehlt                                                  | Offen    |
 | `admin.users.restore`             | POST    | `benutzer/{user}/wiederherstellen`                    | `UserController@restore`                     | Operation fehlt                                                  | Offen    |
 | `admin.organizations.domain`      | DELETE  | `organisationen/{organization}/domain`                | `OrganizationAdminController@clearDomain`    | Operation fehlt                                                  | Offen    |
+| `admin.organizations.rename`      | PUT     | `organisationen/{organization}/name`                  | `OrganizationAdminController@rename`         | Operation fehlt                                                  | Offen    |
+| `admin.organizations.lock`        | POST    | `organisationen/{organization}/sperren`               | `OrganizationAdminController@lock`           | Operation fehlt                                                  | Offen    |
+| `admin.organizations.unlock`      | POST    | `organisationen/{organization}/entsperren`            | `OrganizationAdminController@unlock`         | Operation fehlt                                                  | Offen    |
+| `admin.organizations.verify`      | POST    | `organisationen/{organization}/verifizieren`          | `OrganizationAdminController@verify`         | Operation fehlt                                                  | Offen    |
 | `admin.roles.store`               | POST    | `rollen`                                              | `RoleController@store`                       | Operation fehlt                                                  | Offen    |
 | `admin.roles.update`              | PUT     | `rollen/{role}`                                       | `RoleController@update`                      | Operation fehlt                                                  | Offen    |
 | `admin.proposals.bulk.apply`      | POST    | `vorschlaege/sammeln`                                 | `AdminProposalController@bulkApply`          | Operation fehlt                                                  | Offen    |

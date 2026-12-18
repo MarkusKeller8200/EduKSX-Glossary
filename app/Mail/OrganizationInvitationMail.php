@@ -8,7 +8,10 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Einladung in eine Organisation (#148): Konto anlegen oder anmelden, dann unter «Meine Organisation» annehmen. */
+/**
+ * Einladung in eine Organisation (#148): Konto anlegen oder anmelden, dann unter «Meine Organisation» annehmen. Nicht
+ * verifizierte Organisationen sind gekennzeichnet (RO14 SG6).
+ */
 class OrganizationInvitationMail extends Mailable implements ShouldQueue
 {
     use Queueable;
@@ -18,7 +21,7 @@ class OrganizationInvitationMail extends Mailable implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [60, 300];
 
-    public function __construct(public string $organization, public string $invitedBy, public string $validUntil) {}
+    public function __construct(public string $organization, public string $invitedBy, public string $validUntil, public bool $verified = false) {}
 
     public function envelope(): Envelope
     {
