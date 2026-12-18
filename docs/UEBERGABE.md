@@ -1,10 +1,19 @@
 # Übergabe EduKSX-Glossary
 
-Stand 17.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 18.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
+
+- **Sicherheitsprotokoll, Rollenschnitt, Plattformregeln (18.12.2026, #700, #716, #723):** Pläne
+  `docs/PLAN-SICHERHEITSPROTOKOLL-2026-12.md`, `docs/PLAN-RECHTE-MATRIX-2026-12.md` Abschnitt 6 und
+  `docs/PLAN-PLATTFORMREGELN-2026-12.md`; Register der Auflagen in `docs/DATENSCHUTZ-AUFLAGEN.md` (25 Auflagen, eine
+  Auflage setzt erst die Nachprüfung bzw. Projektverantwortliche:r auf «Erledigt»). Entschieden: drei getrennte Rollen
+  (Redaktion, Benutzerverwaltung, Servicekonten), Altbestand des Protokolls läuft aus. Status: #700 🟢 Erledigt (Plan);
+  Umsetzung Offen in #736 (wartet auf EduKSX-Core #188); #716 Im Test bis zur Umstellung in #682; Fehler aus der
+  Prüfung In Arbeit bzw. bereit in #733 und #734; offene Fragen an die Architektur in EduKSX-Architektur #232; EduKSX-Core
+  #214 (Fehlertext im Mail-Protokoll).
 
 - **Endtest im Browser (17.12.2026, #683, Status: Im Test):** Workflow `endtest`, `scripts/endtest.mjs`,
   Abläufe in `tests/endtest/ablaeufe.json`. Lokal nur gegen einen Nachbau geprüft, weil die Testinstanz aus der
