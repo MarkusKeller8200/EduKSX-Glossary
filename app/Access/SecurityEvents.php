@@ -30,6 +30,7 @@ final class SecurityEvents
         'account.processing_unrestricted' => 'account',
         'account.password' => 'account',
         'account.password_reset' => 'account',
+        'password.reset_sent' => 'account',
         'account.email_change_requested' => 'account',
         'account.email_changed' => 'account',
         'account.data_exported' => 'account',

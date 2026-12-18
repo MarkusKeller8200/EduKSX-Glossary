@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  */
 class SicherheitsprotokollZuordnungTest extends TestCase
 {
-    private const PREFIXES = 'account|role|mfa|identity|organization|system|sync|news|privacy|settings|abgleich|audit';
+    private const PREFIXES = 'account|password|role|mfa|identity|organization|system|sync|news|privacy|settings|abgleich|audit';
 
     public function test_jeder_schluessel_genau_einmal_und_mit_nachweis(): void
     {
