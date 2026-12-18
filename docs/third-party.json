@@ -17,6 +17,10 @@
             "name": "EduKSX-Glossary",
             "use": "Dieses Projekt",
             "license": "AGPL-3.0-or-later",
+            "vermarkten": {
+                "stufe": "bedingungen",
+                "hinweis": "AGPL-3.0: Wer es als Dienst anbietet, muss den Quellcode samt Änderungen offenlegen"
+            },
             "url": "https://github.com/MarkusKeller8200/EduKSX-Glossary"
         },
         {
