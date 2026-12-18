@@ -139,7 +139,7 @@ class SsoController extends Controller
         // zweiter Faktor wie bei der Anmeldung mit Passwort (#37)
         if ($user->hasTwoFactor()) {
             $request->session()->regenerate();
-            $request->session()->put(['login.id' => $user->id, 'login.remember' => false]);
+            $request->session()->put(['login.id' => $user->id]);
 
             return redirect('/anmelden/code');
         }
