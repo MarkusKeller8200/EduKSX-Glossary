@@ -13,6 +13,7 @@ use App\Support\DumpArchive;
 use App\Support\Settings;
 use App\Sync\ContentState;
 use App\Sync\DevSync;
+use App\Sync\PeerClient;
 use App\Sync\SyncRole;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -82,7 +83,7 @@ final class EntwicklungsSyncTest extends TestCase
         $this->getJson('/api/sync/state')->assertUnauthorized();
 
         $this->role('development');
-        $this->getJson('/api/sync/state', ['Authorization' => "Bearer {$token}"])->assertOk()
+        $this->getJson('/api/v1/sync/state', ['Authorization' => "Bearer {$token}"])->assertOk()
             ->assertJsonPath('role', 'development')->assertJsonPath('scopes', ['glossary:sync.read']);
         $this->get('/api/sync/dump', ['Authorization' => "Bearer {$token}"])->assertForbidden();
 
@@ -169,8 +170,8 @@ final class EntwicklungsSyncTest extends TestCase
         $peer = SyncPeer::query()->create(['name' => 'prod', 'url' => 'https://prod.example', 'token' => 'glossary_sa_abc']);
 
         Http::fake([
-            'prod.example/api/sync/state' => Http::response(['role' => 'master', 'scopes' => ['glossary:sync.read', 'glossary:sync.write'], ...$remoteState]),
-            'prod.example/api/sync/dump' => Http::response((string) file_get_contents($file), 200, ['Content-Type' => 'application/zip']),
+            'prod.example/api/v1/sync/state' => Http::response(['role' => 'master', 'scopes' => ['glossary:sync.read', 'glossary:sync.write'], ...$remoteState]),
+            'prod.example/api/v1/sync/dump' => Http::response((string) file_get_contents($file), 200, ['Content-Type' => 'application/zip']),
         ]);
 
         $result = app(DevSync::class)->pull($peer, $dev);
@@ -189,19 +190,31 @@ final class EntwicklungsSyncTest extends TestCase
     {
         $this->role('master');
         $peer = SyncPeer::query()->create(['name' => 'dev', 'url' => 'https://dev.example', 'token' => 'glossary_sa_abc']);
-        Http::fake(['dev.example/api/sync/state' => Http::response(['role' => 'development', 'scopes' => ['glossary:sync.read'], 'terms' => [], 'categories' => [], 'sources' => []])]);
+        Http::fake(['dev.example/api/v1/sync/state' => Http::response(['role' => 'development', 'scopes' => ['glossary:sync.read'], 'terms' => [], 'categories' => [], 'sources' => []])]);
         $this->expectException(RuntimeException::class);
         app(DevSync::class)->pull($peer, $this->admin());
+    }
+
+    /** #703: Pfad /api/v1/sync; Gegenstelle mit Stand bis 0.22 kennt nur /api/sync (404) → Rückfall. */
+    public function test_gegenstelle_mit_altem_pfad(): void
+    {
+        $peer = SyncPeer::query()->create(['name' => 'alt', 'url' => 'https://alt.example', 'token' => 'glossary_sa_abc']);
+        Http::fake([
+            'alt.example/api/v1/sync/state' => Http::response(['status' => 404], 404),
+            'alt.example/api/sync/state' => Http::response(['role' => 'master', 'scopes' => ['glossary:sync.read'], 'terms' => [], 'categories' => [], 'sources' => []]),
+        ]);
+        $this->assertSame('master', (new PeerClient($peer))->state()['role']);
+        Http::assertSentCount(2);
     }
 
     /** Gegenstelle als Http-Fake: Stand, Datensätze und Hochladen gegen eine zweite «Instanz» in Arrays. */
     private function fakeRemote(string $role, array $scopes, array &$remote, ?array &$uploaded = null, array $items = []): void
     {
         Http::fake(function (HttpRequest $request) use ($role, $scopes, &$remote, &$uploaded, $items) {
-            if (str_ends_with($request->url(), '/api/sync/state')) {
+            if (str_ends_with($request->url(), '/api/v1/sync/state')) {
                 return Http::response(['role' => $role, 'scopes' => $scopes, ...$remote]);
             }
-            if (str_ends_with($request->url(), '/api/sync/items')) {
+            if (str_ends_with($request->url(), '/api/v1/sync/items')) {
                 $ids = (array) ($request->data()['terms'] ?? []);
 
                 return Http::response(['terms' => array_values(array_filter($items, fn (array $t): bool => in_array($t['term']['id'], $ids, true))), 'categories' => [], 'sources' => []]);

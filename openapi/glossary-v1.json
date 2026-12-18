@@ -49,7 +49,7 @@
     },
     {
       "name": "Entwicklungs-Sync",
-      "description": "Intern: Abgleich zwischen den eigenen Umgebungen dev, test und prod (#478). Nicht Teil der öffentlichen API; erscheint nicht in der öffentlichen Doku.",
+      "description": "Intern: Abgleich zwischen den eigenen Umgebungen dev, test und prod (#478). Nicht Teil der öffentlichen API; erscheint nicht in der öffentlichen Doku. Der frühere Pfad /api/sync/… gilt bis 1.0 weiter.",
       "x-eduksx-internal": true
     }
   ],
@@ -1525,7 +1525,7 @@
         ]
       }
     },
-    "/sync/state": {
+    "/v1/sync/state": {
       "get": {
         "tags": [
           "Entwicklungs-Sync"
@@ -1580,7 +1580,7 @@
         ]
       }
     },
-    "/sync/items": {
+    "/v1/sync/items": {
       "post": {
         "tags": [
           "Entwicklungs-Sync"
@@ -1696,7 +1696,7 @@
         }
       }
     },
-    "/sync/dump": {
+    "/v1/sync/dump": {
       "get": {
         "tags": [
           "Entwicklungs-Sync"
@@ -1740,7 +1740,7 @@
         ]
       }
     },
-    "/sync/upload": {
+    "/v1/sync/upload": {
       "post": {
         "tags": [
           "Entwicklungs-Sync"

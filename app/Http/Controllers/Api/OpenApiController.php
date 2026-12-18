@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
  * darum liefert /api/openapi.yaml denselben Inhalt mit YAML-Typ.
  *
  * Die Datei beschreibt auch die internen Endpunkte (`x-eduksx-internal: true`, API-Standard G4, #703, z. B.
- * /api/sync/*). Die öffentliche Beschreibung, und damit die Doku unter /api/docs und /api/swagger, lässt sie aus.
+ * /api/v1/sync/*). Die öffentliche Beschreibung, und damit die Doku unter /api/docs und /api/swagger, lässt sie aus.
  */
 class OpenApiController extends Controller
 {

@@ -40,7 +40,9 @@ class ApiTest extends TestCase
         foreach (app('router')->getRoutes() as $route) {
             $uri = $route->uri();
             // Routen von eduksx/core (eduksx.*, z. B. Empfang S4) beschreibt spec/ der Plattform
-            if (! str_starts_with($uri, 'api/') || in_array($uri, $ohne, true) || str_starts_with((string) $route->getName(), 'eduksx.')) {
+            // /api/sync/* ist der frühere Pfad von /api/v1/sync/* (bis 1.0, #703)
+            $name = (string) $route->getName();
+            if (! str_starts_with($uri, 'api/') || in_array($uri, $ohne, true) || str_starts_with($name, 'eduksx.') || str_starts_with($name, 'api.sync.')) {
                 continue;
             }
             $path = rtrim('/'.substr($uri, strlen('api/')), '/');
@@ -51,7 +53,7 @@ class ApiTest extends TestCase
             $geprueft++;
         }
         $this->assertGreaterThan(15, $geprueft);
-        foreach (['/sync/state', '/sync/items', '/sync/dump', '/sync/upload'] as $path) {
+        foreach (['/v1/sync/state', '/v1/sync/items', '/v1/sync/dump', '/v1/sync/upload'] as $path) {
             foreach ($spec['paths'][$path] as $operation) {
                 $this->assertTrue($operation['x-eduksx-internal'] ?? false, "{$path} ist nicht als intern markiert");
             }
@@ -63,7 +65,7 @@ class ApiTest extends TestCase
     {
         foreach (['/api/openapi.json', '/api/openapi.yaml'] as $url) {
             $spec = json_decode((string) $this->get($url)->assertOk()->getContent(), true);
-            $this->assertArrayNotHasKey('/sync/state', $spec['paths']);
+            $this->assertArrayNotHasKey('/v1/sync/state', $spec['paths']);
             $this->assertArrayHasKey('/v1/proposals', $spec['paths']);
             $this->assertStringNotContainsString('x-eduksx-internal', (string) json_encode($spec));
             $this->assertNotContains('Entwicklungs-Sync', array_column($spec['tags'], 'name'));

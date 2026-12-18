@@ -14,8 +14,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Vorschläge einreichen und zurückziehen braucht neu den Scope `glossary:proposals.write` (#702); Tokens mit dem
   bisherigen `glossary:proposals.create` funktionieren bis 1.0 weiter, beim Anlegen wird der alte Name umgesetzt (gespeichert
   bleiben beide, damit ein Rücksprung auf die Vorversion die Konten nicht sperrt).
-  Die internen Endpunkte des Entwicklungs-Syncs (`/api/sync/*`) stehen neu in `openapi/glossary-v1.json`, markiert
-  als intern (#703); die öffentliche Beschreibung, die API-Doku und die Postman-Sammlung zeigen sie nicht.
+  Die internen Endpunkte des Entwicklungs-Syncs liegen neu unter `/api/v1/sync/*` und stehen in
+  `openapi/glossary-v1.json`, markiert als intern (#703); die öffentliche Beschreibung, die API-Doku und die
+  Postman-Sammlung zeigen sie nicht. `/api/sync/*` gilt bis 1.0 weiter, und eine Gegenstelle mit älterem Stand wird
+  über diesen Pfad erreicht.
   **Bricht:** Das Zurückziehen eines Vorschlags (`DELETE /api/v1/proposals/{id}`) antwortet neu mit `204` ohne Inhalt
   (#704); den Stand liefert `GET`. Die Wiederholung mit demselben ETag ergibt wieder `204`. Die Felder von `changes`
   beim Einreichen sind beschrieben, die Beschreibung nennt API-Standard 1.3.

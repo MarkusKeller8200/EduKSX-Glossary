@@ -40,7 +40,7 @@ final class PeerClient
      */
     public function state(): array
     {
-        $json = $this->json($this->request()->get($this->url('/api/sync/state')));
+        $json = $this->json($this->call(fn (string $url) => $this->request()->get($url), 'state'));
         $role = (string) ($json['role'] ?? '');
         if (! in_array($role, SyncRole::ALL, true)) {
             throw new RuntimeException('Gegenstelle meldet keine gültige Rolle.');
@@ -70,7 +70,7 @@ final class PeerClient
      */
     public function items(array $wanted): array
     {
-        $json = $this->json($this->request()->timeout(120)->post($this->url('/api/sync/items'), $wanted));
+        $json = $this->json($this->call(fn (string $url) => $this->request()->timeout(120)->post($url, $wanted), 'items'));
         $terms = [];
         foreach ((array) ($json['terms'] ?? []) as $t) {
             $t = (array) $t;
@@ -86,7 +86,7 @@ final class PeerClient
     /** Anonymisierten Dump in die Datei $target laden. */
     public function dump(string $target): void
     {
-        $response = $this->request()->timeout(300)->sink($target)->get($this->url('/api/sync/dump'));
+        $response = $this->call(fn (string $url) => $this->request()->timeout(300)->sink($target)->get($url), 'dump');
         $this->json($response, false);
         if ((int) @filesize($target) > self::MAX_DUMP_BYTES) {
             @unlink($target);
@@ -100,7 +100,7 @@ final class PeerClient
      */
     public function upload(array $payload): array
     {
-        return $this->json($this->request()->timeout(120)->post($this->url('/api/sync/upload'), $payload));
+        return $this->json($this->call(fn (string $url) => $this->request()->timeout(120)->post($url, $payload), 'upload'));
     }
 
     private function request(): PendingRequest
@@ -113,9 +113,18 @@ final class PeerClient
             ->withHeaders(['User-Agent' => 'EduKSX-Glossary-Sync/'.config('glossary.version')]);
     }
 
-    private function url(string $path): string
+    /**
+     * Endpunkt `/api/v1/sync/<name>` (#703, API-Standard A1/G4) aufrufen; kennt die Gegenstelle ihn noch nicht (404,
+     * Stand bis 0.22), den bisherigen Pfad `/api/sync/<name>`. Den Rückfall ab 1.0 entfernen.
+     *
+     * @param  callable(string): Response  $send
+     */
+    private function call(callable $send, string $name): Response
     {
-        return rtrim($this->peer->url, '/').$path;
+        $base = rtrim($this->peer->url, '/');
+        $response = $send($base.'/api/v1/sync/'.$name);
+
+        return $response->status() === 404 ? $send($base.'/api/sync/'.$name) : $response;
     }
 
     /** @return array<string, mixed> */

@@ -34,14 +34,17 @@ Route::prefix('v1')->middleware([ApiLocale::class, 'throttle:api', CountUsage::c
     Route::get('proposals/{id}', [ProposalApiController::class, 'show'])->where('id', '[0-9A-Za-z-]+')->middleware('service.token:glossary:proposals.read')->name('api.v1.proposals.show');
 });
 
-// Entwicklungs-Sync zwischen dev, test und prod (#478, DEC-041 4a): intern, nicht Teil der öffentlichen API v1
-Route::prefix('sync')->group(function () {
+// Entwicklungs-Sync zwischen dev, test und prod (#478, DEC-041 4a): intern (x-eduksx-internal, #703), nicht Teil der
+// öffentlichen Doku. Pfad /api/v1/sync nach API-Standard A1; /api/sync bleibt bis 1.0 für Gegenstellen mit Stand bis 0.22.
+$sync = function (string $name): void {
     // Vergleich und Detailansicht pro Datensatz (#503) brauchen mehr Abrufe als Dump und Hochladen
-    Route::get('state', [SyncApiController::class, 'state'])->middleware(['throttle:60,1', 'service.token'])->name('api.sync.state');
-    Route::post('items', [SyncApiController::class, 'items'])->middleware(['throttle:60,1', 'service.token:glossary:sync.read'])->name('api.sync.items');
-    Route::get('dump', [SyncApiController::class, 'dump'])->middleware(['throttle:10,1', 'service.token:glossary:sync.read'])->name('api.sync.dump');
-    Route::post('upload', [SyncApiController::class, 'upload'])->middleware(['throttle:10,1', 'service.token:glossary:sync.write'])->name('api.sync.upload');
-});
+    Route::get('state', [SyncApiController::class, 'state'])->middleware(['throttle:60,1', 'service.token'])->name("{$name}.state");
+    Route::post('items', [SyncApiController::class, 'items'])->middleware(['throttle:60,1', 'service.token:glossary:sync.read'])->name("{$name}.items");
+    Route::get('dump', [SyncApiController::class, 'dump'])->middleware(['throttle:10,1', 'service.token:glossary:sync.read'])->name("{$name}.dump");
+    Route::post('upload', [SyncApiController::class, 'upload'])->middleware(['throttle:10,1', 'service.token:glossary:sync.write'])->name("{$name}.upload");
+};
+Route::prefix('v1/sync')->group(fn () => $sync('api.v1.sync'));
+Route::prefix('sync')->group(fn () => $sync('api.sync'));
 
 // Maschinenlesbare Beschreibung (OpenAPI 3.1) als YAML und JSON
 Route::get('openapi.yaml', [OpenApiController::class, 'yaml'])->name('api.openapi');
