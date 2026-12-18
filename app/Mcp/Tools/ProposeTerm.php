@@ -15,13 +15,13 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
-/** Neuen Begriff vorschlagen (#491): nur mit Scope «glossary:proposals.create»; landet in der Moderation. */
+/** Neuen Begriff vorschlagen (#491): nur mit Scope «glossary:proposals.write»; landet in der Moderation. */
 #[Name('glossary_propose_term')]
 #[Title('Neuen Begriff vorschlagen')]
 #[Description('Neuen Begriff als Vorschlag einreichen. Er landet in der Moderation und wird nie direkt sichtbar. Felder in «changes» wie POST /api/v1/proposals (z. B. official_abbreviation, official_name, short_description, description, url, categories, sources, translations, research_basis = ai_assisted). Quellen in «reason».')]
 class ProposeTerm extends Tool
 {
-    public const SCOPE = 'glossary:proposals.create';
+    public const SCOPE = 'glossary:proposals.write';
 
     public function shouldRegister(): bool
     {

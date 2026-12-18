@@ -41,8 +41,8 @@ final class AiResearcher
             }
         }
         $account = ServiceAccount::query()->find((string) $c['service_account']);
-        if ($account === null || ! $account->isActive() || ! $account->hasScope('glossary:proposals.create')) {
-            return 'Servicekonto für die KI-Recherche fehlt, ist gesperrt oder hat den Scope «glossary:proposals.create» nicht.';
+        if ($account === null || ! $account->isActive() || ! $account->hasScope('glossary:proposals.write')) {
+            return 'Servicekonto für die KI-Recherche fehlt, ist gesperrt oder hat den Scope «glossary:proposals.write» nicht.';
         }
 
         return null;

@@ -51,7 +51,7 @@ class ServiceAccountTest extends TestCase
         $this->assertTrue(ServiceAccountAudit::query()->where('action', 'token.created')->exists());
 
         $this->getJson('/api/v1/service/whoami', ['Authorization' => "Bearer {$plain}"])->assertOk()
-            ->assertJsonPath('service_account.name', 'Intranet')->assertJsonPath('service_account.scopes', ['glossary:proposals.create', 'glossary:proposals.read']);
+            ->assertJsonPath('service_account.name', 'Intranet')->assertJsonPath('service_account.scopes', ['glossary:proposals.write', 'glossary:proposals.read']);
     }
 
     public function test_benutzer_und_moderator_ohne_servicekonten(): void
@@ -137,9 +137,31 @@ class ServiceAccountTest extends TestCase
         $account->tokens()->create(['name' => 'Alt', 'token_hash' => hash('sha256', $plain), 'prefix' => substr($plain, 0, 10), 'expires_at' => now()->addDay()]);
 
         $this->getJson('/api/v1/service/whoami', ['Authorization' => "Bearer {$plain}"])->assertOk()
-            ->assertJsonPath('service_account.scopes', ['glossary:proposals.create', 'glossary:proposals.read']);
+            ->assertJsonPath('service_account.scopes', ['glossary:proposals.write', 'glossary:proposals.read']);
         $this->assertTrue($account->fresh()?->hasScope('glossary:proposals.create'));
         $this->assertFalse($account->fresh()?->hasScope('glossary:terms.read'));
+    }
+
+    /** #702: Scope `glossary:proposals.write` nach Standard C2; der alte Name gilt bis 1.0 weiter. */
+    public function test_scope_proposals_write_und_alter_name(): void
+    {
+        $owner = $this->userWithRoles([Role::ORG_ADMIN], 'owner@example.org');
+        $neu = $this->manager->create($owner, 'Neu', 'Vorschläge', ['glossary:proposals.write']);
+        ['plain' => $neuToken] = $this->manager->createToken($owner, $neu, 'Neu', 30);
+        $this->postJson('/api/v1/proposals', ['changes' => ['official_name' => 'Hauswart']], ['Authorization' => "Bearer {$neuToken}"])
+            ->assertCreated();
+
+        // Konto, das noch den alten Namen gespeichert hat (Stand bis 0.22)
+        $alt = $this->manager->create($owner, 'Alt', 'Vorschläge', ['glossary:proposals.write']);
+        $alt->forceFill(['scopes' => ['glossary:proposals.create']])->save();
+        ['plain' => $altToken] = $this->manager->createToken($owner, $alt, 'Alt', 30);
+        $this->postJson('/api/v1/proposals', ['changes' => ['official_name' => 'Hauswartin']], ['Authorization' => "Bearer {$altToken}"])
+            ->assertCreated();
+        $this->getJson('/api/v1/service/whoami', ['Authorization' => "Bearer {$altToken}"])->assertOk()
+            ->assertJsonPath('service_account.scopes', ['glossary:proposals.write']);
+
+        // alter Name beim Anlegen wird in den neuen umgesetzt
+        $this->assertSame(['glossary:proposals.write'], $this->manager->create($owner, 'Eingabe', 'Test', ['glossary:proposals.create'])->scopes);
     }
 
     /** Scopes nachträglich ändern (#554): Token bleibt gültig, Änderung im Protokoll, Rechte geprüft. */

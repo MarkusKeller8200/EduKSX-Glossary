@@ -31,7 +31,7 @@ final class ServiceAccountManager
      * den Scope zusätzlich zur Geschäftslogik.
      */
     public const SCOPES = [
-        'glossary:proposals.create' => 'Vorschläge einreichen (landen in der Moderation, nie direkt öffentlich)',
+        'glossary:proposals.write' => 'Vorschläge einreichen und zurückziehen (landen in der Moderation, nie direkt öffentlich)',
         'glossary:proposals.read' => 'Eigene Vorschläge und ihren Stand lesen',
         'glossary:terms.read' => 'Begriffe in der Darstellung der eigenen Organisation lesen (nur Organisations-Admins)',
         // MCP Phase 2 (#491): Arbeitsstand inkl. Entwürfen lesen, z. B. damit eine KI Einträge vervollständigt
@@ -44,15 +44,19 @@ final class ServiceAccountManager
         'glossary:sync.publish' => 'Entwicklungs-Sync: Begriffe veröffentlichen, wenn sie auf der Quelle veröffentlicht sind',
     ];
 
-    /** Scopes bis 0.13 → neue Namen; gespeicherte alte Namen gelten weiter (#323). */
+    /**
+     * Alte Namen → neue; gespeicherte alte Namen gelten weiter. Bis 0.13 «propose» und «read-org» (#323), bis 0.22
+     * «glossary:proposals.create» (Aktion nicht nach Standard C2, #702; Alias bis 1.0). Die Auflösung ist transitiv.
+     */
     public const LEGACY_SCOPES = [
         'propose' => ['glossary:proposals.create', 'glossary:proposals.read'],
         'read-org' => ['glossary:terms.read'],
+        'glossary:proposals.create' => ['glossary:proposals.write'],
     ];
 
     /** Recht der handelnden Person, das ein Scope voraussetzt (null: Organisations-Admin, ORG_SCOPE). */
     private const SCOPE_PERMISSIONS = [
-        'glossary:proposals.create' => 'propose',
+        'glossary:proposals.write' => 'propose',
         'glossary:proposals.read' => 'propose',
         'glossary:terms.read' => null,
         'glossary:terms.drafts' => 'edit-terms',
@@ -79,8 +83,29 @@ final class ServiceAccountManager
     public static function expand(array $scopes): array
     {
         $out = [];
+        $queue = $scopes;
+        while ($queue !== []) {
+            $scope = array_shift($queue);
+            if (! in_array($scope, $out, true)) {
+                $out[] = $scope;
+                array_push($queue, ...(self::LEGACY_SCOPES[$scope] ?? []));
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Eingabe beim Anlegen und Ändern: alte Namen in die heutigen umsetzen, unbekannte für die Prüfung behalten.
+     *
+     * @param  list<string>  $scopes
+     * @return list<string>
+     */
+    private static function normalize(array $scopes): array
+    {
+        $out = [];
         foreach ($scopes as $scope) {
-            $out = array_merge($out, [$scope], self::LEGACY_SCOPES[$scope] ?? []);
+            array_push($out, ...(isset(self::LEGACY_SCOPES[$scope]) ? self::current([$scope]) : [$scope]));
         }
 
         return array_values(array_unique($out));
@@ -136,12 +161,7 @@ final class ServiceAccountManager
     /** @param  list<string>  $scopes */
     public function create(User $actor, string $name, string $purpose, array $scopes): ServiceAccount
     {
-        // alte Namen umsetzen, unbekannte für die Prüfung behalten
-        $normalized = [];
-        foreach ($scopes as $scope) {
-            array_push($normalized, ...(self::LEGACY_SCOPES[$scope] ?? [$scope]));
-        }
-        $scopes = array_values(array_unique($normalized));
+        $scopes = self::normalize($scopes);
         $details = ['name' => $name, 'scopes' => $scopes];
         $organization = null;
         try {
@@ -212,11 +232,7 @@ final class ServiceAccountManager
      */
     public function updateScopes(User $actor, ServiceAccount $account, array $scopes): void
     {
-        $normalized = [];
-        foreach ($scopes as $scope) {
-            array_push($normalized, ...(self::LEGACY_SCOPES[$scope] ?? [$scope]));
-        }
-        $scopes = array_values(array_unique($normalized));
+        $scopes = self::normalize($scopes);
         $old = self::current($account->scopes);
         $this->guard($actor, $account, null, 'service.scopes', function () use ($actor, $account, $scopes, $old): void {
             $this->requireManage($actor, $account);

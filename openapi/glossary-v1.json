@@ -1077,7 +1077,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           }
         },
-        "x-eduksx-ability": "glossary:proposals.create",
+        "x-eduksx-ability": "glossary:proposals.write",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKey"
@@ -1214,7 +1214,7 @@
             "$ref": "#/components/responses/TooManyRequests"
           }
         },
-        "x-eduksx-ability": "glossary:proposals.create",
+        "x-eduksx-ability": "glossary:proposals.write",
         "description": "Zieht einen offenen Vorschlag des eigenen Servicekontos zurück. Verlangt `If-Match` mit dem ETag aus GET bzw. POST.",
         "x-eduksx-purpose": "proposals",
         "x-eduksx-data-classes": [
@@ -2651,7 +2651,7 @@
       "serviceToken": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Token eines Servicekontos («glossary_sa_…»; ältere «gls_…» gelten bis zum Ablauf), in der Administration unter «Servicekonten» erstellt; befristet, widerrufbar. Scopes: `glossary:proposals.create`, `glossary:proposals.read`, `glossary:terms.read` (Konten einer Organisation sehen deren Darstellung)."
+        "description": "Token eines Servicekontos («glossary_sa_…»; ältere «gls_…» gelten bis zum Ablauf), in der Administration unter «Servicekonten» erstellt; befristet, widerrufbar. Scopes: `glossary:proposals.write`, `glossary:proposals.read`, `glossary:terms.read` (Konten einer Organisation sehen deren Darstellung). Der frühere Name `glossary:proposals.create` gilt bis 1.0 weiter."
       }
     },
     "parameters": {

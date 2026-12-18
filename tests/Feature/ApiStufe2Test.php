@@ -23,7 +23,7 @@ final class ApiStufe2Test extends TestCase
     {
         $manager = app(ServiceAccountManager::class);
         $owner = $this->userWithRoles([Role::ORG_ADMIN], 'org@example.org');
-        $account = $manager->create($owner, 'Intranet', 'Vorschläge übermitteln', ['glossary:proposals.create', 'glossary:proposals.read']);
+        $account = $manager->create($owner, 'Intranet', 'Vorschläge übermitteln', ['glossary:proposals.write', 'glossary:proposals.read']);
         ['plain' => $plain] = $manager->createToken($owner, $account, 'Produktion', 30);
 
         return [$account, ['Authorization' => 'Bearer '.$plain, 'Accept' => 'application/json']];
@@ -65,7 +65,7 @@ final class ApiStufe2Test extends TestCase
         [$id, $etag] = $this->einreichen($headers);
         $manager = app(ServiceAccountManager::class);
         $owner = $this->userWithRoles([Role::ORG_ADMIN], 'andere@example.org');
-        $fremd = $manager->create($owner, 'Andere', 'Test', ['glossary:proposals.create']);
+        $fremd = $manager->create($owner, 'Andere', 'Test', ['glossary:proposals.write']);
         ['plain' => $plain] = $manager->createToken($owner, $fremd, 'Test', 30);
 
         $this->deleteJson("/api/v1/proposals/{$id}", [], ['Authorization' => 'Bearer '.$plain, 'If-Match' => $etag])->assertNotFound();

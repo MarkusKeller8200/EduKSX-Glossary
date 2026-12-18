@@ -37,7 +37,7 @@ werden sie in der `.env` des Servers, wirksam nach `docker compose up -d`.
 | `GLOSSARY_AI_BASE_URL`         | –                              | OpenAI-kompatible Adresse, z. B. Infomaniak AI Tools                                 |
 | `GLOSSARY_AI_API_KEY`          | –                              | Geheimnis: API-Token des KI-Anbieters                                                |
 | `GLOSSARY_AI_MODEL`            | –                              | Name des Sprachmodells                                                               |
-| `GLOSSARY_AI_SERVICE_ACCOUNT`  | –                              | ID des Servicekontos «KI-Recherche» (Scope `glossary:proposals.create`)              |
+| `GLOSSARY_AI_SERVICE_ACCOUNT`  | –                              | ID des Servicekontos «KI-Recherche» (Scope `glossary:proposals.write`)               |
 | `GLOSSARY_AI_LIMIT`            | `20`                           | höchstens so viele Kandidaten je Lauf                                                |
 | `GLOSSARY_STATISTIK`           | `true`                         | `true`                                                                               | `true` (Tageszähler ohne Cookies; `false` = aus)   |
 | `GLOSSARY_SUCHMASCHINEN`       | `false`                        | `false`                                                                              | `true`                                             |

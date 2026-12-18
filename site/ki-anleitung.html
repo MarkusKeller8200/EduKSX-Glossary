@@ -139,7 +139,7 @@ Antwort mit der Nummer.
 Auch den Ausführungsplan legst du so zur Bestätigung vor: «Plan bestätigen» / «Anpassen».
 
 F1 Weg: «Was brauchst du, um neue Begriffe einzuliefern? Wähle:
-   1) Ich habe ein Servicekonto mit dem Scope glossary:proposals.create (Token in der Umgebung, z. B. GLOSSARY_TOKEN,
+   1) Ich habe ein Servicekonto mit dem Scope glossary:proposals.write (Token in der Umgebung, z. B. GLOSSARY_TOKEN,
       oder MCP-Konnektor https://glossary.eduksx.ch/mcp): die KI reicht Vorschläge direkt ein.
    2) Kein Servicekonto, aber das Recht «Excel-Import»: die KI liefert eine Excel- oder CSV-Datei.
    3) Weder noch: die KI liefert eine Datei bzw. Texte, die ich über «Begriff vorschlagen» einreiche oder an die
@@ -346,7 +346,7 @@ recherchiert und reicht jeden neuen oder verbesserten Begriff als <strong>Vorsch
 Moderatorin, ein Moderator oder ein Admin übernimmt die Vorschläge unter Administration › Vorschläge › «Gesammelt
 prüfen» – auf Wunsch viele auf einmal, Feld für Feld abwählbar – als Entwurf und veröffentlicht nach der Prüfung.</p>
 <h3>Voraussetzung</h3>
-<p>Ein <strong>Servicekonto</strong> mit dem Scope <code>glossary:proposals.create</code> (und <code>glossary:proposals.read</code> für den Stand), angelegt
+<p>Ein <strong>Servicekonto</strong> mit dem Scope <code>glossary:proposals.write</code> (und <code>glossary:proposals.read</code> für den Stand), angelegt
 unter Administration › Servicekonten. Das Token gehört nur in die Umgebung der KI (z. B. Variable <code>GLOSSARY_TOKEN</code>), nie
 in den Prompt, in Dateien oder in den Chat.</p>
 <p><strong>Über MCP:</strong> Assistenten mit MCP-Konnektor (z. B. Claude) nutzen statt der API den Server
@@ -519,7 +519,7 @@ Vorschlag. Gesendet werden nur Kürzel, Langform und die öffentlichen Sätze.</
 </tr>
 <tr>
 <td><code>GLOSSARY_AI_SERVICE_ACCOUNT</code></td>
-<td>ID des Servicekontos «KI-Recherche» mit Scope <code>glossary:proposals.create</code></td>
+<td>ID des Servicekontos «KI-Recherche» mit Scope <code>glossary:proposals.write</code></td>
 </tr>
 <tr>
 <td><code>GLOSSARY_AI_LIMIT</code></td>
@@ -530,7 +530,7 @@ Vorschlag. Gesendet werden nur Kürzel, Langform und die öffentlichen Sätze.</
 <p>Probelauf ohne Einreichen: <code>php artisan glossary:ki-recherche --probelauf</code>. Bearbeitete Kandidaten werden nicht erneut
 recherchiert.</p>
 <h3>B) Als geplante Aufgabe in einem KI-Assistenten (MCP)</h3>
-<p>Servicekonto mit den Scopes <code>glossary:candidates.read</code> und <code>glossary:proposals.create</code> anlegen, im Assistenten den
+<p>Servicekonto mit den Scopes <code>glossary:candidates.read</code> und <code>glossary:proposals.write</code> anlegen, im Assistenten den
 MCP-Server <code>https://glossary.eduksx.ch/mcp</code> mit dem Token verbinden und eine wöchentliche Aufgabe mit diesem Prompt
 einrichten:</p>
 <pre><code class="language-text">Recherchiere fehlende Begriffe für das EduKSX-Glossary (Volksschule Kanton Zürich).

@@ -108,7 +108,7 @@ Antwort mit der Nummer.
 Auch den Ausführungsplan legst du so zur Bestätigung vor: «Plan bestätigen» / «Anpassen».
 
 F1 Weg: «Was brauchst du, um neue Begriffe einzuliefern? Wähle:
-   1) Ich habe ein Servicekonto mit dem Scope glossary:proposals.create (Token in der Umgebung, z. B. GLOSSARY_TOKEN,
+   1) Ich habe ein Servicekonto mit dem Scope glossary:proposals.write (Token in der Umgebung, z. B. GLOSSARY_TOKEN,
       oder MCP-Konnektor https://glossary.eduksx.ch/mcp): die KI reicht Vorschläge direkt ein.
    2) Kein Servicekonto, aber das Recht «Excel-Import»: die KI liefert eine Excel- oder CSV-Datei.
    3) Weder noch: die KI liefert eine Datei bzw. Texte, die ich über «Begriff vorschlagen» einreiche oder an die
@@ -222,7 +222,7 @@ prüfen» – auf Wunsch viele auf einmal, Feld für Feld abwählbar – als Ent
 
 ### Voraussetzung
 
-Ein **Servicekonto** mit dem Scope `glossary:proposals.create` (und `glossary:proposals.read` für den Stand), angelegt
+Ein **Servicekonto** mit dem Scope `glossary:proposals.write` (und `glossary:proposals.read` für den Stand), angelegt
 unter Administration › Servicekonten. Das Token gehört nur in die Umgebung der KI (z. B. Variable `GLOSSARY_TOKEN`), nie
 in den Prompt, in Dateien oder in den Chat.
 
@@ -350,7 +350,7 @@ Einrichten (Betrieb, Werte als Geheimnis auf dem Server, nie im Chat):
 | `GLOSSARY_AI_BASE_URL` | z. B. `https://api.infomaniak.com/1/ai/<Produkt-ID>/openai` |
 | `GLOSSARY_AI_API_KEY` | API-Token aus der Verwaltung von Infomaniak |
 | `GLOSSARY_AI_MODEL` | Name des Modells laut Infomaniak |
-| `GLOSSARY_AI_SERVICE_ACCOUNT` | ID des Servicekontos «KI-Recherche» mit Scope `glossary:proposals.create` |
+| `GLOSSARY_AI_SERVICE_ACCOUNT` | ID des Servicekontos «KI-Recherche» mit Scope `glossary:proposals.write` |
 | `GLOSSARY_AI_LIMIT` | höchstens so viele Kandidaten je Lauf (Vorgabe 20) |
 
 Probelauf ohne Einreichen: `php artisan glossary:ki-recherche --probelauf`. Bearbeitete Kandidaten werden nicht erneut
@@ -358,7 +358,7 @@ recherchiert.
 
 ### B) Als geplante Aufgabe in einem KI-Assistenten (MCP)
 
-Servicekonto mit den Scopes `glossary:candidates.read` und `glossary:proposals.create` anlegen, im Assistenten den
+Servicekonto mit den Scopes `glossary:candidates.read` und `glossary:proposals.write` anlegen, im Assistenten den
 MCP-Server `https://glossary.eduksx.ch/mcp` mit dem Token verbinden und eine wöchentliche Aufgabe mit diesem Prompt
 einrichten:
 
