@@ -22,7 +22,19 @@ final class ConformanceTest extends TestCase
 
     public function test_openapi_und_routen(): void
     {
-        $this->assertOpenApiConforms(base_path('openapi/glossary-v1.json'));
+        // Der Konformitätstest aus Core vergleicht nur Routen unter /api/v<n>. Interne Endpunkte ausserhalb
+        // (x-eduksx-internal, G4, #703: /api/sync/*) prüft ApiTest::test_jede_route_der_api_ist_beschrieben.
+        $spec = json_decode((string) file_get_contents(base_path('openapi/glossary-v1.json')), true);
+        $internal = [];
+        foreach ($spec['paths'] as $path => $operations) {
+            foreach ($operations as $method => $operation) {
+                if (($operation['x-eduksx-internal'] ?? false) === true && preg_match('#^/v[0-9]+(/|$)#', $path) !== 1) {
+                    $internal[] = strtoupper($method).' /api'.$path;
+                }
+            }
+        }
+        $this->assertCount(4, $internal);
+        $this->assertOpenApiConforms(base_path('openapi/glossary-v1.json'), $internal);
     }
 
     /**
