@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\RecoveryCodesRenewed;
 use App\Mail\SecurityNotice;
 use App\Models\User;
-use App\Support\Totp;
+use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ use Inertia\Response;
 
 /**
  * Zweiter Faktor (#11): Code bei der Anmeldung abfragen, einrichten (Schlüssel + erster Code), neue
- * Wiederherstellungscodes. Ohne Zusatzpaket (App\Support\Totp).
+ * Wiederherstellungscodes. TOTP und Codes aus Core (`Auth\Totp`, `Auth\RecoveryCodes`, #692).
  */
 class TwoFactorController extends Controller
 {

@@ -51,7 +51,7 @@ Layouts `public-layout`/`admin-layout`, Seiten `home`, `term`, `versions`, `priv
 Doppelte, Listen, Excel, Benutzer, Rollen, System); Bausteine `checkbox`, `textarea`, `native-select`; Befehle
 `glossary:admin`, `glossary:developer`, `glossary:export-pages`, `glossary:sync-check`, `glossary:loeschfristen`;
 `routes/api.php` mit `/api/v1`, `openapi/glossary-v1.json`; Rechte und Konten unter `app/Access`. Eigene
-Umsetzungen ohne Paket: TOTP (`App\Support\Totp`), Excel lesen/schreiben (`App\Support\Spreadsheet*`).
+Umsetzungen ohne Paket: TOTP (`App\Support\Totp`, seit #692 aus Core), Excel lesen/schreiben (`App\Support\Spreadsheet*`).
 
 ## Als Nächstes (mit den jeweiligen Issues)
 

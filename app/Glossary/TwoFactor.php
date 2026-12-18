@@ -4,18 +4,17 @@ namespace App\Glossary;
 
 use App\Access\Audit;
 use App\Models\User;
-use App\Support\Totp;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use EduKSX\Core\Auth\RecoveryCodes;
+use EduKSX\Core\Auth\Totp;
 
 /**
  * Zweiter Faktor für lokale Konten (#11): einrichten, bestätigen, prüfen, Wiederherstellungscodes, zurücksetzen.
  * Schlüssel verschlüsselt (Model-Cast), Wiederherstellungscodes nur als Hash, jeder Code nur einmal gültig.
+ * Codes und Wiederherstellungscodes kommen aus Core (`Auth\Totp`, `Auth\RecoveryCodes`, #692); der Ablauf mit
+ * Speichern und Protokoll bleibt hier.
  */
 final class TwoFactor
 {
-    public const RECOVERY_CODES = 8;
-
     /** Neuen (noch unbestätigten) Schlüssel erzeugen; ersetzt einen früheren unbestätigten. */
     public function start(User $user): string
     {
@@ -55,19 +54,14 @@ final class TwoFactor
             return true;
         }
 
-        $codes = $user->two_factor_recovery_codes ?? [];
-        $normalized = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $code) ?? '');
-        foreach ($codes as $i => $hash) {
-            if ($normalized !== '' && Hash::check($normalized, $hash)) {
-                unset($codes[$i]);
-                $user->forceFill(['two_factor_recovery_codes' => array_values($codes)])->save();
-                Audit::log($user, $user, 'mfa.recovery_used', ['remaining' => count($codes)]);
-
-                return true;
-            }
+        $remaining = RecoveryCodes::use($code, $user->two_factor_recovery_codes ?? []);
+        if ($remaining === null) {
+            return false;
         }
+        $user->forceFill(['two_factor_recovery_codes' => $remaining])->save();
+        Audit::log($user, $user, 'mfa.recovery_used', ['remaining' => count($remaining)]);
 
-        return false;
+        return true;
     }
 
     /**
@@ -77,13 +71,8 @@ final class TwoFactor
      */
     public function newRecoveryCodes(User $user): array
     {
-        $plain = [];
-        for ($i = 0; $i < self::RECOVERY_CODES; $i++) {
-            $plain[] = strtoupper(Str::random(5).'-'.Str::random(5));
-        }
-        $user->forceFill([
-            'two_factor_recovery_codes' => array_map(fn (string $c): string => Hash::make(str_replace('-', '', $c)), $plain),
-        ])->save();
+        ['plain' => $plain, 'hashes' => $hashes] = RecoveryCodes::generate();
+        $user->forceFill(['two_factor_recovery_codes' => $hashes])->save();
 
         return $plain;
     }

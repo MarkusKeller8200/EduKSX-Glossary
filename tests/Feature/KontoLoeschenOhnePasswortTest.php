@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\ConfirmAccountDeletion;
 use App\Models\User;
-use App\Support\Totp;
+use EduKSX\Core\Auth\Totp;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\TestCase;

@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zweiter Faktor aus Core (#692):** Einmalcodes (TOTP) und Wiederherstellungscodes kommen aus `eduksx/core`
+  (`Auth\Totp`, `Auth\RecoveryCodes`); die eigene Klasse `App\Support\Totp` und ihr Test entfallen. Ablauf,
+  Speichern und Protokoll bleiben im Glossary. Früher gespeicherte Wiederherstellungscodes gelten weiter (neuer Test).
+  Einziger Unterschied: Beim Eintippen eines Wiederherstellungscodes gelten nur noch Bindestrich und Leerzeichen als
+  Trennzeichen.
 - **`@eduksx/ui` kommt von npm (EduKSX-UI #223):** `package.json` bezieht das Paket neu aus der öffentlichen npm-Registry
   (`^0.13.0`) statt über die Adresse am GitHub-Release. Der Inhalt ist derselbe (gleiche Prüfsumme in
   `package-lock.json`); neue Versionen schlägt weiter der Workflow «Pakete aus Releases» vor (ab Blueprint 0.14.0,

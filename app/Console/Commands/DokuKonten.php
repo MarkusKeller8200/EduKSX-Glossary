@@ -6,7 +6,7 @@ use App\Access\DokuZugang;
 use App\Access\RoleManager;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\Totp;
+use EduKSX\Core\Auth\Totp;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
