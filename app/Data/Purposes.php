@@ -53,8 +53,8 @@ final class Purposes
             'scope' => 'Plattform/intern',
             'subjects' => 'Personen, die etwas ändern oder deren Konto geändert wird',
             'recipients' => 'Developer und Verwaltung des Glossary',
-            'retention' => '1 Jahr nach Eintrag; personenbezogene Werte nie gespeichert (nur «geändert»); Bezug bei Kontolöschung entfernt',
-            'tables' => ['user_audit', 'service_account_audit', 'data_changes'],
+            'retention' => '1 Jahr nach Eintrag; personenbezogene Werte nie gespeichert (nur «geändert»); Bezug bei Kontolöschung entfernt. Sicherheitsprotokoll des Core: unveränderlich verkettet; Kennungen, feste Werte, Begründung ohne Personendaten; nach Kontolöschung Pseudonym bis Fristablauf; Halt bei Vorfall oder Gesuch',
+            'tables' => ['user_audit', 'service_account_audit', 'data_changes', 'security_events', 'security_holds', 'security_hold_entries', 'security_hold_requests', 'security_target_ends'],
             'operations' => [],
         ],
         'organizations' => [

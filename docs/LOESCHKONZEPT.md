@@ -52,6 +52,10 @@ gelöschten Konten und Daten werden erneut gelöscht); ohne erreichbares Registe
 gelöschte Konten (Einträge `account.deleted` im aktuellen Protokoll) nochmals löschen und gesperrte Konten erneut
 sperren.
 
+**Offen (#736, Auflage 38):** Seit der Umstellung auf das Sicherheitsprotokoll des Core leert die Kontolöschung auch das
+Ziel des Eintrags `account.deleted`. Gelöschte Konten lassen sich danach nur noch über das Löschregister des Core
+bestimmen; es kommt mit #741. Bis dahin kein Release auf test oder produktion.
+
 ## Änderungen
 
 Änderungen an Fristen erhöhen die Version dieses Dokuments und werden in der Datenschutzerklärung nachgeführt.

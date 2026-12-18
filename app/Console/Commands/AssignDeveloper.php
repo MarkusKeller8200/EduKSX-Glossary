@@ -18,7 +18,7 @@ class AssignDeveloper extends Command
     protected $signature = 'glossary:developer
         {email : E-Mail-Adresse eines bestehenden Kontos}
         {--entziehen : Rolle Developer entziehen statt vergeben}
-        {--grund= : Begründung für das Protokoll}';
+        {--grund= : Begründung für das Protokoll, z. B. Auftragsnummer (keine Namen oder Adressen)}';
 
     protected $description = 'Rolle Developer vergeben oder entziehen (protokolliert)';
 

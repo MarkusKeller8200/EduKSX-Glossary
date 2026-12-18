@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Glossary\GlossaryService;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -30,7 +29,8 @@ class SettingsTest extends TestCase
             ->assertRedirect();
         $this->assertSame(6, Settings::int('source_check.months'));
         $this->assertTrue(Settings::bool('privacy.draft_notice'));   // Vorgabe seit 1.0 aus (#576)
-        $this->assertSame(3, UserAudit::query()->where('action', 'settings.changed')->where('actor_id', $dev->id)->count());
+        $this->assertSame(3, DB::table('data_changes')->where('subject_type', 'settings')->where('actor_id', $dev->id)->count());
+        $this->assertSame([], $this->securityEvents('settings.changed'));
 
         // wirkt: Prüfung, Datenschutz, Links
         $this->get('/admin/pruefung')->assertInertia(fn (Assert $p) => $p->where('monate', 6));
@@ -84,8 +84,7 @@ class SettingsTest extends TestCase
         $dev = $this->developer();
         Settings::set($dev, ['source_check.months' => 7]);
 
-        $this->assertSame(1, UserAudit::query()->where('action', 'settings.changed')->get()
-            ->filter(fn (UserAudit $e): bool => ($e->new_values['key'] ?? null) === 'source_check.months')->count());
+        $this->assertSame([], $this->securityEvents('settings.changed'));
         $this->assertSame(1, DB::table('data_changes')->where('subject_type', 'settings')->where('subject_id', 'source_check.months')->count());
     }
 
@@ -98,12 +97,14 @@ class SettingsTest extends TestCase
         $this->assertSame('Administration', Settings::source('links.github_repo'));
 
         $this->assertDatabaseHas('data_changes', ['subject_type' => 'settings', 'subject_id' => 'links.github_repo', 'action' => 'updated']);
-        $audit = UserAudit::query()->where('action', 'settings.changed')->latest('id')->firstOrFail();
-        $this->assertSame(['key' => 'links.github_repo', 'new' => 'beispiel-schule/glossary'], array_intersect_key($audit->new_values, ['key' => 1, 'new' => 1]));
+        $changes = json_decode((string) DB::table('data_changes')->where('subject_type', 'settings')->where('subject_id', 'links.github_repo')->latest('id')->value('changes'), true);
+        $this->assertSame('beispiel-schule/glossary', $changes['value']['new'] ?? null);
+        $this->assertSame([], $this->securityEvents('settings.changed'));   // OUT: Nachweis liegt in data_changes
 
         Settings::setSecret($dev, 'metrics.token', 'geheim-geheim-geheim');
         $this->assertSame('geheim-geheim-geheim', Settings::string('metrics.token'));
-        $this->assertSame('gesetzt', UserAudit::query()->where('action', 'settings.changed')->latest('id')->firstOrFail()->new_values['new']);
+        $secret = json_decode((string) DB::table('data_changes')->where('subject_type', 'settings')->where('subject_id', 'metrics.token')->latest('id')->value('changes'), true);
+        $this->assertSame('gesetzt', $secret['value']['new'] ?? null);
         $this->assertStringNotContainsString('geheim-geheim-geheim', (string) DB::table('data_changes')->where('subject_id', 'metrics.token')->value('changes'));
 
         $this->expectException(\InvalidArgumentException::class);

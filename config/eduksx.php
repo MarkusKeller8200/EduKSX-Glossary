@@ -101,6 +101,21 @@ return [
     ],
 
     /*
+    | Sicherheitsprotokoll des Core (#736, docs/PLAN-SICHERHEITSPROTOKOLL-2026-12.md). Frist im Glossary bis zum
+    | Entscheid in EduKSX-Architektur #232 für alle Kategorien 1 Jahr (Plan Abschnitt 7); ein Test hält das fest.
+    | Ganzer Abschnitt, weil die Konfiguration des Core nur auf oberster Ebene zusammengeführt wird.
+    */
+    'security_log' => [
+        'table' => 'security_events',
+        'retention_days' => 365,
+        'retention' => ['roles' => 365, 'approvals' => 365, 'sensitive' => 365, 'emergency' => 365, 'holds' => 365],
+        'categories' => ['role.' => 'roles', 'organization.admin_' => 'roles'],
+        'end_actions' => [],
+        'max_days' => 365,
+        'denied_window_minutes' => 60,
+    ],
+
+    /*
     | Sicherheitskopfzeilen (API-Standard C6, Plattform §6). frame-src ergänzen nur, wenn das Modul etwas einbettet.
     */
     'security_headers' => [

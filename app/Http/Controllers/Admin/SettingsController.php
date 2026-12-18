@@ -7,8 +7,11 @@ use App\Models\User;
 use App\Models\UserAudit;
 use App\Support\EnvironmentOverview;
 use App\Support\Settings;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -42,15 +45,38 @@ class SettingsController extends Controller
             // Umgebung nur für Developer (Recht «system»): Infrastruktur, Geheimnisse nur gesetzt / nicht gesetzt
             'umgebung' => Gate::allows('system') ? EnvironmentOverview::items() : null,
             'ordner' => Gate::allows('system') ? EnvironmentOverview::directory() : null,
-            'protokoll' => UserAudit::query()->where('action', 'settings.changed')->latest('id')->limit(50)->get()
-                ->map(fn (UserAudit $e): array => [
-                    'am' => $e->created_at->toIso8601String(),
-                    'von' => $e->actor_id !== null ? (string) ($names[$e->actor_id] ?? '(gelöscht)') : (string) $e->actor_label,
-                    'key' => (string) ($e->new_values['key'] ?? ''),
-                    'alt' => $e->new_values['old'] ?? null,
-                    'neu' => $e->new_values['new'] ?? null,
-                ])->all(),
+            'protokoll' => self::changes($names),
         ]);
+    }
+
+    /**
+     * Letzte 50 Änderungen: aus dem Änderungsverlauf des Core (`data_changes`, seit #736) und aus dem Altbestand in
+     * `user_audit` (läuft mit der Frist aus, Plan Sicherheitsprotokoll Abschnitt 6, Variante A).
+     *
+     * @param  Collection<array-key, mixed>  $names
+     * @return list<array{am: string, von: string, key: string, alt: mixed, neu: mixed}>
+     */
+    private static function changes(Collection $names): array
+    {
+        $von = fn (?string $id, ?string $label): string => $id !== null ? (string) ($names[$id] ?? '(gelöscht)') : (string) $label;
+        $neu = DB::table('data_changes')->where('subject_type', 'settings')->orderByDesc('id')->limit(50)->get()
+            ->map(function (object $e) use ($von): array {
+                $changes = json_decode((string) $e->changes, true);
+                $value = is_array($changes) && is_array($changes['value'] ?? null) ? $changes['value'] : [];
+
+                return ['am' => CarbonImmutable::parse((string) $e->occurred_at)->toIso8601String(), 'von' => $von($e->actor_id, $e->actor_label),
+                    'key' => (string) $e->subject_id, 'alt' => $value['old'] ?? null, 'neu' => $value['new'] ?? null];
+            });
+        $alt = UserAudit::query()->where('action', 'settings.changed')->latest('id')->limit(50)->get()
+            ->map(fn (UserAudit $e): array => [
+                'am' => $e->created_at->toIso8601String(),
+                'von' => $von($e->actor_id, $e->actor_label),
+                'key' => (string) ($e->new_values['key'] ?? ''),
+                'alt' => $e->new_values['old'] ?? null,
+                'neu' => $e->new_values['new'] ?? null,
+            ]);
+
+        return array_values($neu->concat($alt)->sortByDesc('am')->take(50)->values()->all());
     }
 
     /** Geheimnis erzeugen bzw. erneuern oder entfernen (#366); der neue Wert wird genau einmal angezeigt. */

@@ -69,4 +69,19 @@ abstract class TestCase extends BaseTestCase
 
         return $user;
     }
+
+    /**
+     * Einträge im Sicherheitsprotokoll des Core zu einem Schlüssel, älteste zuerst (#736). `details` ist dekodiert.
+     *
+     * @return list<object>
+     */
+    protected function securityEvents(string $action): array
+    {
+        return DB::table('security_events')->where('action', $action)->orderBy('id')->get()
+            ->map(function (object $row): object {
+                $row->details = is_string($row->details) ? json_decode($row->details, true) : null;
+
+                return $row;
+            })->values()->all();
+    }
 }

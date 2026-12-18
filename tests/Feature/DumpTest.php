@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Models\UserAudit;
 use App\Support\DatabaseDump;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
@@ -44,9 +43,13 @@ class DumpTest extends TestCase
         $file = sys_get_temp_dir().'/glossary-dump-'.bin2hex(random_bytes(4)).'.zip';
         try {
             $this->artisan('glossary:dump', ['ziel' => $file])->assertSuccessful();
-            $entry = UserAudit::query()->where('action', 'system.dump')->latest('id')->firstOrFail();
-            $this->assertSame('befehl', $entry->new_values['via'] ?? null);
-            $this->assertArrayNotHasKey('ziel', (array) $entry->new_values);
+            $events = $this->securityEvents('system.dump');
+            $this->assertCount(1, $events);
+            $entry = $events[0];
+            $this->assertSame('system', $entry->actor_type);
+            $this->assertSame('befehl', $entry->details['via'] ?? null);
+            $this->assertArrayNotHasKey('ziel', (array) $entry->details);
+            $this->assertStringNotContainsString($file, (string) json_encode($entry));
         } finally {
             @unlink($file);
         }
@@ -65,7 +68,7 @@ class DumpTest extends TestCase
             }
         }
         $this->assertFileDoesNotExist(sys_get_temp_dir().'/nie.zip');
-        $this->assertSame(2, UserAudit::query()->where('action', 'system.dump')->where('result', 'denied')->count());
+        $this->assertSame(2, DB::table('security_events')->where('action', 'system.dump')->where('result', 'denied')->count());
     }
 
     public function test_dump_ohne_passwort_mit_tabellen_und_manifest(): void
@@ -91,7 +94,7 @@ class DumpTest extends TestCase
         $zip->close();
         @unlink($path);
 
-        $this->assertTrue(UserAudit::query()->where('action', 'system.dump')->where('result', 'ok')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'system.dump', 'result' => 'ok', 'actor_id' => $user->id]);
     }
 
     public function test_dump_mit_passwort_ist_verschluesselt(): void

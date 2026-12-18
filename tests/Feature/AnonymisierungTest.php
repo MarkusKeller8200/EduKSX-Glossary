@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Access\Audit;
 use App\Glossary\GlossaryService;
 use App\Models\Role;
+use App\Models\UserAudit;
 use App\Proposals\ProposalService;
 use App\Support\DatabaseDump;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +30,8 @@ final class AnonymisierungTest extends TestCase
         $glossary = app(GlossaryService::class);
         $term = $glossary->publish($glossary->save(null, ['official_abbreviation' => 'SL', 'official_name' => 'Schulleitung'], null, true), null);
         app(ProposalService::class)->submit($term, ['short_description' => 'Neu'], 'Begründung von Lea Muster', $lea);
-        Audit::log($lea, $lea, 'account.updated', ['email' => 'lea.muster@schule.example']);
+        // Alteintrag mit Adresse (Bestand vor #733), nicht über Audit::log()
+        UserAudit::query()->create(['actor_id' => $lea->id, 'target_user_id' => $lea->id, 'action' => 'account.updated', 'new_values' => ['email' => 'lea.muster@schule.example'], 'result' => 'ok']);
     }
 
     public function test_anonymisierter_dump_ohne_personendaten_mit_gleichen_mengen(): void

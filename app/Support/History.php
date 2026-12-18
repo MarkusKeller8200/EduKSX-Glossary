@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserAudit;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Security\SecurityLogReader;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +19,9 @@ use Illuminate\Support\Facades\DB;
 final class History
 {
     private const LIMIT = 200;
+
+    /** «wer» bei Einträgen aus dem Sicherheitsprotokoll: nur die Funktion, nie eine Person (Auflage 9). */
+    public const PROTOCOL = 'Sicherheitsprotokoll';
 
     /** Spalten → Bezeichnung; nicht aufgeführte Spalten erscheinen nicht. */
     private const FIELDS = [
@@ -39,14 +44,23 @@ final class History
         'organization_invitations' => 'Einladung',
     ];
 
-    /** @return list<array{am: string, wer: string, was: string, details: string}> */
-    public static function forUser(User $user): array
+    /**
+     * Verlauf eines Kontos. Einträge aus dem Sicherheitsprotokoll des Core nur in der Selbstauskunft (`$selfService`):
+     * die Benutzerverwaltung hat kein Leserecht am Sicherheitsprotokoll (Auflagen 8 und 56, bis #682 mit
+     * `access.audit.read`).
+     *
+     * @return list<array{am: string, wer: string, was: string, details: string}>
+     */
+    public static function forUser(User $user, bool $selfService = false): array
     {
         $entries = self::changes(DB::table('data_changes')->where(function ($q) use ($user): void {
             $q->where(fn ($q) => $q->where('subject_type', 'users')->where('subject_id', $user->id));
         }));
         foreach (UserAudit::query()->where('target_user_id', $user->id)->latest('id')->limit(self::LIMIT)->get() as $e) {
             $entries[] = self::audit($e);
+        }
+        if ($selfService) {
+            array_push($entries, ...self::security($user));
         }
 
         return self::sorted($entries);
@@ -147,6 +161,38 @@ final class History
             'was' => UserController::ACTIONS[$e->action] ?? $e->action,
             'details' => implode(' · ', $text),
         ];
+    }
+
+    /**
+     * Einträge im Sicherheitsprotokoll des Core, in denen das Konto Ziel ist (#736 Schritt 7, Core #329): über die
+     * Auskunft des Core, also ohne Angaben, Begründung und Gegenseite. Handelnde Dritte erscheinen nie mit Namen
+     * (Auflage 9); `user_audit` bleibt für den Altbestand.
+     *
+     * @return list<array{am: string, wer: string, was: string, details: string}>
+     */
+    private static function security(User $user): array
+    {
+        $id = strtolower((string) $user->id);
+        $sets = [SecurityLogReader::platformSubject($id)['entries']];
+        $organizations = DB::table('security_events')->whereNotNull('organization_id')
+            ->where('target_type', 'account')->where('target_id', $id)->distinct()->limit(self::LIMIT)->pluck('organization_id');
+        foreach ($organizations as $organization) {
+            $sets[] = SecurityLogReader::subject((string) $organization, $id)['entries'];
+        }
+        $out = [];
+        foreach (array_slice(array_merge(...$sets), 0, self::LIMIT * 2) as $e) {
+            if ($e['role'] !== 'target') {
+                continue;
+            }
+            $out[] = [
+                'am' => CarbonImmutable::parse($e['occurred_at'])->utc()->toDateTimeString(),
+                'wer' => self::PROTOCOL,
+                'was' => UserController::ACTIONS[$e['action']] ?? $e['action'],
+                'details' => $e['result'] !== null && $e['result'] !== 'ok' ? 'abgelehnt' : '',
+            ];
+        }
+
+        return $out;
     }
 
     private static function actor(?string $label, ?string $type): string

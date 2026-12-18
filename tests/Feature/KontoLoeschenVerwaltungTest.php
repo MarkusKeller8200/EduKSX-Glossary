@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -22,7 +21,7 @@ final class KontoLoeschenVerwaltungTest extends TestCase
         $this->assertFalse($user->isActive());
         $this->assertNotNull($user->deletion_scheduled_at);
         $this->assertSame($admin->id, $user->deletion_scheduled_by_id);
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.deletion_scheduled')->where('result', 'ok')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'account.deletion_scheduled', 'target_id' => $user->id, 'result' => 'ok']);
 
         // Liste und Detail zeigen den Tag der endgültigen Löschung
         $due = now()->addDays(30)->toDateString();
@@ -44,7 +43,12 @@ final class KontoLoeschenVerwaltungTest extends TestCase
         $this->travel(2)->days();
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $this->assertNull(User::query()->find($user->id));
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.deleted')->exists());
+        $deleted = $this->securityEvents('account.deleted');
+        $this->assertCount(1, $deleted);
+        $this->assertSame('ok', $deleted[0]->result);
+        // Löschung: das Konto steht danach weder als Ziel noch als Akteur im Sicherheitsprotokoll
+        $this->assertDatabaseMissing('security_events', ['target_id' => $user->id]);
+        $this->assertDatabaseMissing('security_events', ['actor_id' => $user->id]);
     }
 
     public function test_wiederherstellen_nur_durch_super_admins(): void
@@ -55,7 +59,7 @@ final class KontoLoeschenVerwaltungTest extends TestCase
 
         $this->post("/admin/benutzer/{$user->id}/wiederherstellen")->assertSessionHasErrors('konto');
         $this->assertNotNull($user->refresh()->deletion_scheduled_at);
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.deletion_restored')->where('result', 'denied')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'account.deletion_restored', 'target_id' => $user->id, 'result' => 'denied']);
 
         $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'));
         $this->post("/admin/benutzer/{$user->id}/wiederherstellen")->assertRedirect()->assertSessionHasNoErrors();

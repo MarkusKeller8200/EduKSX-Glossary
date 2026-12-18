@@ -92,7 +92,7 @@ final class WiederherstellungTest extends TestCase
         $this->assertSame(0, DB::table('users')->where('email', 'neu@schule.example')->count());
         $this->assertSame(0, DB::table('sessions')->count());
         $this->assertSame('GEHEIMNIS123', User::query()->findOrFail($lea->id)->two_factor_secret);
-        $this->assertSame(1, DB::table('user_audit')->where('action', 'system.restore')->count());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'system.restore')->count());
         $this->assertCount(1, glob(storage_path('app/backups/vor-wiederherstellung-*.zip')) ?: []);
         $this->assertFalse(app()->isDownForMaintenance());
 

@@ -38,7 +38,8 @@ class PrivacyTest extends TestCase
         $this->post('/datenschutz/kenntnisnahme')->assertRedirect('/admin/begriffe');
         $this->assertSame('1.0-test', $admin->refresh()->privacy_notice_version);
         $this->get('/admin/begriffe')->assertOk();
-        $this->assertTrue(UserAudit::query()->where('action', 'privacy.acknowledged')->exists());
+        // Nachweis liegt am Konto (Version und Zeitpunkt), nicht im Sicherheitsprotokoll
+        $this->assertSame([], $this->securityEvents('privacy.acknowledged'));
 
         // neue Version → erneut
         config(['glossary.privacy_version' => '1.1-test']);
@@ -69,7 +70,11 @@ class PrivacyTest extends TestCase
         $this->assertNull(User::query()->find($inaktiv->id));
         $this->assertNotNull(User::query()->find($aktiv->id));
         $this->assertNotNull(User::query()->find($moderator->id));
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $inaktiv->id)->where('action', 'account.deleted')->exists());
+        $deleted = $this->securityEvents('account.deleted');
+        $this->assertCount(1, $deleted);
+        $this->assertSame('system', $deleted[0]->actor_type);
+        $this->assertSame('retention', $deleted[0]->details['trigger'] ?? null);
+        $this->assertDatabaseMissing('security_events', ['target_id' => $inaktiv->id]);
     }
 
     public function test_anmelden_setzt_den_hinweis_zurueck(): void

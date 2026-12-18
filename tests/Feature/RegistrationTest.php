@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Mail\ConfirmRegistration;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use App\Notifications\ResetPasswordNotification;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Hash;
@@ -83,7 +82,8 @@ class RegistrationTest extends TestCase
         $user->refresh();
         $this->assertTrue($user->isActive());
         $this->assertNotNull($user->email_verified_at);
-        $this->assertTrue(UserAudit::query()->where('action', 'account.verified')->exists());
+        // Nachweis: Zeitpunkt der Bestätigung am Konto (email_verified_at), nicht im Sicherheitsprotokoll
+        $this->assertSame([], $this->securityEvents('account.verified'));
 
         $this->post('/anmelden', ['email' => 'anna@example.org', 'password' => 'ein-langes-Test-Passwort-7'])->assertRedirect('/');
         $this->assertAuthenticated();
@@ -155,7 +155,7 @@ class RegistrationTest extends TestCase
             ->assertRedirect('/anmelden');
 
         $this->assertTrue(Hash::check('neues-langes-Passwort-3', $user->refresh()->password));
-        $this->assertTrue(UserAudit::query()->where('action', 'account.password_reset')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'account.password_reset', 'target_id' => $user->id, 'result' => 'ok']);
     }
 
     public function test_unbestaetigte_registrierungen_nach_sieben_tagen_geloescht(): void

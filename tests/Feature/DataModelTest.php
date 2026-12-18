@@ -11,6 +11,7 @@ use App\Models\Term;
 use App\Models\TermRevision;
 use App\Models\TermUserOverride;
 use App\Models\User;
+use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
 use App\Support\SpreadsheetWriter;
 use Illuminate\Http\UploadedFile;
@@ -97,9 +98,14 @@ class DataModelTest extends TestCase
         // #733: kein Protokolleintrag zeigt nach dem Löschen auf das Konto, weder als Akteur noch als Ziel
         $user = $this->community('protokoll@example.org');
         $other = $this->community('andere@example.org');
-        Audit::log($user, $user, 'account.verified');
-        Audit::log($user, $other, 'account.verified');
-        Audit::log($other, $user, 'account.verified');
+        // Altbestand (#736): ältere Einträge liegen weiter in user_audit
+        UserAudit::query()->create(['actor_id' => $user->id, 'target_user_id' => $user->id, 'action' => 'account.verified', 'result' => 'ok']);
+        UserAudit::query()->create(['actor_id' => $user->id, 'target_user_id' => $other->id, 'action' => 'account.verified', 'result' => 'ok']);
+        UserAudit::query()->create(['actor_id' => $other->id, 'target_user_id' => $user->id, 'action' => 'account.verified', 'result' => 'ok']);
+        // neue Einträge liegen im Sicherheitsprotokoll des Core
+        Audit::log($user, $user, 'account.blocked');
+        Audit::log($user, $other, 'account.blocked');
+        Audit::log($other, $user, 'account.blocked');
         DB::table('service_account_audit')->insert(['actor_id' => $user->id, 'action' => 'service.created', 'result' => 'ok', 'created_at' => now()]);
 
         $user->delete();
@@ -110,6 +116,12 @@ class DataModelTest extends TestCase
         $this->assertSame(0, DB::table('service_account_audit')->where('actor_id', $user->id)->count());
         $this->assertSame(2, DB::table('user_audit')->where('actor_label', Journal::DELETED_LABEL)->count());
         $this->assertSame(1, DB::table('user_audit')->where('target_user_id', $other->id)->count());
+        // Sicherheitsprotokoll: weder als Akteur noch als Ziel steht das Konto noch drin; Einträge zu anderen bleiben
+        $this->assertDatabaseMissing('security_events', ['actor_id' => $user->id]);
+        $this->assertDatabaseMissing('security_events', ['target_id' => $user->id]);
+        $this->assertSame(3, DB::table('security_events')->where('action', 'account.blocked')->count());
+        $this->assertSame(1, DB::table('security_events')->where('target_id', $other->id)->count());
+        $this->assertSame(1, DB::table('security_events')->where('actor_id', $other->id)->count());
     }
 
     // ---------- Meine Darstellung (C) ----------

@@ -33,6 +33,9 @@ class UserAdminTest extends TestCase
 
         $this->put("/admin/benutzer/{$user->id}/rollen", ['rollen' => [Role::USER, Role::MODERATOR]])->assertRedirect();
         $this->assertSame([Role::USER, Role::MODERATOR], $user->roleKeys());
+        $this->assertDatabaseHas('security_events', ['action' => 'role.assigned', 'target_id' => $user->id, 'result' => 'ok']);
+        // Anzeige liest weiter user_audit; neue Einträge erscheinen erst mit Core #329. Altbestand (#736):
+        UserAudit::query()->create(['actor_id' => User::query()->where('email', 'admin@example.org')->value('id'), 'target_user_id' => $user->id, 'action' => 'role.assigned', 'new_values' => ['role' => Role::MODERATOR], 'result' => 'ok']);
 
         $this->get("/admin/benutzer/{$user->id}")->assertOk()->assertInertia(fn (Assert $p) => $p
             ->component('admin/user-show')
@@ -88,7 +91,7 @@ class UserAdminTest extends TestCase
 
         $this->put("/admin/benutzer/{$user->id}/rollen", ['rollen' => [Role::DEVELOPER]])->assertSessionHasErrors('rollen');
         $this->assertSame([], $user->roleKeys());
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('result', 'denied')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'role.assigned', 'target_id' => $user->id, 'result' => 'denied']);
     }
 
     public function test_sperren_und_zweiten_faktor_zuruecksetzen(): void

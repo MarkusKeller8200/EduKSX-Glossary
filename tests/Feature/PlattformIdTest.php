@@ -37,15 +37,15 @@ final class PlattformIdTest extends TestCase
         $this->assertNull($organization->fresh()?->platform_id);
     }
 
-    /** Ereignis-IDs (#332): neue Einträge erhalten eine UUID v7, die fortlaufende Zahl bleibt. */
+    /** Ereignis-IDs (#332): neue Einträge erhalten eine UUID, die fortlaufende Zahl bleibt (seit #736 im Sicherheitsprotokoll). */
     public function test_ereignis_id_in_protokoll_und_feed(): void
     {
         $user = $this->userWithRoles([Role::USER], 'lea@schule.example');
         Audit::log(null, $user, 'account.blocked');
 
-        $row = DB::table('user_audit')->orderByDesc('id')->first();
+        $row = DB::table('security_events')->where('action', 'account.blocked')->orderByDesc('id')->first();
         $this->assertTrue(Str::isUuid((string) $row?->event_id));
-        foreach (['term_publication_events', 'proposal_events', 'user_audit', 'service_account_audit'] as $table) {
+        foreach (['term_publication_events', 'proposal_events', 'user_audit', 'security_events', 'service_account_audit'] as $table) {
             $this->assertTrue(Schema::hasColumn($table, 'event_id'), $table);
         }
     }

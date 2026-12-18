@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Models\UserAudit;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -25,7 +24,8 @@ final class HinweiseTest extends TestCase
 
         $this->post('/konto/hinweise', ['hinweis' => 'alle'])->assertSessionHasNoErrors();
         $this->assertNull($u->refresh()->news_answered_at);
-        $this->assertTrue(UserAudit::query()->where('action', 'account.notices_reset')->exists());
+        // nur Anzeige am Konto: kein Eintrag im Sicherheitsprotokoll
+        $this->assertSame([], $this->securityEvents('account.notices_reset'));
     }
 
     public function test_datenschutz_nur_mit_recht_system(): void

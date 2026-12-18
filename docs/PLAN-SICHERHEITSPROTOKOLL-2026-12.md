@@ -137,18 +137,116 @@ entfernt, wenn der letzte Eintrag abgelaufen ist.
 
 ## 10. Reihenfolge
 
-| Schritt | Inhalt                                                                                                 | Voraussetzung                           | Status  |
-| ------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- | ------- |
-| 1       | Plan (dieses Dokument) und Prüfung durch den `privacy-reviewer`                                        | –                                       | Im Test |
-| 2       | P6 beheben: keine Adressen im Protokoll, Bezug beim Löschen des Kontos leeren                          | Freigabe des Issues                     | Offen   |
-| 3       | Entscheid Fristen (Abschnitt 7); Altbestand ist entschieden (Variante A)                               | Kachel; Fristen über EduKSX-Architektur | Offen   |
-| 4       | Core ergänzt K1 bis K8                                                                                 | EduKSX-Core #188                        | Offen   |
-| 5       | Test, der jeden heutigen Schlüssel einer Zeile aus Abschnitt 4 zuordnet; Schutztest zu `role_requests` | –                                       | Offen   |
-| 6       | `security_events` anlegen, `Audit::log()` schreibt nach Core, `user_audit` nur noch lesen              | Core-Release mit Schritt 4              | Offen   |
-| 7       | Anzeige, Auskunft, Löschen des Kontos und Löschfristen umstellen; Dokumente nachführen                 | Schritt 6                               | Offen   |
-| 8       | Prüfung der Umsetzung durch den `privacy-reviewer`                                                     | Schritt 7                               | Offen   |
-| 9       | `user_audit` entfernen                                                                                 | letzter Alteintrag abgelaufen           | Offen   |
+| Schritt | Inhalt                                                                                                                | Voraussetzung                           | Status  |
+| ------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------- |
+| 1       | Plan (dieses Dokument) und Prüfung durch den `privacy-reviewer`                                                       | –                                       | Im Test |
+| 2       | P6 beheben: keine Adressen im Protokoll, Bezug beim Löschen des Kontos leeren                                         | Freigabe des Issues                     | Offen   |
+| 3       | Entscheid Fristen (Abschnitt 7); Altbestand ist entschieden (Variante A)                                              | Kachel; Fristen über EduKSX-Architektur | Offen   |
+| 4       | Core ergänzt K1 bis K8                                                                                                | EduKSX-Core #188                        | Offen   |
+| 5       | Test, der jeden heutigen Schlüssel einer Zeile aus Abschnitt 4 zuordnet; Schutztest zu `role_requests` (Abschnitt 12) | –                                       | Im Test |
+| 6       | `security_events` anlegen, `Audit::log()` schreibt nach Core, `user_audit` nur noch lesen                             | Core-Release mit Schritt 4              | Im Test |
+| 7       | Anzeige, Auskunft, Löschen des Kontos und Löschfristen umstellen; Dokumente nachführen                                | Schritt 6                               | Im Test |
+| 8       | Prüfung der Umsetzung durch den `privacy-reviewer`                                                                    | Schritt 7                               | Offen   |
+| 9       | `user_audit` entfernen                                                                                                | letzter Alteintrag abgelaufen           | Offen   |
 
 ## 11. Datenschutzprüfung
 
 Urteil vom 18.12.2026: unbedenklich mit Auflagen (Nr. 1 bis 10). Urteil und Auflagen des `privacy-reviewer` stehen im Register [DATENSCHUTZ-AUFLAGEN.md](DATENSCHUTZ-AUFLAGEN.md).
+
+## 12. Zuordnung der Schlüssel (Schritt 5, #736)
+
+Stand 18.12.2026. Die Zuordnung steht im Code (`App\Access\SecurityEvents`), ein Test hält fest, dass jeder Schlüssel im Code genau einer Zeile zugeordnet ist. Die Liste ist freigegeben (Kachel 18.12.2026); seit Schritt 6 schreibt `SecurityEvents::record()` ins Sicherheitsprotokoll des Core, `user_audit` wird nur noch gelesen.
+
+### 12.1 Ins Sicherheitsprotokoll
+
+| Schlüssel                         | Ziel         | Status |
+| --------------------------------- | ------------ | ------ |
+| `account.created`                 | Konto        | Offen  |
+| `account.blocked`                 | Konto        | Offen  |
+| `account.unblocked`               | Konto        | Offen  |
+| `account.deleted`                 | Konto        | Offen  |
+| `account.deletion_scheduled`      | Konto        | Offen  |
+| `account.deletion_restored`       | Konto        | Offen  |
+| `account.delete_requested`        | Konto        | Offen  |
+| `account.processing_restricted`   | Konto        | Offen  |
+| `account.processing_unrestricted` | Konto        | Offen  |
+| `account.password`                | Konto        | Offen  |
+| `account.password_reset`          | Konto        | Offen  |
+| `password.reset_sent`             | Konto        | Offen  |
+| `account.email_change_requested`  | Konto        | Offen  |
+| `account.email_changed`           | Konto        | Offen  |
+| `account.data_exported`           | Konto        | Offen  |
+| `mfa.enabled`                     | Konto        | Offen  |
+| `mfa.recovery_codes`              | Konto        | Offen  |
+| `mfa.recovery_used`               | Konto        | Offen  |
+| `mfa.reset_requested`             | Konto        | Offen  |
+| `mfa.reset`                       | Konto        | Offen  |
+| `identity.linked`                 | Konto        | Offen  |
+| `identity.unlinked`               | Konto        | Offen  |
+| `role.assigned`                   | Konto        | Offen  |
+| `role.revoked`                    | Konto        | Offen  |
+| `role.permissions`                | Rolle        | Offen  |
+| `role.created`                    | Rolle        | Offen  |
+| `role.requested`                  | Konto        | Offen  |
+| `role.request_withdrawn`          | Konto        | Offen  |
+| `role.request_accepted`           | Konto        | Offen  |
+| `role.request_rejected`           | Konto        | Offen  |
+| `organization.admin_granted`      | Konto        | Offen  |
+| `organization.admin_revoked`      | Konto        | Offen  |
+| `organization.member_blocked`     | Konto        | Offen  |
+| `organization.member_unblocked`   | Konto        | Offen  |
+| `organization.member_removed`     | Konto        | Offen  |
+| `organization.domain`             | Organisation | Offen  |
+| `organization.domain_cleared`     | Organisation | Offen  |
+| `organization.domain_auto_join`   | Organisation | Offen  |
+| `organization.tenant`             | Organisation | Offen  |
+| `organization.deleted`            | Organisation | Offen  |
+| `organization.restored`           | Organisation | Offen  |
+| `system.dump`                     | –            | Offen  |
+| `system.restore`                  | –            | Offen  |
+| `system.backup`                   | –            | Offen  |
+| `system.backup.deleted`           | –            | Offen  |
+| `system.update.requested`         | –            | Offen  |
+| `audit.cleaned`                   | –            | Offen  |
+| `sync.peer.created`               | –            | Offen  |
+| `sync.peer.deleted`               | –            | Offen  |
+| `sync.pulled`                     | –            | Offen  |
+| `sync.synchronized`               | –            | Offen  |
+
+### 12.2 Nicht ins Sicherheitsprotokoll
+
+| Schlüssel                         | Nachweis bleibt                                | Status |
+| --------------------------------- | ---------------------------------------------- | ------ |
+| `account.registered`              | Konto: Zeitpunkt der Registrierung             | Offen  |
+| `account.verified`                | Konto: Zeitpunkt der Bestätigung der Adresse   | Offen  |
+| `account.notices_reset`           | Konto: Hinweise (nur Anzeige)                  | Offen  |
+| `news.answered`                   | Konto: Einwilligung Neuigkeiten                | Offen  |
+| `privacy.acknowledged`            | Konto: Version und Zeitpunkt der Kenntnisnahme | Offen  |
+| `organization.created`            | Änderungsverlauf (data_changes)                | Offen  |
+| `organization.renamed`            | Änderungsverlauf (data_changes)                | Offen  |
+| `organization.display`            | Änderungsverlauf (data_changes)                | Offen  |
+| `organization.invited`            | Einladung (organization_invitations)           | Offen  |
+| `organization.invitations`        | Einladung (organization_invitations)           | Offen  |
+| `organization.invitation_revoked` | Einladung (organization_invitations)           | Offen  |
+| `organization.invited_by_tenant`  | Einladung (organization_invitations)           | Offen  |
+| `organization.joined`             | Mitgliedschaft (organization_members)          | Offen  |
+| `organization.declined`           | Einladung (organization_invitations)           | Offen  |
+| `organization.left`               | Änderungsverlauf (data_changes)                | Offen  |
+| `organization.proposal_confirmed` | Vorschlag (proposal_events)                    | Offen  |
+| `organization.proposal_rejected`  | Vorschlag (proposal_events)                    | Offen  |
+| `organization.personal_approved`  | Änderungsverlauf (data_changes)                | Offen  |
+| `organization.personal_rejected`  | Änderungsverlauf (data_changes)                | Offen  |
+| `settings.changed`                | Änderungsverlauf (data_changes)                | Offen  |
+| `system.testmail`                 | Mail-Protokoll (mail_log)                      | Offen  |
+| `system.mail_retry`               | Mail-Protokoll (mail_log)                      | Offen  |
+| `system.mail_forget`              | Mail-Protokoll (mail_log)                      | Offen  |
+| `abgleich.run`                    | Ablaufprotokoll des Abgleichs                  | Offen  |
+
+## 13. Schritt 6 – Befunde
+
+| Nr. | Befund                                                                                                                                                                                                                                                                                                          | Status  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| S1  | Neue Einträge erscheinen seit EduKSX-Core #329 im Verlauf des Kontos (eigene Seite und Administration) über die Auskunft des Core, ohne Gegenseite; die Datenauskunft liest `security_events` direkt (Auflage 36) (Lesen ohne Organisation); bis dahin zeigen diese Seiten nur den Altbestand aus `user_audit`. | Im Test |
+| S2  | Löschkette: `account.deleted` behält in `user_audit` die Konto-ID (`Audit::KEEP_TARGET`). Im Sicherheitsprotokoll des Core leert `SecurityLog::forget()` auch dieses Ziel. Der Nachweis gelöschter Konten nach einer Wiederherstellung kommt mit #741 aus dem Löschregister des Core.                           | Offen   |
+| S3  | Serverbefehl: Bezeichnung «Serverbefehl: <Grund>» wird zu Auslöser `console` in den Angaben und Grund als Begründung (`reason`, vom Core maskiert).                                                                                                                                                             | Im Test |
+| S4  | Einstellungen (`settings.changed`) stehen nicht mehr im Protokoll; die Seite der Einstellungen zeigt den Änderungsverlauf (`data_changes`) und den Altbestand.                                                                                                                                                  | Im Test |

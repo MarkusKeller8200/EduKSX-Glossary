@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Mail\TwoFactorRemoved;
 use App\Mail\TwoFactorResetLink;
 use App\Models\Role;
-use App\Models\UserAudit;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -54,7 +53,7 @@ final class ZweiterFaktorZuruecksetzenTest extends TestCase
             ->assertRedirect('/anmelden')->assertSessionHas('status');
         $this->assertFalse($user->refresh()->hasTwoFactor());
         Mail::assertQueued(TwoFactorRemoved::class, fn (TwoFactorRemoved $m): bool => $m->hasTo('lea@schule.example'));
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'mfa.reset')->where('result', 'ok')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'mfa.reset', 'target_id' => $user->id, 'result' => 'ok']);
 
         // Link nur einmal gültig
         $this->get($path)->assertRedirect('/anmelden');
