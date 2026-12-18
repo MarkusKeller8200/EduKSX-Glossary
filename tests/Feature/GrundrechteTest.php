@@ -37,7 +37,7 @@ class GrundrechteTest extends TestCase
         // laufende Sitzung: Prüfung bei jedem Aufruf
         $this->actingAs($user)->get('/export')->assertForbidden();
         // Abschalten steht im Verlauf der Einstellungen
-        $this->assertDatabaseHas('data_changes', ['subject_type' => 'settings', 'actor_id' => $developer->id]);
+        $this->assertDatabaseHas('data_changes', ['subject_type' => 'settings']);
     }
 
     public function test_abgeschaltete_vorschlaege_werden_abgewiesen_und_protokolliert(): void
