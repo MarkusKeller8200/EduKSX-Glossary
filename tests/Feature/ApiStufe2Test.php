@@ -4,10 +4,14 @@ namespace Tests\Feature;
 
 use App\Access\Service\ServiceAccountManager;
 use App\Data\Purposes;
+use App\Http\Idempotency;
 use App\Models\Proposal;
 use App\Models\Role;
 use App\Models\ServiceAccount;
 use EduKSX\Core\Data\DataClass;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -74,7 +78,8 @@ final class ApiStufe2Test extends TestCase
 
         $erste = $this->postJson('/api/v1/proposals', ['changes' => ['official_name' => 'Hauswart']], $headers)->assertCreated();
         $zweite = $this->postJson('/api/v1/proposals', ['changes' => ['official_name' => 'Hauswart']], $headers)
-            ->assertCreated()->assertHeader('Idempotency-Replayed', 'true');
+            ->assertCreated()->assertHeader('Idempotent-Replayed', 'true')
+            ->assertHeader('Idempotency-Replayed', 'true');   // bisheriger Name bis 1.0 (#701)
         $this->assertSame($erste->json('id'), $zweite->json('id'));
         $this->assertSame(1, Proposal::query()->count());
 
@@ -99,7 +104,7 @@ final class ApiStufe2Test extends TestCase
         $hash = hash('sha256', 'POST api/v1/proposals'."\n".json_encode($body));
 
         // #447: eine gleichzeitige Anfrage hat den Schlüssel reserviert → 409, keine zweite Aktion
-        DB::table('api_idempotency_keys')->insert(['service_account_id' => $account->id, 'idempotency_key' => 'intranet-parallel',
+        DB::table('api_idempotency_keys')->insert(['service_account_id' => $account->id, 'scope' => 'POST api/v1/proposals', 'idempotency_key' => 'intranet-parallel',
             'request_hash' => $hash, 'response_status' => 102, 'response_body' => '', 'created_at' => now()]);
         $this->postJson('/api/v1/proposals', $body, $headers)->assertStatus(409)->assertJsonPath('code', 'conflict');
         $this->assertSame(0, Proposal::query()->count());
@@ -107,8 +112,39 @@ final class ApiStufe2Test extends TestCase
         // hängengebliebene Reservierung (älter als 5 Minuten) blockiert nicht
         DB::table('api_idempotency_keys')->update(['created_at' => now()->subMinutes(6)]);
         $this->postJson('/api/v1/proposals', $body, $headers)->assertCreated();
-        $this->postJson('/api/v1/proposals', $body, $headers)->assertCreated()->assertHeader('Idempotency-Replayed', 'true');
+        $this->postJson('/api/v1/proposals', $body, $headers)->assertCreated()->assertHeader('Idempotent-Replayed', 'true');
         $this->assertSame(1, Proposal::query()->count());
+    }
+
+    /** #701 (API-E22): Bereich = Organisation + Identität + Methode und Pfad-Vorlage. */
+    public function test_idempotenz_gilt_je_pfad(): void
+    {
+        [$account] = $this->konto();
+        $aufrufe = 0;
+        $aktion = function () use (&$aufrufe): JsonResponse {
+            $aufrufe++;
+
+            return new JsonResponse(['nr' => $aufrufe], 201);
+        };
+        $anfrage = function (string $uri): Request {
+            $request = Request::create('/'.$uri, 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{"a":1}');
+            $request->headers->set(Idempotency::HEADER, 'gleicher-schluessel');
+            $request->setRouteResolver(fn (): Route => new Route('POST', $uri, []));
+
+            return $request;
+        };
+
+        Idempotency::handle($anfrage('api/v1/proposals'), $account, $aktion);
+        $wiederholt = Idempotency::handle($anfrage('api/v1/proposals'), $account, $aktion);
+        $this->assertSame('true', $wiederholt->headers->get(Idempotency::REPLAYED));
+        $this->assertSame(1, $aufrufe);
+
+        // gleicher Schlüssel, anderer Pfad: keine Wiederholung, sondern ein neuer Auftrag
+        $andere = Idempotency::handle($anfrage('api/v1/anderes'), $account, $aktion);
+        $this->assertSame(2, $aufrufe);
+        $this->assertSame(201, $andere->getStatusCode());
+        $this->assertNull($andere->headers->get(Idempotency::REPLAYED));
+        $this->assertSame(2, DB::table('api_idempotency_keys')->where('idempotency_key', 'gleicher-schluessel')->count());
     }
 
     public function test_jede_operation_nennt_zweck_und_datenklassen(): void

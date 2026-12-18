@@ -1040,14 +1040,24 @@
               "ETag": {
                 "$ref": "#/components/headers/ETag"
               },
-              "Idempotency-Replayed": {
-                "description": "`true`, wenn die Antwort eine Wiederholung ist",
+              "Idempotent-Replayed": {
+                "description": "`true`, wenn die Antwort eine Wiederholung ist (B3)",
                 "schema": {
                   "type": "string",
                   "enum": [
                     "true"
                   ]
                 }
+              },
+              "Idempotency-Replayed": {
+                "description": "Bisheriger Name von `Idempotent-Replayed`, wird bis 1.0 zusätzlich gesendet",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                },
+                "deprecated": true
               }
             }
           },
@@ -2742,7 +2752,7 @@
           "pattern": "^[\\x21-\\x7E]+$"
         },
         "example": "intranet-2026-11-15-0001",
-        "description": "Wiederholung derselben Anfrage mit demselben Schlüssel liefert dieselbe Antwort, ohne einen zweiten Vorschlag anzulegen (24 Stunden, B3). Gleicher Schlüssel mit anderem Inhalt: 422 `idempotency_key_reused`."
+        "description": "Wiederholung derselben Anfrage mit demselben Schlüssel liefert dieselbe Antwort (Kopfzeile `Idempotent-Replayed: true`), ohne einen zweiten Vorschlag anzulegen (24 Stunden, B3). Der Schlüssel gilt je Servicekonto, Methode und Pfad: derselbe Schlüssel auf einem anderen Endpunkt ist ein neuer Auftrag. Gleicher Schlüssel mit anderem Inhalt: 422 `idempotency_key_reused`."
       },
       "IfMatch": {
         "name": "If-Match",

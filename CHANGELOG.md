@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **API näher am Standard (#701):** Eine wiederholte Antwort trägt neu die Kopfzeile `Idempotent-Replayed: true`;
+  `Idempotency-Replayed` kommt bis 1.0 zusätzlich mit. Ein `Idempotency-Key` gilt je Servicekonto, Methode und Pfad:
+  Derselbe Schlüssel auf einem anderen Endpunkt ist ein neuer Auftrag.
 - **`@eduksx/ui` kommt von npm (EduKSX-UI #223):** `package.json` bezieht das Paket neu aus der öffentlichen npm-Registry
   (`^0.13.0`) statt über die Adresse am GitHub-Release. Der Inhalt ist derselbe (gleiche Prüfsumme in
   `package-lock.json`); neue Versionen schlägt weiter der Workflow «Pakete aus Releases» vor (ab Blueprint 0.14.0,
