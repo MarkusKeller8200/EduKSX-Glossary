@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Sicherheitsprotokoll aus dem Core (#736):** Protokolleinträge zu Konten, Rollen, Organisationen und System gehen ins
+  unveränderliche Sicherheitsprotokoll des Core (1 Jahr); das bisherige Protokoll wird nur noch gelesen. Der Verlauf des
+  Kontos zeigt die neuen Einträge ohne Namen der Gegenseite, die Datenauskunft enthält sie ohne Kennungen anderer
+  Personen. Einstellungen stehen im Änderungsverlauf.
 - **Rollenmodell der Plattform (Vorbereitung, #682):** Entwurf der Rechte und Rollen nach dem neuen Rollenmodell und
   Übernahme der bisherigen Rollen vorbereitet, noch ausgeschaltet. Rechte und Rollen ändern sich nicht.
   **Selbst gegründete Organisationen:** Ein Konto gründet höchstens eine Organisation; nach dem Löschen gilt eine
