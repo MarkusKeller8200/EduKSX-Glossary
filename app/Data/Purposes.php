@@ -100,10 +100,11 @@ final class Purposes
             'basis' => 'Betrieb des Verzeichnisses',
             'scope' => 'Plattform/intern',
             'subjects' => 'Person, die importiert (als Bezeichnung); sonst keine',
-            'recipients' => 'Redaktion und Verwaltung des Glossary',
+            'recipients' => 'Redaktion und Verwaltung des Glossary; eigene Umgebungen dev, test und prod (Entwicklungs-Sync, ohne Konten)',
             'retention' => 'Import-Protokoll 12 Monate; Suchen ohne Treffer 90 Tage nach dem letzten Auftreten; Einstellungen und Gegenstellen des Entwicklungs-Syncs dauerhaft',
             'tables' => ['settings', 'import_batches', 'search_misses', 'sync_peers'],
-            'operations' => [],
+            // interne Endpunkte des Entwicklungs-Syncs (#703, x-eduksx-internal)
+            'operations' => ['getSyncState', 'readSyncItems', 'getSyncDump', 'uploadSyncItems'],
         ],
         // Kandidaten aus Erweiterung und Einbindung (#480, DEC-042)
         'candidates' => [

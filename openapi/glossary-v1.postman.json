@@ -521,7 +521,7 @@
     },
     {
       "name": "Organisation",
-      "description": "Begriffe in der Darstellung einer Organisation (#148). Nur mit Token eines Servicekontos der Organisation (Scope «read-org»); nie zwischengespeichert.",
+      "description": "Begriffe in der Darstellung einer Organisation (#148). Nur mit Token eines Servicekontos der Organisation (Scope «glossary:terms.read»); nie zwischengespeichert.",
       "item": [
         {
           "name": "Begriffe in der Darstellung der Organisation",

@@ -45,7 +45,12 @@
     },
     {
       "name": "Organisation",
-      "description": "Begriffe in der Darstellung einer Organisation (#148). Nur mit Token eines Servicekontos der Organisation (Scope «read-org»); nie zwischengespeichert."
+      "description": "Begriffe in der Darstellung einer Organisation (#148). Nur mit Token eines Servicekontos der Organisation (Scope «glossary:terms.read»); nie zwischengespeichert."
+    },
+    {
+      "name": "Entwicklungs-Sync",
+      "description": "Intern: Abgleich zwischen den eigenen Umgebungen dev, test und prod (#478). Nicht Teil der öffentlichen API; erscheint nicht in der öffentlichen Doku.",
+      "x-eduksx-internal": true
     }
   ],
   "paths": {
@@ -1380,6 +1385,348 @@
           "public",
           "internal"
         ]
+      }
+    },
+    "/sync/state": {
+      "get": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Stand für den Abgleich",
+        "operationId": "getSyncState",
+        "description": "Rolle der Instanz, Sync-Scopes des Tokens und Prüfsummen der Inhalte. Braucht den Scope `glossary:sync.read` oder `glossary:sync.write`.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rolle, Scopes und Prüfsummen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.read",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ]
+      }
+    },
+    "/sync/items": {
+      "post": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Datensätze für den Abgleich lesen",
+        "operationId": "readSyncItems",
+        "description": "Liest einzelne Begriffe (mit Revision und Stand der Veröffentlichung) und Listeneinträge vollständig. Nur auf einer Instanz, die als Quelle am Sync teilnimmt. Lesend, darum ohne `Idempotency-Key`.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Begriffe und Listeneinträge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "terms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "term": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "revision": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.read",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "terms": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "categories": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  },
+                  "sources": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sync/dump": {
+      "get": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Anonymisierten Dump holen",
+        "operationId": "getSyncDump",
+        "description": "ZIP mit allen Inhaltstabellen, ohne Konten und Personendaten. Nur auf einer Instanz, die als Quelle am Sync teilnimmt.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ZIP-Datei",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/zip"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.read",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ]
+      }
+    },
+    "/sync/upload": {
+      "post": {
+        "tags": [
+          "Entwicklungs-Sync"
+        ],
+        "summary": "Begriffe und Listen übertragen",
+        "operationId": "uploadSyncItems",
+        "description": "Legt Begriffe und Listeneinträge an bzw. führt sie nach, je Begriff als Entwurf oder veröffentlicht. Braucht den Scope `glossary:sync.write`, für «direkt veröffentlichen» zusätzlich `glossary:sync.publish`. Konflikte (anderer Stand als `base_revision`) stehen je Begriff in der Antwort.",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ergebnis je Begriff",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "terms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        },
+        "x-eduksx-internal": true,
+        "x-eduksx-ability": "glossary:sync.write",
+        "x-eduksx-purpose": "operations",
+        "x-eduksx-data-classes": [
+          "public",
+          "internal"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "publish": {
+                    "type": "boolean"
+                  },
+                  "terms": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "term"
+                      ],
+                      "properties": {
+                        "base_revision": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "term": {
+                          "type": "object",
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "additionalProperties": true
+                        },
+                        "publish": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "categories": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "sources": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
