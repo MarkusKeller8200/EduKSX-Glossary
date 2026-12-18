@@ -1,8 +1,8 @@
 # Plan: Rechte über die Rechte-Matrix aus Core (#682)
 
-**Stand:** 17.12.2026. Schritt 1 aus #682: die heutigen Rechte (Gates) des Glossary dem Berechtigungsmanifest aus
+**Stand:** 18.12.2026 (Abschnitt 6 zu #716 ergänzt). Schritt 1 aus #682: die heutigen Rechte (Gates) des Glossary dem Berechtigungsmanifest aus
 `eduksx/core` zuordnen. Nichts ist umgestellt. Die Zuordnung ist ein Vorschlag und wird vor der Umsetzung geprüft.
-Grundlage: EduKSX-Core `docs/KONZEPT-ROLLEN.md` Version 1.6 und `src/Access` auf Stand 0.8.0. Gehört zu
+Grundlage: EduKSX-Core `docs/KONZEPT-ROLLEN.md` Version 1.6 (Abschnitt 6: Version 1.14) und `src/Access` auf Stand 0.8.0. Gehört zu
 [PLAN-CORE-UEBERNAHME-2026-12.md](PLAN-CORE-UEBERNAHME-2026-12.md), Baustein 12.
 
 **Status je Punkt:** Offen, In Arbeit, Im Test, 🟢 Erledigt.
@@ -82,3 +82,67 @@ liest deshalb den Stand der Datenbank, nicht diese Tabelle.
 | 5       | Rollen und Zuweisungen aus der Datenbank übernehmen, Rollenverwaltung umstellen        | Core-Release mit #156 und #157                  | Offen   |
 | 6       | Protokoll der Rechteänderungen umstellen                                               | #700, EduKSX-Core #188                          | Offen   |
 | 7       | Alte Schlüssel und `App\Access\Permission` entfernen                                   | Schritte 4 bis 6 im Betrieb geprüft             | Offen   |
+
+## 6. Schnitt der Rollen «Admin» und «Organisations-Admin» (#716)
+
+**Entschieden am 18.12.2026 (Projektverantwortliche:r, Kachel zu #716):** drei getrennte Rollen wie in 6.2, Anzeige in
+drei Gruppen (D1), keine Ausnahme vom Rollenkonzept. Umgesetzt wird mit #682. Grundlage: Rollenkonzept Version 1.14, Abschnitte
+«Berechtigungsmanifest» (E21, E34) und «Administration» (E41, E47), Etappe 6b (Modus `hybrid`).
+
+### 6.1 Was das Konzept vorgibt
+
+| Nr. | Vorgabe                                                                                                                                                                 | Bedeutung für das Glossary                                                                                       | Status      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------- |
+| V1  | Keine Modulrolle mischt Fachrechte mit Rechten der Rechteverwaltung oder der Technik (E21). Core weist ein solches Manifest ab                                          | `admin` und `org-admin` können nicht bleiben, wie sie sind                                                       | Offen       |
+| V2  | Das Konzept kennt keinen Weg für eine Ausnahme. Vorgesehen ist: Wer zusätzlich fachlich arbeitet, erhält dafür eine eigene fachliche Rolle                              | Punkt 2 aus #716 (Ausnahme) wäre eine Änderung des Rollenkonzepts über EduKSX-Architektur. Nicht empfohlen       | 🟢 Erledigt |
+| V3  | Eine Person darf mehrere Rollen tragen. Fest verboten ist nur Kontrolle zusammen mit Verwaltung (E47)                                                                   | Dieselbe Person kann Redaktion, Benutzerverwaltung und Servicekonten zugleich haben                              | Offen       |
+| V4  | Eine Modulrolle mischt nie Rechte der Plattform und einer Organisation (R45). Etappe 6b: globale Redaktion als Plattformrollen, Organisations-Admin in der Organisation | Die globalen Rollen und die Rolle der Organisation sind getrennte Rollen, auch wenn sie dasselbe Recht enthalten | Offen       |
+| V5  | Core prüft heute nur «fachlich gegen Technik oder Rechteverwaltung». Ob eine Rolle Technik und Rechteverwaltung bündeln darf, lässt das Konzept offen                   | Der Vorschlag trennt beides. Er gilt damit bei jeder Lesart                                                      | 🟢 Erledigt |
+
+### 6.2 Vorschlag für den Schnitt
+
+| Modulrolle neu                 | Schlüssel (Vorschlag) | Rechte (Nr. aus Abschnitt 2) | Kategorie  | Ebene        | Entsteht aus             | Status |
+| ------------------------------ | --------------------- | ---------------------------- | ---------- | ------------ | ------------------------ | ------ |
+| Benutzer                       | `user`                | 1 bis 4                      | functional | Plattform    | `user`, unverändert      | Offen  |
+| Moderation                     | `moderator`           | 1 bis 6                      | functional | Plattform    | `moderator`, unverändert | Offen  |
+| Redaktion                      | `editor`              | 1 bis 8, 10, 11              | functional | Plattform    | Fachrechte von `admin`   | Offen  |
+| Benutzerverwaltung             | `user_manager`        | 9                            | access     | Plattform    | Recht 9 von `admin`      | Offen  |
+| Servicekonten                  | `service_manager`     | 12                           | technical  | Plattform    | Recht 12 von `admin`     | Offen  |
+| Servicekonten der Organisation | `org_service_manager` | 12, nur in der Organisation  | technical  | Organisation | Recht 12 von `org-admin` | Offen  |
+
+`developer` bleibt ausserhalb der Modulrollen (Abschnitt 3). Die Rechte 13 und 14 haben die Schutzklasse `system` und
+stehen in keiner Modulrolle.
+
+### 6.3 Übernahme der bestehenden Konten
+
+| Nr. | Regel                                                                                                                                                                                                                                     | Status |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| U1  | Die Übernahme liest den Stand der Datenbank, nicht die Tabelle in 6.2. Jede Rolle wird nach Kategorie zerlegt: Die Fachrechte bleiben in der Rolle, Rechteverwaltung und Technik gehen in je eine eigene Rolle                            | Offen  |
+| U2  | Wer heute `admin` trägt, erhält `editor`, `user_manager` und `service_manager`                                                                                                                                                            | Offen  |
+| U3  | Wer heute `org-admin` trägt, erhält `user` und `org_service_manager` in der eigenen Organisation. Die Aufgaben in der Organisation selbst (Mitglieder, Einladungen) hängen wie heute an der Mitgliedschaft                                | Offen  |
+| U4  | Hat eine Instanz eine Rolle angepasst oder eine eigene angelegt, gilt U1 sinngemäss. Eine eigene Rolle mit gemischten Rechten wird in bis zu drei Rollen mit demselben Namen und einem Zusatz zerlegt                                     | Offen  |
+| U5  | Test vor und nach der Übernahme: Für jedes Konto sind die wirksamen Rechte gleich (Menge der Rechte je Konto, bei Recht 12 zusätzlich je Organisation)                                                                                    | Offen  |
+| U7  | Übernommene Plattformrollen erhalten ein Ablaufdatum bzw. den Termin der ersten Überprüfung (E41). Vor der Übernahme gibt es eine Vorschau ohne Änderung, danach einen Hinweis, welche Rollen zerlegt wurden                              | Offen  |
+| U8  | Das Merkmal «Admin der Organisation» bleibt protokolliert und in der Übersicht der Rechte sichtbar. Welche Rolle das Leserecht auf das Protokoll erhält, ist offen; der Test U5 prüft, dass kein Konto Vergabe und Leserecht zugleich hat | Offen  |
+| U6  | Die Übernahme wird protokolliert: je Konto ein Eintrag «Rollen umgestellt» ohne Inhalte, nur mit Rollenschlüsseln                                                                                                                         | Offen  |
+
+### 6.4 Folgen für die Regeln der Vergabe
+
+| Nr. | Punkt                                                                                                                                                          | Folge                                                                                                                                                                                                                                                      | Status |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| F1  | Heute vergibt jemand nur Rollen, deren Rechte er selbst hat. Eine reine Benutzerverwaltung hätte keine Fachrechte und könnte die Redaktion nicht mehr vergeben | Die Regel wechselt auf das Modell von Core: Vergeben darf, wer das Recht dazu hat, nie an sich selbst, bei privilegierten Rollen mit zweiter Person. Erst wirksam, wenn die zweite Person umgesetzt ist (Etappe 2b); bis dahin gilt die heutige Begrenzung | Offen  |
+| F2  | «Das letzte Konto mit Benutzerverwaltung bleibt»                                                                                                               | gilt neu für die Rolle `user_manager`                                                                                                                                                                                                                      | Offen  |
+| F3  | Die globalen Rollen sind Plattformrollen (E41): Vergabe durch den Plattformbetrieb mit zweiter Person, höchstens 12 Monate, halbjährliche Überprüfung          | Für die Redaktion des Glossary ist das strenger als heute. Zu klären, ob E41 für die Redaktion ohne Abstriche gilt (Entscheid in EduKSX-Architektur). Für `user_manager` und `service_manager` gilt E41 ohne Abstriche                                     | Offen  |
+| F4  | Zweiter Faktor                                                                                                                                                 | bleibt je Recht (`step_up`, L3); der Schnitt ändert daran nichts                                                                                                                                                                                           | Offen  |
+
+### 6.5 Darstellung in der Rollenverwaltung
+
+| Variante | Inhalt                                                                                                                    | Bewertung                                                                                                                      | Status      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| D1       | Die heutige Seite bleibt (ein Häkchen je Rolle), die Rollen stehen in drei Gruppen: Fachliches, Rechteverwaltung, Technik | **Entschieden.** Kleinster Umbau, zeigt die Trennung. Die gemeinsame Oberfläche aus Core und UI (Etappe 10) löst sie später ab | 🟢 Erledigt |
+| D2       | Zusätzlich ein Knopf «Alle Verwaltungsrollen», der die drei Rollen zusammen setzt                                         | Bequem, lädt aber dazu ein, die Trennung zu übergehen. Nicht empfohlen                                                         | 🟢 Erledigt |
+| D3       | Keine Anpassung bis zur gemeinsamen Oberfläche                                                                            | Die neuen Rollen stünden ohne Erklärung nebeneinander                                                                          | 🟢 Erledigt |
+
+### 6.6 Datenschutzprüfung
+
+Urteil vom 18.12.2026: unbedenklich mit Auflagen (Nr. 11 bis 16). Urteil und Auflagen des `privacy-reviewer` stehen im Register [DATENSCHUTZ-AUFLAGEN.md](DATENSCHUTZ-AUFLAGEN.md).
