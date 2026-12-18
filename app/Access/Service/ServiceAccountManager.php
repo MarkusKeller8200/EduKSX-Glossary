@@ -185,14 +185,21 @@ final class ServiceAccountManager
     }
 
     /**
-     * Mit dem Organisations-Scope gehört das Konto der Organisation der anlegenden Person (#148); fehlt sie, weist Core
-     * den Scope ab (Gate `service-accounts.scope.organization`).
+     * Mit dem Organisations-Scope gehört das Konto der Organisation der anlegenden Person (#148). Ohne Organisation weist
+     * schon das Glossary ab, nicht erst das Gate `service-accounts.scope.organization`: So entsteht nie ein Konto mit dem
+     * Scope, aber ohne Organisation, auch wenn ein Gate später für alle offen wäre (Auflage privacy-reviewer, #697).
      *
      * @param  list<string>  $scopes
      */
     public function create(User $actor, string $name, string $purpose, array $scopes): ServiceAccount
     {
-        $organization = in_array(self::ORG_SCOPE, self::expand($scopes), true) ? $this->adminOrganization($actor) : null;
+        $organization = null;
+        if (in_array(self::ORG_SCOPE, self::expand($scopes), true)) {
+            $organization = $this->adminOrganization($actor);
+            if ($organization === null) {
+                $this->deny($actor, null, 'service.created', 'Scope «'.self::ORG_SCOPE.'» nur für Organisations-Admins einer Organisation.', ['name' => $name, 'scopes' => self::current($scopes)]);
+            }
+        }
 
         /** @var ServiceAccount */
         return $this->denied(fn () => $this->core->create($actor, $name, $purpose, $scopes, $organization));
@@ -224,13 +231,7 @@ final class ServiceAccountManager
     {
         $old = self::current($account->scopes);
         if (in_array(self::ORG_SCOPE, self::expand($scopes), true) && $account->organization_id === null && ! in_array(self::ORG_SCOPE, $old, true)) {
-            $reason = 'Scope «'.self::ORG_SCOPE.'» nur für Servicekonten einer Organisation.';
-            ServiceAccountAudit::query()->create([
-                'service_account_id' => $account->id, 'actor_id' => $actor->id, 'action' => 'service.scopes',
-                'details' => ['reason' => $reason, 'old' => $old, 'new' => $scopes], 'result' => 'denied',
-            ]);
-
-            throw new AccessDenied($reason);
+            $this->deny($actor, $account, 'service.scopes', 'Scope «'.self::ORG_SCOPE.'» nur für Servicekonten einer Organisation.', ['old' => $old, 'new' => self::current($scopes)]);
         }
         $this->denied(fn () => $this->core->updateScopes($actor, $account, $scopes));
     }
@@ -265,6 +266,21 @@ final class ServiceAccountManager
     public function logUse(ServiceAccountToken $token, string $action, array $details, string $result = 'ok'): void
     {
         $this->core->logUse($token, $action, $details, $result);
+    }
+
+    /**
+     * Eigene Abweisung des Glossary wie in Core protokollieren und melden.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function deny(User $actor, ?ServiceAccount $account, string $action, string $reason, array $details): never
+    {
+        ServiceAccountAudit::query()->create([
+            'service_account_id' => $account?->id, 'actor_id' => $actor->id, 'action' => $action,
+            'details' => ['reason' => $reason] + $details, 'result' => 'denied',
+        ]);
+
+        throw new AccessDenied($reason);
     }
 
     /**
