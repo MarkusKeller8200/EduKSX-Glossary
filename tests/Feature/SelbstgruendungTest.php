@@ -246,6 +246,7 @@ final class SelbstgruendungTest extends TestCase
         $this->travel(14)->days();
         $this->travel(1)->minutes();
         $this->expectDenied(fn () => $this->organizations->decideJoinRequest($admin, $request, true), 'verfallen');
+        $this->flushSession();   // Sitzung nach 14 Tagen abgelaufen (Sitzungsdauer, #699)
         $this->actingAs($admin)->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('anfragen', []));
         $this->assertSame(0, OrganizationJoinRequest::query()->count());
 

@@ -168,7 +168,10 @@ class DataModelTest extends TestCase
         TermUserOverride::query()->forceCreate(['term_id' => $term->id, 'user_id' => $gast->id, 'name_override' => 'Schulleitung Primar']);
 
         $this->actingAs($gast)->put("/begriffe/{$term->slug}/meine-darstellung", ['name_override' => 'X'])->assertForbidden();
-        $this->actingAs($gast)->delete("/begriffe/{$term->slug}/meine-darstellung")->assertForbidden();
+        // eigene Daten löschen geht immer, auch ohne das Grundrecht (P9 Auflage 45)
+        $this->actingAs($gast)->delete("/begriffe/{$term->slug}/meine-darstellung")->assertRedirect();
+        $this->assertDatabaseMissing('term_user_overrides', ['user_id' => $gast->id]);
+        TermUserOverride::query()->forceCreate(['term_id' => $term->id, 'user_id' => $gast->id, 'name_override' => 'Schulleitung Primar']);
         $this->actingAs($gast)->get("/begriffe/{$term->slug}")
             ->assertInertia(fn (Assert $p) => $p->where('begriff.bezeichnung', 'Schulleitung')->missing('begriff.meine'));
         $this->actingAs($gast)->get('/')->assertInertia(fn (Assert $p) => $p->where('begriffe.0.bezeichnung', 'Schulleitung'));
