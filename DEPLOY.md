@@ -171,9 +171,10 @@ Versuche (3 Versuche, Abstand 1 bzw. 5 Minuten). Fehlgeschlagene Aufträge zeigt
   ausser Haus folgt (offener Punkt im Hosting-Konzept).
 - Daten liegen im Volumen `glossary_glossary-storage`; es bleibt bei jedem Deployment erhalten.
 - **Datenbank-Abzug auf dem Server (#734):** Auf test und produktion gibt es den Download des vollständigen Abzugs in
-  der Administration nicht (nur in der Entwicklung, `APP_ENV` nicht `production`). Ablauf:
+  der Administration nicht (nur in der Entwicklung: `APP_ENV` `local`, `staging` oder `testing`). Ablauf:
     1. Immer verschlüsselt: `docker compose exec app php artisan glossary:dump --passwort` (oder mit
-       `GLOSSARY_DUMP_PASSWORD`); für dev und test nur `--anonymisiert`.
+       `GLOSSARY_DUMP_PASSWORD`); ohne Passwort bricht der Befehl ausserhalb der Entwicklung ab. Für dev und test
+       nur `--anonymisiert`.
     2. Ablage: Die Datei liegt im Volumen unter `storage/app/backups/dump-<Zeitpunkt>.zip` und verlässt den Server nur
        verschlüsselt und nur auf ein Gerät bzw. Ziel der Projektverantwortung; das Passwort getrennt in 1Password.
     3. Löschen: nach Gebrauch, spätestens nach 30 Tagen, auf dem Server und am Ziel

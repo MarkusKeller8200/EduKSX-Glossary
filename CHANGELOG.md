@@ -10,7 +10,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Datenbank-Abzug nur in der Entwicklung herunterladen (#734):** Auf test und produktion fehlt der Download unter
   Administration › System; dort bleibt der Befehl `glossary:dump` auf dem Server (Ablauf in DEPLOY.md), der neu
-  ebenfalls im Protokoll steht. Der Schalter `GLOSSARY_DEV_BACKUPS` wirkt mit `APP_ENV=production` nie.
+  ebenfalls im Protokoll steht und dort ohne Passwort abbricht. Als Entwicklung gelten nur `APP_ENV` `local`,
+  `staging` und `testing`; nur dort wirkt auch `GLOSSARY_DEV_BACKUPS`.
 - **Recht für die Administration heisst `administration.access` (#723, Architektur #132):** Das abgeleitete Gate
   `administer` ist umbenannt; wer es hat, ändert sich nicht (aktives Konto mit einem Recht ausserhalb der Grundrechte).
 - **Passwortregeln aus Core (#695):** Die Regeln kommen aus `eduksx/core` (`Auth\PasswordRules`). Neu lässt sich eine
@@ -106,7 +107,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Protokoll ohne Adressen (#733):** Eine Änderung der E-Mail-Adresse steht im Protokoll nur noch als «geändert»;
   frühere Einträge verlieren die Adressen (Migration, Zählung als Eintrag «Protokoll bereinigt»). Beim Löschen eines
   Kontos zeigt kein Eintrag im Protokoll und im Protokoll der Servicekonten mehr auf das Konto. Ein fehlgeschlagener
-  Datenbank-Abzug protokolliert einen festen Grund statt der Fehlermeldung.
+  Datenbank-Abzug, eine fehlgeschlagene Wiederherstellung und ein fehlgeschlagener Abgleich protokollieren einen festen
+  Grund statt der Fehlermeldung. Das Protokoll der Servicekonten wird nach derselben Frist gelöscht wie das
+  Audit-Protokoll.
 - **Endtest (#728):** Der Admin-Ablauf öffnet nicht mehr `/admin/einstellungen` (Recht nur für Developer), sondern
   Rollen, Listen und Servicekonten. Die Suche auf dem Handy findet den Begriff auch in der Kachelansicht. Der Link
   «Meine Vorschläge» im Text von «Begriff vorschlagen» ist unterstrichen (WCAG 1.4.1).
