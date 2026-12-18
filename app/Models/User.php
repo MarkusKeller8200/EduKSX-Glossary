@@ -4,14 +4,14 @@ namespace App\Models;
 
 use App\Access\Audit;
 use App\Access\Permission;
-use App\Data\DataChanges;
-use App\Data\RecordsDataChanges;
 use App\Enums\InstitutionKind;
 use App\Glossary\Journal;
 use App\Notifications\ResetPasswordNotification;
 use App\Organizations\OrganizationService;
 use App\Proposals\ProposalService;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Data\DataChanges;
+use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -141,7 +141,7 @@ class User extends Authenticatable
         // (DEC-020, #113); Organisation mit Nachfolge im Admin (#148)
         static::deleting(function (User $user): void {
             Journal::forget($user);
-            DataChanges::forget($user);
+            DataChanges::forget($user->id);
             ProposalService::forget($user);
             OrganizationService::forget($user);
             Audit::forget($user);   // Protokoll ohne Bezug auf das Konto (#733)

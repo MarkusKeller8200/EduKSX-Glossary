@@ -3,7 +3,6 @@
 namespace App\Sync;
 
 use App\Access\Audit;
-use App\Data\DataChanges;
 use App\Glossary\GlossaryService;
 use App\Models\Category;
 use App\Models\Source;
@@ -11,6 +10,7 @@ use App\Models\Term;
 use App\Models\User;
 use App\Support\Settings;
 use Closure;
+use EduKSX\Core\Data\DataChanges;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;

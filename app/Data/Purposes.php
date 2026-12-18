@@ -2,6 +2,8 @@
 
 namespace App\Data;
 
+use EduKSX\Core\Data\DataClass;
+
 /**
  * Zweck je Tabelle (DB-Standard B9, API-Standard C9, #314): Zweck, Rechtsgrundlage bzw. Auftrag, Geltungsbereich (B1),
  * Betroffene, Empfänger und Löschfrist. Jede Tabelle (ohne Framework-Tabellen) gehört zu genau einem Zweck; ein Test

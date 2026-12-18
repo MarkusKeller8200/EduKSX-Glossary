@@ -3,10 +3,11 @@
 namespace Tests\Feature;
 
 use App\Console\Commands\DataClassOverview;
-use App\Data\DataClass;
 use App\Data\DataClasses;
 use App\Glossary\GlossaryService;
 use App\Http\Controllers\Admin\TermController;
+use EduKSX\Core\Data\DataClass;
+use EduKSX\Core\Data\DataClasses as CoreDataClasses;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -57,7 +58,7 @@ class DatenklassenTest extends TestCase
 
     public function test_historie_ohne_personenbezogene_werte(): void
     {
-        $filtered = DataClasses::filterChanges('users', [
+        $filtered = CoreDataClasses::filterChanges('users', [
             'email' => ['old' => 'a@example.org', 'new' => 'b@example.org'],
             'password' => ['old' => 'x', 'new' => 'y'],
             'status' => ['old' => 'active', 'new' => 'blocked'],

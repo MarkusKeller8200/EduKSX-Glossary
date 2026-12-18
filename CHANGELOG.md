@@ -10,6 +10,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Core 0.9.0 (Vorbereitung):** Das Glossary baut auf dem Stand von `eduksx/core` nach 0.8.0 auf. Bis Core 0.9.0
   erscheint, verweist `composer.json` auf `dev-main as 0.9.0`; vor dem Release kommt wieder eine feste Version hinein.
+- **Datenklassen und Änderungsverlauf aus Core (#696):** `DataClass`, `DataChanges` und `RecordsDataChanges` kommen aus
+  `eduksx/core`; die Liste der Datenklassen des Glossary wird dort angemeldet (`DataClasses::register()`), der Akteur
+  im Verlauf bleibt wie bisher (Rolle und Anzeigename aus dem Journal). Zwecke, Auskunft und Anonymisierung bleiben im
+  Glossary. Verlauf, Sperren und Papierkorb verhalten sich wie vorher.
 - **Messwerte aus Core (#698):** `GET /metrics`, das Zählen der Anfragen und der Anmeldungen kommen aus `eduksx/core`.
   Die Namen folgen dem Plattformstandard: `eduksx_http_requests_total{module,class,status}` statt
   `glossary_http_requests_total{group,status}`, eigene Bestandszahlen als `eduksx_glossary_terms_published` usw.

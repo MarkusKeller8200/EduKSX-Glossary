@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Data\RecordsDataChanges;
+use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Model;
 
 /**

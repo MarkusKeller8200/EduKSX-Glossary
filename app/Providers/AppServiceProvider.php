@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Access\IdentEvents;
 use App\Access\PasswordPolicy;
 use App\Access\Permission;
+use App\Data\DataClasses;
 use App\Database\PostgresSchema;
+use App\Glossary\Journal;
 use App\Glossary\PublicCache;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Models\ServiceAccountToken;
@@ -14,6 +16,8 @@ use App\Organizations\OrganizationService;
 use App\Support\Settings;
 use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Platform\Metrics;
 use EduKSX\Core\Settings\Settings as CoreSettings;
 use Illuminate\Auth\Events\Login;
@@ -44,6 +48,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Datenklassen und Änderungsverlauf aus eduksx/core (#696): Liste des Glossary anmelden, Akteur wie im Journal
+        DataClasses::register();
+        DataChanges::resolveActorUsing(function (): Actor {
+            $user = auth()->user();
+            $user = $user instanceof User ? $user : null;
+
+            return new Actor(Journal::actorType($user), $user?->id, Journal::actorLabel($user));
+        });
 
         // MCP-Server (#261, DEC-029 O5): 60 Anfragen pro Minute und IP-Adresse
         // MCP (#491): mit Token eines Servicekontos je Token, sonst je IP-Adresse

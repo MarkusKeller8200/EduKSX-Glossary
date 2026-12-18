@@ -2,6 +2,9 @@
 
 namespace App\Data;
 
+use EduKSX\Core\Data\DataClass;
+use EduKSX\Core\Data\DataClasses as CoreDataClasses;
+
 /**
  * Anonymisierte Kopien für dev und test (DB-Standard B12, #313): ersetzt alle Felder der Klassen personenbezogen,
  * besonders schützenswert und geheim nach Datenklasse (DataClasses) – Schlüssel, Verweise und Mengen bleiben gleich.
@@ -29,7 +32,7 @@ final class Anonymizer
             if ($value === null || preg_match(self::KEEP, $column) === 1) {
                 continue;
             }
-            $class = DataClasses::of($table, $column);
+            $class = CoreDataClasses::of($table, $column);
             if ($class === DataClass::Public || $class === DataClass::Internal) {
                 continue;
             }
