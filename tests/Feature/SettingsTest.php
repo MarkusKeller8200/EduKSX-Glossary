@@ -78,6 +78,17 @@ class SettingsTest extends TestCase
         $this->assertNotNull($term->refresh()->published_revision_id);
     }
 
+    /** Eine Änderung steht genau einmal im Protokoll der Seite (Audit) und einmal in der Historie (#693). */
+    public function test_aenderung_genau_einmal_protokolliert(): void
+    {
+        $dev = $this->developer();
+        Settings::set($dev, ['source_check.months' => 7]);
+
+        $this->assertSame(1, UserAudit::query()->where('action', 'settings.changed')->get()
+            ->filter(fn (UserAudit $e): bool => ($e->new_values['key'] ?? null) === 'source_check.months')->count());
+        $this->assertSame(1, DB::table('data_changes')->where('subject_type', 'settings')->where('subject_id', 'source_check.months')->count());
+    }
+
     /** Baustein aus eduksx/core (#523): Historie in data_changes, Audit wie bisher, Repository als Text mit Muster. */
     public function test_core_baustein_mit_historie_und_audit(): void
     {
