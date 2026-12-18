@@ -28,6 +28,12 @@ Projekt: EduKSX-Glossary.
 - **Bis auf Weiteres ohne Prüfungen auf dev (Chat 03.12.2026):** Pull Requests ohne Warten auf die CI mergen, damit
   der Stand zum Testen auf dev kommt (der Deploy auf dev läuft weiterhin erst nach der CI auf `main`). Vor einem Release
   alle Prüfungen vollständig durchführen.
+- **Datenschutzprüfung und Auflagen-Register (EduKSX-Architektur #137, Entscheid 18.12.2026):** Berührt eine Arbeit
+  Personendaten, Anmeldung, Rechte, Protokolle, Exporte, Schnittstellen oder externe Dienste, prüft sie der
+  `privacy-reviewer` nach IDG Kanton Zürich (Skill `idg-zh-datenschutz`), zuerst den Plan, dann die Umsetzung. Seine
+  Auflagen stehen in `docs/DATENSCHUTZ-AUFLAGEN.md`; offene Auflagen dort immer nachführen. Ohne Urteil «unbedenklich»
+  bzw. erfüllte Auflagen gilt eine solche Arbeit nicht als fertig. Die Regel «ohne Prüfungen auf dev» nimmt die
+  Datenschutzprüfung nicht aus.
 - **CHANGELOG je Thema ein Eintrag:** Folge-Issues im selben Release ergänzen den bestehenden Eintrag (Nummern
   zusammen, z. B. «Fusszeile (#102, #125)») statt einen zweiten anzulegen; keine Leerzeilen zwischen Einträgen.
 
