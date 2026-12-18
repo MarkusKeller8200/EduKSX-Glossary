@@ -25,8 +25,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   eine neue Gründung steht am Konto und geht mit ihm. Bei der Löschung eines Kontos entfällt die Angabe, wer eine
   Organisation gegründet hat. Eigene Darstellungen löschen und eigene Vorschläge zurückziehen geht auch, wenn das
   Grundrecht abgeschaltet ist.
-- **Core 0.9.0 (Vorbereitung):** Das Glossary baut auf dem Stand von `eduksx/core` nach 0.8.0 auf. Bis Core 0.9.0
-  erscheint, verweist `composer.json` auf `dev-main as 0.9.0`; vor dem Release kommt wieder eine feste Version hinein.
+- **Core 0.9.0:** Das Glossary verlangt `eduksx/core` ^0.9.0.
 - **Servicekonten aus Core (#697):** Anlegen, Tokens, Scopes, Prüfung und Protokoll laufen über
   `EduKSX\Core\Service\ServiceAccounts` (Core #291). Die Modelle des Glossary erben von denen aus Core, die Regeln
   des Glossary (Scopes, Recht je Scope, Konten einer Organisation, alte Namen bis 1.0) stehen in der Konfiguration.
