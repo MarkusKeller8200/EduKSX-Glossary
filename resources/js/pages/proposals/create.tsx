@@ -109,7 +109,7 @@ export default function ProposalCreate({
                 sehen Sie unter{' '}
                 <Link
                     href="/vorschlaege"
-                    className="text-link underline-offset-4 hover:underline"
+                    className="text-link underline underline-offset-4"
                 >
                     «Meine Vorschläge»
                 </Link>

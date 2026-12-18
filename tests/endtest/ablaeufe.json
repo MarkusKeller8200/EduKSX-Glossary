@@ -60,11 +60,13 @@
         },
         {
             "name": "verwalten",
-            "titel": "Benutzer und Einstellungen als Admin",
+            "titel": "Benutzer, Rollen, Listen und Servicekonten als Admin",
             "rolle": "admin",
             "schritte": [
                 { "oeffne": "/admin/benutzer" },
-                { "oeffne": "/admin/einstellungen" }
+                { "oeffne": "/admin/rollen" },
+                { "oeffne": "/admin/listen" },
+                { "oeffne": "/admin/servicekonten" }
             ]
         }
     ]
