@@ -11,7 +11,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Core 0.9.0 (Vorbereitung):** Das Glossary baut auf dem Stand von `eduksx/core` nach 0.8.0 auf. Bis Core 0.9.0
   erscheint, verweist `composer.json` auf `dev-main as 0.9.0`; vor dem Release kommt wieder eine feste Version hinein.
 - **Drosselung der Anmeldung aus Core (#699):** Die Anmeldung bremst über `EduKSX\Core\Auth\LoginThrottle`: wie bisher
-  5 Fehlversuche je Konto und Adresse, neu zusätzlich 20 je Adresse über alle Konten (je 60 Sekunden).
+  5 Fehlversuche je Konto und Adresse, dazu 20 je Adresse über alle Konten (je 60 Sekunden); die Route bremst
+  weiterhin schon nach 10 Anfragen je Minute und Adresse.
 - **Datenklassen und Änderungsverlauf aus Core (#696):** `DataClass`, `DataChanges` und `RecordsDataChanges` kommen aus
   `eduksx/core`; die Liste der Datenklassen des Glossary wird dort angemeldet (`DataClasses::register()`), der Akteur
   im Verlauf bleibt wie bisher (Rolle und Anzeigename aus dem Journal). Zwecke, Auskunft und Anonymisierung bleiben im
