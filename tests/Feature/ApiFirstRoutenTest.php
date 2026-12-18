@@ -42,7 +42,9 @@ final class ApiFirstRoutenTest extends TestCase
     {
         return array_values(array_filter(
             RouteFacade::getRoutes()->getRoutes(),
-            fn (Route $r): bool => in_array('web', $r->gatherMiddleware(), true)
+            // nur Routen des Glossary; Routen aus eduksx/core (z. B. eduksx.mail.*) prüft Core selbst
+            fn (Route $r): bool => str_starts_with((string) $r->getControllerClass(), 'App\\')
+                && in_array('web', $r->gatherMiddleware(), true)
                 && array_intersect($r->methods(), ['POST', 'PUT', 'PATCH', 'DELETE']) !== [],
         ));
     }
