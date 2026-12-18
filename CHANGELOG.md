@@ -12,7 +12,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   `Idempotency-Replayed` kommt bis 1.0 zusätzlich mit. Ein `Idempotency-Key` gilt je Servicekonto, Methode und Pfad:
   Derselbe Schlüssel auf einem anderen Endpunkt ist ein neuer Auftrag.
   Vorschläge einreichen und zurückziehen braucht neu den Scope `glossary:proposals.write` (#702); Tokens mit dem
-  bisherigen `glossary:proposals.create` funktionieren bis 1.0 weiter, beim Anlegen wird der alte Name umgesetzt.
+  bisherigen `glossary:proposals.create` funktionieren bis 1.0 weiter, beim Anlegen wird der alte Name umgesetzt (gespeichert
+  bleiben beide, damit ein Rücksprung auf die Vorversion die Konten nicht sperrt).
   Die internen Endpunkte des Entwicklungs-Syncs (`/api/sync/*`) stehen neu in `openapi/glossary-v1.json`, markiert
   als intern (#703); die öffentliche Beschreibung, die API-Doku und die Postman-Sammlung zeigen sie nicht.
   **Bricht:** Das Zurückziehen eines Vorschlags (`DELETE /api/v1/proposals/{id}`) antwortet neu mit `204` ohne Inhalt

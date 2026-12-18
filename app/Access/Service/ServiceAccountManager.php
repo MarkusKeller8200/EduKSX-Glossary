@@ -96,6 +96,22 @@ final class ServiceAccountManager
     }
 
     /**
+     * Zum Speichern: neben `glossary:proposals.write` auch den bisherigen Namen ablegen, damit die Vorversion nach einem
+     * Rücksprung das Konto weiter anerkennt (U18, #702). Angezeigt wird nur der neue Name (current()). Ab 1.0 entfernen.
+     *
+     * @param  list<string>  $scopes
+     * @return list<string>
+     */
+    private static function stored(array $scopes): array
+    {
+        if (in_array('glossary:proposals.write', $scopes, true) && ! in_array('glossary:proposals.create', $scopes, true)) {
+            $scopes[] = 'glossary:proposals.create';
+        }
+
+        return $scopes;
+    }
+
+    /**
      * Eingabe beim Anlegen und Ändern: alte Namen in die heutigen umsetzen, unbekannte für die Prüfung behalten.
      *
      * @param  list<string>  $scopes
@@ -181,7 +197,7 @@ final class ServiceAccountManager
 
         $account = ServiceAccount::query()->create([
             'name' => $name, 'purpose' => $purpose, 'responsible_user_id' => $actor->id,
-            'status' => 'active', 'scopes' => $scopes, 'organization_id' => $organization,
+            'status' => 'active', 'scopes' => self::stored($scopes), 'organization_id' => $organization,
         ]);
         $this->log($actor, $account, null, 'service.created', $details);
 
@@ -242,7 +258,7 @@ final class ServiceAccountManager
                 throw new AccessDenied('Scope «'.self::ORG_SCOPE.'» nur für Servicekonten einer Organisation.');
             }
         }, ['old' => $old, 'new' => $scopes]);
-        $account->forceFill(['scopes' => $scopes])->save();
+        $account->forceFill(['scopes' => self::stored($scopes)])->save();
     }
 
     public function setStatus(User $actor, ServiceAccount $account, bool $active): void

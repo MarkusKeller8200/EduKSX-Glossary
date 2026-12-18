@@ -3,6 +3,7 @@
 use EduKSX\Core\Database\StrictSchema;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Schema;
  * abwaertskompatibel: neue Spalte mit Vorgabe '' und ein weiterer eindeutiger Index. Der alte Index
  * (Servicekonto + Schlüssel) entfällt; die Vorversion schreibt `scope` nicht (Vorgabe ''), ihre Einträge bleiben
  * über den neuen Index trotzdem je Servicekonto und Schlüssel eindeutig. Gespeicherte Einträge laufen nach 24 Stunden ab.
+ * Solange beide Versionen laufen, erkennt die neue einen Eintrag der alten (`scope` leer) nicht: eine Wiederholung
+ * in diesem kurzen Fenster wird einmal neu ausgeführt (Vorschlag landet in der Moderation, dort sichtbar).
  */
 return new class extends Migration
 {
@@ -32,6 +35,8 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Einträge gelten nur 24 Stunden; leeren, damit der alte eindeutige Index ohne Doppel angelegt werden kann
+        DB::table('api_idempotency_keys')->delete();
         Schema::table('api_idempotency_keys', function (Blueprint $t) {
             $t->unique(['service_account_id', 'idempotency_key']);
         });

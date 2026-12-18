@@ -160,8 +160,10 @@ class ServiceAccountTest extends TestCase
         $this->getJson('/api/v1/service/whoami', ['Authorization' => "Bearer {$altToken}"])->assertOk()
             ->assertJsonPath('service_account.scopes', ['glossary:proposals.write']);
 
-        // alter Name beim Anlegen wird in den neuen umgesetzt
-        $this->assertSame(['glossary:proposals.write'], $this->manager->create($owner, 'Eingabe', 'Test', ['glossary:proposals.create'])->scopes);
+        // alter Name beim Anlegen wird in den neuen umgesetzt; gespeichert bleibt bis 1.0 auch der alte (Rücksprung, U18)
+        $eingabe = $this->manager->create($owner, 'Eingabe', 'Test', ['glossary:proposals.create']);
+        $this->assertSame(['glossary:proposals.write', 'glossary:proposals.create'], $eingabe->scopes);
+        $this->assertSame(['glossary:proposals.write'], ServiceAccountManager::current($eingabe->scopes));
     }
 
     /** Scopes nachträglich ändern (#554): Token bleibt gültig, Änderung im Protokoll, Rechte geprüft. */

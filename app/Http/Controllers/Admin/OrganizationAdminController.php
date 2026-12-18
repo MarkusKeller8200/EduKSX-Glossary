@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\Service\ServiceAccountManager;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
@@ -78,7 +79,7 @@ class OrganizationAdminController extends Controller
                         'name' => $a->name,
                         'zweck' => $a->purpose,
                         'status' => $a->status,
-                        'scopes' => $a->scopes,
+                        'scopes' => ServiceAccountManager::current($a->scopes),
                     ])->all(),
             ],
             // Verlauf (#417)
