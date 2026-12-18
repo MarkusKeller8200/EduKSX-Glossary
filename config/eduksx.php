@@ -60,6 +60,13 @@ return [
     'routes' => [
         'manifest' => true,
         'health' => true,
+        'metrics' => true,
+    ],
+
+    // Token der Messwerte: kommt aus der Einstellung «metrics.token» (GLOSSARY_METRICS_TOKEN), nicht aus
+    // EDUKSX_METRICS_TOKEN; die Middleware MetricsToken übergibt es je Anfrage (#698)
+    'metrics' => [
+        'token' => null,
     ],
 
     /*

@@ -36,7 +36,6 @@ use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\EmailChangeController;
 use App\Http\Controllers\ExportController;
-use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationDisplayController;
 use App\Http\Controllers\PageController;
@@ -58,8 +57,7 @@ Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('robots.txt', [SearchEngineController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SearchEngineController::class, 'sitemap'])->name('sitemap');
 // Suche ohne Treffer melden (X4, #285): ohne Personenbezug, begrenzt
-// Metriken für Prometheus (#192): nur mit GLOSSARY_METRICS_TOKEN, Bearer-Token
-Route::get('metrics', MetricsController::class)->withoutMiddleware(['web'])->middleware('throttle:60,1')->name('metrics');
+// Metriken für Prometheus: GET /metrics legt eduksx/core an (#698, Token aus der Einstellung «metrics.token»)
 Route::post('suche/ohne-treffer', [SearchMissController::class, 'store'])->middleware('throttle:20,1')->name('search-miss');
 Route::get('versionen', [PageController::class, 'versions'])->name('versions');
 Route::get('legals', [PageController::class, 'legals'])->name('legals');

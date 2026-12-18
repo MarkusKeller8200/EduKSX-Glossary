@@ -12,7 +12,7 @@ use Tests\TestCase;
 class AnleitungTest extends TestCase
 {
     /** Seiten ohne eigene Erklärung (Weiterleitungen, Bestätigungen, Fehlerseiten u. ä.). */
-    private const OHNE_KAPITEL = ['robots', 'sitemap', 'metrics', 'api.*', 'candidates.*'];
+    private const OHNE_KAPITEL = ['robots', 'sitemap', 'api.*', 'candidates.*'];
 
     public function test_kapitel_haben_titel_gruppe_und_eindeutige_kennung(): void
     {

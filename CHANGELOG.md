@@ -8,6 +8,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Core 0.9.0 (Vorbereitung):** Das Glossary baut auf dem Stand von `eduksx/core` nach 0.8.0 auf. Bis Core 0.9.0
+  erscheint, verweist `composer.json` auf `dev-main as 0.9.0`; vor dem Release kommt wieder eine feste Version hinein.
+- **Messwerte aus Core (#698):** `GET /metrics`, das Zählen der Anfragen und der Anmeldungen kommen aus `eduksx/core`.
+  Die Namen folgen dem Plattformstandard: `eduksx_http_requests_total{module,class,status}` statt
+  `glossary_http_requests_total{group,status}`, eigene Bestandszahlen als `eduksx_glossary_terms_published` usw.
+  Das Token bleibt die Einstellung «Token für die Metriken» (`GLOSSARY_METRICS_TOKEN`), muss aber neu mindestens
+  32 Zeichen haben; ein kürzeres schaltet `/metrics` aus (404).
 - **Datenbank-Abzug nur in der Entwicklung herunterladen (#734):** Auf test und produktion fehlt der Download unter
   Administration › System; dort bleibt der Befehl `glossary:dump` auf dem Server (Ablauf in DEPLOY.md), der neu
   ebenfalls im Protokoll steht und dort ohne Passwort abbricht. Als Entwicklung gelten nur `APP_ENV` `local`,

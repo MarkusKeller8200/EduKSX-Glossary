@@ -3,9 +3,9 @@
 use App\Http\Middleware\ApiLocale;
 use App\Http\Middleware\AuthenticateServiceToken;
 use App\Http\Middleware\ContentSecurityPolicy;
-use App\Http\Middleware\CountRequests;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\MetricsToken;
 use App\Http\Middleware\NoIndexUnlessPublic;
 use App\Http\Middleware\NoStoreWhenAuthenticated;
 use App\Http\Middleware\RedirectFormerHost;
@@ -41,8 +41,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Frühere Adresse weiterleiten (#304), vor allem anderen
         $middleware->prepend(RedirectFormerHost::class);
-        // Anfragen und Antwortzeiten für /metrics (#192), nur mit GLOSSARY_METRICS_TOKEN aktiv
-        $middleware->append(CountRequests::class);
+        // Messwerte zählt eduksx/core (#698); vorher das Token aus der Einstellung übergeben
+        $middleware->prepend(MetricsToken::class);
         // Ohne GLOSSARY_SUCHMASCHINEN=true: X-Robots-Tag noindex auf allen Antworten (#393)
         $middleware->append(NoIndexUnlessPublic::class);
 

@@ -2,23 +2,23 @@
 
 namespace App\Http\Middleware;
 
-use App\Metrics\Metrics;
+use App\Support\Settings;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Anfragen und Antwortzeiten für die Metriken zählen (#192); nur mit GLOSSARY_METRICS_TOKEN aktiv. */
-class CountRequests
+/**
+ * Token der Messwerte an eduksx/core übergeben (#698). Core zählt Anfragen und Anmeldungen und liefert `GET /metrics`,
+ * liest das Token aber nur aus `eduksx.metrics.token`. Das Glossary führt es weiter als Einstellung «Token für die
+ * Metriken» (Administration oder GLOSSARY_METRICS_TOKEN, mindestens 32 Zeichen) und setzt es bei jeder Anfrage, damit
+ * ein neu erzeugtes Token sofort gilt. Läuft vor dem Zähler von Core.
+ */
+class MetricsToken
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $start = microtime(true);
-        $response = $next($request);
-        if (Metrics::enabled() && ! $request->is('metrics', 'up', 'health')) {
-            $group = $request->is('api/*') ? 'api' : ($request->is('admin', 'admin/*') ? 'admin' : 'web');
-            Metrics::request($group, $response->getStatusCode(), microtime(true) - $start);
-        }
+        config(['eduksx.metrics.token' => Settings::string('metrics.token')]);
 
-        return $response;
+        return $next($request);
     }
 }

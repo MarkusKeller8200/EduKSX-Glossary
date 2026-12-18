@@ -8,15 +8,14 @@ use App\Access\Permission;
 use App\Database\PostgresSchema;
 use App\Glossary\PublicCache;
 use App\Http\Middleware\ContentSecurityPolicy;
-use App\Metrics\Metrics;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Support\Settings;
 use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Platform\Metrics;
 use EduKSX\Core\Settings\Settings as CoreSettings;
-use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\ConnectionEstablished;
@@ -85,9 +84,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Mail-Protokoll (#463): Zuhörer meldet eduksx/core an (config/eduksx.php `mail_log`, #694)
 
-        // Anmeldungen für die Metriken (#192)
-        Event::listen(fn (Login $event) => Metrics::login('ok'));
-        Event::listen(fn (Failed $event) => Metrics::login('failed'));
+        // Messwerte (#698): Anfragen und Anmeldungen zählt eduksx/core, eigene Bestandszahlen als Gauges
+        self::registerMetrics();
 
         // Offene Einladungen in eine Organisation bei der Anmeldung melden (#148); annehmen nur aktiv
         Event::listen(function (Login $event): void {
@@ -134,5 +132,17 @@ class AppServiceProvider extends ServiceProvider
 
         // Passwörter (#585, KONZEPT-ANMELDUNG AN3): Vorgabe für neue Konten 15 Zeichen; je Konto PasswordPolicy::for()
         Password::defaults(fn (): Password => PasswordPolicy::for(null));
+    }
+
+    /**
+     * Eigene Bestandszahlen für `GET /metrics` (#698); Core gibt sie als `eduksx_glossary_<name>` aus und zählt
+     * Anfragen, Antwortzeiten, Anmeldungen und Warteschlange selbst. Nur Zahlen, keine Personendaten.
+     */
+    private static function registerMetrics(): void
+    {
+        Metrics::gauge('terms_published', 'Veröffentlichte Begriffe', fn (): int => DB::table('terms')->whereNotNull('published_revision_id')->whereNull('merged_into_id')->count());
+        Metrics::gauge('proposals_open', 'Offene Vorschläge', fn (): int => DB::table('proposals')->whereIn('status', ['organization_review', 'submitted', 'query'])->count());
+        Metrics::gauge('users_active', 'Aktive Konten', fn (): int => DB::table('users')->where('status', 'active')->count());
+        Metrics::gauge('search_misses', 'Suchbegriffe ohne Treffer (90 Tage)', fn (): int => DB::table('search_misses')->count());
     }
 }
