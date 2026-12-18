@@ -72,9 +72,7 @@ final class PersonalData
             })->get()->all();
             $tables[$table] = $this->rows($table, $rows, $user, $columns);
         }
-        if (array_key_exists('security_events', DataClasses::MAP)) {
-            $tables['security_events'] = $this->securityEvents($user);
-        }
+        $tables['security_events'] = $this->securityEvents($user);
         $tables = array_filter($tables, fn (array $t): bool => $t['rows'] !== []);
         ksort($tables);
 
