@@ -11,6 +11,7 @@ use App\Proposals\ProposalService;
 use EduKSX\Core\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -70,9 +71,10 @@ class ProposalApiController extends Controller
 
     /**
      * DELETE /api/v1/proposals/{id} – offenen Vorschlag zurückziehen (#347). Verlangt If-Match mit dem ETag aus GET
-     * bzw. POST: fehlt er 428, ist er veraltet 412 mit dem aktuellen ETag (API-Standard B2).
+     * bzw. POST: fehlt er 428, ist er veraltet 412 mit dem aktuellen ETag (API-Standard B2). Antwort 204 nach B4
+     * (#704); die Wiederholung mit dem ETag, mit dem zurückgezogen wurde, ergibt wieder 204.
      */
-    public function destroy(Request $request, string $id): JsonResponse
+    public function destroy(Request $request, string $id): Response
     {
         $token = $this->token($request);
         $proposal = $this->own($request, $id);
@@ -82,6 +84,15 @@ class ProposalApiController extends Controller
             throw ProblemException::common(428, 'precondition_required', 'If-Match mit dem ETag des Vorschlags fehlt.', ['ETag' => $current]);
         }
         $given = array_map('trim', explode(',', $header));
+        if ($proposal->status === 'withdrawn') {
+            // Wiederholung (B4): gleicher ETag wie beim Zurückziehen → 204, anderer → 412
+            $atWithdrawal = '"'.$proposal->id.'.'.max(0, (int) $proposal->lock_version - 1).'"';
+            if (! in_array('*', $given, true) && ! in_array($atWithdrawal, $given, true)) {
+                throw ProblemException::common(412, 'precondition_failed', 'Der Vorschlag wurde inzwischen geändert.', ['ETag' => $current]);
+            }
+
+            return $this->noContent($current);
+        }
         if (! in_array('*', $given, true) && ! in_array($current, $given, true)) {
             throw ProblemException::common(412, 'precondition_failed', 'Der Vorschlag wurde inzwischen geändert.', ['ETag' => $current]);
         }
@@ -91,8 +102,12 @@ class ProposalApiController extends Controller
         $this->proposals->withdrawByService($proposal, $token->account);
         $proposal->refresh();
 
-        return response()->json($this->present($proposal))
-            ->header('Cache-Control', 'no-store')->header('ETag', self::etag($proposal));
+        return $this->noContent(self::etag($proposal));
+    }
+
+    private function noContent(string $etag): Response
+    {
+        return response()->noContent()->header('Cache-Control', 'no-store')->header('ETag', $etag);
     }
 
     /** Starker Objekt-ETag: öffentliche Kennung und Stand (B2) */

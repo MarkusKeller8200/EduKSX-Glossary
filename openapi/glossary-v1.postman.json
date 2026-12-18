@@ -503,7 +503,7 @@
                 }
               ]
             },
-            "description": "Zieht einen offenen Vorschlag des eigenen Servicekontos zurück. Verlangt `If-Match` mit dem ETag aus GET bzw. POST.",
+            "description": "Zieht einen offenen Vorschlag des eigenen Servicekontos zurück. Verlangt `If-Match` mit dem ETag aus GET bzw. POST. Antwort `204` ohne Inhalt; den Stand zeigt danach GET. Wiederholung mit demselben ETag: `204`, mit einem anderen: `412`; abgeschlossene Vorschläge: `409`.",
             "auth": {
               "type": "bearer",
               "bearer": [

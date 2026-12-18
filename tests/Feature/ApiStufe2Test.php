@@ -49,14 +49,17 @@ final class ApiStufe2Test extends TestCase
         $this->deleteJson("/api/v1/proposals/{$id}", [], $headers + ['If-Match' => '"'.$id.'.7"'])
             ->assertStatus(412)->assertHeader('ETag', $etag)->assertJsonPath('code', 'precondition_failed');
 
-        $response = $this->deleteJson("/api/v1/proposals/{$id}", [], $headers + ['If-Match' => $etag])
-            ->assertOk()->assertJsonPath('status', 'withdrawn');
+        // #704: 204 ohne Inhalt nach Standard B4, neuer ETag in der Kopfzeile
+        $response = $this->deleteJson("/api/v1/proposals/{$id}", [], $headers + ['If-Match' => $etag])->assertNoContent();
         $neu = (string) $response->headers->get('ETag');
         $this->assertSame('"'.$id.'.1"', $neu);
         $this->assertSame('withdrawn', Proposal::query()->where('id', $id)->value('status'));
+        $this->getJson("/api/v1/proposals/{$id}", $headers)->assertOk()->assertJsonPath('status', 'withdrawn');
 
-        // abgeschlossen: 409, auch mit passendem ETag
-        $this->deleteJson("/api/v1/proposals/{$id}", [], $headers + ['If-Match' => $neu])->assertStatus(409);
+        // Wiederholung mit dem ETag, mit dem zurückgezogen wurde: wieder 204 (idempotent); anderer ETag: 412
+        $this->deleteJson("/api/v1/proposals/{$id}", [], $headers + ['If-Match' => $etag])->assertNoContent()->assertHeader('ETag', $neu);
+        $this->deleteJson("/api/v1/proposals/{$id}", [], $headers + ['If-Match' => $neu])->assertStatus(412);
+        $this->assertSame(1, (int) Proposal::query()->where('id', $id)->value('lock_version'));
     }
 
     public function test_nur_eigene_vorschlaege_zurueckziehen(): void

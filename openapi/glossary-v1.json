@@ -14,7 +14,7 @@
       "url": "https://creativecommons.org/licenses/by/4.0/deed.de"
     },
     "x-eduksx-module": "glossary",
-    "x-eduksx-api-standard": "1.1"
+    "x-eduksx-api-standard": "1.3"
   },
   "servers": [
     {
@@ -1013,7 +1013,152 @@
                   },
                   "changes": {
                     "type": "object",
-                    "description": "Vorgeschlagene Felder: official_abbreviation, official_name, short_description, description, url (Hauptlink), links (weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»), alternative_aliases, official_aliases, categories (Schlüssel), sources (Schlüssel der Herkunft), search_terms, note, status, valid_from und valid_until (JJJJ-MM-TT), is_active (true/false), translations (Sprache → Felder abbreviation, name, short_description, description), research_basis (nur «ai_assisted» = KI-unterstützt)"
+                    "description": "Vorgeschlagene Felder; mindestens eines. Unbekannte Felder werden ignoriert. Listen als Array oder als Text, getrennt mit «;».",
+                    "properties": {
+                      "official_abbreviation": {
+                        "type": "string",
+                        "description": "Abkürzung (höchstens 255 Zeichen)"
+                      },
+                      "official_name": {
+                        "type": "string",
+                        "description": "Bezeichnung (höchstens 255 Zeichen)"
+                      },
+                      "short_description": {
+                        "type": "string",
+                        "description": "Kurzbeschreibung (höchstens 160 Zeichen)"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "Beschreibung (höchstens 5000 Zeichen)"
+                      },
+                      "url": {
+                        "type": "string",
+                        "description": "Hauptlink, beginnt mit http:// oder https://"
+                      },
+                      "links": {
+                        "description": "Weitere Links: Liste aus {url, title} oder Text «Titel | URL; URL»",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "alternative_aliases": {
+                        "description": "Alternative Schreibweisen",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "official_aliases": {
+                        "description": "Offizielle Aliase",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "categories": {
+                        "description": "Kategorien (Schlüssel)",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "sources": {
+                        "description": "Herkunft (Schlüssel)",
+                        "oneOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "search_terms": {
+                        "type": "string",
+                        "description": "Suchbegriffe (höchstens 1000 Zeichen)"
+                      },
+                      "note": {
+                        "type": "string",
+                        "description": "Notiz für die Redaktion (höchstens 5000 Zeichen)"
+                      },
+                      "status": {
+                        "type": "string",
+                        "description": "Status des Begriffs: `current`, `historical` oder `under_review`"
+                      },
+                      "valid_from": {
+                        "type": "string",
+                        "description": "Gültig ab, JJJJ-MM-TT; leer entfernt das Datum"
+                      },
+                      "valid_until": {
+                        "type": "string",
+                        "description": "Gültig bis, JJJJ-MM-TT; leer entfernt das Datum"
+                      },
+                      "is_active": {
+                        "description": "Aktiv",
+                        "oneOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "translations": {
+                        "type": "object",
+                        "description": "Übersetzungen: Sprache → Felder `abbreviation`, `name`, `short_description`, `description`",
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "research_basis": {
+                        "type": "string",
+                        "description": "Recherche; nur `ai_assisted` (KI-unterstützt) kann vorgeschlagen werden"
+                      }
+                    }
                   },
                   "reason": {
                     "type": "string",
@@ -1182,18 +1327,11 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Zurückgezogen (Status `withdrawn`)",
+          "204": {
+            "description": "Zurückgezogen (Status `withdrawn`), ohne Inhalt. Die Wiederholung mit dem ETag, mit dem zurückgezogen wurde, ergibt wieder 204.",
             "headers": {
               "ETag": {
                 "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Proposal"
-                }
               }
             }
           },
@@ -1220,7 +1358,7 @@
           }
         },
         "x-eduksx-ability": "glossary:proposals.write",
-        "description": "Zieht einen offenen Vorschlag des eigenen Servicekontos zurück. Verlangt `If-Match` mit dem ETag aus GET bzw. POST.",
+        "description": "Zieht einen offenen Vorschlag des eigenen Servicekontos zurück. Verlangt `If-Match` mit dem ETag aus GET bzw. POST. Antwort `204` ohne Inhalt; den Stand zeigt danach GET. Wiederholung mit demselben ETag: `204`, mit einem anderen: `412`; abgeschlossene Vorschläge: `409`.",
         "x-eduksx-purpose": "proposals",
         "x-eduksx-data-classes": [
           "public",
