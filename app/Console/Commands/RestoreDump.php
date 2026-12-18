@@ -88,9 +88,10 @@ class RestoreDump extends Command
         CoreBackup::$review = [];
         $result = $this->call('eduksx:wiederherstellen', $arguments);
         // P11 Auflage 66: Sperren bzw. Einschränkungen, die nach der Sicherung aufgehoben wurden, gelten wieder – nur IDs
-        if (CoreBackup::$review !== []) {
-            $this->warn(count(CoreBackup::$review).' Konten bleiben gesperrt bzw. eingeschränkt, obwohl die Verwaltung das nach der Sicherung aufgehoben hat. Bitte prüfen (Benutzerverwaltung):');
-            foreach (CoreBackup::$review as $userId) {
+        $review = CoreBackup::review();
+        if ($review !== []) {
+            $this->warn(count($review).' Konten bleiben gesperrt bzw. eingeschränkt, obwohl die Verwaltung das nach der Sicherung aufgehoben hat. Bitte prüfen (Benutzerverwaltung):');
+            foreach ($review as $userId) {
                 $this->line('  '.$userId);
             }
         }

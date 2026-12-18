@@ -101,6 +101,12 @@ final class CoreBackup
      */
     public static array $review = [];
 
+    /** @return list<string> Konten, die die Verwaltung nach der letzten Wiederherstellung prüfen soll */
+    public static function review(): array
+    {
+        return self::$review;
+    }
+
     /**
      * Schritt nach dem Zurückspielen (nach dem Löschregister, vor der ersten Anfrage): Sperrstand abgleichen, alle
      * laufenden Inaktivitätshinweise zurücksetzen, dann Löschfristen anwenden – ohne den Teil zu inaktiven Konten
