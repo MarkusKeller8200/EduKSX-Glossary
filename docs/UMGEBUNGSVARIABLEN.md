@@ -28,6 +28,7 @@ werden sie in der `.env` des Servers, wirksam nach `docker compose up -d`.
 | `GLOSSARY_UPDATE_CHECK`        | `true`                         | `false` (Komodo aktualisiert)                                                        | `false` (Komodo aktualisiert)                      |
 | `GLOSSARY_REGISTRATION_OPEN`   | nach Bedarf                    | nach Bedarf                                                                          | `false`, bis freigegeben                           |
 | `GLOSSARY_PRIVACY_DRAFT`       | `true`                         | `true`                                                                               | `false`, sobald die Datenschutzerklärung final ist |
+| `GLOSSARY_PASSWORD_CHECK_EXTERNAL` | `false` | neue Passwörter mit bekannten Lecks abgleichen (externer Dienst, AN5); auch in Administration › Einstellungen; in der Umgebung gesetzt hat Vorrang (#695) |
 | `GLOSSARY_DEV_BACKUPS`         | `true`                         | `false`                                                                              | `false`                                            |
 | `GLOSSARY_SYNC_ROLE`           | `development`                  | `test`                                                                               | `master`                                           |
 | 🔒 `GLOSSARY_DOKU_LOGIN_TOKEN` | –                              | 32+ Zufallszeichen (Testkonten Anleitung)                                            | –                                                  |
@@ -120,6 +121,7 @@ erfolgreichen Testmail (#646); SMTP-Server mit interner Adresse nur mit `EDUKSX_
 | 🔒 `TURNSTILE_SECRET_KEY`    | –                                           |                                                                                       |
 | 🔒 `EDUKSX_EVENTS_KEYS`      | leer = Empfang aus                          | Schlüssel für Ereignisse von Ident (#187); beim Wechsel beide, mit Komma              |
 | `EDUKSX_EVENTS_SOURCES`      | leer = ab Core 0.9.0 alles abgewiesen (403) | Adresse von Ident, z. B. `https://ident.eduksx.ch`; vor dem Core-Update setzen (#717) |
+| `EDUKSX_PASSWORD_BLOCKLIST` | leer = keine Sperrliste                     | Datei mit gesperrten Passwörtern, eine Zeile je Passwort (eduksx/core, #695)          |
 | `EDUKSX_VERSION`             | leer = Datei `VERSION`                      | Version im Steckbrief und in `/health` (#189)                                         |
 
 ## 7. Glossary

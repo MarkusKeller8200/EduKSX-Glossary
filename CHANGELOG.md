@@ -8,6 +8,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Passwortregeln aus Core (#695):** Die Regeln kommen aus `eduksx/core` (`Auth\PasswordRules`). Neu lässt sich eine
+  Sperrliste bekannter Passwörter hinterlegen (`EDUKSX_PASSWORD_BLOCKLIST`). Der Abgleich mit bekannten Lecks ist neu
+  auch unter Administration › Einstellungen schaltbar; `GLOSSARY_PASSWORD_CHECK_EXTERNAL` hat Vorrang, Vorgabe bleibt aus.
+- **Sync-Upload mit `Idempotency-Key` (#726):** `POST /api/v1/sync/upload` nimmt den Schlüssel an, und der Entwicklungs-Sync
+  sendet ihn bei jedem Upload. Ein wiederholter Upload legt damit nichts doppelt an. Pflicht wird der Schlüssel erst,
+  wenn dev, test und prod ihn senden.
+- **API-First (#727):** Jede schreibende Web-Route nennt ihre API-Operation oder steht in der Liste der fehlenden
+  (`docs/API-FIRST-ROUTEN.md`); ein Test prüft das.
 - **API näher am Standard (#701, #702, #703, #704):** Eine wiederholte Antwort trägt neu die Kopfzeile `Idempotent-Replayed: true`;
   `Idempotency-Replayed` kommt bis 1.0 zusätzlich mit. Ein `Idempotency-Key` gilt je Servicekonto, Methode und Pfad:
   Derselbe Schlüssel auf einem anderen Endpunkt ist ein neuer Auftrag.
@@ -87,6 +95,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Endtest (#728):** Der Admin-Ablauf öffnet nicht mehr `/admin/einstellungen` (Recht nur für Developer), sondern
+  Rollen, Listen und Servicekonten. Die Suche auf dem Handy findet den Begriff auch in der Kachelansicht. Der Link
+  «Meine Vorschläge» im Text von «Begriff vorschlagen» ist unterstrichen (WCAG 1.4.1).
 - **Endtest: Kontrast und Tastatur (#708):** Der Kontrastfund auf allen sieben Seiten war das blaue «SX» der Wortmarke
   (4,46 : 1) in Kopf- und Fusszeile. Die Wortmarke ist ein Logo (WCAG 1.4.3, keine Kontrastanforderung): Das Glossary
   nutzt jetzt `BrandWordmark` aus `@eduksx/ui` (mit `data-wortmarke`, eigene Kopie entfernt), und der Endtest nimmt
