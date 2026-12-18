@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useScrollFocus } from '@/hooks/use-scroll-focus';
 
 /** Mit KI recherchieren (#481): Anleitung, Prompt zum Kopieren und Vorlage. */
 export default function KiAnleitung({
@@ -11,6 +12,8 @@ export default function KiAnleitung({
     prompt: string;
 }) {
     const [kopiert, setKopiert] = useState(false);
+    const anleitung = useRef<HTMLElement>(null);
+    useScrollFocus(anleitung, html);
     const kopieren = async () => {
         try {
             await navigator.clipboard.writeText(prompt);
@@ -43,6 +46,7 @@ export default function KiAnleitung({
                 {kopiert ? 'Prompt in die Zwischenablage kopiert' : ''}
             </span>
             <article
+                ref={anleitung}
                 className="markdown"
                 // eigener Inhalt aus docs/KI-ANLEITUNG.md, serverseitig ohne HTML-Eingaben gerendert
                 dangerouslySetInnerHTML={{ __html: html }}

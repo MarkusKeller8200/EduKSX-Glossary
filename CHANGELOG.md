@@ -14,6 +14,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   mit «Übernahme nötig» obenauf), Dependabot lässt das Paket aus.
 - **`eduksx/core` kommt von Packagist (EduKSX-Core #166):** `composer.json` bezieht das Paket nicht mehr über eine Git-Quelle;
   der Eintrag `repositories` entfällt, `composer.lock` ist nachgeführt. Version unverändert (0.8.0).
+- **Absender der Plattform-Ereignisse (#717):** Ab EduKSX-Core 0.9.0 ist `EDUKSX_EVENTS_SOURCES` Pflicht; leer weist
+  Core jedes Ereignis mit 403 ab. Die Tests setzen den Absender des Test-Idents in `phpunit.xml`, ein neuer Test prüft
+  die Abweisung fremder Absender. `.env.example` und `docs/UMGEBUNGSVARIABLEN.md` nennen die Pflicht. **Vor dem
+  Core-Update auf test und produktion die Adresse von Ident in `EDUKSX_EVENTS_SOURCES` eintragen**, sonst kommen Sperr-
+  und Löschereignisse nicht mehr an.
+- **Fremdkomponenten geprüft (#675):** 30 neue Stände vom 17.12.2026 in `docs/third-party.json` übernommen; Lizenzen
+  unverändert (MIT, ISC, BSD-3-Clause), auch bei den Hauptversionen `mermaid` 13 und `rollup` 5. Die Liste hält nur den
+  geprüften Stand fest, an `package.json` und `composer.json` ändert sich nichts.
 
 ### Doku
 
@@ -49,6 +57,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und alle Bilder vorhanden sind (docs/KONZEPT-DOKU.md).
 
 ### Behoben
+
+- **Endtest: Kontrast und Tastatur (#708):** Der Kontrastfund auf allen sieben Seiten war das blaue «SX» der Wortmarke
+  (4,46 : 1) in Kopf- und Fusszeile. Die Wortmarke ist ein Logo (WCAG 1.4.3, keine Kontrastanforderung): Das Glossary
+  nutzt jetzt `BrandWordmark` aus `@eduksx/ui` (mit `data-wortmarke`, eigene Kopie entfernt), und der Endtest nimmt
+  Funde darin von `color-contrast` aus, wie der GUI-Tester von EduKSX-UI. Seitlich scrollende Codeblöcke und Tabellen
+  («Für Entwickler», «Mit KI recherchieren», Hilfe, Datenschutz) sind mit der Tastatur erreichbar (`tabindex="0"`,
+  bei gerendertem Markdown nur, wenn sie wirklich scrollen). Nichts in `tests/endtest/axe-bekannt.json` eingetragen.
 
 - **Sicherheitsupdates:** Guzzle 8.8.1 (Proxy-Header auf CLI-Servern, GHSA-jxpx-53gf-mvvw) und Symfony 8.2.2
   (http-foundation, http-kernel, mime, routing, mailer, error-handler); `composer audit` meldete hohe Befunde.

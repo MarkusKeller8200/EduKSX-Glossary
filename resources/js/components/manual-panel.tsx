@@ -1,6 +1,7 @@
 import { Search } from '@eduksx/ui/lucide';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
+import { useScrollFocus } from '@/hooks/use-scroll-focus';
 
 export type Kapitel = {
     id: string;
@@ -50,8 +51,11 @@ export default function ManualPanel({ anleitung }: { anleitung: Anleitung }) {
         }
     }, []);
 
+    const liste = useRef<HTMLDivElement>(null);
+    useScrollFocus(liste, treffer.length);
+
     return (
-        <div className="mt-4">
+        <div ref={liste} className="mt-4">
             <div className="relative max-w-md">
                 <Search
                     className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"

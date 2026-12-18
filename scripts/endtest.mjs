@@ -82,17 +82,41 @@ const axeFunde = async (page) => {
     if (!(await page.evaluate(() => 'axe' in window))) {
         await page.addScriptTag({ content: axeQuelle });
     }
-    const ergebnis = await page.evaluate(() =>
-        window.axe.run(document, {
+    const ergebnis = await page.evaluate(async () => {
+        const res = await window.axe.run(document, {
             runOnly: {
                 type: 'tag',
                 values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
             },
-        }),
-    );
+        });
+        // Selektoren der Funde innerhalb der Wortmarke (im Browser auflösen, ausserhalb gibt es kein DOM)
+        const logo = res.violations
+            .flatMap((v) => v.nodes)
+            .map((n) => n.target)
+            .filter(
+                (t) =>
+                    t.every((s) => typeof s === 'string') &&
+                    document
+                        .querySelector(t.join(' '))
+                        ?.closest('[data-wortmarke]'),
+            )
+            .map((t) => t.join(' '));
+
+        return { violations: res.violations, logo };
+    });
+    // Wortmarke = Logo: keine Kontrastanforderung (WCAG 1.4.3; EduKSX-UI KONZEPT-MARKE 5.1, `data-wortmarke`, #708)
+    const logo = new Set(ergebnis.logo);
     // je Regel bis zu drei betroffene Elemente (CSS-Selektor), damit der Fund auffindbar ist
     return Object.fromEntries(
         ergebnis.violations
+            .map((v) => ({
+                ...v,
+                nodes:
+                    v.id === 'color-contrast'
+                        ? v.nodes.filter((n) => !logo.has(n.target.join(' ')))
+                        : v.nodes,
+            }))
+            .filter((v) => v.nodes.length > 0)
             .filter((v) => ['serious', 'critical'].includes(v.impact))
             .map((v) => [
                 v.id,

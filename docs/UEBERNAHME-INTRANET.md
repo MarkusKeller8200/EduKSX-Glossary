@@ -45,7 +45,7 @@ steht unter MIT (DEC-021, `LICENSE`).
 
 ## Neu im Glossary
 
-`BrandWordmark` (`resources/js/components/brand-wordmark.tsx`, an die GUI-Prototypen des Intranets zurückmelden),
+`BrandWordmark` (bis #708 `resources/js/components/brand-wordmark.tsx`, heute aus `@eduksx/ui`),
 Layouts `public-layout`/`admin-layout`, Seiten `home`, `term`, `versions`, `privacy`, `legals`, `auth/*`
 (Anmelden, Code, Registrieren, Passwort), `account/*` (Mein Konto, zweiter Faktor) und `admin/*` (Begriffe,
 Doppelte, Listen, Excel, Benutzer, Rollen, System); Bausteine `checkbox`, `textarea`, `native-select`; Befehle

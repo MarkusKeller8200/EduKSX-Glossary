@@ -1,3 +1,4 @@
+import { BrandWordmark } from '@eduksx/ui';
 import { Link, router, usePage } from '@inertiajs/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import type { LucideIcon } from '@eduksx/ui/lucide';
@@ -21,7 +22,6 @@ import { useEffect, useState } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
-import BrandWordmark from '@/components/brand-wordmark';
 import GlossaryIcon from '@/components/glossary-icon';
 import { Button } from '@/components/ui/button';
 import { can, hasAdminArea } from '@/lib/access';
