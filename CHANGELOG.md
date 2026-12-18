@@ -28,6 +28,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   unverändert (MIT, ISC, BSD-3-Clause), auch bei den Hauptversionen `mermaid` 13 und `rollup` 5. Die Liste hält nur den
   geprüften Stand fest, an `package.json` und `composer.json` ändert sich nichts.
 
+- **Mail-Protokoll und Testmail aus Core (#694):** Das Protokoll der versendeten Mails schreibt jetzt der Baustein von
+  `eduksx/core` (`Mail\MailLog`) in dieselbe Tabelle `mail_log`; die Bezeichnungen der Mails stehen in
+  `config/eduksx.php` (`mail_log.kinds`). `App\Support\MailLog`, `App\Mail\TestMail` und deren Ansicht entfallen.
+  Jede Mail steht genau einmal im Protokoll (Test). Die Testmail der Systemseite kommt aus Core und geht **sofort
+  statt über die Warteschlange**: Ein Fehler erscheint gleich auf der Seite, die drei Versuche entfallen. Die Mail
+  nennt neu den Versandweg.
+
 ### Doku
 
 - **Logformat und Einstellungen geprüft (#693):** `App\Logging\ModuleProcessor` und der Wrapper `App\Support\Settings`

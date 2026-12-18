@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Mail\TestMail;
 use App\Models\Role;
 use App\Models\UserAudit;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Mail\TestMail;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -44,7 +44,7 @@ class SystemTest extends TestCase
 
         $this->post('/admin/system/testmail', ['an' => 'empfang@example.org'])->assertRedirect()->assertSessionHas('status');
 
-        Mail::assertQueued(TestMail::class, fn (TestMail $mail): bool => $mail->hasTo('empfang@example.org'));
+        Mail::assertSent(TestMail::class, fn (TestMail $mail): bool => $mail->hasTo('empfang@example.org'));
         $this->assertTrue(UserAudit::query()->where('action', 'system.testmail')->where('result', 'ok')->exists());
     }
 

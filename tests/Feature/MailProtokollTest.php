@@ -2,23 +2,24 @@
 
 namespace Tests\Feature;
 
-use App\Mail\TestMail;
 use App\Models\Role;
-use App\Support\MailLog;
+use EduKSX\Core\Mail\MailLog;
+use EduKSX\Core\Mail\TestMail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** Mail-Protokoll (#463): ohne Inhalt, Adresse maskiert, Warteschlange, Löschfrist. */
+/** Mail-Protokoll (#463, seit #694 aus eduksx/core): ohne Inhalt, Adresse maskiert, Warteschlange, Löschfrist. */
 final class MailProtokollTest extends TestCase
 {
     public function test_versendete_mail_maskiert_ohne_inhalt(): void
     {
         config(['mail.default' => 'array']);
-        Mail::to('Lea.Muster@Schule.example')->send(new TestMail);
+        Mail::to('Lea.Muster@Schule.example')->send(new TestMail('Standard'));
 
+        $this->assertSame(1, DB::table('mail_log')->count());   // genau einmal, nicht doppelt (#694)
         $row = DB::table('mail_log')->first();
         $this->assertNotNull($row);
         $this->assertSame('TestMail', $row->kind);

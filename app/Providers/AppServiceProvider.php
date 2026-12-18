@@ -12,7 +12,6 @@ use App\Metrics\Metrics;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
-use App\Support\MailLog;
 use App\Support\Settings;
 use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
@@ -23,8 +22,6 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
-use Illuminate\Mail\Events\MessageSent;
-use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -86,9 +83,7 @@ class AppServiceProvider extends ServiceProvider
             $event->extendSocialite('microsoft', MicrosoftProvider::class);
         });
 
-        // Mail-Protokoll (#463): versendet bzw. nach allen Versuchen fehlgeschlagen, ohne Inhalt
-        Event::listen(fn (MessageSent $event) => MailLog::sent($event));
-        Event::listen(fn (JobFailed $event) => MailLog::failed($event));
+        // Mail-Protokoll (#463): Zuhörer meldet eduksx/core an (config/eduksx.php `mail_log`, #694)
 
         // Anmeldungen für die Metriken (#192)
         Event::listen(fn (Login $event) => Metrics::login('ok'));

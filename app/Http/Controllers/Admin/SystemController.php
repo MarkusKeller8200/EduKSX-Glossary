@@ -4,16 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Access\Audit;
 use App\Http\Controllers\Controller;
-use App\Mail\TestMail;
 use App\Models\User;
 use App\Support\AppVersion;
 use App\Support\ConfigCheck;
 use App\Support\DatabaseDump;
 use App\Support\DevBackups;
-use App\Support\MailLog;
 use App\Support\UpdateCheck;
 use App\Support\UpdateJobs;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Mail\MailLog;
+use EduKSX\Core\Mail\TestMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -166,7 +166,10 @@ class SystemController extends Controller
         ];
     }
 
-    /** Testmail über den wirksamen Versand (Umgebung bzw. Standard-Verbindung); je Verbindung testet der Core-Baustein. */
+    /**
+     * Testmail über den wirksamen Versand (Umgebung bzw. Standard-Verbindung); je Verbindung testet der Core-Baustein.
+     * Seit #694 die Testmail von eduksx/core: sofort und ohne Warteschlange, damit ein Fehler gleich hier erscheint.
+     */
     public function testMail(Request $request): RedirectResponse
     {
         $data = $request->validate(['an' => ['required', 'email', 'max:190']]);
@@ -174,7 +177,7 @@ class SystemController extends Controller
         abort_unless($user instanceof User, 403);
 
         try {
-            Mail::to((string) $data['an'])->send(new TestMail);
+            Mail::to((string) $data['an'])->send(new TestMail(MailConnections::labelForMailer((string) config('mail.default'))));
         } catch (Throwable $e) {
             // sicheres Fehlerverhalten: keine Zugangsdaten oder Stacktraces anzeigen
             Log::warning('Testmail fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
@@ -184,8 +187,6 @@ class SystemController extends Controller
         }
         Audit::log($user, $user, 'system.testmail', ['mailer' => config('mail.default')]);
 
-        return back()->with('status', config('queue.default') === 'sync'
-            ? 'Testmail versendet (bzw. ins Log geschrieben, falls MAIL_MAILER=log).'
-            : 'Testmail in die Warteschlange gestellt.');
+        return back()->with('status', 'Testmail versendet (bzw. ins Log geschrieben, falls MAIL_MAILER=log).');
     }
 }
