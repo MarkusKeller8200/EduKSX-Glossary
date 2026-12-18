@@ -26,6 +26,24 @@ final class DatabaseDump
     /** Flüchtige Tabellen: werden neu aufgebaut, enthalten Sitzungsdaten; nur in der SQLite-Kopie. */
     public const VOLATILE = ['sessions', 'cache', 'cache_locks'];
 
+    /**
+     * Vollständigen Abzug in der Oberfläche herunterladen (#734, Register Nr. 17, Architektur #133): nur in der
+     * Entwicklung (APP_ENV «local», «staging» oder «testing»; dev läuft mit «staging»). Auf test und produktion bleibt nur der Befehl
+     * `php artisan glossary:dump` auf dem Server (DEPLOY.md, «Datenbank-Abzug auf dem Server»).
+     */
+    public static function downloadAllowed(): bool
+    {
+        return self::isDevelopment();
+    }
+
+    /** Umgebungen der Entwicklung (Liste statt Ausschluss): fehlt APP_ENV oder ist es falsch, bleibt alles gesperrt. */
+    public const DEVELOPMENT_ENVIRONMENTS = ['local', 'staging', 'testing'];
+
+    public static function isDevelopment(): bool
+    {
+        return app()->environment(self::DEVELOPMENT_ENVIRONMENTS);
+    }
+
     public static function passwordRequired(): bool
     {
         return Settings::bool('dump.require_password');

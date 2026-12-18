@@ -81,9 +81,9 @@ class EmailChangeController extends Controller
         if (User::query()->whereRaw('lower(email) = ?', [$new])->exists()) {
             return redirect($target)->with('status', 'Diese Adresse wird schon für ein anderes Konto verwendet.');
         }
-        $old = $user->email;
         $user->forceFill(['email' => $new, 'email_verified_at' => now()])->save();
-        Audit::log($user, $user, 'account.email_changed', ['alt' => $old, 'neu' => $new]);
+        // ohne Adressen (#733): das Protokoll hält nur fest, dass die Adresse geändert wurde
+        Audit::log($user, $user, 'account.email_changed');
 
         return redirect($target)->with('status', 'E-Mail-Adresse geändert. Bitte künftig mit der neuen Adresse anmelden.');
     }

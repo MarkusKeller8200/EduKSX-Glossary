@@ -62,6 +62,7 @@ class UserController extends Controller
         'account.verified' => 'E-Mail bestätigt',
         'account.email_change_requested' => 'Änderung der E-Mail-Adresse angefragt',
         'account.email_changed' => 'E-Mail-Adresse geändert',
+        'audit.cleaned' => 'Protokoll bereinigt (Adressen, gelöschte Konten)',
         'account.password_reset' => 'Passwort über Link zurückgesetzt',
         'privacy.acknowledged' => 'Datenschutzerklärung zur Kenntnis genommen',
         'identity.linked' => 'Anmeldedienst verknüpft',

@@ -113,7 +113,8 @@ final class MasterSync
         } catch (Throwable $e) {
             $message = 'Abgleich fehlgeschlagen: '.self::describe($e).' Nichts übernommen; der nächste Lauf setzt beim letzten Stand fort.';
             self::saveState(['cursor' => $state['cursor'], 'last_run_at' => now()->toIso8601String(), 'ok' => false, 'message' => $message, 'counts' => []]);
-            Audit::log($actor, null, 'abgleich.run', ['reason' => self::describe($e)], 'failed', $actor === null ? 'Abgleich' : null);
+            // fester Grund statt Meldungstext im Protokoll (#733); die Meldung steht im Stand des Abgleichs
+            Audit::log($actor, null, 'abgleich.run', ['reason' => 'abgleich_failed', 'art' => class_basename($e)], 'failed', $actor === null ? 'Abgleich' : null);
             if (! $e instanceof RuntimeException && ! $e instanceof InvalidArgumentException) {
                 report($e);
             }

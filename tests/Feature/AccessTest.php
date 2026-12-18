@@ -72,7 +72,7 @@ class AccessTest extends TestCase
             $this->assertTrue(Gate::forUser($benutzer)->allows($permission));
         }
         $this->assertFalse($benutzer->needsTwoFactor());
-        $this->assertFalse(Gate::forUser($benutzer)->allows('administer'));
+        $this->assertFalse(Gate::forUser($benutzer)->allows('administration.access'));
 
         // Servicekonten sind privilegiert: zweiter Faktor nötig
         $this->assertTrue($orgAdmin->needsTwoFactor());

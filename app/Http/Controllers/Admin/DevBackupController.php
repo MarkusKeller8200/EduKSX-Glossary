@@ -77,7 +77,7 @@ class DevBackupController extends Controller
             Artisan::call('cache:clear');
         } catch (Throwable $e) {
             Log::warning('glossary.restore.failed', ['file' => $name, 'exception' => $e::class, 'message' => $e->getMessage()]);
-            Audit::log($user, null, 'system.restore', ['datei' => $name, 'fehler' => $e->getMessage()], 'failed');
+            Audit::log($user, null, 'system.restore', ['datei' => $name, 'reason' => 'restore_failed'], 'failed');   // fester Grund (#733)
 
             throw ValidationException::withMessages([$field => 'Wiederherstellung abgebrochen, Daten unverändert: '.$e->getMessage()]);
         } finally {
