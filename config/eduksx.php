@@ -145,14 +145,34 @@ return [
     ],
 
     /*
-    | Mail-Protokoll: das Glossary führt sein eigenes (App\Support\MailLog, #463) in derselben Tabelle; der Baustein
-    | von Core bleibt aus, sonst stünde jede Mail doppelt im Protokoll.
+    | Mail-Protokoll (#463): Baustein von eduksx/core (`EduKSX\Core\Mail\MailLog`, seit #694) in der Tabelle des
+    | Glossary (gleicher Aufbau). Core hört auf MessageSent und JobFailed; das Glossary meldet keine eigenen Zuhörer an,
+    | sonst stünde jede Mail doppelt im Protokoll. `kinds`: Bezeichnungen für die Systemseite.
     */
     'mail_log' => [
-        'enabled' => false,
+        'enabled' => true,
         'table' => 'mail_log',
         'retention_days' => 90,
         'namespaces' => ['App\\Mail\\', 'App\\Notifications\\'],
-        'kinds' => [],
+        'kinds' => [
+            'TestMail' => 'Testmail',
+            'ConfirmRegistration' => 'Registrierung bestätigen',
+            'ResetPasswordNotification' => 'Passwort zurücksetzen',
+            'ConfirmEmailChange' => 'Neue E-Mail-Adresse bestätigen',
+            'EmailChangeNotice' => 'Hinweis: E-Mail-Adresse geändert',
+            'InactivityNotice' => 'Hinweis vor Löschung (inaktiv)',
+            'OrganizationInvitationMail' => 'Einladung in eine Organisation',
+            'TwoFactorResetLink' => 'Zweiten Faktor zurücksetzen',
+            'TwoFactorRemoved' => 'Hinweis: zweiter Faktor entfernt',
+            'RecoveryCodesRenewed' => 'Hinweis: neue Wiederherstellungscodes',
+            'SecurityNotice' => 'Hinweis: Passwort bzw. zweiter Faktor geändert',
+            'ConfirmAccountDeletion' => 'Konto löschen bestätigen',
+            'InvitationAccepted' => 'Hinweis: Einladung angenommen',
+            'DomainMembersJoined' => 'Hinweis: Konten der Domain aufgenommen',
+            'JoinedByDomain' => 'Hinweis: in Organisation aufgenommen',
+            'RoleRequestDecided' => 'Bewerbung als Moderator/in entschieden',
+            'RoleRequestSubmitted' => 'Hinweis: neue Bewerbung als Moderator/in',
+            'SponsorDigest' => 'Hinweis an Paten: Prüfbedarf (monatlich)',
+        ],
     ],
 ];

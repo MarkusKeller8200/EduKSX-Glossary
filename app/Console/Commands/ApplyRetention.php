@@ -18,10 +18,10 @@ use App\Models\User;
 use App\Proposals\ProposalService;
 use App\Search\SearchMisses;
 use App\Statistics\Usage;
-use App\Support\MailLog;
 use App\Support\Settings;
 use DateTimeInterface;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Mail\MailLog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -124,7 +124,7 @@ class ApplyRetention extends Command
 
         // 6c. Mail-Protokoll (#463): 90 Tage
         $mails = $dry
-            ? DB::table('mail_log')->where('created_at', '<', now()->subDays(MailLog::RETENTION_DAYS))->count()
+            ? DB::table('mail_log')->where('created_at', '<', now()->subDays((int) config('eduksx.mail_log.retention_days', 90)))->count()
             : MailLog::prune();
         // fehlgeschlagene Aufträge (enthalten Empfänger): 30 Tage
         $failedQuery = DB::table('failed_jobs')->where('failed_at', '<', now()->subDays(30));

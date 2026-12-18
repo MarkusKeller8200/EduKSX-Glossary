@@ -15,6 +15,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **`eduksx/core` kommt von Packagist (EduKSX-Core #166):** `composer.json` bezieht das Paket nicht mehr über eine Git-Quelle;
   der Eintrag `repositories` entfällt, `composer.lock` ist nachgeführt. Version unverändert (0.8.0).
 
+- **Mail-Protokoll und Testmail aus Core (#694):** Das Protokoll der versendeten Mails schreibt jetzt der Baustein von
+  `eduksx/core` (`Mail\MailLog`) in dieselbe Tabelle `mail_log`; die Bezeichnungen der Mails stehen in
+  `config/eduksx.php` (`mail_log.kinds`). `App\Support\MailLog`, `App\Mail\TestMail` und deren Ansicht entfallen.
+  Jede Mail steht genau einmal im Protokoll (Test). Die Testmail der Systemseite kommt aus Core und geht **sofort
+  statt über die Warteschlange**: Ein Fehler erscheint gleich auf der Seite, die drei Versuche entfallen. Die Mail
+  nennt neu den Versandweg.
+
 ### Doku
 
 - Rechte-Matrix aus Core (#682), Vorbereitung: `docs/PLAN-RECHTE-MATRIX-2026-12.md` ordnet die 14 Rechte und sechs Rollen
