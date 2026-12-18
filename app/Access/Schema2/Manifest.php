@@ -8,11 +8,14 @@ use App\Access\Permission;
  * Entwurf des Berechtigungsmanifests nach Schema 2 (Rollenkonzept des Core, Etappe 6b, Modus `hybrid`; #682).
  *
  * Vorbau, ausgeschaltet: Das Manifest steht bewusst nicht unter `eduksx.access`, damit das bisherige Modell
- * unverändert gilt (E32). Umgeschaltet wird erst nach dem Entscheid zu EduKSX-Architektur #262:
+ * unverändert gilt (E32). Grundlage: EduKSX-Architektur KONZEPT-ROLLEN §8b (RO12–RO14, #262):
  *
- * - Lücke 1: Die vier Grundrechte jedes Kontos (`Permission::BASIC`) haben im Modus `hybrid` keinen Platz. Der Entwurf
- *   lässt sie ausserhalb des Manifests (Weg a in #262); sie bleiben Rechte des Glossary für jedes aktive Konto.
- * - Lücke 2: Moderation und Redaktion sind Plattformrollen (E41, E65), ihre Rechte damit `privileged` mit `step_up`.
+ * - Grundrechte des Kontos (RO12, GK1–GK10): {@see self::BASIC_RIGHTS} stehen nicht im Manifest; das Glossary prüft
+ *   sie selbst, nur für aktive Personenkonten. Servicekonten brauchen für Vorschläge das Recht `proposals.create` (GK5).
+ * - «Organisation gründen» ist kein Grundrecht, sondern Selbstgründung nach RO14 ({@see self::SELF_FOUNDING}).
+ * - Moderation ist eine fachliche Plattformrolle nach RO13 ({@see self::PROFESSIONAL_PLATFORM_ROLES}); die
+ *   Kennzeichnung im Manifest kommt mit EduKSX-Core #326, bis dahin gilt für sie E41. Redaktion, Benutzerverwaltung
+ *   und Servicekonten sind Plattformrollen nach E41.
  *
  * Zuordnung und Schnitt nach docs/PLAN-RECHTE-MATRIX-2026-12.md, Abschnitte 2 und 6.2. Die Rechte `settings.update`
  * und `system.manage` haben die Schutzklasse `system` und stehen in keiner Modulrolle (R8).
@@ -38,6 +41,26 @@ final class Manifest
         'system' => ['system.manage'],
     ];
 
+    /**
+     * Grundrechte des Kontos (RO12): bisheriges Recht → betroffene Daten (Ausweis nach GK7, docs/ROLLEN-RECHTE.md).
+     *
+     * @var array<string, string>
+     */
+    public const BASIC_RIGHTS = [
+        'propose' => 'eigene Vorschläge zu öffentlichen Begriffen, Anzeigename der einreichenden Person',
+        'export' => 'veröffentlichte Begriffe, ohne Angaben über Autorinnen und Autoren',
+        'personal-display' => 'eigene Darstellung der Begriffe (nur für die eigene Person)',
+    ];
+
+    /** Selbstgründung einer Organisation (RO14, SG1–SG7): kein Grundrecht und kein Recht im Manifest. */
+    public const SELF_FOUNDING = 'create-organization';
+
+    /** Recht für Servicekonten, die Vorschläge einreichen (GK5); für Personen bleibt es ein Grundrecht. */
+    public const SERVICE_PERMISSIONS = ['propose' => 'proposals.create'];
+
+    /** Fachliche Plattformrollen mit leichter Stufe der Vergabe (RO13, FP1–FP10); wirksam erst mit Core #326. */
+    public const PROFESSIONAL_PLATFORM_ROLES = ['moderator'];
+
     /** @var array<string, list<string>> Modulrollen nach Plan 6.2, ohne Grundrechte */
     public const ROLES = [
         'moderator' => ['proposals.review', 'terms.update'],
@@ -45,6 +68,7 @@ final class Manifest
         'user_manager' => ['users.manage'],
         'service_manager' => ['service_accounts.manage'],
         'org_service_manager' => ['org_service_accounts.manage'],
+        'proposal_service' => ['proposals.create'],   // nur Servicekonten (GK5, FP8: Vergabe nach E41)
     ];
 
     /** Bisherige Rolle, deren Recht 12 nur in der eigenen Organisation gilt (Plan U3). */
@@ -67,6 +91,7 @@ final class Manifest
             'schema' => 2,
             'mode' => 'hybrid',
             'abilities' => [
+                'proposals.create' => self::platform('Vorschläge einreichen (Servicekonten)', 'functional', 'write', ['service']),
                 'proposals.review' => self::platform('Vorschläge prüfen', 'functional', 'write'),
                 'terms.update' => self::platform('Begriffe bearbeiten (Entwurf)', 'functional', 'write', ['person', 'service']),
                 'terms.publish' => self::platform('Veröffentlichen und zurückziehen', 'functional', 'write', ['person', 'service']),
@@ -168,7 +193,7 @@ final class Manifest
     private static function previous(array $abilities): array
     {
         $out = [];
-        foreach (self::PERMISSIONS as $permission => $mapped) {
+        foreach ([...self::PERMISSIONS, ...array_map(fn (string $a): array => [$a], self::SERVICE_PERMISSIONS)] as $permission => $mapped) {
             if (array_intersect($mapped, $abilities) !== []) {
                 $out[] = $permission;
             }

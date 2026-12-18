@@ -31,7 +31,7 @@ class RollenmodellVorbauTest extends TestCase
         $abilities = array_keys(Manifest::definition()['abilities']);
         foreach (Permission::keys() as $permission) {
             if (Permission::isBasic($permission)) {
-                $this->assertArrayNotHasKey($permission, Manifest::PERMISSIONS, 'Grundrechte bleiben ausserhalb (Architektur #262)');
+                $this->assertArrayNotHasKey($permission, Manifest::PERMISSIONS, 'Grundrechte bleiben ausserhalb (RO12)');
 
                 continue;
             }
@@ -40,6 +40,28 @@ class RollenmodellVorbauTest extends TestCase
                 $this->assertContains($ability, $abilities, $permission);
             }
         }
+    }
+
+    public function test_grundrechte_abschliessend_ausgewiesen(): void
+    {
+        // GK7: abschliessende Liste; «Organisation gründen» ist Selbstgründung nach RO14, kein Grundrecht
+        $this->assertSame(['propose', 'export', 'personal-display'], array_keys(Manifest::BASIC_RIGHTS));
+        $this->assertEqualsCanonicalizing(Permission::BASIC, [...array_keys(Manifest::BASIC_RIGHTS), Manifest::SELF_FOUNDING]);
+        foreach (array_keys(Manifest::BASIC_RIGHTS) as $permission) {
+            $this->assertSame(Permission::NORMAL, Permission::classOf($permission), $permission);   // GK4
+        }
+        // GK5: Servicekonten reichen Vorschläge nur über ein Recht im Manifest ein, nie über das Grundrecht
+        $ability = Manifest::definition()['abilities'][Manifest::SERVICE_PERMISSIONS['propose']];
+        $this->assertSame(['service'], $ability['actors']);
+        $this->assertContains('proposal_service', array_keys(Manifest::ROLES));
+        // RO13: nur die Moderation ist fachliche Plattformrolle; ihre Rechte sind fachlich und ohne Aussenwirkung
+        $this->assertSame(['moderator'], Manifest::PROFESSIONAL_PLATFORM_ROLES);
+        foreach (Manifest::ROLES['moderator'] as $right) {
+            $this->assertSame('functional', Manifest::definition()['abilities'][$right]['category']);
+        }
+        $this->assertNotContains('terms.publish', Manifest::ROLES['moderator']);
+        $this->assertNotContains('terms.update_official', Manifest::ROLES['moderator']);
+        $this->assertNotContains('terms.import', Manifest::ROLES['moderator']);
     }
 
     public function test_zerlegung_der_standardrollen(): void
