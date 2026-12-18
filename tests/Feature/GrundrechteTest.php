@@ -4,9 +4,14 @@ namespace Tests\Feature;
 
 use App\Access\BasicRightRefused;
 use App\Access\BasicRights;
+use App\Glossary\GlossaryService;
+use App\Models\Proposal;
 use App\Models\Role;
+use App\Models\TermUserOverride;
+use App\Organizations\OrganizationService;
 use App\Proposals\ProposalService;
 use App\Support\Settings;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -81,6 +86,42 @@ class GrundrechteTest extends TestCase
         Settings::set($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'), ['limits.exports_per_day' => 1]);
         $this->actingAs($user)->get('/export?format=csv')->assertOk();
         $this->actingAs($user)->get('/export?format=csv')->assertStatus(429);
+    }
+
+    public function test_eigene_daten_loeschen_und_zurueckziehen_auch_abgeschaltet(): void
+    {
+        // P9 Auflage 45: Abschalten nimmt niemandem die eigenen Daten
+        $glossary = app(GlossaryService::class);
+        $term = $glossary->publish($glossary->save(null, ['official_abbreviation' => 'SL', 'official_name' => 'Schulleitung'], null, true), null);
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        app(OrganizationService::class)->create($user, 'Schule Lea');
+        $this->actingAs($user)->put("/begriffe/{$term->slug}/meine-darstellung", ['name_override' => 'Leitung'])->assertRedirect();
+        $proposal = app(ProposalService::class)->submit(null, $this->neuerBegriff(), null, $user);
+        $this->assertSame(1, TermUserOverride::query()->where('user_id', $user->id)->count());
+
+        Settings::set($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'), ['rights.personal_display' => false, 'rights.propose' => false]);
+        $user = $user->fresh() ?? $user;
+        $this->assertFalse($user->hasPermission('personal-display'));
+
+        // Neues anlegen abgewiesen, Löschen und Zurückziehen gehen
+        $this->actingAs($user)->put("/begriffe/{$term->slug}/meine-darstellung", ['name_override' => 'Neu'])->assertForbidden();
+        $this->actingAs($user)->delete("/begriffe/{$term->slug}/meine-darstellung")->assertRedirect();
+        $this->assertSame(0, TermUserOverride::query()->where('user_id', $user->id)->count());
+
+        $this->actingAs($user)->get('/vorschlaege')->assertOk();
+        $this->actingAs($user)->post("/vorschlaege/{$proposal->id}/zurueckziehen")->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('withdrawn', Proposal::query()->findOrFail($proposal->id)->status);
+        $this->actingAs($user)->get('/vorschlaege/neu')->assertForbidden();
+    }
+
+    public function test_schluessel_der_drosselung_ohne_kennung(): void
+    {
+        // P9 Auflage 53: Schlüssel gehasht, die Kennung des Kontos steht nicht im Zwischenspeicher
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        BasicRights::use('export', $user);
+        $hashed = 'grundrecht:export:'.hash_hmac('sha256', $user->id, (string) config('app.key'));
+        $this->assertTrue(Cache::has($hashed) || Cache::has($hashed.':timer'));
+        $this->assertFalse(Cache::has('grundrecht:export:'.$user->id));
     }
 
     public function test_grundrechte_sind_einstellungen(): void

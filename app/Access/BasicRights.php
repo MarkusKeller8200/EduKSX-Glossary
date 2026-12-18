@@ -47,7 +47,8 @@ final class BasicRights
         if ($user === null || $setting === null) {
             return;
         }
-        $key = 'grundrecht:'.$right.':'.$user->id;
+        // Schlüssel der Drosselung ohne Kennung im Klartext (P9 Auflage 53, wie Core #305)
+        $key = 'grundrecht:'.$right.':'.hash_hmac('sha256', $user->id, (string) config('app.key'));
         $max = max(1, (int) Settings::get($setting));
         if (RateLimiter::tooManyAttempts($key, $max)) {
             // nur der erste Treffer im Zeitraum ins Protokoll, sonst füllt ein Skript das Protokoll

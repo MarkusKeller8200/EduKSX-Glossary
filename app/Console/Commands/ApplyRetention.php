@@ -10,6 +10,7 @@ use App\Mail\InactivityNotice;
 use App\Models\Category;
 use App\Models\ImportBatch;
 use App\Models\Organization;
+use App\Models\OrganizationJoinRequest;
 use App\Models\Proposal;
 use App\Models\Role;
 use App\Models\RoleRequest;
@@ -37,6 +38,7 @@ use Throwable;
  *   Ohne Mailversand kein Hinweis und darum auch keine Löschung.
  * - Audit-Protokoll: Einträge älter als die Aufbewahrungsfrist (vorläufig 5 Jahre) löschen.
  * - Vorschläge (#113): 24 Monate nach Abschluss ohne Personenbezug («Community»).
+ * - Beitrittsanfragen an eine Organisation: nach 14 Tagen verfallen.
  */
 class ApplyRetention extends Command
 {
@@ -137,6 +139,10 @@ class ApplyRetention extends Command
         $requests = $dry
             ? DB::table('role_requests')->where('status', '!=', 'open')->where('decided_at', '<', now()->subMonths(RoleRequest::RETENTION_MONTHS))->count()
             : RoleRequests::prune();
+        // 6e. Beitrittsanfragen über den Vorschlag der Domain (P9 Auflage 43): nach 14 Tagen verfallen
+        $joins = $dry
+            ? OrganizationJoinRequest::query()->where('created_at', '<=', now()->subDays(OrganizationJoinRequest::DAYS))->count()
+            : OrganizationJoinRequest::purgeExpired();
 
         // 7. Papierkorb (#286): nach der Frist endgültig löschen
         $trashed = 0;
@@ -153,7 +159,7 @@ class ApplyRetention extends Command
         $prefix = $dry ? 'Würde: ' : '';
         $this->info("{$prefix}{$pending->count()} unbestätigte Registrierungen und {$scheduled->count()} vorgemerkte Konten gelöscht, {$notified} Hinweise gesendet, "
             ."{$deleted} inaktive Konten gelöscht, {$audit} Protokolleinträge und {$imports} Import-Protokolle entfernt, "
-            ."{$proposals} Vorschläge ohne Personenbezug, {$misses} Suchen ohne Treffer, {$keys} Idempotency-Keys, {$mails} Einträge im Mail-Protokoll, {$requests} Bewerbungen, {$trashed} Einträge aus dem Papierkorb.");
+            ."{$proposals} Vorschläge ohne Personenbezug, {$misses} Suchen ohne Treffer, {$keys} Idempotency-Keys, {$mails} Einträge im Mail-Protokoll, {$requests} Bewerbungen, {$joins} Beitrittsanfragen, {$trashed} Einträge aus dem Papierkorb.");
 
         return self::SUCCESS;
     }

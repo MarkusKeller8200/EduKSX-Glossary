@@ -15,6 +15,7 @@ use App\Http\Middleware\ContentSecurityPolicy;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
+use App\Organizations\PlatformChange;
 use App\Support\Settings;
 use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
@@ -58,6 +59,11 @@ class AppServiceProvider extends ServiceProvider
         DataClasses::register();
         ServiceAccountManager::register();
         DataChanges::resolveActorUsing(function (): Actor {
+            // Änderung durch die Verwaltung der Plattform an einer Organisation: ohne Namen (P9 Auflage 47)
+            $platform = PlatformChange::actor();
+            if ($platform !== null) {
+                return $platform;
+            }
             $user = auth()->user();
             $user = $user instanceof User ? $user : null;
 
@@ -115,20 +121,14 @@ class AppServiceProvider extends ServiceProvider
             if (! $event->user instanceof User || ! app()->bound('session')) {
                 return;
             }
-            // über die Domain aufgenommen (#462): einmal darauf hinweisen
+            // Beitrittsanfrage über die Domain bestätigt (#462, P9 Auflage 43): einmal darauf hinweisen
             $domain = app(OrganizationService::class)->pendingDomainNotice($event->user);
             if ($domain !== null) {
-                session()->flash('status', "Sie wurden über die Domain Ihrer E-Mail-Adresse in die Organisation «{$domain}» aufgenommen. Austreten unter «Mein Konto → Meine Organisation».");
+                session()->flash('status', "Ihre Beitrittsanfrage wurde bestätigt: Sie sind jetzt Mitglied von «{$domain}». Austreten unter «Mein Konto → Meine Organisation».");
 
                 return;
             }
-            // Einladung älter als das Konto, Adresse bestätigt (#461): auch nachträglich bei der Anmeldung annehmen
-            $joined = app(OrganizationService::class)->joinOnVerifiedEmail($event->user, 'Anmeldung');
-            if ($joined !== null) {
-                session()->flash('status', "Einladung angenommen: Sie sind jetzt Mitglied von «{$joined->name}». Austreten unter «Mein Konto → Meine Organisation».");
-
-                return;
-            }
+            // Einladungen nimmt die Person selbst an, auch nach der Registrierung (P9 Auflage 44)
             $names = app(OrganizationService::class)->pendingInvitationNames($event->user);
             if ($names !== []) {
                 session()->flash('status', 'Einladung in die Organisation «'.implode('», «', $names).'» – unter «Mein Konto → Meine Organisation» annehmen oder ablehnen.');

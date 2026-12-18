@@ -12,11 +12,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Übernahme der bisherigen Rollen vorbereitet, noch ausgeschaltet. Rechte und Rollen ändern sich nicht.
   **Selbst gegründete Organisationen:** Ein Konto gründet höchstens eine Organisation; nach dem Löschen gilt eine
   Sperrfrist (Einstellung «Sperrfrist für eine neue Gründung», Vorgabe 90 Tage). Je Organisation höchstens 50 offene
-  Einladungen, gültig 14 Tage. Über die E-Mail-Domain wird niemand mehr automatisch aufgenommen: Konten mit der Domain
-  sehen die Organisation als Vorschlag und treten selbst bei; bestehende Schalter sind ausgeschaltet. Organisationen
-  sind als «nicht verifiziert» gekennzeichnet, bis die Verwaltung sie prüft; sie lassen sich melden, und die Verwaltung
-  kann sie umbenennen, sperren oder als verifiziert markieren. Bei der Löschung eines Kontos entfällt die Angabe, wer
-  eine Organisation gegründet hat.
+  Einladungen, gültig 14 Tage. Über die E-Mail-Domain wird niemand mehr automatisch aufgenommen: Schalten die
+  Organisations-Admins den Vorschlag über die Domain ein, sehen Konten mit der Domain die Organisation als Vorschlag
+  und fragen den Beitritt an; ein Organisations-Admin bestätigt oder lehnt ab (Anfragen verfallen nach 14 Tagen). Die
+  Zahl der Konten mit der Domain steht nicht mehr auf der Seite. Auch wer sich mit einer eingeladenen Adresse
+  registriert, nimmt die Einladung unter «Meine Organisation» selbst an. Organisationen sind als «nicht verifiziert»
+  gekennzeichnet, bis die Verwaltung sie prüft; sie lassen sich melden (die Organisation erfährt nicht, wer gemeldet
+  hat; höchstens eine Mail an die Verwaltung je Organisation und Tag), und die Verwaltung kann sie umbenennen, sperren
+  oder als verifiziert markieren. Bei Sperre, Entsperrung und Umbenennung erhalten die Organisations-Admins eine Mail;
+  im Verlauf steht «Verwaltung der Plattform» statt eines Namens. Tokens der Servicekonten einer gesperrten
+  Organisation werden abgewiesen. Das Protokoll nennt Organisationen nur noch mit ihrer Kennung. Die Sperrfrist für
+  eine neue Gründung steht am Konto und geht mit ihm. Bei der Löschung eines Kontos entfällt die Angabe, wer eine
+  Organisation gegründet hat. Eigene Darstellungen löschen und eigene Vorschläge zurückziehen geht auch, wenn das
+  Grundrecht abgeschaltet ist.
 - **Core 0.9.0 (Vorbereitung):** Das Glossary baut auf dem Stand von `eduksx/core` nach 0.8.0 auf. Bis Core 0.9.0
   erscheint, verweist `composer.json` auf `dev-main as 0.9.0`; vor dem Release kommt wieder eine feste Version hinein.
 - **Servicekonten aus Core (#697):** Anlegen, Tokens, Scopes, Prüfung und Protokoll laufen über

@@ -94,17 +94,17 @@ class RegisterController extends Controller
         if ($account === null || ! hash_equals(sha1($account->email), $hash)) {
             return redirect('/anmelden')->withErrors(['email' => 'Der Link ist ungültig. Bitte nochmals registrieren.']);
         }
-        $joined = null;
+        $invited = [];
         if ($account->isPending()) {
             $account->forceFill(['status' => 'active', 'email_verified_at' => now()])->save();
             Audit::log($account, $account, 'account.verified');
-            // Einladung an diese Adresse: jetzt Mitglied (#461)
-            // Über die Domain der Adresse nur noch ein Vorschlag unter «Meine Organisation» (RO14 SG5)
-            $joined = app(OrganizationService::class)->joinOnVerifiedEmail($account, 'Registrierung');
+            // Einladung an diese Adresse: kein automatischer Beitritt mehr, die Person nimmt sie selbst an (#461,
+            // P9 Auflage 44); über die Domain nur ein Vorschlag unter «Meine Organisation» (RO14 SG5)
+            $invited = app(OrganizationService::class)->pendingInvitationNames($account);
         }
 
         return redirect('/anmelden')->with('status', 'E-Mail-Adresse bestätigt. Sie können sich jetzt anmelden.'
-            .($joined !== null ? ' Sie sind jetzt Mitglied von «'.$joined->name.'» (verlassen unter «Mein Konto → Meine Organisation»).' : ''));
+            .($invited !== [] ? ' Einladung in die Organisation «'.implode('», «', $invited).'» – nach der Anmeldung unter «Mein Konto → Meine Organisation» annehmen oder ablehnen.' : ''));
     }
 
     /** Bestätigungslink senden; ein Ausfall des Mailversands blockiert die Registrierung nicht. */

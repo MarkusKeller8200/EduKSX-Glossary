@@ -3,17 +3,21 @@
 namespace Tests\Feature;
 
 use App\Access\AccessDenied;
-use App\Mail\DomainMembersJoined;
+use App\Access\Service\ServiceAccountManager;
+use App\Mail\JoinRequested;
+use App\Mail\OrganizationChangedByPlatform;
 use App\Mail\OrganizationInvitationMail;
 use App\Mail\OrganizationReported;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationJoinRequest;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
 use App\Support\Settings;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -76,6 +80,9 @@ final class SelbstgruendungTest extends TestCase
         [$organization, $admin] = $this->organisation();
         $this->actingAs($admin);
         $this->organizations->delete($admin, $organization);
+        // Frist am Konto, nicht im Papierkorb (P9 Auflage 50)
+        $this->assertNotNull($admin->fresh()?->organization_founding_blocked_until);
+        Organization::onlyTrashed()->whereKey($organization->id)->update(['created_by_id' => null]);
 
         $this->expectDenied(fn () => $this->organizations->create($admin, 'Neue Schule'), 'erst ab dem');
 
@@ -109,8 +116,9 @@ final class SelbstgruendungTest extends TestCase
         $after = ($user->fresh() ?? $user)->roleKeys();
         $this->assertSame([Role::ORG_ADMIN], array_values(array_diff($after, $before)));
         $this->assertSame([], array_filter($after, fn (string $k): bool => str_starts_with($k, 'governance')));
-        // Gründung und erste Zuweisung im Protokoll
-        $this->assertTrue(UserAudit::query()->where('action', 'organization.created')->where('result', 'ok')->exists());
+        // Gründung und erste Zuweisung im Protokoll, mit Kennung statt Name (P9 Auflage 49)
+        $audit = UserAudit::query()->where('action', 'organization.created')->where('result', 'ok')->firstOrFail();
+        $this->assertSame(['organization_id' => $organization->id], $audit->new_values);
         $this->assertSame($user->id, $organization->created_by_id);
     }
 
@@ -169,46 +177,100 @@ final class SelbstgruendungTest extends TestCase
 
     // ---------- SG5 ----------
 
-    public function test_sg5_keine_automatische_aufnahme_nur_vorschlag(): void
+    public function test_sg5_keine_automatische_aufnahme_vorschlag_nur_mit_bestaetigung(): void
     {
         [$organization, $admin] = $this->organisation();
         $this->actingAs($admin)->put('/organisation/domain', ['setzen' => true])->assertSessionHasNoErrors();
         $lea = $this->konto('lea@schule-muster.example');
 
-        // Einschalten abgewiesen und protokolliert, Abschalten erlaubt
-        $this->expectDenied(fn () => $this->organizations->setDomainAutoJoin($admin, $organization, true), 'gibt es nicht mehr');
-        $this->assertTrue(UserAudit::query()->where('action', 'organization.domain_auto_join')->where('result', 'denied')->exists());
-        $this->organizations->setDomainAutoJoin($admin, $organization, false);
-        $this->assertNull($this->organizations->membershipOf($lea));
+        // ohne Opt-in kein Vorschlag (P9 Auflage 43)
+        $this->actingAs($lea)->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('vorschlag', null));
+        $this->organizations->setDomainSuggestion($admin, $organization->fresh() ?? $organization, true);
+        $this->assertTrue(UserAudit::query()->where('action', 'organization.domain_suggestion')->where('result', 'ok')->exists());
 
         // Vorschlag auf der Seite, mit Kennzeichen
         $this->actingAs($lea)->get('/organisation')->assertInertia(fn (Assert $p) => $p
             ->where('vorschlag.id', $organization->id)
             ->where('vorschlag.name', 'Schule Muster')
-            ->where('vorschlag.verifiziert', false));
+            ->where('vorschlag.verifiziert', false)
+            ->where('vorschlag.angefragt', false));
 
-        // selbst beitreten
+        // Beitritt anfragen: noch kein Mitglied, Anfrage einmal
         $this->post("/organisation/vorschlag/{$organization->id}")->assertSessionHasNoErrors();
+        $this->assertNull($this->organizations->membershipOf($lea));
+        $audit = UserAudit::query()->where('action', 'organization.join_requested')->where('actor_id', $lea->id)->firstOrFail();
+        $this->assertSame(['organization_id' => $organization->id], $audit->new_values);
+        Mail::assertQueued(JoinRequested::class, fn (JoinRequested $m): bool => $m->hasTo('admin@schule-muster.example'));
+        $this->post("/organisation/vorschlag/{$organization->id}")->assertSessionHasErrors('organisation');
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('vorschlag.angefragt', true));
+
+        // Admins sehen Name und Adresse, Mitglied erst nach Bestätigung
+        $this->actingAs($admin)->get('/organisation')->assertInertia(fn (Assert $p) => $p
+            ->where('anfragen.0.email', 'lea@schule-muster.example')
+            ->where('anfragen.0.name', $lea->name)
+            ->missing('organisation.domain.kandidaten'));
+        $request = OrganizationJoinRequest::query()->firstOrFail();
+        $this->post("/organisation/anfragen/{$request->id}/bestaetigen")->assertSessionHasNoErrors();
         $member = OrganizationMember::query()->where('user_id', $lea->id)->firstOrFail();
-        $this->assertSame([$organization->id, 'domain', 'member'], [$member->organization_id, $member->joined_via, $member->role]);
-        $audit = UserAudit::query()->where('action', 'organization.joined')->where('actor_id', $lea->id)->firstOrFail();
-        $this->assertSame(['organization_id' => $organization->id, 'via' => 'Vorschlag'], $audit->new_values);
-        Mail::assertQueued(DomainMembersJoined::class, fn (DomainMembersJoined $m): bool => $m->hasTo('admin@schule-muster.example'));
+        $this->assertSame([$organization->id, 'domain', 'member', 'active'], [$member->organization_id, $member->joined_via, $member->role, $member->status]);
+        $confirmed = UserAudit::query()->where('action', 'organization.join_confirmed')->firstOrFail();
+        $this->assertSame(['organization_id' => $organization->id], $confirmed->new_values);
+        $this->assertSame($lea->id, $confirmed->target_user_id);
 
         // danach kein Vorschlag mehr
         $this->assertNull($this->organizations->domainSuggestion($lea->fresh() ?? $lea));
     }
 
+    public function test_sg5_anfrage_ablehnen_verfallen_und_mit_konto_loeschen(): void
+    {
+        [$organization, $admin] = $this->organisation();
+        $organization->forceFill(['email_domain' => 'schule-muster.example', 'is_domain_suggestion' => true])->save();
+        $lea = $this->konto('lea@schule-muster.example');
+        $ben = $this->konto('ben@schule-muster.example');
+        $eva = $this->konto('eva@schule-muster.example');
+
+        // ablehnen: keine Mitgliedschaft, nur Kennungen im Protokoll
+        $request = $this->organizations->joinBySuggestion($lea, $organization);
+        $this->actingAs($admin)->post("/organisation/anfragen/{$request->id}/ablehnen")->assertSessionHasNoErrors();
+        $this->assertNull($this->organizations->membershipOf($lea));
+        $rejected = UserAudit::query()->where('action', 'organization.join_rejected')->firstOrFail();
+        $this->assertSame(['organization_id' => $organization->id], $rejected->new_values);
+
+        // nur Organisations-Admins entscheiden
+        $request = $this->organizations->joinBySuggestion($ben, $organization);
+        $this->actingAs($eva)->post("/organisation/anfragen/{$request->id}/bestaetigen")->assertSessionHasErrors('organisation');
+        $this->assertNull($this->organizations->membershipOf($ben));
+
+        // nach 14 Tagen verfallen
+        $this->travel(14)->days();
+        $this->travel(1)->minutes();
+        $this->expectDenied(fn () => $this->organizations->decideJoinRequest($admin, $request, true), 'verfallen');
+        $this->actingAs($admin)->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('anfragen', []));
+        $this->assertSame(0, OrganizationJoinRequest::query()->count());
+
+        // geht mit dem Konto
+        $this->organizations->joinBySuggestion($eva, $organization);
+        $eva->delete();
+        $this->assertSame(0, OrganizationJoinRequest::query()->count());
+
+        // Ausschalten verwirft offene Anfragen
+        $this->organizations->joinBySuggestion($ben->fresh() ?? $ben, $organization);
+        $this->organizations->setDomainSuggestion($admin, $organization, false);
+        $this->assertSame(0, OrganizationJoinRequest::query()->count());
+        $this->assertNull($this->organizations->domainSuggestion($ben->fresh() ?? $ben));
+    }
+
     public function test_sg5_vorschlag_nur_fuer_passende_bestaetigte_konten(): void
     {
         [$organization, $admin] = $this->organisation();
-        $organization->forceFill(['email_domain' => 'schule-muster.example'])->save();
+        $organization->forceFill(['email_domain' => 'schule-muster.example', 'is_domain_suggestion' => true])->save();
         $unbestaetigt = $this->konto('ben@schule-muster.example', false);
         $fremd = $this->konto('eva@andere.example');
 
         $this->actingAs($unbestaetigt)->post("/organisation/vorschlag/{$organization->id}")->assertSessionHasErrors('organisation');
         $this->actingAs($fremd)->post("/organisation/vorschlag/{$organization->id}")->assertSessionHasErrors('organisation');
         $this->assertSame(1, OrganizationMember::query()->count());
+        $this->assertSame(0, OrganizationJoinRequest::query()->count());
     }
 
     // ---------- SG6 ----------
@@ -224,7 +286,7 @@ final class SelbstgruendungTest extends TestCase
     public function test_sg6_melden_ohne_namen_der_meldenden_person(): void
     {
         [$organization] = $this->organisation();
-        $organization->forceFill(['email_domain' => 'schule-muster.example'])->save();
+        $organization->forceFill(['email_domain' => 'schule-muster.example', 'is_domain_suggestion' => true])->save();
         $plattform = $this->plattform();
         $lea = $this->konto('lea@schule-muster.example');
         $fremd = $this->konto('eva@andere.example');
@@ -235,6 +297,9 @@ final class SelbstgruendungTest extends TestCase
         Mail::assertQueued(OrganizationReported::class, fn (OrganizationReported $m): bool => $m->hasTo($plattform->email)
             && $m->reason === 'täuscht eine Schule oder Behörde vor' && ! str_contains(serialize($m), $lea->name));
 
+        // Akteur bleibt im Protokoll der Plattform (P9 Auflage 46, Variante «Nur die Plattform»)
+        $this->assertSame($lea->id, $audit->actor_id);
+
         // ungültiger Grund und nicht sichtbare Organisation abgewiesen
         $this->post("/organisation/{$organization->id}/melden", ['grund' => 'frei'])->assertSessionHasErrors('grund');
         $this->actingAs($fremd)->post("/organisation/{$organization->id}/melden", ['grund' => 'name'])->assertSessionHasErrors('organisation');
@@ -243,7 +308,7 @@ final class SelbstgruendungTest extends TestCase
     public function test_sg6_melden_begrenzt(): void
     {
         [$organization] = $this->organisation();
-        $organization->forceFill(['email_domain' => 'schule-muster.example'])->save();
+        $organization->forceFill(['email_domain' => 'schule-muster.example', 'is_domain_suggestion' => true])->save();
         $lea = $this->konto('lea@schule-muster.example');
         $this->actingAs($lea);
         foreach (range(1, 5) as $i) {
@@ -283,7 +348,7 @@ final class SelbstgruendungTest extends TestCase
     public function test_sg6_gesperrt_kein_beitritt(): void
     {
         [$organization, $admin] = $this->organisation();
-        $organization->forceFill(['email_domain' => 'schule-muster.example'])->save();
+        $organization->forceFill(['email_domain' => 'schule-muster.example', 'is_domain_suggestion' => true])->save();
         $this->organizations->invite($admin, $organization, 'lea@andere.example');
         $this->organizations->lockByPlatform($this->plattform(), $organization, true);
         $organization->refresh();
@@ -319,6 +384,74 @@ final class SelbstgruendungTest extends TestCase
         [$organization] = $this->organisation();
         $ohne = $this->userWithRoles([Role::ADMIN], 'ohne@plattform.example', false);
         $this->expectDenied(fn () => $this->organizations->verify($ohne, $organization), 'zweiten Faktor');
+    }
+
+    public function test_sg6_meldung_nie_im_verlauf_der_organisation_und_eine_mail_je_tag(): void
+    {
+        [$organization, $admin] = $this->organisation();
+        $organization->forceFill(['email_domain' => 'schule-muster.example', 'is_domain_suggestion' => true])->save();
+        $plattform = $this->plattform();
+        $lea = $this->konto('lea@schule-muster.example');
+        $ben = $this->konto('ben@schule-muster.example');
+        Cache::flush();
+
+        $this->actingAs($lea)->post("/organisation/{$organization->id}/melden", ['grund' => 'name'])->assertSessionHasNoErrors();
+        $this->actingAs($ben)->post("/organisation/{$organization->id}/melden", ['grund' => 'anderes'])->assertSessionHasNoErrors();
+        // zwei Meldungen im Protokoll, aber nur eine Mail je Organisation und Tag
+        $this->assertSame(2, UserAudit::query()->where('action', 'organization.reported')->where('result', 'ok')->count());
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(OrganizationReported::class, fn (OrganizationReported $m): bool => $m->hasTo($plattform->email));
+
+        // Organisations-Admins sehen die Meldung nie in ihrem Verlauf
+        $response = $this->actingAs($admin)->get('/organisation')->assertOk();
+        $verlauf = json_encode($response->viewData('page')['props']['verlauf'] ?? []) ?: '';
+        $this->assertStringNotContainsString('gemeldet', $verlauf);
+        $this->assertStringNotContainsString('reported', $verlauf);
+        $this->assertStringNotContainsString($lea->name, $verlauf);
+    }
+
+    public function test_sg6_plattform_aenderung_mail_an_admins_und_verlauf_ohne_namen(): void
+    {
+        [$organization, $admin] = $this->organisation();
+        $plattform = $this->plattform();
+        $plattform->forceFill(['first_name' => 'Petra', 'last_name' => 'Plattform'])->save();
+
+        $this->organizations->renameByPlatform($plattform, $organization, 'Privater Lesekreis');
+        $this->organizations->lockByPlatform($plattform, $organization->fresh() ?? $organization, true);
+        $this->organizations->lockByPlatform($plattform, $organization->fresh() ?? $organization, false);
+
+        foreach (['renamed', 'locked', 'unlocked'] as $change) {
+            Mail::assertQueued(OrganizationChangedByPlatform::class, fn (OrganizationChangedByPlatform $m): bool => $m->hasTo('admin@schule-muster.example')
+                && $m->change === $change && ! str_contains(serialize($m), 'Petra'));
+        }
+
+        // Verlauf der Organisation: «Verwaltung der Plattform» statt des Namens (P9 Auflage 47)
+        $response = $this->actingAs($admin)->get('/organisation')->assertOk();
+        $verlauf = collect($response->viewData('page')['props']['verlauf'] ?? []);
+        $this->assertTrue($verlauf->contains(fn (array $e): bool => $e['wer'] === 'Verwaltung der Plattform' && str_contains($e['details'], 'Privater Lesekreis')));
+        $this->assertTrue($verlauf->contains(fn (array $e): bool => $e['wer'] === 'Verwaltung der Plattform' && str_contains($e['details'], 'Gesperrt durch die Plattform')));
+        $this->assertStringNotContainsString('Petra', json_encode($verlauf->all()) ?: '');
+        // wer gehandelt hat, steht im Protokoll der Plattform
+        $this->assertSame($plattform->id, UserAudit::query()->where('action', 'organization.locked')->value('actor_id'));
+    }
+
+    public function test_sg6_gesperrte_organisation_token_abgewiesen(): void
+    {
+        [$organization, $admin] = $this->organisation();
+        $manager = app(ServiceAccountManager::class);
+        $account = $manager->create($admin, 'Intranet', 'Begriffe der Schule', ['glossary:terms.read']);
+        ['plain' => $plain] = $manager->createToken($admin, $account, 'Produktion', 30);
+        $header = ['Authorization' => "Bearer {$plain}"];
+        $this->getJson('/api/v1/org/terms', $header)->assertOk();
+
+        $plattform = $this->plattform();
+        $this->organizations->lockByPlatform($plattform, $organization, true);
+        $this->getJson('/api/v1/org/terms', $header)->assertForbidden()
+            ->assertJsonPath('type', fn (string $type): bool => str_ends_with($type, '/organization_locked'));
+        $this->assertDatabaseHas('service_account_audit', ['service_account_id' => $account->id, 'action' => 'token.used', 'result' => 'denied']);
+
+        $this->organizations->lockByPlatform($plattform, $organization->fresh() ?? $organization, false);
+        $this->getJson('/api/v1/org/terms', $header)->assertOk();
     }
 
     // ---------- SG7 ----------

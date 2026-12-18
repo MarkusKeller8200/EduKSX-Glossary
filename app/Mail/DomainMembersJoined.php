@@ -8,7 +8,11 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Hinweis an die Org-Admins: Konten mit der Domain der Organisation sind über den Vorschlag beigetreten (#462, RO14 SG5). */
+/**
+ * Hinweis an die Org-Admins: Konten mit der Domain der Organisation sind über den Vorschlag beigetreten (#462, RO14 SG5).
+ * Nicht mehr verwendet seit der Datenschutzprüfung P9 (Auflage 43): ersetzt durch {@see JoinRequested}. Bleibt, bis
+ * keine Aufträge mit dieser Klasse mehr in der Warteschlange stehen können.
+ */
 class DomainMembersJoined extends Mailable implements ShouldQueue
 {
     use Queueable;

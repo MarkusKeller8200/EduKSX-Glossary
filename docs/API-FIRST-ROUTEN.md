@@ -5,7 +5,7 @@ schreibende Web-Route nennt ihre API-Operation (Routen-Attribut `eduksx.operatio
 Geprüft von `tests/Feature/ApiFirstRoutenTest.php` mit der Liste `tests/ApiFirst/fehlende-operationen.php`; die
 Prüfung aus `eduksx/core` (Konformitätstest D8) kommt dazu, sobald es sie gibt.
 
-Zusammenfassung: 127 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme beantragt, 107 mit fehlender Operation.
+Zusammenfassung: 129 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme beantragt, 109 mit fehlender Operation.
 
 | Route                             | Methode | Pfad (ohne Präfix der Gruppe)                         | Controller                                   | Operation bzw. Art                                               | Status   |
 | --------------------------------- | ------- | ----------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | -------- |
@@ -25,10 +25,12 @@ Zusammenfassung: 127 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme be
 | `organization.update`             | PUT     | `/`                                                   | `OrganizationController@update`              | Operation fehlt                                                  | Offen    |
 | `organization.tenant`             | PUT     | `tenant`                                              | `OrganizationController@tenant`              | Operation fehlt                                                  | Offen    |
 | `organization.domain`             | PUT     | `domain`                                              | `OrganizationController@domain`              | Operation fehlt                                                  | Offen    |
-| `organization.domain.auto`        | PUT     | `domain/automatisch`                                  | `OrganizationController@domainAutoJoin`      | Operation fehlt                                                  | Offen    |
+| `organization.domain.suggestion`  | PUT     | `domain/vorschlag`                                    | `OrganizationController@domainSuggestion`    | Operation fehlt                                                  | Offen    |
 | `organization.destroy`            | POST    | `loeschen`                                            | `OrganizationController@destroy`             | Operation fehlt                                                  | Offen    |
 | `organization.leave`              | POST    | `austreten`                                           | `OrganizationController@leave`               | Operation fehlt                                                  | Offen    |
 | `organization.suggestion.join`    | POST    | `vorschlag/{organization}`                            | `OrganizationController@joinSuggestion`      | Operation fehlt                                                  | Offen    |
+| `organization.request.confirm`    | POST    | `anfragen/{joinRequest}/bestaetigen`                  | `OrganizationController@confirmJoinRequest`  | Operation fehlt                                                  | Offen    |
+| `organization.request.reject`     | POST    | `anfragen/{joinRequest}/ablehnen`                     | `OrganizationController@rejectJoinRequest`   | Operation fehlt                                                  | Offen    |
 | `organization.report`             | POST    | `{organization}/melden`                               | `OrganizationController@report`              | Operation fehlt                                                  | Offen    |
 | `organization.invite`             | POST    | `einladungen`                                         | `OrganizationController@invite`              | Operation fehlt                                                  | Offen    |
 | `organization.invitation.destroy` | DELETE  | `einladungen/{invitation}`                            | `OrganizationController@revokeInvitation`    | Operation fehlt                                                  | Offen    |

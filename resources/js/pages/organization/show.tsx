@@ -17,7 +17,8 @@ type DomainStand = {
     meine: string;
     meine_bestaetigt: boolean;
     oeffentlich: boolean;
-    kandidaten: number;
+    /** Vorschlag über die Domain eingeschaltet (Opt-in, P9 Auflage 43) */
+    vorschlag: boolean;
 };
 
 type Organisation = {
@@ -63,8 +64,22 @@ type MeineEinladung = {
     gueltig_bis: string;
 };
 
-/** Vorschlag über die Domain der bestätigten Adresse (RO14 SG5) */
-type DomainVorschlag = { id: string; name: string; verifiziert: boolean };
+/** Vorschlag über die Domain der bestätigten Adresse (RO14 SG5); angefragt = Beitritt angefragt (P9 Auflage 43) */
+type DomainVorschlag = {
+    id: string;
+    name: string;
+    verifiziert: boolean;
+    angefragt: boolean;
+};
+
+/** Beitrittsanfrage nach dem Vorschlag (P9 Auflage 43), nur für Organisations-Admins */
+type Anfrage = {
+    id: number;
+    name: string;
+    email: string;
+    gestellt: string | null;
+    gueltig_bis: string | null;
+};
 
 type Anpassung = { slug: string; titel: string; geaendert: string | null };
 
@@ -102,6 +117,7 @@ type Props = {
     /** Grund, warum (noch) keine Gründung möglich ist (RO14 SG2) */
     gruenden_gesperrt: string | null;
     vorschlag: DomainVorschlag | null;
+    anfragen: Anfrage[];
     /** Gründe für «Organisation melden» (RO14 SG6): Schlüssel → Bezeichnung */
     meldegruende: Record<string, string>;
     /** nur für Organisations-Admins (#417) */
@@ -198,6 +214,7 @@ export default function OrganizationShow(props: Props) {
                         mitglieder={props.mitglieder}
                         admin={org.admin}
                     />
+                    {org.admin ? <Anfragen anfragen={props.anfragen} /> : null}
                     {org.admin ? (
                         <Vorschlaege vorschlaege={props.vorschlaege} />
                     ) : null}
@@ -557,6 +574,74 @@ function Mitglieder({
 }
 
 /** Vorschläge der Mitglieder (#148): erst nach Bestätigung durch einen Organisations-Admin in die Moderation. */
+/** Beitrittsanfragen nach dem Vorschlag über die Domain (P9 Auflage 43): bestätigen oder ablehnen. */
+function Anfragen({ anfragen }: { anfragen: Anfrage[] }) {
+    if (anfragen.length === 0) {
+        return null;
+    }
+    const entscheiden = async (a: Anfrage, bestaetigen: boolean) => {
+        const ok = await confirmAction(
+            bestaetigen
+                ? `${a.name} (${a.email}) als Mitglied aufnehmen?`
+                : `Anfrage von ${a.name} ablehnen?`,
+            {
+                confirmLabel: bestaetigen ? 'Bestätigen' : 'Ablehnen',
+                destructive: !bestaetigen,
+            },
+        );
+        if (ok) {
+            router.post(
+                `/organisation/anfragen/${a.id}/${bestaetigen ? 'bestaetigen' : 'ablehnen'}`,
+                {},
+                opts,
+            );
+        }
+    };
+
+    return (
+        <Abschnitt titel={`Beitrittsanfragen (${anfragen.length})`}>
+            <p className="mb-2 text-sm text-muted-foreground">
+                Konten mit einer bestätigten Adresse Ihrer Domain haben den
+                Beitritt angefragt. Mitglied werden sie erst nach Ihrer
+                Bestätigung; ohne Entscheid verfällt eine Anfrage nach 14 Tagen.
+            </p>
+            <ul className="grid gap-2">
+                {anfragen.map((a) => (
+                    <li
+                        key={a.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm"
+                    >
+                        <span>
+                            <span className="font-medium">{a.name}</span>{' '}
+                            <span className="break-all text-muted-foreground">
+                                {a.email}
+                                {a.gueltig_bis
+                                    ? ` – gültig bis ${a.gueltig_bis}`
+                                    : ''}
+                            </span>
+                        </span>
+                        <span className="flex flex-wrap gap-2">
+                            <Button
+                                size="sm"
+                                onClick={() => entscheiden(a, true)}
+                            >
+                                Bestätigen
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => entscheiden(a, false)}
+                            >
+                                Ablehnen
+                            </Button>
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </Abschnitt>
+    );
+}
+
 function Vorschlaege({ vorschlaege }: { vorschlaege: Vorschlag[] }) {
     return (
         <Abschnitt titel={`Vorschläge zur Bestätigung (${vorschlaege.length})`}>
@@ -1044,8 +1129,9 @@ function Abschnitt({
 }
 
 /**
- * Domain der Organisation (#462): aus der eigenen bestätigten Adresse. Konten mit dieser Domain sehen die Organisation
- * als Vorschlag und treten selbst bei; eine automatische Aufnahme gibt es nicht mehr (RO14 SG5, Entscheid 18.12.2026).
+ * Domain der Organisation (#462): aus der eigenen bestätigten Adresse. Mit eingeschaltetem Vorschlag (Opt-in, P9
+ * Auflage 43) sehen Konten mit dieser Domain die Organisation und fragen den Beitritt an; ein Organisations-Admin
+ * bestätigt. Eine automatische Aufnahme gibt es nicht mehr (RO14 SG5, Entscheid 18.12.2026).
  */
 function Domain({ domain }: { domain: DomainStand }) {
     const form = useForm<{ setzen: boolean }>({ setzen: true });
@@ -1057,17 +1143,23 @@ function Domain({ domain }: { domain: DomainStand }) {
         domain.meine_bestaetigt &&
         !domain.oeffentlich &&
         domain.meine !== domain.aktuell;
+    const vorschlagForm = useForm<{ an: boolean }>({ an: false });
+    const vorschlagSetzen = (wert: boolean) => {
+        vorschlagForm.transform(() => ({ an: wert }));
+        vorschlagForm.put('/organisation/domain/vorschlag', opts);
+    };
 
     return (
         <>
             <h3 className="mt-6 text-sm font-semibold">Domain</h3>
             <p className="mt-1 text-sm text-muted-foreground">
                 Die Domain Ihrer bestätigten E-Mail-Adresse gilt als Domain der
-                Organisation (eine je Organisation). Konten mit einer
-                bestätigten Adresse dieser Domain und ohne Organisation sehen
-                Ihre Organisation als Vorschlag und treten selbst bei; Sie
-                erhalten dann eine Mail. Automatisch aufgenommen wird niemand.
-                Öffentliche Mail-Anbieter sind ausgeschlossen.
+                Organisation (eine je Organisation). Öffentliche Mail-Anbieter
+                sind ausgeschlossen. Schalten Sie den Vorschlag ein, sehen
+                Konten mit einer bestätigten Adresse dieser Domain und ohne
+                Organisation Ihre Organisation als Vorschlag und können den
+                Beitritt anfragen; Sie erhalten dann eine Mail und bestätigen
+                oder lehnen ab. Automatisch aufgenommen wird niemand.
             </p>
             <p className="mt-2 text-sm">
                 {domain.aktuell ? (
@@ -1104,10 +1196,19 @@ function Domain({ domain }: { domain: DomainStand }) {
                         : 'Dazu zuerst die eigene E-Mail-Adresse bestätigen.'}
                 </p>
             ) : null}
-            {domain.aktuell && domain.kandidaten > 0 ? (
-                <p className="mt-2 text-sm text-muted-foreground">
-                    Zurzeit sehen {domain.kandidaten} Konto/Konten ohne
-                    Organisation den Vorschlag.
+            {domain.aktuell ? (
+                <p className="mt-2 text-sm">
+                    Vorschlag über die Domain:{' '}
+                    {domain.vorschlag ? 'eingeschaltet' : 'ausgeschaltet'}
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="ml-2"
+                        disabled={vorschlagForm.processing}
+                        onClick={() => vorschlagSetzen(!domain.vorschlag)}
+                    >
+                        {domain.vorschlag ? 'Ausschalten' : 'Einschalten'}
+                    </Button>
                 </p>
             ) : null}
             <InputError
@@ -1131,7 +1232,7 @@ function Verifiziert({ verifiziert }: { verifiziert: boolean }) {
     );
 }
 
-/** Vorschlag über die Domain der eigenen bestätigten Adresse (RO14 SG5): selbst beitreten oder melden. */
+/** Vorschlag über die Domain der eigenen bestätigten Adresse (RO14 SG5): Beitritt anfragen oder melden. */
 function Vorschlag({
     vorschlag,
     gruende,
@@ -1141,8 +1242,8 @@ function Vorschlag({
 }) {
     const beitreten = async () => {
         const ok = await confirmAction(
-            `Der Organisation «${vorschlag.name}» beitreten? Ihre Organisations-Admins sehen dann Ihren Namen und Ihre E-Mail-Adresse und erhalten eine Mail. Austreten ist jederzeit möglich.`,
-            { confirmLabel: 'Beitreten' },
+            `Beitritt zur Organisation «${vorschlag.name}» anfragen? Ihre Organisations-Admins sehen dann Ihren Namen und Ihre E-Mail-Adresse, erhalten eine Mail und entscheiden. Erst nach ihrer Bestätigung sind Sie Mitglied; ohne Entscheid verfällt die Anfrage nach 14 Tagen.`,
+            { confirmLabel: 'Anfragen' },
         );
         if (ok) {
             router.post(`/organisation/vorschlag/${vorschlag.id}`, {}, opts);
@@ -1155,7 +1256,7 @@ function Vorschlag({
                 <span>
                     Ihre Adresse gehört zur Domain der Organisation{' '}
                     <span className="font-medium">{vorschlag.name}</span> –
-                    beitreten?
+                    Beitritt anfragen?
                 </span>
                 <Verifiziert verifiziert={vorschlag.verifiziert} />
             </p>
@@ -1166,9 +1267,18 @@ function Vorschlag({
                     Schule oder Behörde gehört.
                 </p>
             ) : null}
+            {vorschlag.angefragt ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                    Anfrage gestellt – ein Organisations-Admin entscheidet.
+                </p>
+            ) : null}
             <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" onClick={beitreten}>
-                    Beitreten
+                <Button
+                    size="sm"
+                    onClick={beitreten}
+                    disabled={vorschlag.angefragt}
+                >
+                    Beitritt anfragen
                 </Button>
                 <Melden organisationId={vorschlag.id} gruende={gruende} />
             </div>
@@ -1237,6 +1347,10 @@ function Melden({
                 Abbrechen
             </Button>
             <InputError message={form.errors.grund} />
+            <p className="basis-full text-xs text-muted-foreground">
+                Die Verwaltung der Plattform sieht, wer gemeldet hat; die
+                Organisation erfährt es nicht.
+            </p>
         </form>
     );
 }

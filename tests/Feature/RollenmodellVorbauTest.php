@@ -14,6 +14,7 @@ use EduKSX\Core\Access\AccessManifest;
 use EduKSX\Core\Access\PlatformAssignments;
 use EduKSX\Core\Access\PlatformRoleGranted;
 use EduKSX\Core\Access\RoleTakeoverSource;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -167,6 +168,23 @@ class RollenmodellVorbauTest extends TestCase
         $this->assertStringNotContainsString('zuweisung-1', $html);
     }
 
+    public function test_meldung_ohne_empfaenger_oder_mailversand_warnt_im_log(): void
+    {
+        // P9 Auflage 52: Die Meldung geht nicht still verloren; die Warnung enthält keine Kennungen
+        Mail::fake();
+        Log::spy();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@plattform.example']);
+        (new PlatformGrantNotice)->handle(new PlatformRoleGranted('zuweisung-1'));
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => str_contains($message, 'keine Empfänger')
+            && ! str_contains($message.json_encode($context), 'zuweisung-1'))->once();
+
+        config(['mail.default' => 'log']);
+        (new PlatformGrantNotice)->handle(new PlatformRoleGranted('zuweisung-2'));
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'kein Mailversand'))->once();
+        Mail::assertNothingOutgoing();
+    }
+
+    /** @return array{platform: list<string>, organization: list<string>, unmapped: list<string>} */
     private function split(string $key): array
     {
         return Manifest::split($key, Role::byKey($key)->permissionKeys());

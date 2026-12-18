@@ -61,10 +61,10 @@ final class Purposes
             'purpose' => 'Organisationen (Schulen, Gemeinden): Mitglieder, Einladungen, Darstellung der Organisation',
             'basis' => 'Nutzungsbedingungen; Organisation durch eine berechtigte Person angelegt',
             'scope' => 'Organisation',
-            'subjects' => 'Mitglieder und eingeladene Personen einer Organisation',
+            'subjects' => 'Mitglieder, eingeladene und anfragende Personen einer Organisation',
             'recipients' => 'Mitglieder der Organisation; Servicekonten der Organisation (Scope glossary:terms.read)',
-            'retention' => 'Einladungen bis Ablauf; Organisation im Papierkorb 30 Tage, dann endgültig',
-            'tables' => ['organizations', 'organization_members', 'organization_invitations', 'term_organization_overrides'],
+            'retention' => 'Einladungen bis Ablauf; Beitrittsanfragen 14 Tage bzw. bis zum Entscheid; Organisation im Papierkorb 30 Tage, dann endgültig',
+            'tables' => ['organizations', 'organization_members', 'organization_invitations', 'organization_join_requests', 'term_organization_overrides'],
             'operations' => ['listOrganizationTerms', 'getOrganizationTerm'],
         ],
         'personal_display' => [

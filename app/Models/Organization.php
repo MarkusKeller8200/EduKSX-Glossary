@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $entra_tenant_id Microsoft-Tenant (X3, #284), eindeutig
  * @property string|null $email_domain Domain der Organisation (#462), eindeutig
  * @property bool $is_domain_auto_join Konten der Domain automatisch aufnehmen (#462); seit RO14 SG5 immer aus
+ * @property bool $is_domain_suggestion Konten der Domain sehen die Organisation als Vorschlag und fragen den Beitritt an
+ *           (Opt-in der Organisations-Admins, Datenschutzprüfung P9 Auflage 43)
  * @property CarbonImmutable|null $verified_at durch die Plattform verifiziert (RO14 SG6); null = «nicht verifiziert»
  * @property CarbonImmutable|null $locked_at durch die Plattform gesperrt (RO14 SG6)
  * @property CarbonImmutable|null $created_at
@@ -45,7 +47,7 @@ class Organization extends Model
     protected function casts(): array
     {
         return ['created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime', 'is_domain_auto_join' => 'boolean',
-            'verified_at' => 'immutable_datetime', 'locked_at' => 'immutable_datetime'];
+            'is_domain_suggestion' => 'boolean', 'verified_at' => 'immutable_datetime', 'locked_at' => 'immutable_datetime'];
     }
 
     /** Durch die Rechteverwaltung der Plattform verifiziert (RO14 SG6). */

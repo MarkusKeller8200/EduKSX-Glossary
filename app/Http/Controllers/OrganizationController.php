@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Access\AccessDenied;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationJoinRequest;
 use App\Models\OrganizationMember;
 use App\Models\OrganizationTermOverride;
 use App\Models\Proposal;
@@ -60,13 +61,16 @@ class OrganizationController extends Controller
             'darf_gruenden' => $member === null && $user->hasPermission('create-organization'),
             // Sperrfrist bzw. schon gegründet (RO14 SG2)
             'gruenden_gesperrt' => $member === null && $user->hasPermission('create-organization') ? $this->organizations->foundingBlockedReason($user) : null,
-            // Vorschlag über die Domain der bestätigten Adresse (RO14 SG5): die Person tritt selbst bei
+            // Vorschlag über die Domain der bestätigten Adresse (RO14 SG5): die Person fragt an, ein Organisations-Admin
+            // bestätigt (P9 Auflage 43)
             'vorschlag' => null,
+            'anfragen' => [],
             'meldegruende' => OrganizationService::REPORT_REASONS,
         ];
         $suggestion = $this->organizations->domainSuggestion($user);
         if ($suggestion !== null) {
-            $props['vorschlag'] = ['id' => $suggestion->id, 'name' => $suggestion->name, 'verifiziert' => $suggestion->isVerified()];
+            $props['vorschlag'] = ['id' => $suggestion->id, 'name' => $suggestion->name, 'verifiziert' => $suggestion->isVerified(),
+                'angefragt' => $this->organizations->joinRequestOf($user)?->organization_id === $suggestion->id];
         }
         if ($member === null || $organization === null) {
             return Inertia::render('organization/show', $props);
@@ -91,7 +95,8 @@ class OrganizationController extends Controller
                 'meine' => OrganizationService::domainOf($user->email),
                 'meine_bestaetigt' => $user->email_verified_at !== null,
                 'oeffentlich' => in_array(OrganizationService::domainOf($user->email), OrganizationService::PUBLIC_DOMAINS, true),
-                'kandidaten' => $this->organizations->countDomainCandidates($organization),
+                // Vorschlag nur nach Opt-in (P9 Auflage 43); keine Zahl der Konten mit dieser Domain (Auflage 55)
+                'vorschlag' => $organization->is_domain_suggestion,
             ] : null,
         ];
         if (! $member->isActive()) {
@@ -99,7 +104,7 @@ class OrganizationController extends Controller
         }
 
         if ($admin) {
-            // Einladungen nachträglich bereinigen (#461): schon Mitglied bzw. inzwischen registriert und bestätigt
+            // Einladungen nachträglich bereinigen (#461): schon Mitglied; aufgenommen wird niemand automatisch (P9 Auflage 44)
             $this->organizations->settleInvitations($organization);
         }
         $props['mitglieder'] = $organization->members()->with('user')->orderByRaw("case when role = 'admin' then 0 else 1 end")->get()
@@ -135,6 +140,14 @@ class OrganizationController extends Controller
                     'gueltig_bis' => $i->expires_at->toDateString(),
                     'von' => $i->invited_by_id !== null ? ($names[$i->invited_by_id] ?? null) : null,
                 ])->all();
+            // Beitrittsanfragen nach dem Vorschlag (P9 Auflage 43): Name und Adresse, damit die Admins entscheiden können
+            $props['anfragen'] = array_map(fn (OrganizationJoinRequest $r): array => [
+                'id' => $r->id,
+                'name' => $r->user->name,
+                'email' => $r->user->email,
+                'gestellt' => $r->created_at?->toDateString(),
+                'gueltig_bis' => $r->created_at?->addDays(OrganizationJoinRequest::DAYS)->toDateString(),
+            ], $this->organizations->pendingJoinRequests($organization));
             $props['servicekonten'] = ServiceAccount::query()->where('organization_id', $organization->id)->count();
             // Vorschläge der Mitglieder, die auf die Bestätigung warten (#148)
             $props['vorschlaege'] = Proposal::query()->where('organization_id', $organization->id)->where('status', Proposal::ORG_REVIEW)
@@ -210,22 +223,36 @@ class OrganizationController extends Controller
     }
 
     /**
-     * Automatische Aufnahme (#462): nur noch ausschalten; Einschalten weist der Service ab (RO14 SG5, Entscheid
-     * 18.12.2026).
+     * Vorschlag über die Domain ein- bzw. ausschalten (P9 Auflage 43, Opt-in der Organisations-Admins). Ersetzt den
+     * Schalter der automatischen Aufnahme (#462), die es seit RO14 SG5 nicht mehr gibt.
      */
-    public function domainAutoJoin(Request $request): RedirectResponse
+    public function domainSuggestion(Request $request): RedirectResponse
     {
         $data = $request->validate(['an' => ['required', 'boolean']]);
         $user = $this->currentUser($request);
+        $on = (bool) $data['an'];
 
-        return $this->run(fn () => $this->organizations->setDomainAutoJoin($user, $this->organizationOf($user), (bool) $data['an']),
-            'Automatische Aufnahme ausgeschaltet.', 'domain');
+        return $this->run(fn () => $this->organizations->setDomainSuggestion($user, $this->organizationOf($user), $on),
+            $on ? 'Vorschlag über die Domain eingeschaltet.' : 'Vorschlag über die Domain ausgeschaltet.', 'domain');
     }
 
-    /** Dem Vorschlag über die Domain folgen (RO14 SG5): selbst beitreten. */
+    /** Dem Vorschlag über die Domain folgen (RO14 SG5, P9 Auflage 43): Beitritt anfragen. */
     public function joinSuggestion(Request $request, Organization $organization): RedirectResponse
     {
-        return $this->run(fn () => $this->organizations->joinBySuggestion($this->currentUser($request), $organization), 'Willkommen in der Organisation.');
+        return $this->run(fn () => $this->organizations->joinBySuggestion($this->currentUser($request), $organization),
+            'Anfrage gesendet – Sie werden Mitglied, sobald ein Organisations-Admin bestätigt.');
+    }
+
+    /** Beitrittsanfrage bestätigen (P9 Auflage 43). */
+    public function confirmJoinRequest(Request $request, OrganizationJoinRequest $joinRequest): RedirectResponse
+    {
+        return $this->run(fn () => $this->organizations->decideJoinRequest($this->currentUser($request), $joinRequest, true), 'Anfrage bestätigt – die Person ist jetzt Mitglied.');
+    }
+
+    /** Beitrittsanfrage ablehnen (P9 Auflage 43). */
+    public function rejectJoinRequest(Request $request, OrganizationJoinRequest $joinRequest): RedirectResponse
+    {
+        return $this->run(fn () => $this->organizations->decideJoinRequest($this->currentUser($request), $joinRequest, false), 'Anfrage abgelehnt.');
     }
 
     /** Organisation melden (RO14 SG6): Grund als Schlüssel; die Rechteverwaltung der Plattform erhält eine Mail. */

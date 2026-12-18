@@ -26,6 +26,8 @@ final class History
         'has_news_opt_in' => 'News', 'privacy_notice_version' => 'Datenschutzerklärung', 'has_password' => 'Passwort',
         'two_factor_confirmed_at' => 'Zweiter Faktor', 'role' => 'Rolle', 'entra_tenant_id' => 'Microsoft-Tenant',
         'platform_id' => 'Plattform-ID', 'is_processing_restricted' => 'Einschränkung', 'deleted_at' => 'Papierkorb',
+        // RO14 SG6: Sperre und Verifizierung durch die Plattform (P9 Auflage 47)
+        'locked_at' => 'Gesperrt durch die Plattform', 'verified_at' => 'Verifiziert',
     ];
 
     private const ACTIONS = [
@@ -50,7 +52,13 @@ final class History
         return self::sorted($entries);
     }
 
-    /** @return list<array{am: string, wer: string, was: string, details: string}> */
+    /**
+     * Verlauf der Organisation, nur aus der Historie (`data_changes`): Meldungen und andere Einträge im Protokoll der
+     * Plattform erscheinen hier nie (P9 Auflage 46). Änderungen durch die Plattform zeigen als «wer» die Funktion
+     * «Verwaltung der Plattform» statt eines Namens (Auflage 47, App\Organizations\PlatformChange).
+     *
+     * @return list<array{am: string, wer: string, was: string, details: string}>
+     */
     public static function forOrganization(Organization $organization): array
     {
         return self::sorted(self::changes(DB::table('data_changes')->where(function ($q) use ($organization): void {
@@ -120,6 +128,10 @@ final class History
     {
         $details = is_array($e->new_values) ? $e->new_values : [];
         $text = [];
+        // Einträge vor P9 Auflage 49 nennen die Organisation, neuere nur ihre Kennung
+        if (isset($details['organization_id']) && is_string($details['organization_id']) && ! isset($details['organization'])) {
+            $details['organization'] = Organization::withTrashed()->whereKey($details['organization_id'])->value('name') ?? 'gelöschte Organisation';
+        }
         foreach (['reason' => 'Grund', 'organization' => 'Organisation', 'durch' => 'durch'] as $key => $label) {
             if (isset($details[$key]) && is_scalar($details[$key])) {
                 $text[] = $label.': '.$details[$key];

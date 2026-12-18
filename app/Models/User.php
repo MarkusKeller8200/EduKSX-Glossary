@@ -56,6 +56,8 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $blocked_at
  * @property CarbonImmutable|null $deletion_scheduled_at zum Löschen vorgemerkt (#626)
  * @property string|null $deletion_scheduled_by_id
+ * @property CarbonImmutable|null $organization_founding_blocked_until Sperrfrist für eine neue Gründung (RO14 SG2,
+ *           Datenschutzprüfung P9 Auflage 50); geht mit dem Konto
  * @property-read Collection<int, Role> $roles
  */
 class User extends Authenticatable
@@ -123,6 +125,7 @@ class User extends Authenticatable
             'two_factor_last_step' => 'integer',
             'blocked_at' => 'immutable_datetime',
             'deletion_scheduled_at' => 'immutable_datetime',
+            'organization_founding_blocked_until' => 'immutable_datetime',
             'last_login_on' => 'immutable_date',
         ];
     }
