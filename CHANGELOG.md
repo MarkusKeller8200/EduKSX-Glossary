@@ -17,6 +17,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
+- **Logformat und Einstellungen geprüft (#693):** `App\Logging\ModuleProcessor` und der Wrapper `App\Support\Settings`
+  bleiben (Core setzt keine Version in die Logzeile; der Wrapper trägt die Regeln des Glossary). Befunde, auch zur
+  Tabelle `settings`, in `docs/PLAN-CORE-UEBERNAHME-2026-12.md` Abschnitt 5; neue Tests `LogFormatTest` und
+  `test_aenderung_genau_einmal_protokolliert`.
 - Rechte-Matrix aus Core (#682), Vorbereitung: `docs/PLAN-RECHTE-MATRIX-2026-12.md` ordnet die 14 Rechte und sechs Rollen
   dem Berechtigungsmanifest zu und nennt Lücken und Reihenfolge; ein Test hält die Rechte jeder Rolle vollständig fest.
   Noch nichts umgestellt, die Umstellung wartet auf EduKSX-Core #148, #156 und #157.
