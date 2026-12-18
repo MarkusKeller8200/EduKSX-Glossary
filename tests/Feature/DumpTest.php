@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\UserAudit;
 use App\Support\DatabaseDump;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\TestCase;
@@ -24,6 +25,8 @@ class DumpTest extends TestCase
         // #734: APP_ENV=production (test und produktion) → kein Download, Feld fehlt in der Oberfläche
         $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'));
         $this->app['env'] = 'production';
+        // ausserhalb von «testing» prüft Laravel das CSRF-Token wieder; hier geht es nur um die Sperre
+        $this->withoutMiddleware(PreventRequestForgery::class);
         try {
             $this->assertFalse(DatabaseDump::downloadAllowed());
             $this->post('/admin/system/dump')->assertNotFound();

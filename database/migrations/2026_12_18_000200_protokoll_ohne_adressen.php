@@ -1,5 +1,6 @@
 <?php
 
+use App\Access\Audit;
 use App\Access\RoleManager;
 use App\Glossary\Journal;
 use Illuminate\Database\Migrations\Migration;
@@ -32,7 +33,9 @@ return new class extends Migration
             });
 
         $users = DB::table('users')->select('id');
-        $targets = DB::table('user_audit')->whereNotNull('target_user_id')->whereNotIn('target_user_id', $users)->update(['target_user_id' => null]);
+        // «account.deleted» behält die ID (Löschkette nach einer Wiederherstellung, Audit::KEEP_TARGET)
+        $targets = DB::table('user_audit')->whereNotNull('target_user_id')->whereNotIn('target_user_id', $users)
+            ->whereNotIn('action', Audit::KEEP_TARGET)->update(['target_user_id' => null]);
         $actors = DB::table('user_audit')->whereNotNull('actor_id')->whereNotIn('actor_id', $users)
             ->update(['actor_id' => null, 'actor_label' => Journal::DELETED_LABEL]);
         $service = DB::table('service_account_audit')->whereNotNull('actor_id')->whereNotIn('actor_id', $users)

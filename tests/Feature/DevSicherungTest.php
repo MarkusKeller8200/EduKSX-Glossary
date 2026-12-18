@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DevBackups;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -64,6 +65,7 @@ final class DevSicherungTest extends TestCase
         config(['glossary.dev_backups' => true]);
         $this->developer();
         $this->app['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class);   // ausserhalb von «testing» wieder aktiv
         try {
             $this->assertFalse(DevBackups::enabled());
             $this->post('/admin/system/sicherungen')->assertNotFound();

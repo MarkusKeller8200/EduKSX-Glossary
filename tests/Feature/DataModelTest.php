@@ -104,7 +104,9 @@ class DataModelTest extends TestCase
 
         $user->delete();
 
-        $this->assertSame(0, DB::table('user_audit')->where('actor_id', $user->id)->orWhere('target_user_id', $user->id)->count());
+        // ausser «account.deleted» (nur die ID, für die Löschkette nach einer Wiederherstellung)
+        $this->assertSame(0, DB::table('user_audit')->where('action', '!=', 'account.deleted')
+            ->where(fn ($q) => $q->where('actor_id', $user->id)->orWhere('target_user_id', $user->id))->count());
         $this->assertSame(0, DB::table('service_account_audit')->where('actor_id', $user->id)->count());
         $this->assertSame(2, DB::table('user_audit')->where('actor_label', Journal::DELETED_LABEL)->count());
         $this->assertSame(1, DB::table('user_audit')->where('target_user_id', $other->id)->count());
