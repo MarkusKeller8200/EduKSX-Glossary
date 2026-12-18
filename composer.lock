@@ -450,12 +450,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "3b1264a64c19cf4bd19abc039f1d07d36d8a9cbd"
+                "reference": "8dac8b891b00cb90b7614a192bd7d4dc94b2c063"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/3b1264a64c19cf4bd19abc039f1d07d36d8a9cbd",
-                "reference": "3b1264a64c19cf4bd19abc039f1d07d36d8a9cbd",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/8dac8b891b00cb90b7614a192bd7d4dc94b2c063",
+                "reference": "8dac8b891b00cb90b7614a192bd7d4dc94b2c063",
                 "shasum": ""
             },
             "require": {
