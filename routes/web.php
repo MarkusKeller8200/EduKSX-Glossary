@@ -101,10 +101,12 @@ Route::post('text-pruefen', [PublicTextCheckController::class, 'store'])->middle
 Route::middleware(['auth', 'can:propose'])->prefix('vorschlaege')->group(function () {
     Route::get('/', [ProposalController::class, 'index'])->name('proposals');
     Route::get('neu', [ProposalController::class, 'create'])->name('proposals.create');
-    Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:10,1')->name('proposals.store');
+    Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:10,1')->name('proposals.store')
+        ->defaults('eduksx.operation', 'createProposal');   // G4 Regel B (#727)
     Route::get('{proposal}', [ProposalController::class, 'show'])->whereUuid('proposal')->name('proposals.show');
     Route::post('{proposal}/antwort', [ProposalController::class, 'answer'])->whereUuid('proposal')->middleware('throttle:20,1')->name('proposals.answer');
-    Route::post('{proposal}/zurueckziehen', [ProposalController::class, 'withdraw'])->whereUuid('proposal')->name('proposals.withdraw');
+    Route::post('{proposal}/zurueckziehen', [ProposalController::class, 'withdraw'])->whereUuid('proposal')->name('proposals.withdraw')
+        ->defaults('eduksx.operation', 'withdrawProposal');
 });
 
 // Export veröffentlichter Daten (#111): ab Benutzer, ausserhalb der Administration
