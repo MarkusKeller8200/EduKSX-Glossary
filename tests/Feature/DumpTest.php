@@ -19,6 +19,36 @@ class DumpTest extends TestCase
         $this->post('/admin/system/dump')->assertForbidden();
     }
 
+    public function test_auf_test_und_produktion_kein_download_in_der_oberflaeche(): void
+    {
+        // #734: APP_ENV=production (test und produktion) → kein Download, Feld fehlt in der Oberfläche
+        $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'));
+        $this->app['env'] = 'production';
+        try {
+            $this->assertFalse(DatabaseDump::downloadAllowed());
+            $this->post('/admin/system/dump')->assertNotFound();
+            $this->get('/admin/system')->assertInertia(fn ($page) => $page->where('dump.download', false));
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+        // in der Entwicklung (dev: staging) weiter möglich
+        $this->assertTrue(DatabaseDump::downloadAllowed());
+    }
+
+    public function test_befehl_auf_dem_server_wird_protokolliert(): void
+    {
+        // #734: Der Weg auf test und produktion ist der Befehl; er landet im Protokoll (ohne Pfad)
+        $file = sys_get_temp_dir().'/glossary-dump-'.bin2hex(random_bytes(4)).'.zip';
+        try {
+            $this->artisan('glossary:dump', ['ziel' => $file])->assertSuccessful();
+            $entry = UserAudit::query()->where('action', 'system.dump')->latest('id')->firstOrFail();
+            $this->assertSame('befehl', $entry->new_values['via'] ?? null);
+            $this->assertArrayNotHasKey('ziel', (array) $entry->new_values);
+        } finally {
+            @unlink($file);
+        }
+    }
+
     public function test_dump_ohne_passwort_mit_tabellen_und_manifest(): void
     {
         $user = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');

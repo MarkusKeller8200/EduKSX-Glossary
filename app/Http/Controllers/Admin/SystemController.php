@@ -54,7 +54,7 @@ class SystemController extends Controller
                 'schluessel' => (string) config('glossary.update_key') !== '',
             ],
             // Vollständiger Dump (#268)
-            'dump' => ['passwortPflicht' => DatabaseDump::passwordRequired()],
+            'dump' => ['passwortPflicht' => DatabaseDump::passwordRequired(), 'download' => DatabaseDump::downloadAllowed()],
             // Sicherungen mit Wiederherstellung, nur auf dev (#355)
             'sicherungen' => DevBackups::enabled() ? DevBackups::list() : null,
         ]);
@@ -121,6 +121,8 @@ class SystemController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+        // auf test und produktion kein Download in der Oberfläche (#734)
+        abort_unless(DatabaseDump::downloadAllowed(), 404);
         $data = $request->validate([
             'passwort' => [DatabaseDump::passwordRequired() ? 'required' : 'nullable', 'string', 'min:12', 'max:200', 'confirmed'],
         ]);

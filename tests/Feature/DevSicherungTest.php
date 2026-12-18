@@ -58,6 +58,21 @@ final class DevSicherungTest extends TestCase
         return $liste[0]['name'];
     }
 
+    public function test_schalter_auf_test_und_produktion_wirkungslos(): void
+    {
+        // #734, Register Nr. 21: GLOSSARY_DEV_BACKUPS=true wirkt mit APP_ENV=production nie
+        config(['glossary.dev_backups' => true]);
+        $this->developer();
+        $this->app['env'] = 'production';
+        try {
+            $this->assertFalse(DevBackups::enabled());
+            $this->post('/admin/system/sicherungen')->assertNotFound();
+            $this->get('/admin/system')->assertInertia(fn ($page) => $page->where('sicherungen', null));
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+    }
+
     public function test_ausgeschaltet_nicht_erreichbar(): void
     {
         config(['glossary.dev_backups' => false]);

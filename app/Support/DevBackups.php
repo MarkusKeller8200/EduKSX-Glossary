@@ -18,7 +18,8 @@ final class DevBackups
 
     public static function enabled(): bool
     {
-        return (bool) config('glossary.dev_backups', false);
+        // nur in der Entwicklung wirksam (#734, Register Nr. 21): auf test und produktion (APP_ENV=production) nie
+        return (bool) config('glossary.dev_backups', false) && ! app()->environment('production');
     }
 
     public static function dir(): string

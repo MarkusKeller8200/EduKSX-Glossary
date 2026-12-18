@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Datenbank-Abzug nur in der Entwicklung herunterladen (#734):** Auf test und produktion fehlt der Download unter
+  Administration › System; dort bleibt der Befehl `glossary:dump` auf dem Server (Ablauf in DEPLOY.md), der neu
+  ebenfalls im Protokoll steht. Der Schalter `GLOSSARY_DEV_BACKUPS` wirkt mit `APP_ENV=production` nie.
 - **Recht für die Administration heisst `administration.access` (#723, Architektur #132):** Das abgeleitete Gate
   `administer` ist umbenannt; wer es hat, ändert sich nicht (aktives Konto mit einem Recht ausserhalb der Grundrechte).
 - **Passwortregeln aus Core (#695):** Die Regeln kommen aus `eduksx/core` (`Auth\PasswordRules`). Neu lässt sich eine

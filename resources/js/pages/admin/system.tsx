@@ -53,7 +53,7 @@ export default function System({
     version: string;
     pruefung: Pruefung[];
     update: UpdateStand;
-    dump: { passwortPflicht: boolean };
+    dump: { passwortPflicht: boolean; download: boolean };
     sicherungen: Sicherung[] | null;
 }) {
     const { auth } = usePage().props;
@@ -207,7 +207,10 @@ export default function System({
 
             <MailLogPanel mails={mails} />
 
-            <DumpPanel passwortPflicht={dump.passwortPflicht} />
+            {/* Download des vollständigen Abzugs nur in der Entwicklung (#734) */}
+            {dump.download ? (
+                <DumpPanel passwortPflicht={dump.passwortPflicht} />
+            ) : null}
 
             {sicherungen !== null ? (
                 <RestorePanel
