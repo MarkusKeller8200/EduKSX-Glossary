@@ -67,6 +67,18 @@ class UserController extends Controller
         'privacy.acknowledged' => 'Datenschutzerklärung zur Kenntnis genommen',
         'identity.linked' => 'Anmeldedienst verknüpft',
         'identity.unlinked' => 'Anmeldedienst gelöst',
+        'account.processing_restricted' => 'Bearbeitung eingeschränkt',
+        'account.processing_unrestricted' => 'Einschränkung aufgehoben',
+        'account.data_exported' => 'Daten herausgegeben',
+        'rights.refused' => 'Grundrecht abgeschaltet, abgewiesen',
+        'rights.limit_exceeded' => 'Tagesgrenze überschritten',
+        'organization.admin_granted' => 'Organisations-Admin vergeben',
+        'organization.admin_revoked' => 'Organisations-Admin entzogen',
+        'organization.member_blocked' => 'In der Organisation gesperrt',
+        'organization.member_unblocked' => 'In der Organisation entsperrt',
+        'organization.member_removed' => 'Aus der Organisation entfernt',
+        'organization.join_confirmed' => 'Beitritt bestätigt',
+        'organization.join_rejected' => 'Beitritt abgelehnt',
     ];
 
     public function __construct(private readonly RoleManager $roles, private readonly AccountManager $accounts) {}

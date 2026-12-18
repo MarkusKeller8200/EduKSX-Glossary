@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Access\Audit;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
+use App\Support\History;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -41,6 +43,20 @@ final class VerlaufTest extends TestCase
                 && $this->enthaelt($v->all(), 'Rolle vergeben')));
         // personenbezogene Werte erscheinen nur als «geändert»
         $this->assertStringNotContainsString('Lehrerin', json_encode($response->viewData('page')['props']['verlauf']) ?: '');
+    }
+
+    public function test_konto_zeigt_eintraege_des_sicherheitsprotokolls_ohne_gegenseite(): void
+    {
+        $admin = $this->admin();
+        $lea = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        Audit::log($admin, $lea, 'account.blocked');
+        Audit::log($lea, $admin, 'account.blocked');   // Lea als Akteurin: gehört nicht in ihren Verlauf
+
+        $verlauf = History::forUser($lea);
+        $gesperrt = array_values(array_filter($verlauf, fn (array $e): bool => $e['was'] === 'Konto gesperrt'));
+        $this->assertCount(1, $gesperrt);
+        $this->assertSame(History::PROTOCOL, $gesperrt[0]['wer']);
+        $this->assertStringNotContainsString($admin->name, (string) json_encode($verlauf));
     }
 
     public function test_organisation_zeigt_verlauf_nur_admins(): void
