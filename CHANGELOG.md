@@ -14,6 +14,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   mit «Übernahme nötig» obenauf), Dependabot lässt das Paket aus.
 - **`eduksx/core` kommt von Packagist (EduKSX-Core #166):** `composer.json` bezieht das Paket nicht mehr über eine Git-Quelle;
   der Eintrag `repositories` entfällt, `composer.lock` ist nachgeführt. Version unverändert (0.8.0).
+- **Absender der Plattform-Ereignisse (#717):** Ab EduKSX-Core 0.9.0 ist `EDUKSX_EVENTS_SOURCES` Pflicht; leer weist
+  Core jedes Ereignis mit 403 ab. Die Tests setzen den Absender des Test-Idents in `phpunit.xml`, ein neuer Test prüft
+  die Abweisung fremder Absender. `.env.example` und `docs/UMGEBUNGSVARIABLEN.md` nennen die Pflicht. **Vor dem
+  Core-Update auf test und produktion die Adresse von Ident in `EDUKSX_EVENTS_SOURCES` eintragen**, sonst kommen Sperr-
+  und Löschereignisse nicht mehr an.
 
 ### Doku
 
