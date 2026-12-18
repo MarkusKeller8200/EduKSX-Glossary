@@ -241,7 +241,7 @@ class ServiceAccountTest extends TestCase
         $this->assertFalse($account->fresh()?->hasScope(ServiceAccountManager::ORG_SCOPE));
         $entry = ServiceAccountAudit::query()->where('service_account_id', $account->id)->where('action', 'service.scopes')->firstOrFail();
         $this->assertSame('denied', $entry->result);
-        $this->assertSame([ServiceAccountManager::ORG_SCOPE, 'glossary:sync.read'], collect($entry->details['new'] ?? [])->sort()->values()->all());
+        $this->assertSame(['glossary:sync.read', ServiceAccountManager::ORG_SCOPE], collect($entry->details['new'] ?? [])->sort()->values()->all());
     }
 
     /** Mitgespeicherte alte Namen (bis 1.0) geben keine weiteren Rechte und erscheinen nicht in der Anzeige. */
