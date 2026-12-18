@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Support;
+
+use App\Access\AccountManager;
+use App\Models\User;
+use App\Models\UserIdentity;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Backup\BackupRestore;
+use EduKSX\Core\Backup\BackupStore;
+use EduKSX\Core\Erasure\ErasureRegister;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+/**
+ * Datensicherung über den Core (#741, Etappe 8 aus EduKSX-Core #94): Sicherungen und Wiederherstellen laufen über
+ * `eduksx:sicherung` bzw. `eduksx:wiederherstellen`; das Glossary trägt nur seine Teile bei.
+ *
+ * - Löschregister: jede endgültige Kontolöschung steht mit ID und Grund im Löschregister des Core
+ *   ({@see recordAccount()}, nur ID, keine Personendaten).
+ * - Nach einer Wiederherstellung löscht {@see eraseAccounts()} die registrierten Konten erneut, über das Modell, damit
+ *   dieselben Schritte laufen wie bei jeder Kontolöschung (Journal, Historie, Vorschläge, Organisation, Protokoll).
+ *   Deshalb stehen die Tabellen des Glossary nicht in `eduksx.erasure.targets`: Dort löschte der Core nur Zeilen.
+ * - {@see afterRestore()} gleicht danach den Sperrstand der Konten mit dem Sicherheitsprotokoll ab (bleibt beim
+ *   Zurückspielen im laufenden System) und wendet die Löschfristen ohne den Teil zu inaktiven Konten an
+ *   (LOESCHKONZEPT «Nach einer Wiederherstellung», P11 Auflagen 60, 65, 66).
+ *
+ * Alte Sicherungen aus `glossary:dump` (ZIP) bleiben über DumpRestore einspielbar ({@see format()}).
+ */
+final class CoreBackup
+{
+    public const FORMAT_CORE = 'core';
+
+    public const FORMAT_LEGACY = 'legacy';
+
+    /** Sperren aus dem Sicherheitsprotokoll, die nach einer Wiederherstellung wieder gelten (jeweils die neueste je Gruppe). */
+    public const STATE_ACTIONS = [
+        'block' => ['account.blocked' => true, 'account.unblocked' => false],
+        'deletion' => ['account.deletion_scheduled' => true, 'account.deletion_restored' => false],
+        'restriction' => ['account.processing_restricted' => true, 'account.processing_unrestricted' => false],
+    ];
+
+    private const CHUNK = 500;
+
+    public static function register(): void
+    {
+        ErasureRegister::onApply('account', fn (array $ids): int => self::eraseAccounts($ids));
+        BackupRestore::after('glossary', fn (CarbonImmutable $createdAt) => self::afterRestore($createdAt));
+    }
+
+    /**
+     * Endgültige Löschung eines Kontos festhalten (DB-Standard B3), vor der Löschung. Ohne eingerichtetes Register
+     * (EDUKSX_ERASURE_KEY) nichts; ist es eingerichtet, aber nicht beschreibbar, wirft der Aufruf und die Löschung
+     * unterbleibt (sie läuft beim nächsten Versuch bzw. Löschlauf erneut).
+     *
+     * @param  'request'|'retention'|'source'|'withdrawal'  $reason
+     */
+    public static function recordAccount(string $id, string $reason): void
+    {
+        if (ErasureRegister::enabled()) {
+            ErasureRegister::record('account', $id, $reason);
+        }
+    }
+
+    /**
+     * Rückruf des Löschregisters für die Art `account`: registrierte Konten erneut löschen. Die Kennungen sind IDs des
+     * Glossary oder – für Löschungen, die Ident gemeldet hat – das `subject` der Anmeldung mit Ident.
+     *
+     * @param  list<string>  $ids
+     */
+    public static function eraseAccounts(array $ids): int
+    {
+        $userIds = array_values(array_filter($ids, fn (string $id): bool => Str::isUuid($id)));
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            $userIds = [...$userIds, ...UserIdentity::query()->where('provider', 'ident')->whereIn('subject', $chunk)
+                ->pluck('user_id')->map(fn ($id): string => (string) $id)->all()];
+        }
+
+        $count = 0;
+        $sessions = (string) config('session.table', 'sessions');
+        foreach (array_chunk(array_values(array_unique($userIds)), self::CHUNK) as $chunk) {
+            foreach (User::query()->whereIn('id', $chunk)->get() as $user) {
+                DB::table($sessions)->where('user_id', $user->id)->delete();
+                DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+                $user->delete();   // Hooks wie bei jeder Kontolöschung (User::booted)
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Konten, deren Sperre bzw. Einschränkung nach der Sicherung aufgehoben wurde und die im strengeren Stand der
+     * Sicherung bleiben (P11 Auflage 66): nur IDs, für `glossary:wiederherstellen`, damit die Verwaltung sie prüft.
+     *
+     * @var list<string>
+     */
+    public static array $review = [];
+
+    /** @return list<string> Konten, die die Verwaltung nach der letzten Wiederherstellung prüfen soll */
+    public static function review(): array
+    {
+        return self::$review;
+    }
+
+    /**
+     * Schritt nach dem Zurückspielen (nach dem Löschregister, vor der ersten Anfrage): Sperrstand abgleichen, alle
+     * laufenden Inaktivitätshinweise zurücksetzen, dann Löschfristen anwenden – ohne den Teil zu inaktiven Konten
+     * (P11 Auflage 65, Entscheid 18.12.2026): Anmeldungen stehen nicht im Sicherheitsprotokoll, `last_login_on` aus der
+     * Sicherung lässt sich also nicht nachführen. Der nächste tägliche Lauf sendet Betroffenen einen neuen Hinweis mit
+     * voller Frist; niemand wird wegen eines Hinweises aus der Zeit vor der Wiederherstellung gelöscht.
+     */
+    public static function afterRestore(CarbonImmutable $createdAt): void
+    {
+        $state = self::reconcileAccountState($createdAt);
+        self::$review = $state['review'];
+        $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
+        Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
+        Log::warning('glossary.restore.after', [
+            'konten_abgeglichen' => $state['changed'],
+            'hinweise_zurueckgesetzt' => $notices,
+            'konten_zu_pruefen' => count($state['review']),
+            'sicherung_vom' => $createdAt->toIso8601ZuluString(),
+        ]);
+    }
+
+    /** @return int Anzahl angepasster Konten ({@see reconcileAccountState()}) */
+    public static function reapplyAccountState(CarbonImmutable $since): int
+    {
+        return self::reconcileAccountState($since)['changed'];
+    }
+
+    /**
+     * Sperren, Löschvormerkungen und Einschränkungen der Bearbeitung, die nach der Sicherung gesetzt wurden, wieder
+     * herstellen. Massgebend ist je Konto und Gruppe der neueste erfolgreiche Eintrag im Sicherheitsprotokoll seit dem
+     * Zeitpunkt der Sicherung. Aufhebungen von Sperren und Einschränkungen werden nicht nachgespielt: Das Konto bleibt
+     * im strengeren Stand der Sicherung, bis die Verwaltung es wieder freigibt; seine ID steht unter `review`
+     * (P11 Auflage 66). Eine aufgehobene Löschvormerkung dagegen gilt (P11 Auflage 60): Sonst löschte
+     * `glossary:loeschfristen` ein Konto, das die Verwaltung bewusst wiederhergestellt hat. Es bleibt gesperrt, wie
+     * nach {@see AccountManager::restoreDeletion()}.
+     *
+     * @return array{changed: int, review: list<string>}
+     */
+    public static function reconcileAccountState(CarbonImmutable $since): array
+    {
+        if (! Schema::hasTable('security_events') || ! Schema::hasColumn('security_events', 'target_id')) {
+            return ['changed' => 0, 'review' => []];
+        }
+        $actions = array_merge(...array_values(array_map('array_keys', self::STATE_ACTIONS)));
+        $rows = DB::table('security_events')
+            ->where('occurred_at', '>=', $since->utc()->toDateTimeString())
+            ->where('target_type', 'account')->whereNotNull('target_id')
+            ->whereIn('action', $actions)
+            ->where(fn ($q) => $q->whereNull('result')->orWhere('result', 'ok'))
+            ->orderBy('occurred_at')->orderBy('id')
+            ->get(['action', 'target_id', 'occurred_at', 'actor_id']);
+
+        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string}>> $latest */
+        $latest = [];
+        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string} $row */
+        foreach ($rows as $row) {
+            foreach (self::STATE_ACTIONS as $group => $map) {
+                if (array_key_exists((string) $row->action, $map)) {
+                    $latest[(string) $row->target_id][$group] = $row;
+                }
+            }
+        }
+
+        $changed = 0;
+        $review = [];
+        foreach ($latest as $id => $groups) {
+            if (! Str::isUuid($id)) {
+                continue;
+            }
+            $user = User::query()->find($id);
+            if ($user === null) {
+                continue;
+            }
+            $values = [];
+            foreach ($groups as $group => $row) {
+                if (self::STATE_ACTIONS[$group][(string) $row->action] !== true) {
+                    if ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
+                        $values['deletion_scheduled_at'] = null;
+                        $values['deletion_scheduled_by_id'] = null;
+                    } elseif (($group === 'block' && $user->status === 'blocked') || ($group === 'restriction' && $user->is_processing_restricted)) {
+                        $review[] = (string) $user->id;
+                    }
+
+                    continue;
+                }
+                $at = CarbonImmutable::parse((string) $row->occurred_at, 'UTC');
+                if ($group !== 'restriction' && $user->status !== 'blocked') {
+                    $values['status'] = 'blocked';
+                    $values['blocked_at'] = $user->blocked_at ?? $at;
+                }
+                if ($group === 'deletion' && $user->deletion_scheduled_at === null) {
+                    $values['deletion_scheduled_at'] = $at;
+                    $values['deletion_scheduled_by_id'] = is_string($row->actor_id) && Str::isUuid($row->actor_id) ? $row->actor_id : null;
+                }
+                if ($group === 'restriction' && ! $user->is_processing_restricted) {
+                    $values['is_processing_restricted'] = true;
+                }
+            }
+            if ($values !== []) {
+                $user->forceFill($values)->save();
+                DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+                $changed++;
+            }
+        }
+
+        return ['changed' => $changed, 'review' => array_values(array_unique($review))];
+    }
+
+    /**
+     * Format einer Angabe für `glossary:wiederherstellen`: Kennung bzw. Datei einer Sicherung des Core oder ZIP aus
+     * `glossary:dump`. null = unbekannt.
+     *
+     * @return array{format: string, id: string|null}|null
+     */
+    public static function format(string $argument): ?array
+    {
+        if (Str::isUuid($argument)) {
+            return ['format' => self::FORMAT_CORE, 'id' => strtolower($argument)];
+        }
+        $base = basename($argument);
+        foreach ([BackupStore::EXTENSION, BackupStore::MANIFEST] as $suffix) {
+            if (str_ends_with($base, $suffix) && Str::isUuid(substr($base, 0, -strlen($suffix)))) {
+                return ['format' => self::FORMAT_CORE, 'id' => strtolower(substr($base, 0, -strlen($suffix)))];
+            }
+        }
+        if (is_file($argument) && is_readable($argument)) {
+            $head = (string) file_get_contents($argument, false, null, 0, 4);
+            if ($head === "PK\x03\x04") {
+                return ['format' => self::FORMAT_LEGACY, 'id' => null];
+            }
+        }
+
+        return null;
+    }
+}

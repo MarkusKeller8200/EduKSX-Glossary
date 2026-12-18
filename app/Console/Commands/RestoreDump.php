@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Access\Audit;
+use App\Support\CoreBackup;
 use App\Support\DatabaseDump;
 use App\Support\DumpArchive;
 use App\Support\DumpRestore;
@@ -13,7 +14,14 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Vollständige Sicherung wiederherstellen (#353): einen Dump aus `glossary:dump` (nicht anonymisiert) einspielen – zum
+ * Sicherung wiederherstellen (#353, #741). Zwei Formate:
+ *
+ * - Sicherung des Core (Kennung oder Datei `<kennung>.eduksx-backup` aus `glossary:sicherung` bzw.
+ *   `eduksx:sicherung`): weiter an `eduksx:wiederherstellen` (Probelauf, Vorher-Sicherung, Wartungsmodus,
+ *   Löschregister, danach Sperrstand und Löschfristen über App\Support\CoreBackup). `--trocken` wird zu `--probelauf`.
+ * - Bisheriges Format (ZIP aus `glossary:dump`): wie bisher über DumpRestore, mit Hinweis; die folgenden Absätze.
+ *
+ * Bisheriges Format (#353): einen Dump aus `glossary:dump` (nicht anonymisiert) einspielen – zum
  * Zurückspielen einer Sicherung oder für den Umzug der Daten auf eine neue Instanz (z. B. von dev nach prod, Ablauf in
  * docs/KONZEPT-DEPLOYMENT.md «Daten auf eine andere Instanz übernehmen»).
  *
@@ -24,16 +32,75 @@ use Throwable;
 class RestoreDump extends Command
 {
     protected $signature = 'glossary:wiederherstellen
-        {datei : ZIP-Datei aus glossary:dump}
+        {datei : Kennung bzw. Datei einer Sicherung des Core oder ZIP-Datei aus glossary:dump}
         {--passwort= : Passwort des Dumps (sonst GLOSSARY_DUMP_PASSWORD oder Eingabe)}
         {--schluessel-quelle= : APP_KEY der Quelle, falls er sich unterscheidet (sonst Eingabe)}
         {--schluessel-datei= : Datei mit dem APP_KEY der Quelle, z. B. eine Kopie von storage/app/.app_key}
         {--trocken : Nur prüfen, nichts ändern}
-        {--ja : ohne Rückfrage}';
+        {--ja : ohne Rückfrage (nur bisheriges Format)}
+        {--bestaetigen= : Sicherung des Core: Kennung noch einmal als Bestätigung}
+        {--schluessel-stdin : Sicherung des Core: Schlüsselpaar des Betriebs aus der Standardeingabe}
+        {--umzug : Sicherung des Core: Umzug in ein leeres System}';
 
-    protected $description = 'Vollständige Sicherung (Dump) einspielen – ersetzt alle Daten';
+    protected $description = 'Sicherung einspielen (Core oder bisheriger Dump) – ersetzt alle Daten';
 
     public function handle(): int
+    {
+        $format = CoreBackup::format((string) $this->argument('datei'));
+        if ($format === null) {
+            $this->error('Weder Sicherung des Core (Kennung bzw. .eduksx-backup) noch Dump aus glossary:dump (ZIP) – Datei bzw. Kennung prüfen (eduksx:sicherungen).');
+
+            return self::FAILURE;
+        }
+        if ($format['format'] === CoreBackup::FORMAT_CORE) {
+            return $this->core((string) $format['id']);
+        }
+        $this->line('Bisheriges Format (glossary:dump): wird wie bisher eingespielt. Neue Sicherungen entstehen über den Core.');
+
+        return $this->legacy();
+    }
+
+    /** Sicherung des Core: Optionen übersetzen und an eduksx:wiederherstellen weiterreichen. */
+    private function core(string $id): int
+    {
+        $dryRun = (bool) $this->option('trocken');
+        $confirm = is_string($this->option('bestaetigen')) ? $this->option('bestaetigen') : null;
+        if (! $dryRun && $confirm === null) {
+            if ($this->option('ja') || ! $this->input->isInteractive()) {
+                $this->error('Sicherungen des Core nur mit --bestaetigen=<Kennung> zurückspielen (--ja genügt nicht). Zuerst --trocken empfohlen.');
+
+                return self::INVALID;
+            }
+            $confirm = (string) $this->ask('Alle Daten werden ersetzt. Zur Bestätigung die Kennung der Sicherung eingeben');
+        }
+        $arguments = ['id' => $id];
+        if ($dryRun) {
+            $arguments['--probelauf'] = true;
+        } else {
+            $arguments['--bestaetigen'] = $confirm;
+        }
+        foreach (['schluessel-stdin', 'umzug'] as $option) {
+            if ($this->option($option)) {
+                $arguments['--'.$option] = true;
+            }
+        }
+
+        CoreBackup::$review = [];
+        $result = $this->call('eduksx:wiederherstellen', $arguments);
+        // P11 Auflage 66: Sperren bzw. Einschränkungen, die nach der Sicherung aufgehoben wurden, gelten wieder – nur IDs
+        $review = CoreBackup::review();
+        if ($review !== []) {
+            $this->warn(count($review).' Konten bleiben gesperrt bzw. eingeschränkt, obwohl die Verwaltung das nach der Sicherung aufgehoben hat. Bitte prüfen (Benutzerverwaltung):');
+            foreach ($review as $userId) {
+                $this->line('  '.$userId);
+            }
+        }
+
+        return $result;
+    }
+
+    /** Bisheriges Format: ZIP aus glossary:dump (#353). */
+    private function legacy(): int
     {
         if (! app()->environment('production')) {
             $this->error('Vollständige Dumps enthalten echte Daten und werden nur in production eingespielt (dev und test: glossary:dump-einspielen mit anonymisiertem Dump).');

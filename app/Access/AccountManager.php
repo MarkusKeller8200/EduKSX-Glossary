@@ -5,6 +5,7 @@ namespace App\Access;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\CoreBackup;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Mail\MailConnections;
@@ -81,9 +82,12 @@ final class AccountManager
 
     /**
      * Konto löschen (#39): selbst (Konto löschen) oder durch die Verwaltung. Sitzungen enden sofort, Rollen und
-     * Anmeldedienste werden entfernt; das Protokoll behält den Eintrag mit der ID.
+     * Anmeldedienste werden entfernt; das Protokoll behält den Eintrag mit der ID. Die Löschung steht zusätzlich im
+     * Löschregister des Core (#741): Grund `request` (Gesuch bzw. Verwaltung), `source` (von Ident gemeldet).
+     *
+     * @param  'request'|'source'  $erasureReason
      */
-    public function delete(?User $actor, User $target): void
+    public function delete(?User $actor, User $target, string $erasureReason = 'request'): void
     {
         $self = $actor !== null && $actor->id === $target->id;
         $rules = function () use ($target): void {
@@ -107,6 +111,8 @@ final class AccountManager
             $this->authorize($actor, $target, 'account.deleted', $rules);
         }
 
+        // vor der Löschung: ist das Register nicht beschreibbar, bricht die Löschung ab (DB-Standard B3)
+        CoreBackup::recordAccount((string) $target->id, $erasureReason);
         $this->endSessions($target);
         $target->delete();
     }

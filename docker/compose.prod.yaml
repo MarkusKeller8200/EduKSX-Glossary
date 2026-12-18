@@ -30,8 +30,11 @@ services:
             SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
             # Mails über die Warteschlange mit Wiederholung (#40); abgearbeitet vom Dienst «worker»
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+            # Löschregister des Core auf eigenem Volume (#741, P11 Auflage 63, Entscheid 18.12.2026)
+            EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
         volumes:
             - glossary-storage:/var/www/html/storage
+            - eduksx-loeschregister:/var/lib/eduksx/loeschregister
         labels:
             - traefik.enable=true
             - traefik.http.routers.glossary.rule=Host(`${GLOSSARY_HOST:-glossary.eduksx.ch}`)
@@ -57,9 +60,11 @@ services:
             APP_NAME: ${APP_NAME:-EduKSX-Glossary}
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
             GLOSSARY_ROLE: worker
+            EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
         command: php artisan queue:work --tries=3 --backoff=60 --max-time=3600
         volumes:
             - glossary-storage:/var/www/html/storage
+            - eduksx-loeschregister:/var/lib/eduksx/loeschregister
         healthcheck:
             disable: true
 
@@ -81,11 +86,15 @@ services:
             APP_NAME: ${APP_NAME:-EduKSX-Glossary}
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
             GLOSSARY_ROLE: scheduler
+            EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
         command: php artisan schedule:work
         volumes:
             - glossary-storage:/var/www/html/storage
+            - eduksx-loeschregister:/var/lib/eduksx/loeschregister
         healthcheck:
             disable: true
 
 volumes:
     glossary-storage:
+    # Löschregister getrennt vom Volume des Moduls: wird nie mit Datenbank oder storage zurückgespielt (#741)
+    eduksx-loeschregister:

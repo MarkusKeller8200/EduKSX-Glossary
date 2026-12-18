@@ -16,6 +16,7 @@ use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Organizations\PlatformChange;
+use App\Support\CoreBackup;
 use App\Support\Settings;
 use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
@@ -96,6 +97,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Ereignisse von EduKSX-Ident (#187): Empfang und Signatur über eduksx/core, Wirkung hier
         IdentEvents::register();
+
+        // Datensicherung über den Core (#741): Löschregister erneut anwenden, danach Sperrstand und Löschfristen
+        CoreBackup::register();
 
         // PostgreSQL: Schema «glossary» anlegen, falls es fehlt (#333, DB-Standard E2) – einmal je Verbindung
         // Verbindungen, die schon vor diesem Punkt aufgebaut wurden (z. B. durch einen anderen Provider), ebenso
