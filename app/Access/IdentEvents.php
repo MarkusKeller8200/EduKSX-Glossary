@@ -38,7 +38,7 @@ final class IdentEvents
             return;
         }
         try {
-            $this->accounts->delete(null, $user);
+            $this->accounts->delete(null, $user, 'source');
         } catch (AccessDenied $e) {
             Log::warning('glossary.ident.user_deleted_denied', ['event' => $event->id, 'reason' => $e->getMessage()]);
         }

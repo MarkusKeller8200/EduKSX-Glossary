@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Proposals\ProposalService;
 use App\Search\SearchMisses;
 use App\Statistics\Usage;
+use App\Support\CoreBackup;
 use App\Support\Settings;
 use DateTimeInterface;
 use EduKSX\Core\Mail\MailConnections;
@@ -198,6 +199,8 @@ class ApplyRetention extends Command
         if ($dry) {
             return;
         }
+        // Löschregister des Core (#741): vor der Löschung; nicht beschreibbar = Abbruch, nächster Lauf versucht erneut
+        CoreBackup::recordAccount((string) $user->id, 'retention');
         Audit::log(null, $user, 'account.deleted', ['reason' => $reason], 'ok', 'Löschfrist');
         DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
         $user->delete();
