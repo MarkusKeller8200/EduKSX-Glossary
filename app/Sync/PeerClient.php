@@ -2,11 +2,13 @@
 
 namespace App\Sync;
 
+use App\Http\Idempotency;
 use App\Models\SyncPeer;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -100,7 +102,11 @@ final class PeerClient
      */
     public function upload(array $payload): array
     {
-        return $this->json($this->call(fn (string $url) => $this->request()->timeout(120)->post($url, $payload), 'upload'));
+        // ein Schlüssel je Upload (B3, #726): eine Wiederholung derselben Anfrage legt auf der Gegenstelle nichts doppelt an
+        $key = (string) Str::uuid();
+
+        return $this->json($this->call(fn (string $url) => $this->request()->timeout(120)
+            ->withHeaders([Idempotency::HEADER => $key])->post($url, $payload), 'upload'));
     }
 
     private function request(): PendingRequest

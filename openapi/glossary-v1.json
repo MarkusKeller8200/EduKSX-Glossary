@@ -1747,7 +1747,7 @@
         ],
         "summary": "Begriffe und Listen übertragen",
         "operationId": "uploadSyncItems",
-        "description": "Legt Begriffe und Listeneinträge an bzw. führt sie nach, je Begriff als Entwurf oder veröffentlicht. Braucht den Scope `glossary:sync.write`, für «direkt veröffentlichen» zusätzlich `glossary:sync.publish`. Konflikte (anderer Stand als `base_revision`) stehen je Begriff in der Antwort.",
+        "description": "Legt Begriffe und Listeneinträge an bzw. führt sie nach, je Begriff als Entwurf oder veröffentlicht. Braucht den Scope `glossary:sync.write`, für «direkt veröffentlichen» zusätzlich `glossary:sync.publish`. Konflikte (anderer Stand als `base_revision`) stehen je Begriff in der Antwort. Mit `Idempotency-Key` legt ein wiederholter Upload nichts doppelt an (B3, #726); der Schlüssel wird Pflicht, sobald alle Umgebungen ihn senden.",
         "security": [
           {
             "serviceToken": []
@@ -1777,6 +1777,17 @@
                   "additionalProperties": true
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "`true`, wenn die Antwort eine Wiederholung ist (B3)",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -1798,6 +1809,11 @@
         "x-eduksx-data-classes": [
           "public",
           "internal"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
         ],
         "requestBody": {
           "required": true,

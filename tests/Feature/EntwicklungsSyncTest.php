@@ -7,6 +7,7 @@ use App\Glossary\GlossaryService;
 use App\Models\Role;
 use App\Models\SyncPeer;
 use App\Models\Term;
+use App\Models\TermRevision;
 use App\Models\User;
 use App\Support\DatabaseDump;
 use App\Support\DumpArchive;
@@ -146,6 +147,26 @@ final class EntwicklungsSyncTest extends TestCase
             ->assertOk()->json('terms');
         $this->assertSame('created+published', $result[0]['status'], (string) $result[0]['message']);
         $this->assertNotNull(Term::query()->findOrFail($new['id'])->published_revision_id);
+    }
+
+    public function test_wiederholter_upload_mit_gleichem_schluessel_legt_nichts_doppelt_an(): void
+    {
+        // #726: Idempotency-Key (B3) beim Sync-Upload
+        $this->role('test');
+        $token = $this->token(['glossary:sync.write', 'glossary:sync.publish']);
+        $new = app(ContentState::class)->term($this->begriff('IK', false));
+        Term::query()->delete();
+        $headers = ['Authorization' => "Bearer {$token}", 'Idempotency-Key' => 'sync-726-a'];
+        $body = ['publish' => true, 'terms' => [['base_revision' => null, 'term' => $new]]];
+
+        $first = $this->postJson('/api/v1/sync/upload', $body, $headers)->assertOk()->json('terms');
+        $revisions = TermRevision::query()->where('term_id', $new['id'])->count();
+        $second = $this->postJson('/api/v1/sync/upload', $body, $headers)->assertOk()->assertHeader('Idempotent-Replayed', 'true');
+
+        $this->assertSame($first, $second->json('terms'));
+        $this->assertSame('created+published', $first[0]['status'], (string) $first[0]['message']);
+        $this->assertSame($revisions, TermRevision::query()->where('term_id', $new['id'])->count());
+        $this->assertSame(1, Term::query()->whereKey($new['id'])->count());
     }
 
     public function test_hochladen_auf_entwicklung_nicht_moeglich(): void
@@ -341,6 +362,8 @@ final class EntwicklungsSyncTest extends TestCase
         $summary = $sync->sync($peer, [['type' => 'term', 'id' => $a->id, 'direction' => 'push']], $this->admin());
         $this->assertSame(1, $summary['pushed']);
         $this->assertTrue($uploaded['terms'][0]['publish']);
+        // #726: jeder Upload trägt einen Idempotency-Key
+        Http::assertSent(fn (HttpRequest $r): bool => str_ends_with($r->url(), '/sync/upload') && $r->hasHeader('Idempotency-Key'));
         $this->assertSame([], $sync->compare($peer->refresh())['rows']);
 
         // umgekehrt: hier Entwurf, dort veröffentlicht → herüber

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Access\Service\ServiceAccountManager;
 use App\Http\Controllers\Controller;
+use App\Http\Idempotency;
 use App\Models\Category;
 use App\Models\ServiceAccountToken;
 use App\Models\Source;
@@ -92,6 +93,14 @@ class SyncApiController extends Controller
     {
         $token = $this->token($request);
         $this->requireSource();
+
+        // Idempotency-Key (B3, #726): ein wiederholter Upload legt nichts doppelt an. Noch freiwillig, damit ältere
+        // Gegenstellen weiter hochladen können; Pflicht (400 ohne Schlüssel), sobald dev, test und prod ihn senden.
+        return Idempotency::handle($request, $token->account, fn (): JsonResponse => $this->receive($request, $receiver, $token));
+    }
+
+    private function receive(Request $request, UploadReceiver $receiver, ServiceAccountToken $token): JsonResponse
+    {
         $request->validate([
             'publish' => ['boolean'],
             'terms' => ['array', 'max:2000'],
