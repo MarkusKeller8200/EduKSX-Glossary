@@ -85,18 +85,19 @@ liest deshalb den Stand der Datenbank, nicht diese Tabelle.
 
 ## 6. Schnitt der Rollen «Admin» und «Organisations-Admin» (#716)
 
-Vorschlag vom 18.12.2026, noch nicht entschieden. Grundlage: Rollenkonzept Version 1.14, Abschnitte
+**Entschieden am 18.12.2026 (Projektverantwortliche:r, Kachel zu #716):** drei getrennte Rollen wie in 6.2, Anzeige in
+drei Gruppen (D1), keine Ausnahme vom Rollenkonzept. Umgesetzt wird mit #682. Grundlage: Rollenkonzept Version 1.14, Abschnitte
 «Berechtigungsmanifest» (E21, E34) und «Administration» (E41, E47), Etappe 6b (Modus `hybrid`).
 
 ### 6.1 Was das Konzept vorgibt
 
-| Nr. | Vorgabe                                                                                                                                                                 | Bedeutung für das Glossary                                                                                       | Status |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
-| V1  | Keine Modulrolle mischt Fachrechte mit Rechten der Rechteverwaltung oder der Technik (E21). Core weist ein solches Manifest ab                                          | `admin` und `org-admin` können nicht bleiben, wie sie sind                                                       | Offen  |
-| V2  | Das Konzept kennt keinen Weg für eine Ausnahme. Vorgesehen ist: Wer zusätzlich fachlich arbeitet, erhält dafür eine eigene fachliche Rolle                              | Punkt 2 aus #716 (Ausnahme) wäre eine Änderung des Rollenkonzepts über EduKSX-Architektur. Nicht empfohlen       | Offen  |
-| V3  | Eine Person darf mehrere Rollen tragen. Fest verboten ist nur Kontrolle zusammen mit Verwaltung (E47)                                                                   | Dieselbe Person kann Redaktion, Benutzerverwaltung und Servicekonten zugleich haben                              | Offen  |
-| V4  | Eine Modulrolle mischt nie Rechte der Plattform und einer Organisation (R45). Etappe 6b: globale Redaktion als Plattformrollen, Organisations-Admin in der Organisation | Die globalen Rollen und die Rolle der Organisation sind getrennte Rollen, auch wenn sie dasselbe Recht enthalten | Offen  |
-| V5  | Core prüft heute nur «fachlich gegen Technik oder Rechteverwaltung». Ob eine Rolle Technik und Rechteverwaltung bündeln darf, lässt das Konzept offen                   | Der Vorschlag trennt beides. Er gilt damit bei jeder Lesart                                                      | Offen  |
+| Nr. | Vorgabe                                                                                                                                                                 | Bedeutung für das Glossary                                                                                       | Status      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------- |
+| V1  | Keine Modulrolle mischt Fachrechte mit Rechten der Rechteverwaltung oder der Technik (E21). Core weist ein solches Manifest ab                                          | `admin` und `org-admin` können nicht bleiben, wie sie sind                                                       | Offen       |
+| V2  | Das Konzept kennt keinen Weg für eine Ausnahme. Vorgesehen ist: Wer zusätzlich fachlich arbeitet, erhält dafür eine eigene fachliche Rolle                              | Punkt 2 aus #716 (Ausnahme) wäre eine Änderung des Rollenkonzepts über EduKSX-Architektur. Nicht empfohlen       | 🟢 Erledigt |
+| V3  | Eine Person darf mehrere Rollen tragen. Fest verboten ist nur Kontrolle zusammen mit Verwaltung (E47)                                                                   | Dieselbe Person kann Redaktion, Benutzerverwaltung und Servicekonten zugleich haben                              | Offen       |
+| V4  | Eine Modulrolle mischt nie Rechte der Plattform und einer Organisation (R45). Etappe 6b: globale Redaktion als Plattformrollen, Organisations-Admin in der Organisation | Die globalen Rollen und die Rolle der Organisation sind getrennte Rollen, auch wenn sie dasselbe Recht enthalten | Offen       |
+| V5  | Core prüft heute nur «fachlich gegen Technik oder Rechteverwaltung». Ob eine Rolle Technik und Rechteverwaltung bündeln darf, lässt das Konzept offen                   | Der Vorschlag trennt beides. Er gilt damit bei jeder Lesart                                                      | 🟢 Erledigt |
 
 ### 6.2 Vorschlag für den Schnitt
 
@@ -136,11 +137,11 @@ stehen in keiner Modulrolle.
 
 ### 6.5 Darstellung in der Rollenverwaltung
 
-| Variante | Inhalt                                                                                                                    | Bewertung                                                                                                                     | Status |
-| -------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------ |
-| D1       | Die heutige Seite bleibt (ein Häkchen je Rolle), die Rollen stehen in drei Gruppen: Fachliches, Rechteverwaltung, Technik | **Empfehlung.** Kleinster Umbau, zeigt die Trennung. Die gemeinsame Oberfläche aus Core und UI (Etappe 10) löst sie später ab | Offen  |
-| D2       | Zusätzlich ein Knopf «Alle Verwaltungsrollen», der die drei Rollen zusammen setzt                                         | Bequem, lädt aber dazu ein, die Trennung zu übergehen. Nicht empfohlen                                                        | Offen  |
-| D3       | Keine Anpassung bis zur gemeinsamen Oberfläche                                                                            | Die neuen Rollen stünden ohne Erklärung nebeneinander                                                                         | Offen  |
+| Variante | Inhalt                                                                                                                    | Bewertung                                                                                                                      | Status      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| D1       | Die heutige Seite bleibt (ein Häkchen je Rolle), die Rollen stehen in drei Gruppen: Fachliches, Rechteverwaltung, Technik | **Entschieden.** Kleinster Umbau, zeigt die Trennung. Die gemeinsame Oberfläche aus Core und UI (Etappe 10) löst sie später ab | 🟢 Erledigt |
+| D2       | Zusätzlich ein Knopf «Alle Verwaltungsrollen», der die drei Rollen zusammen setzt                                         | Bequem, lädt aber dazu ein, die Trennung zu übergehen. Nicht empfohlen                                                         | 🟢 Erledigt |
+| D3       | Keine Anpassung bis zur gemeinsamen Oberfläche                                                                            | Die neuen Rollen stünden ohne Erklärung nebeneinander                                                                          | 🟢 Erledigt |
 
 ### 6.6 Datenschutzprüfung
 
