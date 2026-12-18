@@ -172,6 +172,7 @@ Stand 18.12.2026. Die Zuordnung steht im Code (`App\Access\SecurityEvents`), ein
 | `account.processing_unrestricted` | Konto        | Offen  |
 | `account.password`                | Konto        | Offen  |
 | `account.password_reset`          | Konto        | Offen  |
+| `password.reset_sent`             | Konto        | Offen  |
 | `account.email_change_requested`  | Konto        | Offen  |
 | `account.email_changed`           | Konto        | Offen  |
 | `account.data_exported`           | Konto        | Offen  |
