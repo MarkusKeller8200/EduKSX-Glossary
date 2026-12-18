@@ -106,9 +106,16 @@ Begriffe sind schreibgeschützt; eigene Begriffe bleiben unberührt. Von Hand: `
 - **Übergang:** Ohne `EDUKSX_BACKUP_PUBLIC_KEY` entsteht wie bisher die Kopie `taeglich.sqlite` (PostgreSQL:
   `taeglich.zip`). Nach dem Umstellen die alten Dateien `storage/app/backups/taeglich.*` von Hand entfernen, sonst
   bleiben sie im Volume liegen.
-- **Löschregister** (`EDUKSX_ERASURE_KEY`, `EDUKSX_ERASURE_PATH` auf einem eigenen Volume): einmal einrichten mit
-  `php artisan eduksx:loeschregister --einrichten`. Jedes endgültig gelöschte Konto steht dort nur mit ID und Grund;
-  ohne Register lehnt der Core das Zurückspielen ab.
+- **Löschregister** (`EDUKSX_ERASURE_KEY`): einmal einrichten mit `php artisan eduksx:loeschregister --einrichten`.
+  Jedes endgültig gelöschte Konto steht dort nur mit ID und Grund; ohne Register lehnt der Core das Zurückspielen ab.
+  Es liegt auf einem eigenen Volume `eduksx-loeschregister`, eingebunden unter `/var/lib/eduksx/loeschregister`
+  (`EDUKSX_ERASURE_PATH`, in `compose.yaml` gesetzt; Ordner 0700, nur die App schreibt). Mit `compose.backup.yaml`
+  sichert restic es getrennt mit dem Tag `loeschregister` und bewahrt 30 tägliche und 13 monatliche Stände auf; im
+  Stand `glossary` fehlt es. So bringt eine Rückspielung nie ein älteres Register mit (P11 Auflage 63). Beim
+  Wiederherstellen das Register nicht zurückspielen, solange das Volume lesbar ist; fehlt es, zuerst
+  `restic restore latest --tag loeschregister …` und `php artisan eduksx:loeschregister --pruefen`.
+  **Umstellung bestehender Instanzen:** Lag das Register bisher unter `storage/app/eduksx/loeschregister`, den Inhalt
+  vor dem ersten Start mit dem neuen Volume dorthin kopieren (`docker compose cp` bzw. über einen Hilfscontainer).
 - Sofort sichern und testen: `docker compose run --rm -e SICHERUNG_TEST=jetzt backup jetzt`.
 - **Vollständiger Dump** (#268): Administration › System › «Vollständige Sicherung (Dump)» oder
   `docker compose exec app php artisan glossary:dump --passwort`. ZIP mit exakter Kopie der Datenbank

@@ -7,9 +7,13 @@
 # restic verschlüsselt sichern. Ziel: S3-kompatibel (Infomaniak Object Storage, Swiss Backup S3, MinIO, NAS) oder ein
 # Ordner (z. B. eingebundenes NAS). Aufbewahrung ${SICHERUNG_TAGE} Tage (Löschkonzept: 30). Am 1. des Monats
 # Wiederherstellungstest: letzte Sicherung zurückholen und prüfen. Ergebnis in storage/app/backups/sicherung.json.
+# Löschregister (#741, P11 Auflage 63, Entscheid 18.12.2026): eigenes Volume, getrennt gesichert mit Tag
+# «loeschregister» und länger aufbewahrt (30 tägliche, 13 monatliche Stände); im Stand «glossary» fehlt es, damit eine
+# Rückspielung nie ein älteres Register mitbringt.
 set -eu
 
 DATA=/data
+REGISTER=/loeschregister
 STAND="$DATA/app/backups/sicherung.json"
 UHRZEIT="${SICHERUNG_UHRZEIT:-02:30}"
 TAGE="${SICHERUNG_TAGE:-30}"
@@ -48,6 +52,13 @@ sichern() {
     # shellcheck disable=SC2086
     restic backup --tag glossary --host glossary $dateien "$DATA/app/.app_key"
     restic forget --tag glossary --keep-within "${TAGE}d" --prune
+    # Löschregister getrennt (eigenes Volume; ohne dieses der Ordner im storage-Volume, Übergang)
+    register="$REGISTER"
+    if [ -z "$(ls -A "$register" 2> /dev/null)" ]; then register="$DATA/app/eduksx/loeschregister"; fi
+    if [ -n "$(ls -A "$register" 2> /dev/null)" ]; then
+        restic backup --tag loeschregister --host glossary "$register"
+        restic forget --tag loeschregister --keep-daily 30 --keep-monthly 13 --prune
+    fi
     test=""
     if [ "$(date +%d)" = "01" ] || [ "${SICHERUNG_TEST:-}" = "jetzt" ]; then
         rm -rf /tmp/wiederherstellung

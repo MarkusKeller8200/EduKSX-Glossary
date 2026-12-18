@@ -12,8 +12,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Baustein der Plattform (`glossary:sicherung` bleibt); `glossary:wiederherstellen` spielt neue Sicherungen und weiterhin
   bisherige Dumps ein. Endgültig gelöschte Konten stehen im Löschregister und werden nach einer Wiederherstellung erneut
   gelöscht; Sperren seit der Sicherung gelten danach wieder; eine seither aufgehobene Löschvormerkung bleibt aufgehoben.
-  Konten, deren Sperre nach der Sicherung aufgehoben wurde, nennt der Befehl zur Prüfung (nur Kennung). Inaktive Konten
-  werden direkt nach einer Wiederherstellung nicht gelöscht. Ausser Haus geht nur noch die neueste Sicherung, und die
+  Konten, deren Sperre nach der Sicherung aufgehoben wurde, nennt der Befehl zur Prüfung (nur Kennung). Nach einer
+  Wiederherstellung werden laufende Hinweise zu inaktiven Konten zurückgesetzt: Betroffene erhalten einen neuen Hinweis
+  mit voller Frist, niemand wird wegen eines alten Hinweises gelöscht. Das Löschregister liegt auf einem eigenen Volume
+  (`eduksx-loeschregister`) und wird ausser Haus getrennt gesichert (30 tägliche, 13 monatliche Stände). Ausser Haus geht nur noch die neueste Sicherung, und die
   bisherige Kopie entfällt, sobald die neue Sicherung läuft. Ein Download der Sicherung über die Oberfläche gibt es nicht.
 - **Sicherheitsprotokoll aus dem Core (#736):** Protokolleinträge zu Konten, Rollen, Organisationen und System gehen ins
   unveränderliche Sicherheitsprotokoll des Core (1 Jahr); das bisherige Protokoll wird nur noch gelesen. Der Verlauf des

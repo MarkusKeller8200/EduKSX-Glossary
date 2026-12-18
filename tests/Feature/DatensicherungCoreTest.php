@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserIdentity;
 use App\Support\CoreBackup;
 use App\Support\DatabaseDump;
+use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Backup\BackupCipher;
 use EduKSX\Core\Backup\BackupRestore;
@@ -291,7 +292,7 @@ final class DatensicherungCoreTest extends TestCase
         $this->assertSame('blocked', $konto->status);
     }
 
-    public function test_inaktive_konten_nach_der_wiederherstellung_einmal_ausgesetzt(): void
+    public function test_inaktivitaetshinweise_nach_der_wiederherstellung_neu(): void
     {
         config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
         Mail::fake();
@@ -302,14 +303,22 @@ final class DatensicherungCoreTest extends TestCase
 
         CoreBackup::afterRestore(CarbonImmutable::now()->subMinute());
 
+        // alter Hinweis zurückgesetzt, im Wartungsmodus nichts gesendet und niemand gelöscht
         $this->assertNotNull(User::query()->find($hinweis->id));
+        $this->assertNull($hinweis->fresh()->inactivity_notice_sent_at);
         $this->assertNull($neu->fresh()->inactivity_notice_sent_at);
         Mail::assertNothingSent();
 
-        // der nächste tägliche Lauf wendet die Frist wieder an
+        // der nächste tägliche Lauf sendet beiden einen neuen Hinweis mit voller Frist, löscht aber niemanden
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNotNull(User::query()->find($hinweis->id));
+        $this->assertNotNull($hinweis->fresh()->inactivity_notice_sent_at);
+        $this->assertNotNull($neu->fresh()->inactivity_notice_sent_at);
+
+        // erst nach Ablauf der vollen Frist ab dem neuen Hinweis wird gelöscht
+        $this->travel(Settings::int('retention.notice_days') + 1)->days();
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $this->assertNull(User::query()->find($hinweis->id));
-        $this->assertNotNull($neu->fresh()->inactivity_notice_sent_at);
     }
 
     public function test_aufgehobene_sperren_werden_nur_mit_id_zur_pruefung_gemeldet(): void

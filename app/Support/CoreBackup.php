@@ -102,18 +102,21 @@ final class CoreBackup
     public static array $review = [];
 
     /**
-     * Schritt nach dem Zurückspielen (nach dem Löschregister, vor der ersten Anfrage): Sperrstand abgleichen, dann
-     * Löschfristen anwenden – ohne den Teil zu inaktiven Konten (P11 Auflage 65): Anmeldungen stehen nicht im
-     * Sicherheitsprotokoll, `last_login_on` aus der Sicherung lässt sich also nicht nachführen. Der nächste tägliche
-     * Lauf wendet ihn wieder an.
+     * Schritt nach dem Zurückspielen (nach dem Löschregister, vor der ersten Anfrage): Sperrstand abgleichen, alle
+     * laufenden Inaktivitätshinweise zurücksetzen, dann Löschfristen anwenden – ohne den Teil zu inaktiven Konten
+     * (P11 Auflage 65, Entscheid 18.12.2026): Anmeldungen stehen nicht im Sicherheitsprotokoll, `last_login_on` aus der
+     * Sicherung lässt sich also nicht nachführen. Der nächste tägliche Lauf sendet Betroffenen einen neuen Hinweis mit
+     * voller Frist; niemand wird wegen eines Hinweises aus der Zeit vor der Wiederherstellung gelöscht.
      */
     public static function afterRestore(CarbonImmutable $createdAt): void
     {
         $state = self::reconcileAccountState($createdAt);
         self::$review = $state['review'];
+        $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
         Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
         Log::warning('glossary.restore.after', [
             'konten_abgeglichen' => $state['changed'],
+            'hinweise_zurueckgesetzt' => $notices,
             'konten_zu_pruefen' => count($state['review']),
             'sicherung_vom' => $createdAt->toIso8601ZuluString(),
         ]);
@@ -150,8 +153,9 @@ final class CoreBackup
             ->orderBy('occurred_at')->orderBy('id')
             ->get(['action', 'target_id', 'occurred_at', 'actor_id']);
 
-        /** @var array<string, array<string, object>> $latest */
+        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string}>> $latest */
         $latest = [];
+        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string} $row */
         foreach ($rows as $row) {
             foreach (self::STATE_ACTIONS as $group => $map) {
                 if (array_key_exists((string) $row->action, $map)) {

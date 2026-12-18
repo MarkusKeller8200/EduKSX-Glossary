@@ -28,8 +28,11 @@ x-app: &app
         APP_NAME: ${APP_NAME:-EduKSX-Glossary}
         SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
         QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+        # Löschregister des Core auf eigenem Volume (#741, P11 Auflage 63, Entscheid 18.12.2026)
+        EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
     volumes:
         - glossary-storage:/var/www/html/storage
+        - eduksx-loeschregister:/var/lib/eduksx/loeschregister
 
 services:
     app:
@@ -47,6 +50,7 @@ services:
             APP_NAME: ${APP_NAME:-EduKSX-Glossary}
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
             GLOSSARY_ROLE: worker
+            EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
         command: php artisan queue:work --tries=3 --backoff=60 --max-time=3600
         healthcheck:
             disable: true
@@ -61,9 +65,12 @@ services:
             APP_NAME: ${APP_NAME:-EduKSX-Glossary}
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
             GLOSSARY_ROLE: scheduler
+            EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
         command: php artisan schedule:work
         healthcheck:
             disable: true
 
 volumes:
     glossary-storage:
+    # Löschregister getrennt vom Volume des Moduls: wird nie mit Datenbank oder storage zurückgespielt (#741)
+    eduksx-loeschregister:

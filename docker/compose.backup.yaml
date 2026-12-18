@@ -5,6 +5,7 @@
 #   Wiederherstellung)
 #   AWS_ACCESS_KEY_ID=…  AWS_SECRET_ACCESS_KEY=…  (bei S3)
 #   SICHERUNG_ORDNER=/mnt/nas/glossary  (nur bei einem Ordner als Ziel)
+# Löschregister zurückholen (nur wenn das Volume fehlt): restic restore latest --tag loeschregister …
 # Sofort sichern und testen: docker compose run --rm -e SICHERUNG_TEST=jetzt backup jetzt
 services:
     backup:
@@ -23,6 +24,8 @@ services:
         volumes:
             - ./backup/sichern.sh:/sichern.sh:ro
             - glossary-storage:/data
+            # Löschregister (#741): getrennt gesichert, Tag «loeschregister», 30 tägliche und 13 monatliche Stände
+            - eduksx-loeschregister:/loeschregister:ro
             - ${SICHERUNG_ORDNER:-./sicherung}:/sicherung
         logging:
             driver: json-file

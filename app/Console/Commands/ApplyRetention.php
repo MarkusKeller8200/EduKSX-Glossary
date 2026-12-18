@@ -43,7 +43,8 @@ use Throwable;
  *
  * `--ohne-inaktivitaet` lässt die inaktiven Konten aus: Nach einer Wiederherstellung ist `last_login_on` auf dem Stand
  * der Sicherung (Anmeldungen stehen nicht im Sicherheitsprotokoll), der Lauf löschte sonst Konten, die sich seither
- * angemeldet haben ({@see CoreBackup::afterRestore()}, P11 Auflage 65).
+ * angemeldet haben ({@see CoreBackup::afterRestore()}, P11 Auflage 65). Laufende Hinweise setzt der Schritt nach der
+ * Wiederherstellung zurück; der nächste Lauf sendet einen neuen Hinweis mit voller Frist.
  */
 class ApplyRetention extends Command
 {
