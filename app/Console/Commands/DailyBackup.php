@@ -16,7 +16,8 @@ use Throwable;
  * ausser Haus.
  *
  * Übergang: Ohne EDUKSX_BACKUP_PUBLIC_KEY entsteht wie bisher die lokale Kopie storage/app/backups/taeglich.sqlite,
- * auf PostgreSQL der Dump taeglich.zip (#357), mit Hinweis.
+ * auf PostgreSQL der Dump taeglich.zip (#357), mit Hinweis. Gelingt die Sicherung des Core, entfernt der Befehl diese
+ * Kopie (P11 Auflage 61).
  */
 class DailyBackup extends Command
 {
@@ -27,11 +28,34 @@ class DailyBackup extends Command
     public function handle(): int
     {
         if (BackupCipher::configuredKeyValid()) {
-            return $this->call('eduksx:sicherung', ['--ausloeser' => 'scheduled']);
+            $result = $this->call('eduksx:sicherung', ['--ausloeser' => 'scheduled']);
+            if ($result === self::SUCCESS) {
+                $this->removeLegacy();
+            }
+
+            return $result;
         }
         $this->warn('EDUKSX_BACKUP_PUBLIC_KEY fehlt oder ist ungültig: Übergang mit der bisherigen Kopie (docs/SELBST-HOSTEN.md, «Datensicherung über den Core»).');
 
         return $this->legacy();
+    }
+
+    /**
+     * Kopie des Übergangs entfernen, sobald die Sicherung des Core gelingt (P11 Auflage 61): Sie ist unverschlüsselt
+     * bzw. nur mit dem Passwort des Dumps geschützt und fiele sonst aus den Fristen der Sicherungen.
+     */
+    private function removeLegacy(): void
+    {
+        $removed = 0;
+        foreach (['taeglich.sqlite', 'taeglich.sqlite.tmp', 'taeglich.zip', 'taeglich.zip.tmp'] as $name) {
+            $file = storage_path('app/backups/'.$name);
+            if (is_file($file) && @unlink($file)) {
+                $removed++;
+            }
+        }
+        if ($removed > 0) {
+            $this->line('Kopie des Übergangs entfernt (storage/app/backups/taeglich.*).');
+        }
     }
 
     /** Bisherige Kopie (#197, #357), nur noch im Übergang ohne öffentlichen Schlüssel des Betriebs. */

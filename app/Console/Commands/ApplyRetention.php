@@ -40,10 +40,16 @@ use Throwable;
  * - Audit-Protokoll: Einträge älter als die Aufbewahrungsfrist (vorläufig 5 Jahre) löschen.
  * - Vorschläge (#113): 24 Monate nach Abschluss ohne Personenbezug («Community»).
  * - Beitrittsanfragen an eine Organisation: nach 14 Tagen verfallen.
+ *
+ * `--ohne-inaktivitaet` lässt die inaktiven Konten aus: Nach einer Wiederherstellung ist `last_login_on` auf dem Stand
+ * der Sicherung (Anmeldungen stehen nicht im Sicherheitsprotokoll), der Lauf löschte sonst Konten, die sich seither
+ * angemeldet haben ({@see CoreBackup::afterRestore()}, P11 Auflage 65).
  */
 class ApplyRetention extends Command
 {
-    protected $signature = 'glossary:loeschfristen {--trocken : Nur anzeigen, nichts löschen oder senden}';
+    protected $signature = 'glossary:loeschfristen
+        {--trocken : Nur anzeigen, nichts löschen oder senden}
+        {--ohne-inaktivitaet : Inaktive Konten auslassen (nach einer Wiederherstellung, P11 Auflage 65)}';
 
     protected $description = 'Löschfristen anwenden (Registrierungen, inaktive Konten, Protokoll)';
 
@@ -73,7 +79,7 @@ class ApplyRetention extends Command
         // 2. Inaktive Community-Konten
         $notified = 0;
         $deleted = 0;
-        if (MailConnections::configured()) {
+        if (MailConnections::configured() && ! $this->option('ohne-inaktivitaet')) {
             $inactiveSince = now()->subMonths($months)->addDays($noticeDays);
             foreach ($this->inactiveCommunity($inactiveSince) as $user) {
                 if ($user->inactivity_notice_sent_at === null) {
@@ -160,7 +166,8 @@ class ApplyRetention extends Command
         $prefix = $dry ? 'Würde: ' : '';
         $this->info("{$prefix}{$pending->count()} unbestätigte Registrierungen und {$scheduled->count()} vorgemerkte Konten gelöscht, {$notified} Hinweise gesendet, "
             ."{$deleted} inaktive Konten gelöscht, {$audit} Protokolleinträge und {$imports} Import-Protokolle entfernt, "
-            ."{$proposals} Vorschläge ohne Personenbezug, {$misses} Suchen ohne Treffer, {$keys} Idempotency-Keys, {$mails} Einträge im Mail-Protokoll, {$requests} Bewerbungen, {$joins} Beitrittsanfragen, {$trashed} Einträge aus dem Papierkorb.");
+            ."{$proposals} Vorschläge ohne Personenbezug, {$misses} Suchen ohne Treffer, {$keys} Idempotency-Keys, {$mails} Einträge im Mail-Protokoll, {$requests} Bewerbungen, {$joins} Beitrittsanfragen, {$trashed} Einträge aus dem Papierkorb."
+            .($this->option('ohne-inaktivitaet') ? ' Inaktive Konten ausgelassen.' : ''));
 
         return self::SUCCESS;
     }

@@ -28,6 +28,7 @@ class DokuKonten extends Command
             foreach (array_keys(DokuZugang::KONTEN) as $rolle) {
                 $user = User::query()->where('email', DokuZugang::email($rolle))->first();
                 if ($user !== null) {
+                    // bewusst ohne Löschregister (P11 Auflage 64): erfundene Testkonten, keine Personendaten
                     $user->delete();
                     $n++;
                 }

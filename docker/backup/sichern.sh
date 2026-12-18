@@ -1,6 +1,6 @@
 #!/bin/sh
-# Sicherung ausser Haus (#197, DEC-028 D6): täglich um ${SICHERUNG_UHRZEIT} die Sicherungen des Core
-# (storage/app/eduksx/sicherungen, verschlüsselt, erzeugt von glossary:sicherung, #741); im Übergang ohne
+# Sicherung ausser Haus (#197, DEC-028 D6): täglich um ${SICHERUNG_UHRZEIT} die neueste Sicherung des Core mit
+# Manifest (storage/app/eduksx/sicherungen, verschlüsselt, erzeugt von glossary:sicherung, #741); im Übergang ohne
 # EDUKSX_BACKUP_PUBLIC_KEY die Datenbank-Kopie
 # (storage/app/backups/taeglich.sqlite bzw. auf PostgreSQL der Dump taeglich.zip, #357; erzeugt von glossary:sicherung)
 # und den Schlüssel (storage/app/.app_key) mit
@@ -30,10 +30,15 @@ melden() { # ergebnis meldung [test]
 sichern() {
     restic snapshots > /dev/null 2>&1 || restic init
     dateien=""
-    # Sicherungen des Core (#741): ganzer Ordner (Dateien und Manifeste); dann nicht mehr die Kopie des Übergangs
+    # Sicherungen des Core (#741): nur die neueste mit ihrem Manifest (P11 Auflage 62; Kennungen sind UUIDv7, also
+    # zeitlich sortierbar). Ältere stehen in früheren Ständen von restic, bis «forget» sie nach ${TAGE} Tagen entfernt.
+    # Dann nicht mehr die Kopie des Übergangs.
     CORE="$DATA/app/eduksx/sicherungen"
-    if ls "$CORE"/*.eduksx-backup > /dev/null 2>&1; then
-        dateien="$CORE"
+    neueste="$(find "$CORE" -maxdepth 1 -name '*.eduksx-backup' 2> /dev/null | sort | tail -n 1)"
+    if [ -n "$neueste" ]; then
+        dateien="$neueste"
+        manifest="${neueste%.eduksx-backup}.manifest.json"
+        if [ -f "$manifest" ]; then dateien="$dateien $manifest"; fi
     else
         for f in taeglich.sqlite taeglich.zip; do
             if [ -f "$DATA/app/backups/$f" ]; then dateien="$dateien $DATA/app/backups/$f"; fi

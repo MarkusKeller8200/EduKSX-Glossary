@@ -19,6 +19,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use ReflectionProperty;
 use Tests\TestCase;
@@ -98,6 +99,27 @@ final class DatensicherungCoreTest extends TestCase
         $this->artisan('glossary:sicherung')->assertSuccessful();
 
         $this->assertSame('scheduled', $seen['ausloeser'] ?? null);
+    }
+
+    public function test_kopie_des_uebergangs_wird_nach_erfolgreicher_sicherung_entfernt(): void
+    {
+        $seen = [];
+        $this->fake('eduksx:sicherung {--ausloeser=manual} {--grund=} {--schluesselpaar}', $seen);
+        config(['eduksx.backups.public_key' => BackupCipher::generateKeypair()['public_key']]);
+        $dir = storage_path('app/backups');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        foreach (['taeglich.sqlite', 'taeglich.zip'] as $name) {
+            file_put_contents($dir.'/'.$name, 'alt');
+            $this->files[] = $dir.'/'.$name;
+        }
+
+        $this->artisan('glossary:sicherung')->assertSuccessful();
+
+        $this->assertSame('scheduled', $seen['ausloeser'] ?? null);
+        $this->assertFileDoesNotExist($dir.'/taeglich.sqlite');
+        $this->assertFileDoesNotExist($dir.'/taeglich.zip');
     }
 
     public function test_ohne_oeffentlichen_schluessel_uebergang_mit_hinweis(): void
@@ -249,5 +271,77 @@ final class DatensicherungCoreTest extends TestCase
         // Einträge vor dem Zeitpunkt der Sicherung zählen nicht
         User::query()->update(['status' => 'active', 'blocked_at' => null, 'is_processing_restricted' => false]);
         $this->assertSame(0, CoreBackup::reapplyAccountState(CarbonImmutable::now()->addMinute()));
+    }
+
+    public function test_aufgehobene_loeschvormerkung_gilt_nach_der_wiederherstellung(): void
+    {
+        $since = CarbonImmutable::now()->subMinute();
+        $admin = $this->admin();
+        $konto = $this->userWithRoles([Role::USER], 'wiederhergestellt@schule.example');
+        Audit::log($admin, $konto, 'account.deletion_restored');
+        // Stand der Sicherung: vor mehr als 30 Tagen zum Löschen vorgemerkt
+        $konto->forceFill(['status' => 'blocked', 'blocked_at' => now()->subDays(40), 'deletion_scheduled_at' => now()->subDays(40), 'deletion_scheduled_by_id' => $admin->id])->save();
+
+        CoreBackup::afterRestore($since);
+
+        $konto = User::query()->find($konto->id);
+        $this->assertNotNull($konto, 'Löschfristen dürfen ein wiederhergestelltes Konto nicht löschen');
+        $this->assertNull($konto->deletion_scheduled_at);
+        $this->assertNull($konto->deletion_scheduled_by_id);
+        $this->assertSame('blocked', $konto->status);
+    }
+
+    public function test_inaktive_konten_nach_der_wiederherstellung_einmal_ausgesetzt(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
+        Mail::fake();
+        $hinweis = User::query()->create(['first_name' => 'H', 'last_name' => 'Hinweis', 'email' => 'hinweis@schule.example', 'password' => 'ein-langes-Test-Passwort-1']);
+        $hinweis->forceFill(['last_login_on' => now()->subMonths(24)->toDateString(), 'inactivity_notice_sent_at' => now()->subDays(40)])->save();
+        $neu = User::query()->create(['first_name' => 'N', 'last_name' => 'Neu', 'email' => 'neu@schule.example', 'password' => 'ein-langes-Test-Passwort-1']);
+        $neu->forceFill(['last_login_on' => now()->subMonths(24)->toDateString(), 'inactivity_notice_sent_at' => null])->save();
+
+        CoreBackup::afterRestore(CarbonImmutable::now()->subMinute());
+
+        $this->assertNotNull(User::query()->find($hinweis->id));
+        $this->assertNull($neu->fresh()->inactivity_notice_sent_at);
+        Mail::assertNothingSent();
+
+        // der nächste tägliche Lauf wendet die Frist wieder an
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNull(User::query()->find($hinweis->id));
+        $this->assertNotNull($neu->fresh()->inactivity_notice_sent_at);
+    }
+
+    public function test_aufgehobene_sperren_werden_nur_mit_id_zur_pruefung_gemeldet(): void
+    {
+        $since = CarbonImmutable::now()->subMinute();
+        $admin = $this->admin();
+        $entsperrt = $this->userWithRoles([Role::USER], 'entsperrt@schule.example');
+        $frei = $this->userWithRoles([Role::USER], 'frei@schule.example');
+        Audit::log($admin, $entsperrt, 'account.unblocked');
+        Audit::log($admin, $frei, 'account.processing_unrestricted');
+        // Stand der Sicherung: gesperrt bzw. nicht eingeschränkt
+        $entsperrt->forceFill(['status' => 'blocked', 'blocked_at' => now()->subDay()])->save();
+        $frei->forceFill(['is_processing_restricted' => false])->save();
+
+        $command = new ClosureCommand('eduksx:wiederherstellen {id} {--probelauf} {--bestaetigen=} {--schluessel-stdin} {--umzug}', function () use ($since): int {
+            CoreBackup::afterRestore($since);
+
+            return 0;
+        });
+        /** @var ConsoleKernel $kernel */
+        $kernel = $this->app->make(Kernel::class);
+        $kernel->bootstrap();
+        $kernel->registerCommand($command);
+        $id = (string) Str::uuid7();
+
+        $this->artisan('glossary:wiederherstellen', ['datei' => $id, '--bestaetigen' => $id])
+            ->expectsOutputToContain('1 Konten bleiben gesperrt')
+            ->expectsOutputToContain((string) $entsperrt->id)
+            ->doesntExpectOutputToContain('entsperrt@schule.example')
+            ->assertSuccessful();
+
+        $this->assertSame([(string) $entsperrt->id], CoreBackup::$review);
+        $this->assertSame('blocked', $entsperrt->fresh()->status);
     }
 }
