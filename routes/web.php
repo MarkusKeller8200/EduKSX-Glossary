@@ -221,7 +221,7 @@ Route::middleware('auth')->prefix('konto')->group(function () {
 
 // Administration: nur angemeldet, mit einem Recht ausser «Vorschläge einreichen» und mit zweitem Faktor; jede
 // Aktion zusätzlich mit ihrem Recht (#36)
-Route::middleware(['auth', 'can:administer', RequireTwoFactor::class])->prefix('admin')->group(function () {
+Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class])->prefix('admin')->group(function () {
     Route::get('/', DashboardController::class)->name('admin.dashboard');
 
     // Redaktion (#14)

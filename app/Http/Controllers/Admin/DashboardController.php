@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Startseite der Administration (nur angemeldet, Zugang «administer»). */
+/** Startseite der Administration (nur angemeldet, Zugang «administration.access», Architektur #132). */
 class DashboardController extends Controller
 {
     public function __invoke(): Response

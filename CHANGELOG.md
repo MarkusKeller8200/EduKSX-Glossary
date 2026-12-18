@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Recht für die Administration heisst `administration.access` (#723, Architektur #132):** Das abgeleitete Gate
+  `administer` ist umbenannt; wer es hat, ändert sich nicht (aktives Konto mit einem Recht ausserhalb der Grundrechte).
 - **Passwortregeln aus Core (#695):** Die Regeln kommen aus `eduksx/core` (`Auth\PasswordRules`). Neu lässt sich eine
   Sperrliste bekannter Passwörter hinterlegen (`EDUKSX_PASSWORD_BLOCKLIST`). Der Abgleich mit bekannten Lecks ist neu
   auch unter Administration › Einstellungen schaltbar; `GLOSSARY_PASSWORD_CHECK_EXTERNAL` hat Vorrang, Vorgabe bleibt aus.

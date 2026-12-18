@@ -130,7 +130,7 @@ return [
         'environment' => env('MAIL_MAILER') !== null || (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
         'routes' => true,
         'path' => 'admin/system/mail-verbindungen',
-        'middleware' => ['web', 'auth', 'can:administer', RequireTwoFactor::class, 'can:system'],
+        'middleware' => ['web', 'auth', 'can:administration.access', RequireTwoFactor::class, 'can:system'],
         // Core 0.8 (#646): Standard-Verbindung gilt erst nach erfolgreicher Testmail; SMTP nur zu öffentlichen Adressen
         'default_requires_test' => true,
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
