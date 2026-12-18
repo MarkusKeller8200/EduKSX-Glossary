@@ -1,5 +1,7 @@
 #!/bin/sh
-# Sicherung ausser Haus (#197, DEC-028 D6): täglich um ${SICHERUNG_UHRZEIT} die Datenbank-Kopie
+# Sicherung ausser Haus (#197, DEC-028 D6): täglich um ${SICHERUNG_UHRZEIT} die Sicherungen des Core
+# (storage/app/eduksx/sicherungen, verschlüsselt, erzeugt von glossary:sicherung, #741); im Übergang ohne
+# EDUKSX_BACKUP_PUBLIC_KEY die Datenbank-Kopie
 # (storage/app/backups/taeglich.sqlite bzw. auf PostgreSQL der Dump taeglich.zip, #357; erzeugt von glossary:sicherung)
 # und den Schlüssel (storage/app/.app_key) mit
 # restic verschlüsselt sichern. Ziel: S3-kompatibel (Infomaniak Object Storage, Swiss Backup S3, MinIO, NAS) oder ein
@@ -28,10 +30,16 @@ melden() { # ergebnis meldung [test]
 sichern() {
     restic snapshots > /dev/null 2>&1 || restic init
     dateien=""
-    for f in taeglich.sqlite taeglich.zip; do
-        if [ -f "$DATA/app/backups/$f" ]; then dateien="$dateien $DATA/app/backups/$f"; fi
-    done
-    [ -n "$dateien" ] || { melden fehler "Keine Datenbank-Kopie (glossary:sicherung läuft im Dienst scheduler)"; return 1; }
+    # Sicherungen des Core (#741): ganzer Ordner (Dateien und Manifeste); dann nicht mehr die Kopie des Übergangs
+    CORE="$DATA/app/eduksx/sicherungen"
+    if ls "$CORE"/*.eduksx-backup > /dev/null 2>&1; then
+        dateien="$CORE"
+    else
+        for f in taeglich.sqlite taeglich.zip; do
+            if [ -f "$DATA/app/backups/$f" ]; then dateien="$dateien $DATA/app/backups/$f"; fi
+        done
+    fi
+    [ -n "$dateien" ] || { melden fehler "Keine Sicherung der Datenbank (glossary:sicherung läuft im Dienst scheduler)"; return 1; }
     # shellcheck disable=SC2086
     restic backup --tag glossary --host glossary $dateien "$DATA/app/.app_key"
     restic forget --tag glossary --keep-within "${TAGE}d" --prune
@@ -41,7 +49,16 @@ sichern() {
         restic restore latest --tag glossary --target /tmp/wiederherstellung
         datei="$(find /tmp/wiederherstellung -name taeglich.sqlite | head -n 1)"
         dump="$(find /tmp/wiederherstellung -name taeglich.zip | head -n 1)"
-        if { [ -n "$datei" ] && head -c 15 "$datei" | grep -q 'SQLite format 3'; } \
+        # Core: neueste Sicherung, Prüfsumme gegen das Manifest (oberste Ebene, 4 Leerzeichen; nicht die der Migrationen)
+        core="$(find /tmp/wiederherstellung -name '*.eduksx-backup' | sort | tail -n 1)"
+        core_ok=""
+        if [ -n "$core" ] && [ -f "${core%.eduksx-backup}.manifest.json" ]; then
+            soll="$(sed -n 's/^    "sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "${core%.eduksx-backup}.manifest.json" | head -n 1)"
+            ist="$(sha256sum "$core" | cut -d ' ' -f 1)"
+            if [ -n "$soll" ] && [ "$soll" = "$ist" ]; then core_ok="ja"; fi
+        fi
+        if [ -n "$core_ok" ] \
+            || { [ -n "$datei" ] && head -c 15 "$datei" | grep -q 'SQLite format 3'; } \
             || { [ -n "$dump" ] && unzip -l "$dump" 2> /dev/null | grep -q 'manifest.json'; }; then
             restic check --read-data-subset=5%
             test="ok"

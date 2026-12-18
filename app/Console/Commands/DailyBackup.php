@@ -3,23 +3,39 @@
 namespace App\Console\Commands;
 
 use App\Support\DatabaseDump;
+use EduKSX\Core\Backup\BackupCipher;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use PDO;
 use Throwable;
 
 /**
- * Tägliche, konsistente Kopie der Datenbank (#197) nach storage/app/backups/taeglich.sqlite, auf PostgreSQL als Dump
- * nach taeglich.zip (#357). Der Dienst «backup»
- * (docker/compose.backup.yaml) sichert sie verschlüsselt ausser Haus; hier wird nur die lokale Kopie erzeugt.
+ * Tägliche Sicherung (#197, #741): Alias für `eduksx:sicherung --ausloeser=scheduled` des Core – verschlüsselt mit dem
+ * öffentlichen Schlüssel des Betriebs, nur in den Umgebungen aus `eduksx.backups.environments`, Ablage unter
+ * storage/app/eduksx/sicherungen (Aufbewahrung 30 Tage). Der Dienst «backup» (docker/compose.backup.yaml) sichert sie
+ * ausser Haus.
+ *
+ * Übergang: Ohne EDUKSX_BACKUP_PUBLIC_KEY entsteht wie bisher die lokale Kopie storage/app/backups/taeglich.sqlite,
+ * auf PostgreSQL der Dump taeglich.zip (#357), mit Hinweis.
  */
 class DailyBackup extends Command
 {
     protected $signature = 'glossary:sicherung';
 
-    protected $description = 'Konsistente Kopie der Datenbank für die Sicherung ausser Haus';
+    protected $description = 'Tägliche Sicherung der Datenbank (über eduksx:sicherung des Core)';
 
     public function handle(): int
+    {
+        if (BackupCipher::configuredKeyValid()) {
+            return $this->call('eduksx:sicherung', ['--ausloeser' => 'scheduled']);
+        }
+        $this->warn('EDUKSX_BACKUP_PUBLIC_KEY fehlt oder ist ungültig: Übergang mit der bisherigen Kopie (docs/SELBST-HOSTEN.md, «Datensicherung über den Core»).');
+
+        return $this->legacy();
+    }
+
+    /** Bisherige Kopie (#197, #357), nur noch im Übergang ohne öffentlichen Schlüssel des Betriebs. */
+    private function legacy(): int
     {
         $dir = storage_path('app/backups');
         if (! is_dir($dir)) {

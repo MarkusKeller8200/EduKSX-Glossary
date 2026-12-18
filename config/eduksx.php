@@ -116,6 +116,53 @@ return [
     ],
 
     /*
+    | Datensicherung über den Core (#741, KONZEPT-DATENSICHERUNG des Core). Ganzer Abschnitt, weil die Konfiguration des
+    | Core nur auf oberster Ebene zusammengeführt wird. Schalter: `create` an (tägliche Sicherung `glossary:sicherung`
+    | ruft `eduksx:sicherung --ausloeser=scheduled`), `download` aus (Datenschutz-Auflage 17: kein Download über die
+    | Oberfläche), `restore_command` an (Zurückspielen nur auf dem Server mit `glossary:wiederherstellen`).
+    | Öffentlicher Schlüssel des Betriebs: EDUKSX_BACKUP_PUBLIC_KEY; der private Schlüssel liegt nie auf dem Server.
+    | Ohne ihn bleibt `glossary:sicherung` im Übergang bei der bisherigen Kopie (docs/SELBST-HOSTEN.md).
+    */
+    'backups' => [
+        'features' => ['list' => true, 'create' => true, 'download' => false, 'restore_command' => true],
+        'sensitive' => false,
+        'download_sensitive' => false,
+        'self_hosted' => (bool) env('EDUKSX_SELF_HOSTED', false),
+        'public_key' => env('EDUKSX_BACKUP_PUBLIC_KEY'),
+        'path' => env('EDUKSX_BACKUP_PATH'),                    // null = storage/app/eduksx/sicherungen
+        'work_path' => env('EDUKSX_BACKUP_WORK_PATH'),          // null = storage/app/eduksx/sicherungen-arbeit
+        'operation_path' => env('EDUKSX_BACKUP_OPERATION_PATH'),
+        'environments' => ['dev', 'test', 'staging', 'prod'],
+        'skip_tables' => ['sessions', 'cache', 'cache_locks'],
+        'keep_tables' => [],
+        'download_middleware' => null,
+        'download_limit' => 2,
+        'retention_days' => 30,                                 // wie die Sicherungen ausser Haus (LOESCHKONZEPT)
+        'manifest_retention_days' => 365,
+        'max_age_hours' => 26,
+        'list_limit' => 50,
+        'routes' => false,
+        'route_path' => 'admin/sicherungen',
+        'middleware' => null,
+    ],
+
+    /*
+    | Löschregister des Core (#741, DB-Standard B3): jede endgültige Kontolöschung steht dort mit ID und Grund
+    | (App\Support\CoreBackup::recordAccount). Schlüssel EDUKSX_ERASURE_KEY, Ablage EDUKSX_ERASURE_PATH auf einem
+    | eigenen Volume (nicht mit der Datenbank gesichert). Nach einer Wiederherstellung löscht das Glossary registrierte
+    | Konten über das Modell erneut (CoreBackup::eraseAccounts, Rückruf der Art `account`); seine Tabellen stehen darum
+    | nicht unter `targets` – dort löschte der Core nur Zeilen, ohne Journal, Historie und Vorschläge zu bereinigen.
+    */
+    'erasure' => [
+        'key' => env('EDUKSX_ERASURE_KEY'),
+        'previous_keys' => [],
+        'path' => env('EDUKSX_ERASURE_PATH'),   // null = storage/app/eduksx/loeschregister
+        'targets' => [
+            'account' => ['access_assignments.subject'],
+        ],
+    ],
+
+    /*
     | Sicherheitskopfzeilen (API-Standard C6, Plattform §6). frame-src ergänzen nur, wenn das Modul etwas einbettet.
     */
     'security_headers' => [
