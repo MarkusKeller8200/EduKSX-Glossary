@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Access\Audit;
+use App\Access\BasicRights;
 use App\Access\Permission;
 use App\Enums\InstitutionKind;
 use App\Glossary\Journal;
@@ -213,7 +214,7 @@ class User extends Authenticatable
             return $this->permissionCache;
         }
         if ($this->isDeveloper()) {
-            return $this->permissionCache = Permission::keys();
+            return $this->permissionCache = array_values(array_filter(Permission::keys(), BasicRights::enabled(...)));
         }
         $granted = DB::table('role_permissions')
             ->join('user_roles', 'user_roles.role_id', '=', 'role_permissions.role_id')
@@ -221,7 +222,8 @@ class User extends Authenticatable
             ->pluck('role_permissions.permission')->all();
         $granted = array_map('strval', $granted);
 
-        return $this->permissionCache = array_values(array_filter(Permission::keys(), fn (string $p): bool => in_array($p, $granted, true)));
+        // abgeschaltete Grundrechte fehlen für alle Konten (RO12 GK8)
+        return $this->permissionCache = array_values(array_filter(Permission::keys(), fn (string $p): bool => in_array($p, $granted, true) && BasicRights::enabled($p)));
     }
 
     public function hasPermission(string $permission): bool

@@ -2,6 +2,7 @@
 
 namespace App\Proposals;
 
+use App\Access\BasicRights;
 use App\Enums\Locale;
 use App\Enums\ResearchBasis;
 use App\Enums\TermStatus;
@@ -84,6 +85,7 @@ final class ProposalService
         if ($user === null && $service === null) {
             throw new InvalidArgumentException('Vorschläge brauchen ein Konto oder ein Servicekonto.');
         }
+        BasicRights::use('propose', $user);   // abschaltbar und Mengengrenze je Person (RO12 GK8, GK9)
         if ($term !== null && $term->merged_into_id !== null) {
             throw new InvalidArgumentException('Der Begriff wurde zusammengeführt.');
         }

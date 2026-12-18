@@ -38,6 +38,12 @@ final class Settings
         'source_check.months' => ['group' => 'Quellenprüfung', 'label' => 'Wiedervorlage der Herkunft nach', 'hint' => 'Seite «Prüfung»: Herkunft nie oder vor dieser Zeit geprüft.', 'type' => 'int', 'min' => 1, 'max' => 60, 'unit' => 'Monaten'],
         // Passwortregeln aus eduksx/core (#695): Schlüssel von Core, Vorgabe aus (AN5); GLOSSARY_PASSWORD_CHECK_EXTERNAL hat Vorrang
         'auth.password_breach_check' => ['group' => 'Konten', 'label' => 'Passwörter mit bekannten Lecks abgleichen', 'hint' => 'Prüft neue Passwörter beim externen Dienst «Have I Been Pwned» (übermittelt werden nur die ersten 5 Zeichen des SHA-1-Hashes). Vorgabe aus.', 'type' => 'bool', 'env' => 'GLOSSARY_PASSWORD_CHECK_EXTERNAL'],
+        // Grundrechte (Architektur RO12 GK8, GK9): für alle Konten abschaltbar, Mengengrenzen je Konto
+        'rights.propose' => ['group' => 'Grundrechte', 'label' => 'Vorschläge einreichen', 'hint' => 'Aus = niemand reicht Vorschläge ein, auch keine Servicekonten. Wirkt sofort, auch in laufenden Sitzungen.', 'type' => 'bool'],
+        'rights.export' => ['group' => 'Grundrechte', 'label' => 'Exportieren', 'hint' => 'Aus = kein Export veröffentlichter Begriffe für angemeldete Konten (die Redaktion exportiert in der Administration).', 'type' => 'bool'],
+        'rights.personal-display' => ['group' => 'Grundrechte', 'label' => 'Eigene Darstellung', 'hint' => 'Aus = keine persönliche Darstellung der Begriffe; gespeicherte Angaben bleiben, werden aber nicht angezeigt.', 'type' => 'bool'],
+        'limits.proposals_per_day' => ['group' => 'Grundrechte', 'label' => 'Vorschläge je Konto und Tag', 'hint' => 'Mehr weist das Glossary ab; die erste Überschreitung steht im Sicherheitsprotokoll.', 'type' => 'int', 'min' => 1, 'max' => 500, 'unit' => 'Vorschläge'],
+        'limits.exports_per_day' => ['group' => 'Grundrechte', 'label' => 'Exporte je Konto und Tag', 'hint' => 'Mehr weist das Glossary ab; die erste Überschreitung steht im Sicherheitsprotokoll.', 'type' => 'int', 'min' => 1, 'max' => 1000, 'unit' => 'Exporte'],
         'registration.open' => ['group' => 'Konten', 'label' => 'Registrierung offen', 'hint' => 'Neue Konten selbst anlegen (mit E-Mail oder Microsoft). Wirkt nur mit eingerichtetem Versand (Systemseite); «Passwort vergessen» und Einladungen gehen unabhängig davon.', 'type' => 'bool'],
         'publish.four_eyes' => ['group' => 'Freigabe', 'label' => 'Vier-Augen-Prinzip', 'hint' => 'Freigeben nicht durch die Person der letzten Änderung. Gilt für «Veröffentlichen»; Zusammenführen und Wiederherstellen sind ausgenommen.', 'type' => 'bool'],
         'privacy.draft_notice' => ['group' => 'Hinweise und Links', 'label' => 'Hinweis «Datenschutzerklärung im Entwurf»', 'hint' => 'Auf /datenschutz, bis die Erklärung juristisch geprüft ist (#66).', 'type' => 'bool'],
@@ -85,6 +91,9 @@ final class Settings
             'source_check.months' => 12,
             'publish.four_eyes' => false,
             'auth.password_breach_check' => (bool) config('glossary.password_check_external', false),
+            'rights.propose', 'rights.export', 'rights.personal-display' => true,
+            'limits.proposals_per_day' => 20,
+            'limits.exports_per_day' => 100,
             'registration.open' => (bool) config('glossary.registration_open', false),
             'privacy.draft_notice' => (bool) config('glossary.privacy_draft', false),
             'links.github_repo' => (string) config('glossary.github_repo', ''),

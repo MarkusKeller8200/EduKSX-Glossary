@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\BasicRightRefused;
+use App\Access\BasicRights;
 use App\Glossary\ApiPresenter;
 use App\Glossary\ExcelFormat;
 use App\Glossary\PrintRow;
 use App\Glossary\TermExport;
+use App\Models\User;
 use App\Statistics\Usage;
 use App\Support\Download;
 use Illuminate\Http\Request;
@@ -22,10 +25,22 @@ class ExportController extends Controller
     public function selection(Request $request, TermExport $export): HttpResponse
     {
         $data = self::validateSelection($request);
+        self::useRight($request);
         $table = $export->published($data['keys'], $data['umfang']);
         Usage::hit('web', 'export', $data['format'], $request);   // #495
 
         return $export->response($table, $data['format'], 'glossary-'.date('Y-m-d'), true);
+    }
+
+    /** Grundrecht «Exportieren»: abschaltbar, Mengengrenze je Konto (RO12 GK8, GK9). */
+    private static function useRight(Request $request): void
+    {
+        $user = $request->user();
+        try {
+            BasicRights::use('export', $user instanceof User ? $user : null);
+        } catch (BasicRightRefused $e) {
+            abort($e->status, $e->getMessage());
+        }
     }
 
     /**
@@ -49,6 +64,7 @@ class ExportController extends Controller
 
     public function __invoke(Request $request, ApiPresenter $presenter): HttpResponse
     {
+        self::useRight($request);
         $terms = $presenter->terms();
 
         // Zeilen für den PDF-Export (#112): Druckansicht im Browser

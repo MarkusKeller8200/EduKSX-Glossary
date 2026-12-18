@@ -21,3 +21,15 @@ Abschalten je Grundrecht für alle Konten (GK8) und Mengengrenzen (GK9) folgen m
 
 «Organisation gründen» ist kein Grundrecht. Die gründende Person wird erste Admin der leeren Organisation; die Regeln
 SG2 bis SG7 setzt #682 um.
+
+## Abschalten und Mengengrenzen (GK8, GK9)
+
+| Grundrecht            | Einstellung (Administration › Einstellungen › Grundrechte) | Mengengrenze je Konto           | Status  |
+| --------------------- | ---------------------------------------------------------- | ------------------------------- | ------- |
+| Vorschläge einreichen | `rights.propose` (gilt auch für Servicekonten)             | `limits.proposals_per_day` (20) | Im Test |
+| Exportieren           | `rights.export`                                            | `limits.exports_per_day` (100)  | Im Test |
+| Eigene Darstellung    | `rights.personal-display`                                  | –                               | Im Test |
+
+Ändern nur mit dem Recht «settings»; jede Änderung steht im Änderungsverlauf. Abgeschaltet fehlt das Recht allen
+Konten bei jedem Aufruf, auch in laufenden Sitzungen. Abweisungen beim Einreichen und die erste Überschreitung einer
+Grenze je Tag stehen im Sicherheitsprotokoll (`rights.refused`, `rights.limit_exceeded`), die gewöhnliche Nutzung nicht.

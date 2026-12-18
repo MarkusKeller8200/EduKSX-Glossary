@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Access\BasicRightRefused;
 use App\Http\Controllers\Controller;
 use App\Http\Idempotency;
 use App\Models\Proposal;
@@ -52,6 +53,8 @@ class ProposalApiController extends Controller
         }
         try {
             $proposal = $this->proposals->submit($term, (array) $data['changes'], $data['reason'] ?? null, null, $token->account);
+        } catch (BasicRightRefused $e) {
+            throw ProblemException::common($e->status, 'forbidden', $e->getMessage());
         } catch (InvalidArgumentException $e) {
             throw ProblemException::common(422, 'validation_failed', $e->getMessage(), [], ['changes' => [$e->getMessage()]]);
         }
