@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Access\PasswordPolicy;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\Totp;
+use EduKSX\Core\Auth\Totp;
 use Tests\TestCase;
 
 /** Passwortregeln nach Plattform (#585, KONZEPT-ANMELDUNG AN3): 15 ohne, 12 mit zweitem Faktor; nur Hinweis bei alten. */
