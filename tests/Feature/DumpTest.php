@@ -49,6 +49,22 @@ class DumpTest extends TestCase
         }
     }
 
+    public function test_befehl_ausserhalb_der_entwicklung_nur_verschluesselt(): void
+    {
+        // #734 (Datenschutzprüfung): ohne Passwort kein Vollabzug auf test und produktion, auch bei falschem APP_ENV
+        config(['glossary.dump_password' => '']);
+        foreach (['production', 'prod'] as $env) {
+            $this->app['env'] = $env;
+            try {
+                $this->artisan('glossary:dump', ['ziel' => sys_get_temp_dir().'/nie.zip'])->assertFailed();
+            } finally {
+                $this->app['env'] = 'testing';
+            }
+        }
+        $this->assertFileDoesNotExist(sys_get_temp_dir().'/nie.zip');
+        $this->assertSame(2, UserAudit::query()->where('action', 'system.dump')->where('result', 'denied')->count());
+    }
+
     public function test_dump_ohne_passwort_mit_tabellen_und_manifest(): void
     {
         $user = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');

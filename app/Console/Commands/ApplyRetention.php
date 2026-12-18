@@ -91,6 +91,9 @@ class ApplyRetention extends Command
         // Änderungsprotokoll (#286): gleiche Frist wie das Audit-Protokoll
         $changesQuery = DB::table('data_changes')->where('occurred_at', '<', now()->subYears($auditYears));
         $audit += $dry ? $changesQuery->count() : $changesQuery->delete();
+        // Protokoll der Servicekonten: gleiche Frist (#733, Datenschutzprüfung; DATENSCHUTZ-VERZEICHNIS)
+        $serviceQuery = DB::table('service_account_audit')->where('created_at', '<', now()->subYears($auditYears));
+        $audit += $dry ? $serviceQuery->count() : $serviceQuery->delete();
 
         // 4. Vorschläge (#113, DEC-024): 24 Monate nach Abschluss ohne Personenbezug
         $proposals = $dry

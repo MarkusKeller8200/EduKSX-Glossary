@@ -37,6 +37,14 @@ class Dump extends Command
             }
         }
 
+        // ausserhalb der Entwicklung nie ein unverschlüsselter Vollabzug (#734, Datenschutzprüfung)
+        if ($password === '' && ! $this->option('anonymisiert') && ! DatabaseDump::isDevelopment()) {
+            Audit::log(null, null, 'system.dump', ['via' => 'befehl', 'reason' => 'password_required'], 'denied');
+            $this->error('Ausserhalb der Entwicklung nur verschlüsselt: --passwort angeben oder GLOSSARY_DUMP_PASSWORD setzen (oder --anonymisiert).');
+
+            return self::FAILURE;
+        }
+
         try {
             $manifest = DatabaseDump::create($target, $password, null, (bool) $this->option('anonymisiert'));
         } catch (Throwable $e) {

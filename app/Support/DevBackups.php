@@ -18,8 +18,8 @@ final class DevBackups
 
     public static function enabled(): bool
     {
-        // nur in der Entwicklung wirksam (#734, Register Nr. 21): auf test und produktion (APP_ENV=production) nie
-        return (bool) config('glossary.dev_backups', false) && ! app()->environment('production');
+        // nur in der Entwicklung wirksam (#734, Register Nr. 21): Liste erlaubter Umgebungen, test und produktion nie
+        return (bool) config('glossary.dev_backups', false) && DatabaseDump::isDevelopment();
     }
 
     public static function dir(): string
