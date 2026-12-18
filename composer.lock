@@ -450,12 +450,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "e2a2a3786b830d01393f5e675c52f62b53f4a42a"
+                "reference": "9985d439b6338d3341788f4146930086c002c66e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/e2a2a3786b830d01393f5e675c52f62b53f4a42a",
-                "reference": "e2a2a3786b830d01393f5e675c52f62b53f4a42a",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/9985d439b6338d3341788f4146930086c002c66e",
+                "reference": "9985d439b6338d3341788f4146930086c002c66e",
                 "shasum": ""
             },
             "require": {
@@ -473,6 +473,7 @@
                 "phpunit/phpunit": "^12.0 || ^13.0"
             },
             "suggest": {
+                "ext-sodium": "Löschregister, Protokollpaket und verschlüsselte Sicherungen (#276, #278)",
                 "ext-zip": "Excel-Dateien (.xlsx) lesen und schreiben (Spreadsheet, #96)"
             },
             "default-branch": true,
@@ -524,7 +525,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-18T11:55:26+00:00"
+            "time": "2026-12-18T12:17:07+00:00"
         },
         {
             "name": "egulias/email-validator",
