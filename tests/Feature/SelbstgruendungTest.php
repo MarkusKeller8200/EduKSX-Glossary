@@ -14,10 +14,10 @@ use App\Models\OrganizationJoinRequest;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -71,7 +71,7 @@ final class SelbstgruendungTest extends TestCase
         $this->assertNull($this->organizations->membershipOf($admin));
 
         $this->actingAs($admin)->post('/organisation', ['name' => 'Zweite'])->assertSessionHasErrors('name');
-        $this->assertSame(1, UserAudit::query()->where('action', 'organization.created')->where('result', 'denied')->count());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'organization.created')->where('result', 'denied')->count());
         $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('gruenden_gesperrt', 'Ein Konto gründet höchstens eine Organisation.'));
     }
 
@@ -117,8 +117,8 @@ final class SelbstgruendungTest extends TestCase
         $this->assertSame([Role::ORG_ADMIN], array_values(array_diff($after, $before)));
         $this->assertSame([], array_filter($after, fn (string $k): bool => str_starts_with($k, 'governance')));
         // Gründung und erste Zuweisung im Protokoll, mit Kennung statt Name (P9 Auflage 49)
-        $audit = UserAudit::query()->where('action', 'organization.created')->where('result', 'ok')->firstOrFail();
-        $this->assertSame(['organization_id' => $organization->id], $audit->new_values);
+        $audit = DB::table('security_events')->where('action', 'organization.created')->where('result', 'ok')->first();
+        $this->assertSame($organization->id, $audit->organization_id);
         $this->assertSame($user->id, $organization->created_by_id);
     }
 
@@ -186,7 +186,7 @@ final class SelbstgruendungTest extends TestCase
         // ohne Opt-in kein Vorschlag (P9 Auflage 43)
         $this->actingAs($lea)->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('vorschlag', null));
         $this->organizations->setDomainSuggestion($admin, $organization->fresh() ?? $organization, true);
-        $this->assertTrue(UserAudit::query()->where('action', 'organization.domain_suggestion')->where('result', 'ok')->exists());
+        $this->assertTrue(DB::table('security_events')->where('action', 'organization.domain_suggestion')->where('result', 'ok')->exists());
 
         // Vorschlag auf der Seite, mit Kennzeichen
         $this->actingAs($lea)->get('/organisation')->assertInertia(fn (Assert $p) => $p
@@ -198,8 +198,9 @@ final class SelbstgruendungTest extends TestCase
         // Beitritt anfragen: noch kein Mitglied, Anfrage einmal
         $this->post("/organisation/vorschlag/{$organization->id}")->assertSessionHasNoErrors();
         $this->assertNull($this->organizations->membershipOf($lea));
-        $audit = UserAudit::query()->where('action', 'organization.join_requested')->where('actor_id', $lea->id)->firstOrFail();
-        $this->assertSame(['organization_id' => $organization->id], $audit->new_values);
+        // Anfrage selbst ist kein Eintrag im Sicherheitsprotokoll; Nachweis in organization_join_requests (#736)
+        $this->assertDatabaseMissing('security_events', ['action' => 'organization.join_requested']);
+        $this->assertDatabaseHas('organization_join_requests', ['organization_id' => $organization->id, 'user_id' => $lea->id]);
         Mail::assertQueued(JoinRequested::class, fn (JoinRequested $m): bool => $m->hasTo('admin@schule-muster.example'));
         $this->post("/organisation/vorschlag/{$organization->id}")->assertSessionHasErrors('organisation');
         $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('vorschlag.angefragt', true));
@@ -213,9 +214,9 @@ final class SelbstgruendungTest extends TestCase
         $this->post("/organisation/anfragen/{$request->id}/bestaetigen")->assertSessionHasNoErrors();
         $member = OrganizationMember::query()->where('user_id', $lea->id)->firstOrFail();
         $this->assertSame([$organization->id, 'domain', 'member', 'active'], [$member->organization_id, $member->joined_via, $member->role, $member->status]);
-        $confirmed = UserAudit::query()->where('action', 'organization.join_confirmed')->firstOrFail();
-        $this->assertSame(['organization_id' => $organization->id], $confirmed->new_values);
-        $this->assertSame($lea->id, $confirmed->target_user_id);
+        $confirmed = DB::table('security_events')->where('action', 'organization.join_confirmed')->first();
+        $this->assertSame($organization->id, $confirmed->organization_id);
+        $this->assertSame($lea->id, $confirmed->target_id);
 
         // danach kein Vorschlag mehr
         $this->assertNull($this->organizations->domainSuggestion($lea->fresh() ?? $lea));
@@ -233,8 +234,8 @@ final class SelbstgruendungTest extends TestCase
         $request = $this->organizations->joinBySuggestion($lea, $organization);
         $this->actingAs($admin)->post("/organisation/anfragen/{$request->id}/ablehnen")->assertSessionHasNoErrors();
         $this->assertNull($this->organizations->membershipOf($lea));
-        $rejected = UserAudit::query()->where('action', 'organization.join_rejected')->firstOrFail();
-        $this->assertSame(['organization_id' => $organization->id], $rejected->new_values);
+        $rejected = DB::table('security_events')->where('action', 'organization.join_rejected')->first();
+        $this->assertSame($organization->id, $rejected->organization_id);
 
         // nur Organisations-Admins entscheiden
         $request = $this->organizations->joinBySuggestion($ben, $organization);
@@ -292,8 +293,9 @@ final class SelbstgruendungTest extends TestCase
         $fremd = $this->konto('eva@andere.example');
 
         $this->actingAs($lea)->post("/organisation/{$organization->id}/melden", ['grund' => 'taeuschung'])->assertSessionHasNoErrors();
-        $audit = UserAudit::query()->where('action', 'organization.reported')->where('result', 'ok')->firstOrFail();
-        $this->assertSame(['organization_id' => $organization->id, 'grund' => 'taeuschung'], $audit->new_values);
+        $audit = DB::table('security_events')->where('action', 'organization.reported')->where('result', 'ok')->first();
+        $this->assertSame($organization->id, $audit->organization_id);
+        $this->assertSame(['grund' => 'taeuschung'], json_decode((string) $audit->details, true));
         Mail::assertQueued(OrganizationReported::class, fn (OrganizationReported $m): bool => $m->hasTo($plattform->email)
             && $m->reason === 'täuscht eine Schule oder Behörde vor' && ! str_contains(serialize($m), $lea->name));
 
@@ -331,8 +333,8 @@ final class SelbstgruendungTest extends TestCase
         $this->assertNotNull($organization->fresh()?->locked_at);
 
         foreach (['organization.renamed_by_platform', 'organization.verified', 'organization.locked'] as $action) {
-            $audit = UserAudit::query()->where('action', $action)->where('result', 'ok')->firstOrFail();
-            $this->assertSame(['organization_id' => $organization->id], $audit->new_values, $action);
+            $audit = DB::table('security_events')->where('action', $action)->where('result', 'ok')->first();
+            $this->assertSame($organization->id, $audit->organization_id, $action);
         }
 
         // gesperrt: keine Einladungen, keine Verwaltung, kein Beitritt
@@ -342,7 +344,7 @@ final class SelbstgruendungTest extends TestCase
 
         $this->post("/admin/organisationen/{$organization->id}/entsperren")->assertSessionHasNoErrors();
         $this->assertNull($organization->fresh()?->locked_at);
-        $this->assertTrue(UserAudit::query()->where('action', 'organization.unlocked')->exists());
+        $this->assertTrue(DB::table('security_events')->where('action', 'organization.unlocked')->exists());
     }
 
     public function test_sg6_gesperrt_kein_beitritt(): void
@@ -371,7 +373,7 @@ final class SelbstgruendungTest extends TestCase
         $this->expectDenied(fn () => $this->organizations->lockByPlatform($admin, $organization, true), 'Rechteverwaltung der Plattform');
         $this->expectDenied(fn () => $this->organizations->verify($moderator, $organization), 'Rechteverwaltung der Plattform');
         $this->expectDenied(fn () => $this->organizations->renameByPlatform($moderator, $organization, 'X'), 'Rechteverwaltung der Plattform');
-        $this->assertTrue(UserAudit::query()->where('action', 'organization.locked')->where('result', 'denied')->exists());
+        $this->assertTrue(DB::table('security_events')->where('action', 'organization.locked')->where('result', 'denied')->exists());
 
         // Route nur mit «manage-users»
         $this->actingAs($moderator)->post("/admin/organisationen/{$organization->id}/sperren")->assertForbidden();
@@ -398,7 +400,7 @@ final class SelbstgruendungTest extends TestCase
         $this->actingAs($lea)->post("/organisation/{$organization->id}/melden", ['grund' => 'name'])->assertSessionHasNoErrors();
         $this->actingAs($ben)->post("/organisation/{$organization->id}/melden", ['grund' => 'anderes'])->assertSessionHasNoErrors();
         // zwei Meldungen im Protokoll, aber nur eine Mail je Organisation und Tag
-        $this->assertSame(2, UserAudit::query()->where('action', 'organization.reported')->where('result', 'ok')->count());
+        $this->assertSame(2, DB::table('security_events')->where('action', 'organization.reported')->where('result', 'ok')->count());
         Mail::assertQueuedCount(1);
         Mail::assertQueued(OrganizationReported::class, fn (OrganizationReported $m): bool => $m->hasTo($plattform->email));
 
@@ -432,7 +434,7 @@ final class SelbstgruendungTest extends TestCase
         $this->assertTrue($verlauf->contains(fn (array $e): bool => $e['wer'] === 'Verwaltung der Plattform' && str_contains($e['details'], 'Gesperrt durch die Plattform')));
         $this->assertStringNotContainsString('Petra', json_encode($verlauf->all()) ?: '');
         // wer gehandelt hat, steht im Protokoll der Plattform
-        $this->assertSame($plattform->id, UserAudit::query()->where('action', 'organization.locked')->value('actor_id'));
+        $this->assertSame($plattform->id, DB::table('security_events')->where('action', 'organization.locked')->value('actor_id'));
     }
 
     public function test_sg6_gesperrte_organisation_token_abgewiesen(): void

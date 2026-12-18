@@ -51,7 +51,7 @@ class GrundrechteTest extends TestCase
         } catch (BasicRightRefused $e) {
             $this->assertSame(403, $e->status);
         }
-        $this->assertSame(1, DB::table('user_audit')->where('action', 'rights.refused')->where('result', 'denied')->count());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'rights.refused')->where('result', 'denied')->count());
     }
 
     public function test_mengengrenze_fuer_vorschlaege(): void
@@ -71,8 +71,8 @@ class GrundrechteTest extends TestCase
             }
         }
         // nur die erste Überschreitung im Protokoll, die gewöhnliche Nutzung nicht
-        $this->assertSame(1, DB::table('user_audit')->where('action', 'rights.limit_exceeded')->count());
-        $this->assertSame(0, DB::table('user_audit')->where('action', 'like', 'rights.%')->where('result', 'ok')->count());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'rights.limit_exceeded')->count());
+        $this->assertSame(0, DB::table('security_events')->where('action', 'like', 'rights.%')->where('result', 'ok')->count());
 
         // am nächsten Tag wieder möglich
         $this->travel(1)->days();

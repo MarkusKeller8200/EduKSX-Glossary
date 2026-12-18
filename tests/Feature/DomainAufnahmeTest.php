@@ -8,8 +8,8 @@ use App\Models\OrganizationJoinRequest;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -97,8 +97,9 @@ final class DomainAufnahmeTest extends TestCase
         $this->assertFalse($organization->fresh()->is_domain_suggestion);
 
         $this->actingAs($admin)->put('/organisation/domain/vorschlag', ['an' => true])->assertSessionHasNoErrors();
-        $audit = UserAudit::query()->where('action', 'organization.domain_suggestion')->where('result', 'ok')->firstOrFail();
-        $this->assertSame(['organization_id' => $organization->id, 'an' => true], $audit->new_values);
+        $audit = DB::table('security_events')->where('action', 'organization.domain_suggestion')->where('result', 'ok')->first();
+        $this->assertSame($organization->id, $audit->organization_id);
+        $this->assertSame(['an' => true], json_decode((string) $audit->details, true));
     }
 
     public function test_neues_konto_nach_bestaetigung_nicht_aufgenommen(): void
