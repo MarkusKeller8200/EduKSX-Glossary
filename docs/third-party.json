@@ -33,9 +33,9 @@
                 "package": "@eduksx/ui"
             },
             "checked": {
-                "version": "v0.12.0",
+                "version": "v0.13.0",
                 "license": "MIT",
-                "date": "2026-12-10"
+                "date": "2026-12-17"
             }
         },
         {
@@ -87,9 +87,9 @@
                 "package": "@radix-ui/react-avatar"
             },
             "checked": {
-                "version": "1.3.3",
+                "version": "1.3.4",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -105,9 +105,9 @@
                 "package": "@radix-ui/react-checkbox"
             },
             "checked": {
-                "version": "1.4.3",
+                "version": "1.4.5",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -123,9 +123,9 @@
                 "package": "@radix-ui/react-collapsible"
             },
             "checked": {
-                "version": "1.2.3",
+                "version": "1.2.5",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -141,9 +141,9 @@
                 "package": "@radix-ui/react-dialog"
             },
             "checked": {
-                "version": "1.3.3",
+                "version": "1.3.5",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -159,9 +159,9 @@
                 "package": "@radix-ui/react-dropdown-menu"
             },
             "checked": {
-                "version": "2.2.3",
+                "version": "2.3.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -177,9 +177,9 @@
                 "package": "@radix-ui/react-label"
             },
             "checked": {
-                "version": "2.1.19",
+                "version": "2.1.20",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -195,9 +195,9 @@
                 "package": "@radix-ui/react-navigation-menu"
             },
             "checked": {
-                "version": "1.4.3",
+                "version": "1.4.5",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -213,9 +213,9 @@
                 "package": "@radix-ui/react-select"
             },
             "checked": {
-                "version": "2.4.3",
+                "version": "2.5.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -231,9 +231,9 @@
                 "package": "@radix-ui/react-separator"
             },
             "checked": {
-                "version": "1.2.2",
+                "version": "1.2.3",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -249,9 +249,9 @@
                 "package": "@radix-ui/react-slot"
             },
             "checked": {
-                "version": "1.5.2",
+                "version": "1.5.3",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -267,9 +267,9 @@
                 "package": "@radix-ui/react-toggle"
             },
             "checked": {
-                "version": "1.2.3",
+                "version": "1.2.4",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -285,9 +285,9 @@
                 "package": "@radix-ui/react-toggle-group"
             },
             "checked": {
-                "version": "1.2.3",
+                "version": "1.2.5",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -303,9 +303,9 @@
                 "package": "@radix-ui/react-tooltip"
             },
             "checked": {
-                "version": "1.4.3",
+                "version": "1.5.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -321,9 +321,9 @@
                 "package": "@scalar/api-reference"
             },
             "checked": {
-                "version": "1.87.0",
+                "version": "1.88.2",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -357,9 +357,9 @@
                 "package": "@types/react"
             },
             "checked": {
-                "version": "19.3.3",
+                "version": "19.3.4",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -483,9 +483,9 @@
                 "package": "lucide-react"
             },
             "checked": {
-                "version": "1.88.0",
+                "version": "1.94.0",
                 "license": "ISC",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -501,9 +501,9 @@
                 "package": "mermaid"
             },
             "checked": {
-                "version": "12.4.1",
+                "version": "13.0.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -645,9 +645,9 @@
                 "package": "tw-animate-css"
             },
             "checked": {
-                "version": "1.4.0",
+                "version": "1.5.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -681,9 +681,9 @@
                 "package": "vite"
             },
             "checked": {
-                "version": "8.4.1",
+                "version": "8.4.4",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -753,9 +753,9 @@
                 "package": "@types/node"
             },
             "checked": {
-                "version": "26.6.11",
+                "version": "26.6.12",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -825,9 +825,9 @@
                 "package": "vite-plus"
             },
             "checked": {
-                "version": "1.9.0",
+                "version": "1.11.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -861,9 +861,9 @@
                 "package": "@rollup/rollup-linux-x64-gnu"
             },
             "checked": {
-                "version": "4.70.0",
+                "version": "5.0.1",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -879,9 +879,9 @@
                 "package": "@rollup/rollup-win32-x64-msvc"
             },
             "checked": {
-                "version": "4.70.0",
+                "version": "5.0.1",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -976,9 +976,9 @@
                 "package": "eduksx/core"
             },
             "checked": {
-                "version": "v0.7.0",
+                "version": "v0.8.0",
                 "license": "MIT",
-                "date": "2026-12-10"
+                "date": "2026-12-17"
             }
         },
         {
@@ -1012,9 +1012,9 @@
                 "package": "laravel/framework"
             },
             "checked": {
-                "version": "13.45.0",
+                "version": "13.48.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -1030,9 +1030,9 @@
                 "package": "laravel/mcp"
             },
             "checked": {
-                "version": "1.3.0",
+                "version": "1.4.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -1102,9 +1102,9 @@
                 "package": "socialiteproviders/microsoft"
             },
             "checked": {
-                "version": "4.10.0",
+                "version": "4.14.1",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -1192,9 +1192,9 @@
                 "package": "laravel/pint"
             },
             "checked": {
-                "version": "1.32.3",
+                "version": "1.33.0",
                 "license": "MIT",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {
@@ -1246,9 +1246,9 @@
                 "package": "phpunit/phpunit"
             },
             "checked": {
-                "version": "13.5.1",
+                "version": "13.5.4",
                 "license": "BSD-3-Clause",
-                "date": "2026-12-07"
+                "date": "2026-12-17"
             }
         },
         {

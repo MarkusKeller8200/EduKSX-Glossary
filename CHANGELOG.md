@@ -19,6 +19,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   die Abweisung fremder Absender. `.env.example` und `docs/UMGEBUNGSVARIABLEN.md` nennen die Pflicht. **Vor dem
   Core-Update auf test und produktion die Adresse von Ident in `EDUKSX_EVENTS_SOURCES` eintragen**, sonst kommen Sperr-
   und Löschereignisse nicht mehr an.
+- **Fremdkomponenten geprüft (#675):** 30 neue Stände vom 17.12.2026 in `docs/third-party.json` übernommen; Lizenzen
+  unverändert (MIT, ISC, BSD-3-Clause), auch bei den Hauptversionen `mermaid` 13 und `rollup` 5. Die Liste hält nur den
+  geprüften Stand fest, an `package.json` und `composer.json` ändert sich nichts.
 
 ### Doku
 
