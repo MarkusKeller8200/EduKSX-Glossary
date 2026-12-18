@@ -39,7 +39,8 @@ Farben und Marke das CI, für Bedienung und Barrierefreiheit das Intranet; Barri
 - Neuer Baustein **`BrandWordmark`** nach dem Komponentenkontrakt des CI-Manuals (Abschnitt 10): Schlüssel
   `education` plus Produktzusatz, Segmente aus der YAML-Spezifikation, `aria-label` mit dem ganzen Namen, Segmente
   dekorativ, Farben nur über Tokens. Der einzige neue Baustein; er gehört in die GUI-Prototypen des Intranets
-  zurückgemeldet.
+  zurückgemeldet. Seit #708 (18.12.2026) kommt er aus `@eduksx/ui`; die Wortmarke gilt als Logo (WCAG 1.4.3, keine
+  Kontrastanforderung, `data-wortmarke`, EduKSX-UI KONZEPT-MARKE 5.1), der Endtest nimmt sie von `color-contrast` aus.
 - Fusszeile: «Developed by MarKusSXCH», Link auf markussx.ch/eduksx. Kein Arbeitgeber im öffentlichen Auftritt.
 - Kein selbst erfundenes Favicon/Signet; bis zur Freigabe eines Signets ein neutrales Platzhalter-Favicon.
 

@@ -1,3 +1,4 @@
+import { BrandWordmark } from '@eduksx/ui';
 import { Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, LogIn, LogOut, UserRound } from '@eduksx/ui/lucide';
 import { useEffect, useRef } from 'react';
@@ -5,7 +6,6 @@ import type { ReactNode } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
-import BrandWordmark from '@/components/brand-wordmark';
 import GlossaryIcon from '@/components/glossary-icon';
 import MobileMenu from '@/components/mobile-menu';
 import { Button } from '@/components/ui/button';

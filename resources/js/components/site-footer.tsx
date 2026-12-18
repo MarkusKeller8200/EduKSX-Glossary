@@ -1,7 +1,7 @@
+import { BrandWordmark } from '@eduksx/ui';
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronUp } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import BrandWordmark from '@/components/brand-wordmark';
 import { Button } from '@/components/ui/button';
 import {
     VersionStamp,

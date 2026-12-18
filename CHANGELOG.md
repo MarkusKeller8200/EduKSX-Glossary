@@ -58,6 +58,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Endtest: Kontrast und Tastatur (#708):** Der Kontrastfund auf allen sieben Seiten war das blaue «SX» der Wortmarke
+  (4,46 : 1) in Kopf- und Fusszeile. Die Wortmarke ist ein Logo (WCAG 1.4.3, keine Kontrastanforderung): Das Glossary
+  nutzt jetzt `BrandWordmark` aus `@eduksx/ui` (mit `data-wortmarke`, eigene Kopie entfernt), und der Endtest nimmt
+  Funde darin von `color-contrast` aus, wie der GUI-Tester von EduKSX-UI. Seitlich scrollende Codeblöcke und Tabellen
+  («Für Entwickler», «Mit KI recherchieren», Hilfe, Datenschutz) sind mit der Tastatur erreichbar (`tabindex="0"`,
+  bei gerendertem Markdown nur, wenn sie wirklich scrollen). Nichts in `tests/endtest/axe-bekannt.json` eingetragen.
+
 - **Sicherheitsupdates:** Guzzle 8.8.1 (Proxy-Header auf CLI-Servern, GHSA-jxpx-53gf-mvvw) und Symfony 8.2.2
   (http-foundation, http-kernel, mime, routing, mailer, error-handler); `composer audit` meldete hohe Befunde.
 - **Beta-Image für TEST:** Das Release wartet jetzt auch auf den Workflow «image». Vorher legte release.yml den Tag

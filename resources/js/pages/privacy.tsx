@@ -1,7 +1,9 @@
 import { Head, useForm } from '@inertiajs/react';
+import { useRef } from 'react';
 import type { FormEvent } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useScrollFocus } from '@/hooks/use-scroll-focus';
 
 /** Datenschutzerklärung (#42); mit «kenntnisnahme» nach dem Login bei neuer Version. */
 export default function Privacy({
@@ -16,6 +18,8 @@ export default function Privacy({
     kenntnisnahme?: boolean;
 }) {
     const form = useForm({});
+    const text = useRef<HTMLElement>(null);
+    useScrollFocus(text, html);
     const submit = (e: FormEvent) => {
         e.preventDefault();
         form.post('/datenschutz/kenntnisnahme');
@@ -43,6 +47,7 @@ export default function Privacy({
                 </Alert>
             ) : null}
             <article
+                ref={text}
                 className="markdown"
                 // eigener Inhalt aus docs/DATENSCHUTZ-ENTWURF.md, serverseitig ohne HTML-Eingaben gerendert
                 dangerouslySetInnerHTML={{ __html: html }}
