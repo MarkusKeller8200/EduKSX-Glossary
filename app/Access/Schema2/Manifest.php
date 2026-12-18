@@ -111,10 +111,9 @@ final class Manifest
 
                 continue;
             }
-            $abilities = self::PERMISSIONS[$permission];
-            $ability = $abilities[0];
+            $ability = self::PERMISSIONS[$permission][0];
             if ($permission === 'service-tokens' && $roleKey === self::ORGANIZATION_ROLE) {
-                $ability = $abilities[1];
+                $ability = 'org_service_accounts.manage';
             }
             $category = (string) self::definition()['abilities'][$ability]['category'];
             $parts[$category][] = $ability;
