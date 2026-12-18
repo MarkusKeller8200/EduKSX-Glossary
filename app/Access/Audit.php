@@ -15,6 +15,7 @@ final class Audit
      */
     public static function log(?User $actor, ?User $target, string $action, ?array $new = null, string $result = 'ok', ?string $label = null): void
     {
+        SecurityEvents::assertKnown($action);
         UserAudit::query()->create([
             'actor_id' => $actor?->id,
             'actor_label' => $actor === null ? ($label ?? RoleManager::SERVER) : $label,

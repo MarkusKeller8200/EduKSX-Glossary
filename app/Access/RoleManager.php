@@ -213,6 +213,7 @@ final class RoleManager
      */
     private function guard(?User $actor, ?User $target, ?Role $role, string $action, callable $rules, ?string $label = null, ?array $old = null, ?array $new = null): void
     {
+        SecurityEvents::assertKnown($action);
         $entry = [
             'actor_id' => $actor?->id,
             'actor_label' => $actor === null ? ($label ?? self::SERVER) : $label,
