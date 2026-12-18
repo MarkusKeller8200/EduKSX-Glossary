@@ -101,4 +101,15 @@ final class PlattformTest extends TestCase
 
         $this->assertNotNull(User::query()->find($user->id));
     }
+
+    /** #717: Absender ausserhalb von EDUKSX_EVENTS_SOURCES werden abgewiesen (Core 0.8.0 und ab 0.9.0). */
+    public function test_fremder_absender_wird_abgewiesen(): void
+    {
+        $user = $this->identUser('lea@schule.example', '77');
+        config(['eduksx.events.sources' => ['https://ident.eduksx.ch']]);
+
+        $this->postPlatformEvent('ident.user.deleted', ['user_id' => self::PLATTFORM_ID, 'subject' => '77'])->assertForbidden();
+
+        $this->assertNotNull(User::query()->find($user->id));
+    }
 }

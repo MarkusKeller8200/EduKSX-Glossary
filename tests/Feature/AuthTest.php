@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\Totp;
+use EduKSX\Core\Auth\Totp;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -116,6 +116,17 @@ class AuthTest extends TestCase
         $this->post('/anmelden', ['email' => 'admin@example.org', 'password' => 'ein-langes-Test-Passwort-1']);
         $this->post('/anmelden/code', ['code' => $codes[0]])->assertSessionHasErrors('code');
         $this->assertCount(7, $user->refresh()->two_factor_recovery_codes ?? []);
+    }
+
+    /** Vor #692 gespeicherte Codes (Hash ohne Bindestrich, Grossbuchstaben) gelten mit Core weiter. */
+    public function test_frueher_gespeicherte_wiederherstellungscodes_gelten_weiter(): void
+    {
+        $user = $this->admin();
+        $user->forceFill(['two_factor_recovery_codes' => [Hash::make('ABCDE12345'), Hash::make('FGHIJ67890')]])->save();
+
+        $this->post('/anmelden', ['email' => 'admin@example.org', 'password' => 'ein-langes-Test-Passwort-1']);
+        $this->post('/anmelden/code', ['code' => 'abcde-12345'])->assertRedirect('/admin');
+        $this->assertCount(1, $user->refresh()->two_factor_recovery_codes ?? []);
     }
 
     public function test_zweiten_faktor_per_befehl_zuruecksetzen(): void

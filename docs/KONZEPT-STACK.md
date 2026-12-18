@@ -44,8 +44,8 @@ Damit keine ungewollten Datenänderungen entstehen, gibt es **ab dem ersten Depl
 - Passwort mindestens 15 Zeichen (mit zweitem Faktor 12, #585), Begrenzung der Anmeldeversuche, Sitzung nur über HTTPS (Cookie `secure`,
   `httponly`, `samesite=lax`).
 - **Zweiter Faktor (TOTP)** für Admins, umgesetzt 07.11.2026 (#11): **ohne Laravel Fortify** (Zusatzpakete waren
-  in der Cloud-Sitzung nicht installierbar), TOTP nach RFC 6238 in `App\Support\Totp` (geprüft mit den
-  RFC-Testwerten), Schlüssel verschlüsselt, 8 Wiederherstellungscodes nur als Hash, jeder Code nur einmal. Pflicht:
+  in der Cloud-Sitzung nicht installierbar), TOTP nach RFC 6238, seit #692 aus Core
+  (`EduKSX\Core\Auth\Totp` und `Auth\RecoveryCodes`, dort mit den RFC-Testwerten geprüft), Schlüssel verschlüsselt, 8 Wiederherstellungscodes nur als Hash, jeder Code nur einmal. Pflicht:
   Ohne bestätigten zweiten Faktor führt jede Seite der Administration zur Einrichtung. Zurücksetzen auf dem Server
   mit `php artisan glossary:admin E-MAIL --reset-2fa`. QR-Code als SVG mit dem Paket `qrcode` (MIT, #70).
 - Community-Anmeldung: umgesetzt mit 0.4.0 (siehe [KONZEPT-BENUTZER.md](KONZEPT-BENUTZER.md)).

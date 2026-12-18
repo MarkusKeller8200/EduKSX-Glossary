@@ -21,15 +21,39 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   **Bricht:** Das Zurückziehen eines Vorschlags (`DELETE /api/v1/proposals/{id}`) antwortet neu mit `204` ohne Inhalt
   (#704); den Stand liefert `GET`. Die Wiederholung mit demselben ETag ergibt wieder `204`. Die Felder von `changes`
   beim Einreichen sind beschrieben, die Beschreibung nennt API-Standard 1.3.
+- **Zweiter Faktor aus Core (#692):** Einmalcodes (TOTP) und Wiederherstellungscodes kommen aus `eduksx/core`
+  (`Auth\Totp`, `Auth\RecoveryCodes`); die eigene Klasse `App\Support\Totp` und ihr Test entfallen. Ablauf,
+  Speichern und Protokoll bleiben im Glossary. Früher gespeicherte Wiederherstellungscodes gelten weiter (neuer Test).
+  Einziger Unterschied: Beim Eintippen eines Wiederherstellungscodes gelten nur noch Bindestrich und Leerzeichen als
+  Trennzeichen.
 - **`@eduksx/ui` kommt von npm (EduKSX-UI #223):** `package.json` bezieht das Paket neu aus der öffentlichen npm-Registry
   (`^0.13.0`) statt über die Adresse am GitHub-Release. Der Inhalt ist derselbe (gleiche Prüfsumme in
   `package-lock.json`); neue Versionen schlägt weiter der Workflow «Pakete aus Releases» vor (ab Blueprint 0.14.0,
   mit «Übernahme nötig» obenauf), Dependabot lässt das Paket aus.
 - **`eduksx/core` kommt von Packagist (EduKSX-Core #166):** `composer.json` bezieht das Paket nicht mehr über eine Git-Quelle;
   der Eintrag `repositories` entfällt, `composer.lock` ist nachgeführt. Version unverändert (0.8.0).
+- **Absender der Plattform-Ereignisse (#717):** Ab EduKSX-Core 0.9.0 ist `EDUKSX_EVENTS_SOURCES` Pflicht; leer weist
+  Core jedes Ereignis mit 403 ab. Die Tests setzen den Absender des Test-Idents in `phpunit.xml`, ein neuer Test prüft
+  die Abweisung fremder Absender. `.env.example` und `docs/UMGEBUNGSVARIABLEN.md` nennen die Pflicht. **Vor dem
+  Core-Update auf test und produktion die Adresse von Ident in `EDUKSX_EVENTS_SOURCES` eintragen**, sonst kommen Sperr-
+  und Löschereignisse nicht mehr an.
+- **Fremdkomponenten geprüft (#675):** 30 neue Stände vom 17.12.2026 in `docs/third-party.json` übernommen; Lizenzen
+  unverändert (MIT, ISC, BSD-3-Clause), auch bei den Hauptversionen `mermaid` 13 und `rollup` 5. Die Liste hält nur den
+  geprüften Stand fest, an `package.json` und `composer.json` ändert sich nichts.
+
+- **Mail-Protokoll und Testmail aus Core (#694):** Das Protokoll der versendeten Mails schreibt jetzt der Baustein von
+  `eduksx/core` (`Mail\MailLog`) in dieselbe Tabelle `mail_log`; die Bezeichnungen der Mails stehen in
+  `config/eduksx.php` (`mail_log.kinds`). `App\Support\MailLog`, `App\Mail\TestMail` und deren Ansicht entfallen.
+  Jede Mail steht genau einmal im Protokoll (Test). Die Testmail der Systemseite kommt aus Core und geht **sofort
+  statt über die Warteschlange**: Ein Fehler erscheint gleich auf der Seite, die drei Versuche entfallen. Die Mail
+  nennt neu den Versandweg.
 
 ### Doku
 
+- **Logformat und Einstellungen geprüft (#693):** `App\Logging\ModuleProcessor` und der Wrapper `App\Support\Settings`
+  bleiben (Core setzt keine Version in die Logzeile; der Wrapper trägt die Regeln des Glossary). Befunde, auch zur
+  Tabelle `settings`, in `docs/PLAN-CORE-UEBERNAHME-2026-12.md` Abschnitt 5; neue Tests `LogFormatTest` und
+  `test_aenderung_genau_einmal_protokolliert`.
 - Rechte-Matrix aus Core (#682), Vorbereitung: `docs/PLAN-RECHTE-MATRIX-2026-12.md` ordnet die 14 Rechte und sechs Rollen
   dem Berechtigungsmanifest zu und nennt Lücken und Reihenfolge; ein Test hält die Rechte jeder Rolle vollständig fest.
   Noch nichts umgestellt, die Umstellung wartet auf EduKSX-Core #148, #156 und #157.
@@ -62,6 +86,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und alle Bilder vorhanden sind (docs/KONZEPT-DOKU.md).
 
 ### Behoben
+
+- **Endtest: Kontrast und Tastatur (#708):** Der Kontrastfund auf allen sieben Seiten war das blaue «SX» der Wortmarke
+  (4,46 : 1) in Kopf- und Fusszeile. Die Wortmarke ist ein Logo (WCAG 1.4.3, keine Kontrastanforderung): Das Glossary
+  nutzt jetzt `BrandWordmark` aus `@eduksx/ui` (mit `data-wortmarke`, eigene Kopie entfernt), und der Endtest nimmt
+  Funde darin von `color-contrast` aus, wie der GUI-Tester von EduKSX-UI. Seitlich scrollende Codeblöcke und Tabellen
+  («Für Entwickler», «Mit KI recherchieren», Hilfe, Datenschutz) sind mit der Tastatur erreichbar (`tabindex="0"`,
+  bei gerendertem Markdown nur, wenn sie wirklich scrollen). Nichts in `tests/endtest/axe-bekannt.json` eingetragen.
 
 - **Sicherheitsupdates:** Guzzle 8.8.1 (Proxy-Header auf CLI-Servern, GHSA-jxpx-53gf-mvvw) und Symfony 8.2.2
   (http-foundation, http-kernel, mime, routing, mailer, error-handler); `composer audit` meldete hohe Befunde.

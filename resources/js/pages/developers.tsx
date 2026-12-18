@@ -442,7 +442,13 @@ function TabelleKarte({ t }: { t: Tabelle }) {
                     <span className="text-muted-foreground"> (Framework)</span>
                 ) : null}
             </summary>
-            <div className="overflow-x-auto border-t border-border">
+            <div
+                className="overflow-x-auto border-t border-border"
+                // scrollbar → mit der Tastatur erreichbar (#708)
+                tabIndex={0}
+                role="region"
+                aria-label={`Spalten der Tabelle ${t.name}`}
+            >
                 <table className="w-full text-xs">
                     <thead className="bg-muted text-left">
                         <tr>
@@ -491,7 +497,8 @@ function Code({ text }: { text: string }) {
 
     return (
         <div className="mt-2 rounded-lg border border-border bg-muted/40">
-            <pre className="overflow-x-auto p-3 text-xs">
+            {/* scrollbar → mit der Tastatur erreichbar (#708) */}
+            <pre className="overflow-x-auto p-3 text-xs" tabIndex={0}>
                 <code>{text}</code>
             </pre>
             {typeof navigator !== 'undefined' && navigator.clipboard ? (

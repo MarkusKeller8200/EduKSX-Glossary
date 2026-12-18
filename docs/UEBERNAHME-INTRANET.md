@@ -45,13 +45,13 @@ steht unter MIT (DEC-021, `LICENSE`).
 
 ## Neu im Glossary
 
-`BrandWordmark` (`resources/js/components/brand-wordmark.tsx`, an die GUI-Prototypen des Intranets zurückmelden),
+`BrandWordmark` (bis #708 `resources/js/components/brand-wordmark.tsx`, heute aus `@eduksx/ui`),
 Layouts `public-layout`/`admin-layout`, Seiten `home`, `term`, `versions`, `privacy`, `legals`, `auth/*`
 (Anmelden, Code, Registrieren, Passwort), `account/*` (Mein Konto, zweiter Faktor) und `admin/*` (Begriffe,
 Doppelte, Listen, Excel, Benutzer, Rollen, System); Bausteine `checkbox`, `textarea`, `native-select`; Befehle
 `glossary:admin`, `glossary:developer`, `glossary:export-pages`, `glossary:sync-check`, `glossary:loeschfristen`;
 `routes/api.php` mit `/api/v1`, `openapi/glossary-v1.json`; Rechte und Konten unter `app/Access`. Eigene
-Umsetzungen ohne Paket: TOTP (`App\Support\Totp`), Excel lesen/schreiben (`App\Support\Spreadsheet*`).
+Umsetzungen ohne Paket: TOTP (`App\Support\Totp`, seit #692 aus Core), Excel lesen/schreiben (`App\Support\Spreadsheet*`).
 
 ## Als Nächstes (mit den jeweiligen Issues)
 
