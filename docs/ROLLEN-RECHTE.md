@@ -42,7 +42,7 @@ Protokoll (nur Kennungen und feste Werte): `organization.reported`, `organizatio
 | --------------------- | ---------------------------------------------------------- | ------------------------------- | ------- |
 | Vorschläge einreichen | `rights.propose` (gilt auch für Servicekonten)             | `limits.proposals_per_day` (20) | Im Test |
 | Exportieren           | `rights.export`                                            | `limits.exports_per_day` (100)  | Im Test |
-| Eigene Darstellung    | `rights.personal-display`                                  | –                               | Im Test |
+| Eigene Darstellung    | `rights.personal_display`                                  | –                               | Im Test |
 
 Ändern nur mit dem Recht «settings»; jede Änderung steht im Änderungsverlauf. Abgeschaltet fehlt das Recht allen
 Konten bei jedem Aufruf, auch in laufenden Sitzungen. Abweisungen beim Einreichen und die erste Überschreitung einer

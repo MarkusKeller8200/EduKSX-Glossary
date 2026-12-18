@@ -41,7 +41,7 @@ final class Settings
         // Grundrechte (Architektur RO12 GK8, GK9): für alle Konten abschaltbar, Mengengrenzen je Konto
         'rights.propose' => ['group' => 'Grundrechte', 'label' => 'Vorschläge einreichen', 'hint' => 'Aus = niemand reicht Vorschläge ein, auch keine Servicekonten. Wirkt sofort, auch in laufenden Sitzungen.', 'type' => 'bool'],
         'rights.export' => ['group' => 'Grundrechte', 'label' => 'Exportieren', 'hint' => 'Aus = kein Export veröffentlichter Begriffe für angemeldete Konten (die Redaktion exportiert in der Administration).', 'type' => 'bool'],
-        'rights.personal-display' => ['group' => 'Grundrechte', 'label' => 'Eigene Darstellung', 'hint' => 'Aus = keine persönliche Darstellung der Begriffe; gespeicherte Angaben bleiben, werden aber nicht angezeigt.', 'type' => 'bool'],
+        'rights.personal_display' => ['group' => 'Grundrechte', 'label' => 'Eigene Darstellung', 'hint' => 'Aus = keine persönliche Darstellung der Begriffe; gespeicherte Angaben bleiben, werden aber nicht angezeigt.', 'type' => 'bool'],
         'limits.proposals_per_day' => ['group' => 'Grundrechte', 'label' => 'Vorschläge je Konto und Tag', 'hint' => 'Mehr weist das Glossary ab; die erste Überschreitung steht im Sicherheitsprotokoll.', 'type' => 'int', 'min' => 1, 'max' => 500, 'unit' => 'Vorschläge'],
         'limits.exports_per_day' => ['group' => 'Grundrechte', 'label' => 'Exporte je Konto und Tag', 'hint' => 'Mehr weist das Glossary ab; die erste Überschreitung steht im Sicherheitsprotokoll.', 'type' => 'int', 'min' => 1, 'max' => 1000, 'unit' => 'Exporte'],
         'organizations.refound_days' => ['group' => 'Organisationen', 'label' => 'Sperrfrist für eine neue Gründung', 'hint' => 'Wer eine selbst gegründete Organisation gelöscht hat, kann erst nach dieser Frist wieder eine gründen (RO14 SG2). 0 = sofort.', 'type' => 'int', 'min' => 0, 'max' => 365, 'unit' => 'Tage'],
@@ -92,7 +92,7 @@ final class Settings
             'source_check.months' => 12,
             'publish.four_eyes' => false,
             'auth.password_breach_check' => (bool) config('glossary.password_check_external', false),
-            'rights.propose', 'rights.export', 'rights.personal-display' => true,
+            'rights.propose', 'rights.export', 'rights.personal_display' => true,
             'limits.proposals_per_day' => 20,
             'limits.exports_per_day' => 100,
             'organizations.refound_days' => 90,

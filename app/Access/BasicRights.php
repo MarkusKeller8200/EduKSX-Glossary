@@ -23,7 +23,7 @@ final class BasicRights
 
     public static function setting(string $right): string
     {
-        return 'rights.'.$right;
+        return 'rights.'.str_replace('-', '_', $right);   // Schlüssel der Einstellungen ohne Bindestrich
     }
 
     public static function enabled(string $right): bool
