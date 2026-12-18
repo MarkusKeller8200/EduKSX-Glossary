@@ -10,9 +10,9 @@ Erzeugt aus `docs/third-party.json` mit `python3 .github/blueprint/third_party.p
 
 ### Dieses Projekt
 
-| Komponente                                                             | Verwendung     | Lizenz            | Vermarkten |
-| ---------------------------------------------------------------------- | -------------- | ----------------- | ---------- |
-| [EduKSX-Glossary](https://github.com/MarkusKeller8200/EduKSX-Glossary) | Dieses Projekt | AGPL-3.0-or-later | ❔ offen   |
+| Komponente                                                             | Verwendung     | Lizenz            | Vermarkten                                                                                               |
+| ---------------------------------------------------------------------- | -------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| [EduKSX-Glossary](https://github.com/MarkusKeller8200/EduKSX-Glossary) | Dieses Projekt | AGPL-3.0-or-later | 🔶 mit Bedingungen – AGPL-3.0: Wer es als Dienst anbietet, muss den Quellcode samt Änderungen offenlegen |
 
 ### Im Programm bzw. auf dem Server enthalten
 
