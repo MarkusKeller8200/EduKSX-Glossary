@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Data\RecordsDataChanges;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -25,7 +25,11 @@ class OrganizationInvitation extends Model
 
     public const UPDATED_AT = null;
 
+    /** Gültigkeit in Tagen (RO14 SG4) */
     public const DAYS = 14;
+
+    /** Höchstens so viele offene (nicht abgelaufene) Einladungen je Organisation (RO14 SG4) */
+    public const MAX_OPEN = 50;
 
     /** @var list<string> */
     protected $fillable = ['organization_id', 'email', 'invited_by_id', 'expires_at'];

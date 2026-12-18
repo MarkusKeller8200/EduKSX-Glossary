@@ -72,10 +72,10 @@ class TwoFactorController extends Controller
         }
 
         RateLimiter::clear($key);
-        $remember = (bool) $request->session()->pull('login.remember', false);
+        $request->session()->forget('login.remember');   // Sitzungen von vor #699
         $notice = $request->session()->pull('login.password_notice');   // Passwort zu kurz (#585)
         $request->session()->forget('login.id');
-        Auth::login($user, $remember);
+        Auth::login($user);
         $request->session()->regenerate();
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 

@@ -3,7 +3,6 @@
 namespace App\Glossary;
 
 use App\Curation\ReviewSchedule;
-use App\Data\DataChanges;
 use App\Enums\Locale;
 use App\Enums\RelationType;
 use App\Enums\ResearchBasis;
@@ -21,6 +20,7 @@ use App\Models\User;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use EduKSX\Core\Data\DataChanges;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

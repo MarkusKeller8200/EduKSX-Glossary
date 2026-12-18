@@ -12,10 +12,12 @@ type Organisation = {
     einladungen: number;
     admins: string[];
     microsoft: boolean;
+    verifiziert: boolean;
+    gesperrt: boolean;
     angelegt: string | null;
 };
 
-/** Organisationen in der Administration (#413): Liste neben «Benutzer», Detail nur lesend. */
+/** Organisationen in der Administration (#413): Liste neben «Benutzer»; Kennzeichen «nicht verifiziert» (RO14 SG6). */
 export default function Organizations({
     organisationen,
 }: {
@@ -37,8 +39,8 @@ export default function Organizations({
             <UserAdminTabs aktiv="organisationen" />
             <p className="mt-4 text-sm text-muted-foreground">
                 {organisationen.length} Organisationen. Verwaltet werden sie von
-                ihren Organisations-Admins unter «Meine Organisation»; hier nur
-                lesend.
+                ihren Organisations-Admins unter «Meine Organisation». Hier:
+                umbenennen, sperren und als verifiziert markieren (im Detail).
             </p>
 
             <div className="mt-6 w-full max-w-sm">
@@ -77,6 +79,31 @@ export default function Organizations({
                                 >
                                     {o.name}
                                 </Link>
+                            ),
+                        },
+                        {
+                            id: 'status',
+                            header: 'Status',
+                            width: 200,
+                            sortValue: (o) =>
+                                (o.gesperrt ? 2 : 0) + (o.verifiziert ? 0 : 1),
+                            cell: (o) => (
+                                <span className="flex flex-wrap gap-1">
+                                    {o.verifiziert ? (
+                                        <Badge variant="outline">
+                                            verifiziert
+                                        </Badge>
+                                    ) : (
+                                        <Badge variant="outline">
+                                            nicht verifiziert
+                                        </Badge>
+                                    )}
+                                    {o.gesperrt ? (
+                                        <Badge variant="destructive">
+                                            gesperrt
+                                        </Badge>
+                                    ) : null}
+                                </span>
                             ),
                         },
                         {

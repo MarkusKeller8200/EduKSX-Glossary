@@ -60,6 +60,13 @@ return [
     'routes' => [
         'manifest' => true,
         'health' => true,
+        'metrics' => true,
+    ],
+
+    // Token der Messwerte: kommt aus der Einstellung «metrics.token» (GLOSSARY_METRICS_TOKEN), nicht aus
+    // EDUKSX_METRICS_TOKEN; die Middleware MetricsToken übergibt es je Anfrage (#698)
+    'metrics' => [
+        'token' => null,
     ],
 
     /*
@@ -167,9 +174,12 @@ return [
             'RecoveryCodesRenewed' => 'Hinweis: neue Wiederherstellungscodes',
             'SecurityNotice' => 'Hinweis: Passwort bzw. zweiter Faktor geändert',
             'ConfirmAccountDeletion' => 'Konto löschen bestätigen',
-            'InvitationAccepted' => 'Hinweis: Einladung angenommen',
-            'DomainMembersJoined' => 'Hinweis: Konten der Domain aufgenommen',
-            'JoinedByDomain' => 'Hinweis: in Organisation aufgenommen',
+            'InvitationAccepted' => 'Hinweis: Einladung angenommen (nicht mehr verwendet)',
+            'DomainMembersJoined' => 'Hinweis: Konten der Domain beigetreten (nicht mehr verwendet)',
+            'JoinRequested' => 'Hinweis: Beitrittsanfrage an die Organisation',
+            'JoinedByDomain' => 'Hinweis: in Organisation aufgenommen (nicht mehr verwendet)',
+            'OrganizationReported' => 'Hinweis: Organisation gemeldet',
+            'OrganizationChangedByPlatform' => 'Hinweis: Organisation durch die Plattform geändert',
             'RoleRequestDecided' => 'Bewerbung als Moderator/in entschieden',
             'RoleRequestSubmitted' => 'Hinweis: neue Bewerbung als Moderator/in',
             'SponsorDigest' => 'Hinweis an Paten: Prüfbedarf (monatlich)',

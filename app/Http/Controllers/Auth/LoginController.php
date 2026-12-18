@@ -7,13 +7,13 @@ use App\Access\Sso\MicrosoftLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Registration;
+use EduKSX\Core\Auth\LoginThrottle;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -43,21 +43,22 @@ class LoginController extends Controller
         ]);
 
         $email = Str::lower((string) $credentials['email']);
-        $key = $email.'|'.$request->ip();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
+        // Drosselung aus eduksx/core (#699): 5 Fehlversuche je Konto und Adresse, 20 je Adresse, je 60 Sekunden
+        $blocked = LoginThrottle::blockedFor($email, $request->ip());
+        if ($blocked > 0) {
             throw ValidationException::withMessages([
-                'email' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.',
+                'email' => 'Zu viele Versuche. Bitte in '.$blocked.' Sekunden nochmals.',
             ]);
         }
 
         $user = User::query()->where('email', $email)->first();
         if ($user === null || ! Hash::check((string) $credentials['password'], $user->password)) {
-            RateLimiter::hit($key, 60);
+            LoginThrottle::hit($email, $request->ip());
             event(new Failed('web', $user, ['email' => $email]));   // Metriken (#192); ohne Passwort
 
             throw ValidationException::withMessages(['email' => 'E-Mail oder Passwort stimmt nicht.']);
         }
-        RateLimiter::clear($key);
+        LoginThrottle::clear($email, $request->ip());
         if ($user->isPending()) {
             RegisterController::sendConfirmation($user);
 
@@ -73,7 +74,7 @@ class LoginController extends Controller
         // Zweiter Faktor eingerichtet → erst nach dem Code anmelden (#11)
         if ($user->hasTwoFactor()) {
             $request->session()->regenerate();
-            $request->session()->put(['login.id' => $user->id, 'login.remember' => $request->boolean('remember')]);
+            $request->session()->put(['login.id' => $user->id]);
             if ($weak !== null) {
                 $request->session()->put('login.password_notice', $weak);
             }
@@ -82,7 +83,8 @@ class LoginController extends Controller
         }
 
         // Noch ohne zweiten Faktor: anmelden; wer privilegierte Rechte hat, muss ihn danach einrichten (#37)
-        Auth::login($user, $request->boolean('remember'));
+        // ohne «Angemeldet bleiben» (#699): die Sitzung endet nach den Regeln von SessionTimeout (eduksx/core)
+        Auth::login($user);
         $request->session()->regenerate();
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 

@@ -36,7 +36,6 @@ use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\EmailChangeController;
 use App\Http\Controllers\ExportController;
-use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationDisplayController;
 use App\Http\Controllers\PageController;
@@ -58,8 +57,7 @@ Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('robots.txt', [SearchEngineController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SearchEngineController::class, 'sitemap'])->name('sitemap');
 // Suche ohne Treffer melden (X4, #285): ohne Personenbezug, begrenzt
-// Metriken für Prometheus (#192): nur mit GLOSSARY_METRICS_TOKEN, Bearer-Token
-Route::get('metrics', MetricsController::class)->withoutMiddleware(['web'])->middleware('throttle:60,1')->name('metrics');
+// Metriken für Prometheus: GET /metrics legt eduksx/core an (#698, Token aus der Einstellung «metrics.token»)
 Route::post('suche/ohne-treffer', [SearchMissController::class, 'store'])->middleware('throttle:20,1')->name('search-miss');
 Route::get('versionen', [PageController::class, 'versions'])->name('versions');
 Route::get('legals', [PageController::class, 'legals'])->name('legals');
@@ -99,12 +97,16 @@ Route::get('text-pruefen', [PublicTextCheckController::class, 'create'])->name('
 Route::post('text-pruefen', [PublicTextCheckController::class, 'store'])->middleware('throttle:10,1')->name('text-check.store');
 // Vorschläge (#113, DEC-024): ab Benutzer (Recht «propose»), nur eigene Vorschläge sichtbar
 Route::middleware(['auth', 'can:propose'])->prefix('vorschlaege')->group(function () {
-    Route::get('/', [ProposalController::class, 'index'])->name('proposals');
     Route::get('neu', [ProposalController::class, 'create'])->name('proposals.create');
     Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:10,1')->name('proposals.store')
         ->defaults('eduksx.operation', 'createProposal');   // G4 Regel B (#727)
-    Route::get('{proposal}', [ProposalController::class, 'show'])->whereUuid('proposal')->name('proposals.show');
     Route::post('{proposal}/antwort', [ProposalController::class, 'answer'])->whereUuid('proposal')->middleware('throttle:20,1')->name('proposals.answer');
+});
+// Eigene Vorschläge ansehen und zurückziehen unabhängig vom Grundrecht «propose» (P9 Auflage 45): Abschalten nimmt
+// niemandem die eigenen Daten; der Controller zeigt nur eigene Vorschläge.
+Route::middleware(['auth', 'throttle:30,1'])->prefix('vorschlaege')->group(function () {
+    Route::get('/', [ProposalController::class, 'index'])->withoutMiddleware('throttle:30,1')->name('proposals');
+    Route::get('{proposal}', [ProposalController::class, 'show'])->whereUuid('proposal')->withoutMiddleware('throttle:30,1')->name('proposals.show');
     Route::post('{proposal}/zurueckziehen', [ProposalController::class, 'withdraw'])->whereUuid('proposal')->name('proposals.withdraw')
         ->defaults('eduksx.operation', 'withdrawProposal');
 });
@@ -116,8 +118,10 @@ Route::post('export', [ExportController::class, 'selection'])->middleware(['auth
 // Meine Darstellung (DEC-020): persönliche Anpassung eines Begriffs, nur für das eigene Konto, ab Benutzer (#114)
 Route::middleware(['auth', 'can:personal-display', 'throttle:30,1'])->group(function () {
     Route::put('begriffe/{slug}/meine-darstellung', [PersonalDisplayController::class, 'update'])->where('slug', '[a-z0-9-]+')->name('term.personal');
-    Route::delete('begriffe/{slug}/meine-darstellung', [PersonalDisplayController::class, 'destroy'])->where('slug', '[a-z0-9-]+')->name('term.personal.destroy');
 });
+// Eigene Darstellung löschen unabhängig vom Grundrecht (P9 Auflage 45): Abschalten nimmt niemandem die eigenen Daten
+Route::delete('begriffe/{slug}/meine-darstellung', [PersonalDisplayController::class, 'destroy'])->where('slug', '[a-z0-9-]+')
+    ->middleware(['auth', 'throttle:30,1'])->name('term.personal.destroy');
 
 // Organisation (#148, DEC-025): für angemeldete Konten; Regeln im OrganizationService
 Route::middleware(['auth', 'throttle:30,1'])->prefix('organisation')->group(function () {
@@ -126,9 +130,15 @@ Route::middleware(['auth', 'throttle:30,1'])->prefix('organisation')->group(func
     Route::put('/', [OrganizationController::class, 'update'])->name('organization.update');
     Route::put('tenant', [OrganizationController::class, 'tenant'])->name('organization.tenant');
     Route::put('domain', [OrganizationController::class, 'domain'])->name('organization.domain');
-    Route::put('domain/automatisch', [OrganizationController::class, 'domainAutoJoin'])->name('organization.domain.auto');
+    // Vorschlag über die Domain nur nach Opt-in, Beitritt mit Bestätigung (P9 Auflage 43)
+    Route::put('domain/vorschlag', [OrganizationController::class, 'domainSuggestion'])->name('organization.domain.suggestion');
     Route::post('loeschen', [OrganizationController::class, 'destroy'])->name('organization.destroy');
     Route::post('austreten', [OrganizationController::class, 'leave'])->name('organization.leave');
+    // Vorschlag über die Domain (RO14 SG5) und Melden (SG6)
+    Route::post('vorschlag/{organization}', [OrganizationController::class, 'joinSuggestion'])->whereUuid('organization')->name('organization.suggestion.join');
+    Route::post('anfragen/{joinRequest}/bestaetigen', [OrganizationController::class, 'confirmJoinRequest'])->whereNumber('joinRequest')->name('organization.request.confirm');
+    Route::post('anfragen/{joinRequest}/ablehnen', [OrganizationController::class, 'rejectJoinRequest'])->whereNumber('joinRequest')->name('organization.request.reject');
+    Route::post('{organization}/melden', [OrganizationController::class, 'report'])->whereUuid('organization')->middleware('throttle:organization-report')->name('organization.report');
     Route::post('einladungen', [OrganizationController::class, 'invite'])->middleware('throttle:10,1')->name('organization.invite');
     Route::delete('einladungen/{invitation}', [OrganizationController::class, 'revokeInvitation'])->whereNumber('invitation')->name('organization.invitation.destroy');
     Route::post('einladungen/{invitation}/annehmen', [OrganizationController::class, 'accept'])->whereNumber('invitation')->name('organization.invitation.accept');
@@ -299,10 +309,15 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         // Konto löschen mit Frist (#626); wiederherstellen prüft der AccountManager (nur Super-Admins)
         Route::post('benutzer/{user}/loeschen', [UserController::class, 'destroy'])->whereUuid('user')->name('admin.users.destroy');
         Route::post('benutzer/{user}/wiederherstellen', [UserController::class, 'restore'])->whereUuid('user')->name('admin.users.restore');
-        // Organisationen (#413, #414): Liste und Detail nur lesend
+        // Organisationen (#413, #414): Liste und Detail
         Route::get('organisationen', [OrganizationAdminController::class, 'index'])->name('admin.organizations');
         Route::get('organisationen/{organization}', [OrganizationAdminController::class, 'show'])->whereUuid('organization')->name('admin.organizations.show');
         Route::delete('organisationen/{organization}/domain', [OrganizationAdminController::class, 'clearDomain'])->whereUuid('organization')->name('admin.organizations.domain');
+        // Rechteverwaltung der Plattform (RO14 SG6): umbenennen, sperren, verifizieren (zweiter Faktor über /admin)
+        Route::put('organisationen/{organization}/name', [OrganizationAdminController::class, 'rename'])->whereUuid('organization')->name('admin.organizations.rename');
+        Route::post('organisationen/{organization}/sperren', [OrganizationAdminController::class, 'lock'])->whereUuid('organization')->name('admin.organizations.lock');
+        Route::post('organisationen/{organization}/entsperren', [OrganizationAdminController::class, 'unlock'])->whereUuid('organization')->name('admin.organizations.unlock');
+        Route::post('organisationen/{organization}/verifizieren', [OrganizationAdminController::class, 'verify'])->whereUuid('organization')->name('admin.organizations.verify');
         Route::get('rollen', [RoleController::class, 'index'])->name('admin.roles');
         Route::post('rollen', [RoleController::class, 'store'])->name('admin.roles.store');
         Route::put('rollen/{role}', [RoleController::class, 'update'])->whereUuid('role')->name('admin.roles.update');

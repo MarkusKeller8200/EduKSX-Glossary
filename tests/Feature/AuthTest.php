@@ -6,6 +6,7 @@ use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
 use EduKSX\Core\Auth\Totp;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -171,5 +172,30 @@ class AuthTest extends TestCase
         $this->artisan('glossary:admin', ['email' => 'kurz@example.org', '--name' => 'Kurz', '--password' => 'kurz'])
             ->assertFailed();
         $this->assertDatabaseMissing('users', ['email' => 'kurz@example.org']);
+    }
+
+    public function test_fehlversuche_werden_gebremst(): void
+    {
+        // Drosselung aus eduksx/core (#699): 5 Fehlversuche je Konto und Adresse, danach gesperrt
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/anmelden', ['email' => 'bremse@example.org', 'password' => 'falsch-falsch-falsch'])
+                ->assertSessionHasErrors(['email' => 'E-Mail oder Passwort stimmt nicht.']);
+        }
+        $this->post('/anmelden', ['email' => 'bremse@example.org', 'password' => 'falsch-falsch-falsch'])
+            ->assertSessionHasErrors('email');
+        $this->assertStringStartsWith('Zu viele Versuche.', (string) session('errors')->first('email'));
+    }
+
+    public function test_fehlversuche_je_adresse_werden_gebremst(): void
+    {
+        // auch über viele Konten hinweg: 20 Fehlversuche je Adresse (#699); die Route bremst schon nach 10 je Minute
+        // (throttle:10,1), hier ohne diese Schicht geprüft
+        $this->withoutMiddleware(ThrottleRequests::class);
+        for ($i = 0; $i < 20; $i++) {
+            $this->post('/anmelden', ['email' => "konto{$i}@example.org", 'password' => 'falsch-falsch-falsch']);
+        }
+        $this->post('/anmelden', ['email' => 'neu@example.org', 'password' => 'falsch-falsch-falsch'])
+            ->assertSessionHasErrors('email');
+        $this->assertStringStartsWith('Zu viele Versuche.', (string) session('errors')->first('email'));
     }
 }

@@ -53,6 +53,7 @@ final class DataModel
         'organizations' => 'Organisationen',
         'organization_members' => 'Mitgliedschaften (eine je Konto)',
         'organization_invitations' => 'Einladungen (14 Tage)',
+        'organization_join_requests' => 'Beitrittsanfragen nach dem Vorschlag über die Domain (14 Tage)',
         'term_organization_overrides' => 'Darstellung der Organisation je Begriff',
     ];
 

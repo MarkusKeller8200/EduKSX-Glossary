@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Data\RecordsDataChanges;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

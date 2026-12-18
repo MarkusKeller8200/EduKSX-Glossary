@@ -6,19 +6,19 @@ import { confirmAction } from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 
 /** Domain der Organisation (#462) */
 type DomainStand = {
     aktuell: string | null;
-    automatisch: boolean;
     meine: string;
     meine_bestaetigt: boolean;
     oeffentlich: boolean;
-    kandidaten: number;
+    /** Vorschlag über die Domain eingeschaltet (Opt-in, P9 Auflage 43) */
+    vorschlag: boolean;
 };
 
 type Organisation = {
@@ -28,6 +28,9 @@ type Organisation = {
     admin: boolean;
     zwei_faktor: boolean;
     gegruendet: string | null;
+    /** RO14 SG6: durch die Plattform verifiziert bzw. gesperrt */
+    verifiziert: boolean;
+    plattform_gesperrt: boolean;
     tenant: string | null;
     meine_tenants: string[];
     domain: DomainStand | null;
@@ -52,7 +55,31 @@ type Einladung = {
     von: string | null;
 };
 
-type MeineEinladung = { id: number; organisation: string; gueltig_bis: string };
+type MeineEinladung = {
+    id: number;
+    organisation: string;
+    organisation_id: string;
+    verifiziert: boolean;
+    gesperrt: boolean;
+    gueltig_bis: string;
+};
+
+/** Vorschlag über die Domain der bestätigten Adresse (RO14 SG5); angefragt = Beitritt angefragt (P9 Auflage 43) */
+type DomainVorschlag = {
+    id: string;
+    name: string;
+    verifiziert: boolean;
+    angefragt: boolean;
+};
+
+/** Beitrittsanfrage nach dem Vorschlag (P9 Auflage 43), nur für Organisations-Admins */
+type Anfrage = {
+    id: number;
+    name: string;
+    email: string;
+    gestellt: string | null;
+    gueltig_bis: string | null;
+};
 
 type Anpassung = { slug: string; titel: string; geaendert: string | null };
 
@@ -87,6 +114,12 @@ type Props = {
     darstellungen: PersoenlicheDarstellung[];
     meine_einladungen: MeineEinladung[];
     darf_gruenden: boolean;
+    /** Grund, warum (noch) keine Gründung möglich ist (RO14 SG2) */
+    gruenden_gesperrt: string | null;
+    vorschlag: DomainVorschlag | null;
+    anfragen: Anfrage[];
+    /** Gründe für «Organisation melden» (RO14 SG6): Schlüssel → Bezeichnung */
+    meldegruende: Record<string, string>;
     /** nur für Organisations-Admins (#417) */
     verlauf?: VerlaufEintrag[];
 };
@@ -113,6 +146,7 @@ export default function OrganizationShow(props: Props) {
                     {org.gesperrt ? (
                         <Badge variant="destructive">gesperrt</Badge>
                     ) : null}
+                    <Verifiziert verifiziert={org.verifiziert} />
                     {org.gegruendet ? `gegründet am ${org.gegruendet}` : null}
                 </p>
             ) : null}
@@ -126,15 +160,35 @@ export default function OrganizationShow(props: Props) {
 
             <InputError className="mt-4" message={errors.organisation} />
 
+            {org?.plattform_gesperrt ? (
+                <p className="mt-6 max-w-prose rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-sm">
+                    Die Verwaltung der Plattform hat diese Organisation
+                    gesperrt: keine Einladungen, kein Beitritt und keine
+                    Verwaltung durch die Organisations-Admins. Austreten bleibt
+                    möglich.
+                </p>
+            ) : null}
+
+            {org === null && props.vorschlag ? (
+                <Vorschlag
+                    vorschlag={props.vorschlag}
+                    gruende={props.meldegruende}
+                />
+            ) : null}
+
             {props.meine_einladungen.length > 0 ? (
                 <MeineEinladungen
                     einladungen={props.meine_einladungen}
                     mitglied={org !== null}
+                    gruende={props.meldegruende}
                 />
             ) : null}
 
             {org === null ? (
-                <Gruenden darf={props.darf_gruenden} />
+                <Gruenden
+                    darf={props.darf_gruenden}
+                    gesperrt={props.gruenden_gesperrt}
+                />
             ) : org.gesperrt ? (
                 <Abschnitt titel="Gesperrt">
                     <p className="text-sm">
@@ -160,6 +214,7 @@ export default function OrganizationShow(props: Props) {
                         mitglieder={props.mitglieder}
                         admin={org.admin}
                     />
+                    {org.admin ? <Anfragen anfragen={props.anfragen} /> : null}
                     {org.admin ? (
                         <Vorschlaege vorschlaege={props.vorschlaege} />
                     ) : null}
@@ -187,8 +242,21 @@ export default function OrganizationShow(props: Props) {
     );
 }
 
-function Gruenden({ darf }: { darf: boolean }) {
+function Gruenden({
+    darf,
+    gesperrt,
+}: {
+    darf: boolean;
+    gesperrt: string | null;
+}) {
     const form = useForm({ name: '' });
+    if (darf && gesperrt) {
+        return (
+            <Abschnitt titel="Organisation gründen">
+                <p className="text-sm text-muted-foreground">{gesperrt}</p>
+            </Abschnitt>
+        );
+    }
     if (!darf) {
         return (
             <Abschnitt titel="Organisation gründen">
@@ -209,7 +277,9 @@ function Gruenden({ darf }: { darf: boolean }) {
             <p className="text-sm text-muted-foreground">
                 Optional. Sie werden Organisations-Admin, können andere per
                 E-Mail einladen und eine gemeinsame Darstellung der Begriffe
-                festlegen. Für die Verwaltung ist der zweite Faktor Pflicht.
+                festlegen. Für die Verwaltung ist der zweite Faktor Pflicht. Ein
+                Konto gründet höchstens eine Organisation; sie gilt als «nicht
+                verifiziert», bis die Verwaltung der Plattform sie prüft.
             </p>
             <form
                 onSubmit={submit}
@@ -238,9 +308,11 @@ function Gruenden({ darf }: { darf: boolean }) {
 function MeineEinladungen({
     einladungen,
     mitglied,
+    gruende,
 }: {
     einladungen: MeineEinladung[];
     mitglied: boolean;
+    gruende: Record<string, string>;
 }) {
     return (
         <Abschnitt titel="Einladungen an mich">
@@ -256,18 +328,29 @@ function MeineEinladungen({
                         key={e.id}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm"
                     >
-                        <span>
-                            <span className="font-medium">
-                                {e.organisation}
-                            </span>{' '}
+                        <span className="flex flex-wrap items-center gap-2">
+                            <span>
+                                Einladung von{' '}
+                                <span className="font-medium">
+                                    {e.organisation}
+                                </span>
+                            </span>
+                            <Verifiziert verifiziert={e.verifiziert} />
+                            {e.gesperrt ? (
+                                <Badge variant="destructive">gesperrt</Badge>
+                            ) : null}
                             <span className="text-muted-foreground">
                                 (gültig bis {e.gueltig_bis})
                             </span>
                         </span>
-                        <span className="flex gap-2">
+                        <span className="flex flex-wrap gap-2">
+                            <Melden
+                                organisationId={e.organisation_id}
+                                gruende={gruende}
+                            />
                             <Button
                                 size="sm"
-                                disabled={mitglied}
+                                disabled={mitglied || e.gesperrt}
                                 onClick={() =>
                                     router.post(
                                         `/organisation/einladungen/${e.id}/annehmen`,
@@ -491,6 +574,74 @@ function Mitglieder({
 }
 
 /** Vorschläge der Mitglieder (#148): erst nach Bestätigung durch einen Organisations-Admin in die Moderation. */
+/** Beitrittsanfragen nach dem Vorschlag über die Domain (P9 Auflage 43): bestätigen oder ablehnen. */
+function Anfragen({ anfragen }: { anfragen: Anfrage[] }) {
+    if (anfragen.length === 0) {
+        return null;
+    }
+    const entscheiden = async (a: Anfrage, bestaetigen: boolean) => {
+        const ok = await confirmAction(
+            bestaetigen
+                ? `${a.name} (${a.email}) als Mitglied aufnehmen?`
+                : `Anfrage von ${a.name} ablehnen?`,
+            {
+                confirmLabel: bestaetigen ? 'Bestätigen' : 'Ablehnen',
+                destructive: !bestaetigen,
+            },
+        );
+        if (ok) {
+            router.post(
+                `/organisation/anfragen/${a.id}/${bestaetigen ? 'bestaetigen' : 'ablehnen'}`,
+                {},
+                opts,
+            );
+        }
+    };
+
+    return (
+        <Abschnitt titel={`Beitrittsanfragen (${anfragen.length})`}>
+            <p className="mb-2 text-sm text-muted-foreground">
+                Konten mit einer bestätigten Adresse Ihrer Domain haben den
+                Beitritt angefragt. Mitglied werden sie erst nach Ihrer
+                Bestätigung; ohne Entscheid verfällt eine Anfrage nach 14 Tagen.
+            </p>
+            <ul className="grid gap-2">
+                {anfragen.map((a) => (
+                    <li
+                        key={a.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm"
+                    >
+                        <span>
+                            <span className="font-medium">{a.name}</span>{' '}
+                            <span className="break-all text-muted-foreground">
+                                {a.email}
+                                {a.gueltig_bis
+                                    ? ` – gültig bis ${a.gueltig_bis}`
+                                    : ''}
+                            </span>
+                        </span>
+                        <span className="flex flex-wrap gap-2">
+                            <Button
+                                size="sm"
+                                onClick={() => entscheiden(a, true)}
+                            >
+                                Bestätigen
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => entscheiden(a, false)}
+                            >
+                                Ablehnen
+                            </Button>
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </Abschnitt>
+    );
+}
+
 function Vorschlaege({ vorschlaege }: { vorschlaege: Vorschlag[] }) {
     return (
         <Abschnitt titel={`Vorschläge zur Bestätigung (${vorschlaege.length})`}>
@@ -978,8 +1129,9 @@ function Abschnitt({
 }
 
 /**
- * Domain der Organisation (#462): aus der eigenen bestätigten Adresse; auf Wunsch Konten dieser Domain automatisch
- * aufnehmen. Die Personen und die Org-Admins erhalten eine Mail, austreten ist jederzeit möglich.
+ * Domain der Organisation (#462): aus der eigenen bestätigten Adresse. Mit eingeschaltetem Vorschlag (Opt-in, P9
+ * Auflage 43) sehen Konten mit dieser Domain die Organisation und fragen den Beitritt an; ein Organisations-Admin
+ * bestätigt. Eine automatische Aufnahme gibt es nicht mehr (RO14 SG5, Entscheid 18.12.2026).
  */
 function Domain({ domain }: { domain: DomainStand }) {
     const form = useForm<{ setzen: boolean }>({ setzen: true });
@@ -987,34 +1139,27 @@ function Domain({ domain }: { domain: DomainStand }) {
         form.transform(() => ({ setzen: wert }));
         form.put('/organisation/domain', opts);
     };
-    const auto = useForm<{ an: boolean }>({ an: true });
-    const umschalten = async (an: boolean) => {
-        if (
-            an &&
-            !(await confirmAction(
-                `Konten mit einer bestätigten Adresse @${domain.aktuell} automatisch aufnehmen? Jetzt betrifft das ${domain.kandidaten} Konto/Konten ohne Organisation; sie und die Organisations-Admins erhalten eine Mail.`,
-                { confirmLabel: 'Einschalten' },
-            ))
-        ) {
-            return;
-        }
-        auto.transform(() => ({ an }));
-        auto.put('/organisation/domain/automatisch', opts);
-    };
     const kannSetzen =
         domain.meine_bestaetigt &&
         !domain.oeffentlich &&
         domain.meine !== domain.aktuell;
+    const vorschlagForm = useForm<{ an: boolean }>({ an: false });
+    const vorschlagSetzen = (wert: boolean) => {
+        vorschlagForm.transform(() => ({ an: wert }));
+        vorschlagForm.put('/organisation/domain/vorschlag', opts);
+    };
 
     return (
         <>
             <h3 className="mt-6 text-sm font-semibold">Domain</h3>
             <p className="mt-1 text-sm text-muted-foreground">
                 Die Domain Ihrer bestätigten E-Mail-Adresse gilt als Domain der
-                Organisation (eine je Organisation). Auf Wunsch werden Konten
-                mit einer bestätigten Adresse dieser Domain automatisch
-                aufgenommen; die Personen werden informiert und können jederzeit
-                austreten. Öffentliche Mail-Anbieter sind ausgeschlossen.
+                Organisation (eine je Organisation). Öffentliche Mail-Anbieter
+                sind ausgeschlossen. Schalten Sie den Vorschlag ein, sehen
+                Konten mit einer bestätigten Adresse dieser Domain und ohne
+                Organisation Ihre Organisation als Vorschlag und können den
+                Beitritt anfragen; Sie erhalten dann eine Mail und bestätigen
+                oder lehnen ab. Automatisch aufgenommen wird niemand.
             </p>
             <p className="mt-2 text-sm">
                 {domain.aktuell ? (
@@ -1052,26 +1197,160 @@ function Domain({ domain }: { domain: DomainStand }) {
                 </p>
             ) : null}
             {domain.aktuell ? (
-                <label className="mt-3 flex items-center gap-2 text-sm">
-                    <Checkbox
-                        checked={domain.automatisch}
-                        disabled={auto.processing}
-                        onCheckedChange={(v) => umschalten(v === true)}
-                    />
-                    Konten mit dieser Domain automatisch aufnehmen
-                    {!domain.automatisch && domain.kandidaten > 0 ? (
-                        <span className="text-muted-foreground">
-                            ({domain.kandidaten} Konto/Konten ohne Organisation)
-                        </span>
-                    ) : null}
-                </label>
+                <p className="mt-2 text-sm">
+                    Vorschlag über die Domain:{' '}
+                    {domain.vorschlag ? 'eingeschaltet' : 'ausgeschaltet'}
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="ml-2"
+                        disabled={vorschlagForm.processing}
+                        onClick={() => vorschlagSetzen(!domain.vorschlag)}
+                    >
+                        {domain.vorschlag ? 'Ausschalten' : 'Einschalten'}
+                    </Button>
+                </p>
             ) : null}
             <InputError
-                message={
-                    (form.errors as Record<string, string>).domain ??
-                    (auto.errors as Record<string, string>).domain
-                }
+                message={(form.errors as Record<string, string>).domain}
             />
         </>
+    );
+}
+
+/** Kennzeichen «nicht verifiziert» (RO14 SG6): Den Namen hat die gründende Person frei gewählt. */
+function Verifiziert({ verifiziert }: { verifiziert: boolean }) {
+    return verifiziert ? (
+        <Badge variant="outline">verifiziert</Badge>
+    ) : (
+        <Badge
+            variant="outline"
+            title="Den Namen hat die gründende Person frei gewählt; die Plattform hat ihn nicht geprüft."
+        >
+            nicht verifiziert
+        </Badge>
+    );
+}
+
+/** Vorschlag über die Domain der eigenen bestätigten Adresse (RO14 SG5): Beitritt anfragen oder melden. */
+function Vorschlag({
+    vorschlag,
+    gruende,
+}: {
+    vorschlag: DomainVorschlag;
+    gruende: Record<string, string>;
+}) {
+    const beitreten = async () => {
+        const ok = await confirmAction(
+            `Beitritt zur Organisation «${vorschlag.name}» anfragen? Ihre Organisations-Admins sehen dann Ihren Namen und Ihre E-Mail-Adresse, erhalten eine Mail und entscheiden. Erst nach ihrer Bestätigung sind Sie Mitglied; ohne Entscheid verfällt die Anfrage nach 14 Tagen.`,
+            { confirmLabel: 'Anfragen' },
+        );
+        if (ok) {
+            router.post(`/organisation/vorschlag/${vorschlag.id}`, {}, opts);
+        }
+    };
+
+    return (
+        <Abschnitt titel="Vorschlag">
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+                <span>
+                    Ihre Adresse gehört zur Domain der Organisation{' '}
+                    <span className="font-medium">{vorschlag.name}</span> –
+                    Beitritt anfragen?
+                </span>
+                <Verifiziert verifiziert={vorschlag.verifiziert} />
+            </p>
+            {!vorschlag.verifiziert ? (
+                <p className="mt-1 max-w-prose text-xs text-muted-foreground">
+                    Den Namen hat die gründende Person frei gewählt; die
+                    Plattform hat nicht geprüft, ob die Organisation zu einer
+                    Schule oder Behörde gehört.
+                </p>
+            ) : null}
+            {vorschlag.angefragt ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                    Anfrage gestellt – ein Organisations-Admin entscheidet.
+                </p>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                    size="sm"
+                    onClick={beitreten}
+                    disabled={vorschlag.angefragt}
+                >
+                    Beitritt anfragen
+                </Button>
+                <Melden organisationId={vorschlag.id} gruende={gruende} />
+            </div>
+        </Abschnitt>
+    );
+}
+
+/** Organisation melden (RO14 SG6): kurzer Grund zur Auswahl; die meldende Person bleibt in der Mail ungenannt. */
+function Melden({
+    organisationId,
+    gruende,
+}: {
+    organisationId: string;
+    gruende: Record<string, string>;
+}) {
+    const [offen, setOffen] = useState(false);
+    const form = useForm({ grund: '' });
+    if (!offen) {
+        return (
+            <Button size="sm" variant="ghost" onClick={() => setOffen(true)}>
+                Organisation melden
+            </Button>
+        );
+    }
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.post(`/organisation/${organisationId}/melden`, {
+            ...opts,
+            onSuccess: () => setOffen(false),
+        });
+    };
+    const id = `melden-${organisationId}`;
+
+    return (
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+            <div className="grid gap-1.5">
+                <Label htmlFor={id}>Grund</Label>
+                <NativeSelect
+                    id={id}
+                    value={form.data.grund}
+                    onChange={(e) => form.setData('grund', e.target.value)}
+                    required
+                >
+                    <option value="">Bitte wählen …</option>
+                    {Object.entries(gruende).map(([schluessel, text]) => (
+                        <option key={schluessel} value={schluessel}>
+                            {text}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </div>
+            <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                disabled={form.processing || form.data.grund === ''}
+            >
+                Melden
+            </Button>
+            <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setOffen(false)}
+            >
+                Abbrechen
+            </Button>
+            <InputError message={form.errors.grund} />
+            <p className="basis-full text-xs text-muted-foreground">
+                Die Verwaltung der Plattform sieht, wer gemeldet hat; die
+                Organisation erfährt es nicht.
+            </p>
+        </form>
     );
 }

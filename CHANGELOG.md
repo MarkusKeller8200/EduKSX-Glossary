@@ -8,6 +8,45 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Rollenmodell der Plattform (Vorbereitung, #682):** Entwurf der Rechte und Rollen nach dem neuen Rollenmodell und
+  Übernahme der bisherigen Rollen vorbereitet, noch ausgeschaltet. Rechte und Rollen ändern sich nicht.
+  **Selbst gegründete Organisationen:** Ein Konto gründet höchstens eine Organisation; nach dem Löschen gilt eine
+  Sperrfrist (Einstellung «Sperrfrist für eine neue Gründung», Vorgabe 90 Tage). Je Organisation höchstens 50 offene
+  Einladungen, gültig 14 Tage. Über die E-Mail-Domain wird niemand mehr automatisch aufgenommen: Schalten die
+  Organisations-Admins den Vorschlag über die Domain ein, sehen Konten mit der Domain die Organisation als Vorschlag
+  und fragen den Beitritt an; ein Organisations-Admin bestätigt oder lehnt ab (Anfragen verfallen nach 14 Tagen). Die
+  Zahl der Konten mit der Domain steht nicht mehr auf der Seite. Auch wer sich mit einer eingeladenen Adresse
+  registriert, nimmt die Einladung unter «Meine Organisation» selbst an. Organisationen sind als «nicht verifiziert»
+  gekennzeichnet, bis die Verwaltung sie prüft; sie lassen sich melden (die Organisation erfährt nicht, wer gemeldet
+  hat; höchstens eine Mail an die Verwaltung je Organisation und Tag), und die Verwaltung kann sie umbenennen, sperren
+  oder als verifiziert markieren. Bei Sperre, Entsperrung und Umbenennung erhalten die Organisations-Admins eine Mail;
+  im Verlauf steht «Verwaltung der Plattform» statt eines Namens. Tokens der Servicekonten einer gesperrten
+  Organisation werden abgewiesen. Das Protokoll nennt Organisationen nur noch mit ihrer Kennung. Die Sperrfrist für
+  eine neue Gründung steht am Konto und geht mit ihm. Bei der Löschung eines Kontos entfällt die Angabe, wer eine
+  Organisation gegründet hat. Eigene Darstellungen löschen und eigene Vorschläge zurückziehen geht auch, wenn das
+  Grundrecht abgeschaltet ist.
+- **Core 0.9.0:** Das Glossary verlangt `eduksx/core` ^0.9.0.
+- **Servicekonten aus Core (#697):** Anlegen, Tokens, Scopes, Prüfung und Protokoll laufen über
+  `EduKSX\Core\Service\ServiceAccounts` (Core #291). Die Modelle des Glossary erben von denen aus Core, die Regeln
+  des Glossary (Scopes, Recht je Scope, Konten einer Organisation, alte Namen bis 1.0) stehen in der Konfiguration.
+  Bestehende Tokens (`glossary_sa_` und `gls_`) gelten weiter. Den Organisations-Scope kann nur noch ein
+  Organisations-Admin vergeben, auch beim nachträglichen Ändern (bisher auch Admins mit «Konten verwalten»).
+- **Sitzungsdauer aus Core, ohne «Angemeldet bleiben» (#699, KONZEPT-ANMELDUNG AN5):** Eine Sitzung endet nach
+  30 Minuten ohne Anfrage in der Administration, sonst wie bisher nach 120 Minuten (`SESSION_LIFETIME`), in jedem
+  Fall nach 12 Stunden (`SessionTimeout` aus `eduksx/core`). Das Häkchen «Angemeldet bleiben» entfällt; gespeicherte Erinnerungs-Tokens
+  werden bei der Migration geleert, alle melden sich einmal neu an.
+- **Drosselung der Anmeldung aus Core (#699):** Die Anmeldung bremst über `EduKSX\Core\Auth\LoginThrottle`: wie bisher
+  5 Fehlversuche je Konto und Adresse, dazu 20 je Adresse über alle Konten (je 60 Sekunden); die Route bremst
+  weiterhin schon nach 10 Anfragen je Minute und Adresse.
+- **Datenklassen und Änderungsverlauf aus Core (#696):** `DataClass`, `DataChanges` und `RecordsDataChanges` kommen aus
+  `eduksx/core`; die Liste der Datenklassen des Glossary wird dort angemeldet (`DataClasses::register()`), der Akteur
+  im Verlauf bleibt wie bisher (Rolle und Anzeigename aus dem Journal). Zwecke, Auskunft und Anonymisierung bleiben im
+  Glossary. Verlauf, Sperren und Papierkorb verhalten sich wie vorher.
+- **Messwerte aus Core (#698):** `GET /metrics`, das Zählen der Anfragen und der Anmeldungen kommen aus `eduksx/core`.
+  Die Namen folgen dem Plattformstandard: `eduksx_http_requests_total{module,class,status}` statt
+  `glossary_http_requests_total{group,status}`, eigene Bestandszahlen als `eduksx_glossary_terms_published` usw.
+  Das Token bleibt die Einstellung «Token für die Metriken» (`GLOSSARY_METRICS_TOKEN`), muss aber neu mindestens
+  32 Zeichen haben; ein kürzeres schaltet `/metrics` aus (404).
 - **Datenbank-Abzug nur in der Entwicklung herunterladen (#734):** Auf test und produktion fehlt der Download unter
   Administration › System; dort bleibt der Befehl `glossary:dump` auf dem Server (Ablauf in DEPLOY.md), der neu
   ebenfalls im Protokoll steht und dort ohne Passwort abbricht. Als Entwicklung gelten nur `APP_ENV` `local`,

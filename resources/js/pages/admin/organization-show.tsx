@@ -1,9 +1,12 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { confirmAction } from '@/components/confirm-dialog';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import HistoryPanel, { type VerlaufEintrag } from '@/components/history-panel';
-import type { ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 type Mitglied = {
     user_id: string;
@@ -21,7 +24,9 @@ type Organisation = {
     plattform_id: string | null;
     microsoft_tenant: string | null;
     domain: string | null;
-    domain_automatisch: boolean;
+    /** RO14 SG6: Zeitpunkt der Verifizierung bzw. Sperre durch die Plattform */
+    verifiziert: string | null;
+    gesperrt: string | null;
     angelegt: string | null;
     angelegt_von: string | null;
     mitglieder: Mitglied[];
@@ -44,7 +49,10 @@ function datum(iso: string | null): string {
         : '–';
 }
 
-/** Detail einer Organisation in der Administration (#414): alle Angaben lesend, ohne Token und Geheimnisse. */
+/**
+ * Detail einer Organisation in der Administration (#414): alle Angaben, ohne Token und Geheimnisse. Die Rechteverwaltung
+ * der Plattform kann umbenennen, sperren und als verifiziert markieren (RO14 SG6).
+ */
 export default function OrganizationShow({
     organisation: o,
     verlauf,
@@ -66,6 +74,16 @@ export default function OrganizationShow({
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">
                 {o.name}
             </h1>
+            <p className="mt-2 flex flex-wrap gap-2">
+                {o.verifiziert ? (
+                    <Badge variant="outline">verifiziert</Badge>
+                ) : (
+                    <Badge variant="outline">nicht verifiziert</Badge>
+                )}
+                {o.gesperrt ? (
+                    <Badge variant="destructive">gesperrt</Badge>
+                ) : null}
+            </p>
 
             <Abschnitt titel="Angaben">
                 <Angaben
@@ -78,10 +96,7 @@ export default function OrganizationShow({
                             'Domain',
                             o.domain ? (
                                 <span key="domain">
-                                    <code>@{o.domain}</code>
-                                    {o.domain_automatisch
-                                        ? ' – Konten werden automatisch aufgenommen'
-                                        : ''}{' '}
+                                    <code>@{o.domain}</code>{' '}
                                     {/* Zuordnung aufheben (#462), z. B. bei zu Unrecht beanspruchter Domain */}
                                     <Button
                                         variant="outline"
@@ -90,7 +105,7 @@ export default function OrganizationShow({
                                         onClick={async () => {
                                             if (
                                                 await confirmAction(
-                                                    `Domain @${o.domain} von «${o.name}» lösen? Die automatische Aufnahme wird ausgeschaltet; bestehende Mitglieder bleiben.`,
+                                                    `Domain @${o.domain} von «${o.name}» lösen? Konten dieser Domain sehen die Organisation dann nicht mehr als Vorschlag; bestehende Mitglieder bleiben.`,
                                                     { confirmLabel: 'Lösen' },
                                                 )
                                             ) {
@@ -110,9 +125,13 @@ export default function OrganizationShow({
                         ],
                         ['Angelegt', datum(o.angelegt)],
                         ['Angelegt von', o.angelegt_von ?? '–'],
+                        ['Verifiziert', datum(o.verifiziert)],
+                        ['Gesperrt seit', datum(o.gesperrt)],
                     ]}
                 />
             </Abschnitt>
+
+            <Plattform organisation={o} />
 
             <Abschnitt titel={`Mitglieder (${o.mitglieder.length})`}>
                 {o.mitglieder.length === 0 ? (
@@ -241,5 +260,113 @@ function Angaben({ zeilen }: { zeilen: [string, ReactNode][] }) {
                 </div>
             ))}
         </dl>
+    );
+}
+
+/**
+ * Rechteverwaltung der Plattform (RO14 SG6): umbenennen (z. B. wenn der Name eine Schule oder Behörde vortäuscht),
+ * sperren bzw. entsperren und als verifiziert markieren. Alles protokolliert.
+ */
+function Plattform({ organisation: o }: { organisation: Organisation }) {
+    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const form = useForm({ name: o.name });
+    const umbenennen = (e: FormEvent) => {
+        e.preventDefault();
+        form.put(`/admin/organisationen/${o.id}/name`, {
+            preserveScroll: true,
+        });
+    };
+    const aktion = async (
+        art: 'sperren' | 'entsperren' | 'verifizieren',
+        frage: string,
+        label: string,
+    ) => {
+        if (await confirmAction(frage, { confirmLabel: label })) {
+            router.post(
+                `/admin/organisationen/${o.id}/${art}`,
+                {},
+                { preserveScroll: true },
+            );
+        }
+    };
+
+    return (
+        <Abschnitt titel="Rechteverwaltung der Plattform">
+            <p className="max-w-prose text-sm text-muted-foreground">
+                Selbst gegründete Organisationen tragen einen frei gewählten
+                Namen und gelten als «nicht verifiziert», bis sie hier geprüft
+                sind. Gesperrte Organisationen laden nicht ein, nehmen niemanden
+                auf und lassen sich von ihren Organisations-Admins nicht
+                verwalten.
+            </p>
+            <form
+                onSubmit={umbenennen}
+                className="mt-3 flex flex-wrap items-end gap-2"
+            >
+                <div className="grid gap-1.5">
+                    <Label htmlFor="plattform-name">Name</Label>
+                    <Input
+                        id="plattform-name"
+                        className="w-72"
+                        maxLength={120}
+                        value={form.data.name}
+                        onChange={(e) => form.setData('name', e.target.value)}
+                        required
+                    />
+                </div>
+                <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={form.processing || form.data.name === o.name}
+                >
+                    Umbenennen
+                </Button>
+            </form>
+            <InputError message={form.errors.name} />
+            <div className="mt-3 flex flex-wrap gap-2">
+                {o.verifiziert ? null : (
+                    <Button
+                        variant="outline"
+                        onClick={() =>
+                            aktion(
+                                'verifizieren',
+                                `«${o.name}» als verifiziert markieren? Nur, wenn geprüft ist, dass die Organisation zu Recht diesen Namen trägt.`,
+                                'Verifizieren',
+                            )
+                        }
+                    >
+                        Als verifiziert markieren
+                    </Button>
+                )}
+                {o.gesperrt ? (
+                    <Button
+                        variant="outline"
+                        onClick={() =>
+                            aktion(
+                                'entsperren',
+                                `«${o.name}» entsperren?`,
+                                'Entsperren',
+                            )
+                        }
+                    >
+                        Entsperren
+                    </Button>
+                ) : (
+                    <Button
+                        variant="destructive"
+                        onClick={() =>
+                            aktion(
+                                'sperren',
+                                `«${o.name}» sperren? Einladungen, Beitritte und die Verwaltung durch die Organisations-Admins sind dann nicht mehr möglich; Mitglieder bleiben.`,
+                                'Sperren',
+                            )
+                        }
+                    >
+                        Sperren
+                    </Button>
+                )}
+            </div>
+            <InputError message={errors.organisation} />
+        </Abschnitt>
     );
 }

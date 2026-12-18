@@ -9,6 +9,7 @@ use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
+use EduKSX\Core\Service\ServiceAccountToken as CoreServiceAccountToken;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -89,7 +90,7 @@ class ServiceAccountController extends Controller
                 'scopes' => ServiceAccountManager::current($account->scopes),
                 'angelegt' => $account->created_at?->toDateString(),
             ],
-            'token' => $account->tokens()->latest('created_at')->get()->map(fn (ServiceAccountToken $t): array => [
+            'token' => $account->tokens()->latest('created_at')->get()->map(fn (CoreServiceAccountToken $t): array => [
                 'id' => $t->id,
                 'name' => $t->name,
                 'praefix' => str_starts_with($t->prefix, ServiceAccountManager::LEGACY_PREFIX) ? $t->prefix : ServiceAccountManager::PREFIX.$t->prefix,

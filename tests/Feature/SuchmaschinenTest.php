@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Glossary\GlossaryService;
+use App\Http\Middleware\NoIndexUnlessPublic;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Tests\TestCase;
 
 /** Sitemap und Suchmaschinen (#393): indexiert wird nur mit GLOSSARY_SUCHMASCHINEN=true. */
@@ -35,9 +38,11 @@ final class SuchmaschinenTest extends TestCase
         $this->begriff('SHP', 'Schulische Heilpädagogik');
         $this->begriff('ENT', 'Entwurf', false);
 
-        // Das Modul setzt bei eingeschalteter Suche selbst keinen Header. Core ab 0.9.0 (#209) setzt ausserhalb der
-        // Produktion jedoch immer `noindex`; ob der Header fehlt, hängt in der Testumgebung also von der Core-Version ab.
-        $this->get('/')->assertOk();
+        // Ausserhalb der Produktion setzt der Core immer noindex (Core 0.9.0, Architektur#177 S6). In der Produktion ist
+        // die Middleware des Core nicht registriert (eduksx.search_index aus); dort entscheidet NoIndexUnlessPublic.
+        $this->get('/')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $antwort = (new NoIndexUnlessPublic)->handle(Request::create('/'), fn () => new Response('ok'));
+        $this->assertFalse($antwort->headers->has('X-Robots-Tag'));
 
         $robots = (string) $this->get('/robots.txt')->assertOk()->getContent();
         $this->assertStringContainsString('Sitemap: https://glossary.example/sitemap.xml', $robots);

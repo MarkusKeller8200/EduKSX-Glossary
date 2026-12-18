@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Access\Permission;
-use App\Data\RecordsDataChanges;
+use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;

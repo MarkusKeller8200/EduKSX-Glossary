@@ -3,6 +3,8 @@
 namespace App\Data;
 
 use App\Models\User;
+use EduKSX\Core\Data\DataClass;
+use EduKSX\Core\Data\DataClasses as CoreDataClasses;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -88,7 +90,7 @@ final class PersonalData
         foreach ($rows as $row) {
             $values = [];
             foreach ((array) $row as $column => $value) {
-                $class = DataClasses::of($table, $column);
+                $class = CoreDataClasses::of($table, $column);
                 if ($class === DataClass::Secret) {
                     continue;
                 }
@@ -106,7 +108,7 @@ final class PersonalData
         }
         $labels = [];
         foreach (array_keys($out[0] ?? []) as $column) {
-            $labels[$column] = DataClasses::of($table, $column)->label();
+            $labels[$column] = CoreDataClasses::of($table, $column)->label();
         }
         $purpose = Purposes::of($table);
 

@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Data\RecordsDataChanges;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Model;
 
 /**

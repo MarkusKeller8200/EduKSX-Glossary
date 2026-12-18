@@ -27,6 +27,12 @@ class McpServiceToken
                     'Cache-Control' => 'no-store',
                 ]);
             }
+            // Servicekonto einer durch die Plattform gesperrten Organisation (RO14 SG6, P9 Auflage 48)
+            if ($this->manager->rejectIfOrganizationLocked($token)) {
+                return response()->json(['error' => 'Die Organisation dieses Servicekontos ist durch die Plattform gesperrt.'], 403, [
+                    'Cache-Control' => 'no-store',
+                ]);
+            }
             $request->attributes->set('service_token', $token);
         }
 

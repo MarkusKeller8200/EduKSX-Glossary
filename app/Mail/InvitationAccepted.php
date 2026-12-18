@@ -8,7 +8,11 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Hinweis an den einladenden Org-Admin: Einladung durch Anlegen eines Kontos angenommen (#461). */
+/**
+ * Hinweis an den einladenden Org-Admin: Einladung durch Anlegen eines Kontos angenommen (#461). Nicht mehr verwendet seit
+ * der Datenschutzprüfung P9 (Auflage 44): Die Person nimmt die Einladung selbst an. Bleibt, bis keine Aufträge mit
+ * dieser Klasse mehr in der Warteschlange stehen können.
+ */
 class InvitationAccepted extends Mailable implements ShouldQueue
 {
     use Queueable;

@@ -9,6 +9,7 @@ use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
+use EduKSX\Core\Service\ServiceAccounts;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -217,5 +218,46 @@ class ServiceAccountTest extends TestCase
         $this->assertFalse($account->fresh()?->hasScope('glossary:sync.write'));
         $this->actingAs($this->userWithRoles([Role::USER], 'fremd@example.org'))
             ->put("/admin/servicekonten/{$account->id}/scopes", ['scopes' => []])->assertForbidden();
+    }
+
+    /** Auflagen privacy-reviewer zu #697: Organisations-Scope nur mit Organisation, Abweisung im Protokoll. */
+    public function test_organisations_scope_ohne_organisation_abgewiesen_und_protokolliert(): void
+    {
+        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+        try {
+            $this->manager->create($dev, 'Intranet', 'Begriffe lesen', [ServiceAccountManager::ORG_SCOPE]);
+            $this->fail('ohne Organisation abgewiesen');
+        } catch (AccessDenied) {
+        }
+        $this->assertFalse(ServiceAccount::query()->exists());
+        $this->assertTrue(ServiceAccountAudit::query()->where('action', 'service.created')->where('result', 'denied')->exists());
+
+        $account = $this->manager->create($dev, 'Sync', 'Entwicklungs-Sync', ['glossary:sync.read']);
+        try {
+            $this->manager->updateScopes($dev, $account, ['glossary:sync.read', 'read-org']);
+            $this->fail('Organisations-Scope nur für Konten einer Organisation');
+        } catch (AccessDenied) {
+        }
+        $this->assertFalse($account->fresh()?->hasScope(ServiceAccountManager::ORG_SCOPE));
+        $entry = ServiceAccountAudit::query()->where('service_account_id', $account->id)->where('action', 'service.scopes')->firstOrFail();
+        $this->assertSame('denied', $entry->result);
+        $this->assertSame(['glossary:sync.read', ServiceAccountManager::ORG_SCOPE], collect($entry->details['new'] ?? [])->sort()->values()->all());
+    }
+
+    /** Mitgespeicherte alte Namen (bis 1.0) geben keine weiteren Rechte und erscheinen nicht in der Anzeige. */
+    public function test_alte_namen_geben_keine_weiteren_rechte(): void
+    {
+        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+        $account = $this->manager->create($dev, 'KI', 'Recherche', ['glossary:term-drafts.read']);
+        $this->assertContains('glossary:terms.drafts', $account->scopes);
+        $this->assertSame(['glossary:term-drafts.read'], ServiceAccountManager::current($account->scopes));
+        foreach (array_keys(ServiceAccountManager::SCOPES) as $scope) {
+            $this->assertSame($scope === 'glossary:term-drafts.read', $account->hasScope($scope), $scope);
+        }
+    }
+
+    public function test_praefix_wie_in_core(): void
+    {
+        $this->assertSame(ServiceAccounts::prefix(), ServiceAccountManager::PREFIX);
     }
 }

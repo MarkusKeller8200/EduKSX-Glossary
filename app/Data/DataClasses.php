@@ -2,10 +2,14 @@
 
 namespace App\Data;
 
+use EduKSX\Core\Data\DataClass;
+use EduKSX\Core\Data\DataClasses as CoreDataClasses;
+
 /**
  * Datenklasse je Spalte (B2 DB-Standard, W7, #276). Jede Spalte jeder Tabelle (ohne Framework-Tabellen) steht hier;
  * ein Test prüft das gegen die Datenbank. Daraus entstehen die Übersicht docs/DATENKLASSEN.md
- * (php artisan glossary:datenklassen) und die Regeln der Historie (data_changes).
+ * (php artisan glossary:datenklassen) und die Regeln der Historie (data_changes). Seit #696 meldet register() die
+ * Liste bei eduksx/core an: Abfragen laufen über `EduKSX\Core\Data\DataClasses::of()` und `filterChanges()`.
  */
 final class DataClasses
 {
@@ -96,6 +100,12 @@ final class DataClasses
             'expires_at' => DataClass::Internal,
             'created_at' => DataClass::Internal,
         ],
+        'organization_join_requests' => [
+            'id' => DataClass::Internal,
+            'organization_id' => DataClass::Internal,
+            'user_id' => DataClass::Internal,
+            'created_at' => DataClass::Internal,
+        ],
         'organization_members' => [
             'id' => DataClass::Internal,
             'organization_id' => DataClass::Internal,
@@ -121,6 +131,9 @@ final class DataClasses
             'deleted_by_id' => DataClass::Internal,
             'email_domain' => DataClass::Internal,
             'is_domain_auto_join' => DataClass::Internal,
+            'is_domain_suggestion' => DataClass::Internal,
+            'verified_at' => DataClass::Internal,
+            'locked_at' => DataClass::Internal,
         ],
         'proposal_events' => [
             'id' => DataClass::Internal,
@@ -558,6 +571,7 @@ final class DataClasses
             'blocked_at' => DataClass::Personal,
             'deletion_scheduled_at' => DataClass::Internal,
             'deletion_scheduled_by_id' => DataClass::Internal,
+            'organization_founding_blocked_until' => DataClass::Internal,
             'community_name' => DataClass::Personal,
             'function' => DataClass::Personal,
             'institution_type' => DataClass::Internal,
@@ -576,24 +590,9 @@ final class DataClasses
         ],
     ];
 
-    public static function of(string $table, string $column): DataClass
+    /** Datenklassen des Glossary bei eduksx/core anmelden (#696); Historie und Prüfungen lesen sie von dort. */
+    public static function register(): void
     {
-        return self::MAP[$table][$column] ?? DataClass::Personal;   // unbekannt: vorsichtig
-    }
-
-    /**
-     * Änderungen nach Datenklasse (Historie): öffentlich/intern mit Werten, sonst nur «changed».
-     *
-     * @param  array<string, array{old: mixed, new: mixed}>  $changes
-     * @return array<string, array{old: mixed, new: mixed}|string>
-     */
-    public static function filterChanges(string $table, array $changes): array
-    {
-        $out = [];
-        foreach ($changes as $column => $change) {
-            $out[$column] = self::of($table, $column)->keepsValues() ? $change : 'changed';
-        }
-
-        return $out;
+        CoreDataClasses::define(self::MAP);
     }
 }

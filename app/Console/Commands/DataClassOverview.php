@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Data\DataClass;
 use App\Data\DataClasses;
+use EduKSX\Core\Data\DataClass;
 use Illuminate\Console\Command;
 
 /** Übersicht der Datenklassen je Spalte aus dem Code erzeugen (W7, #276): docs/DATENKLASSEN.md. */

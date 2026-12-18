@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\AccessDenied;
 use App\Access\Service\ServiceAccountManager;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
@@ -11,15 +12,18 @@ use App\Models\ServiceAccount;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Support\History;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Organisationen in der Administration (#413, #414): Liste neben «Benutzer» und Detail nur lesend. Ändern bleibt bei
- * den Organisations-Admins («Meine Organisation») bzw. bei Sperren und Rollen der Konten; Token und Geheimnisse der
- * Servicekonten erscheinen nie.
+ * Organisationen in der Administration (#413, #414): Liste neben «Benutzer» und Detail. Ändern bleibt bei den
+ * Organisations-Admins («Meine Organisation»); die Rechteverwaltung der Plattform kann umbenennen, sperren und als
+ * verifiziert markieren (RO14 SG6, Recht «manage-users», zweiter Faktor). Token und Geheimnisse der Servicekonten
+ * erscheinen nie.
  */
 class OrganizationAdminController extends Controller
 {
@@ -37,6 +41,8 @@ class OrganizationAdminController extends Controller
                 'einladungen' => (int) $o->getAttribute('einladungen'),
                 'admins' => $o->members->map(fn (OrganizationMember $m): string => $m->user->name)->filter()->values()->all(),
                 'microsoft' => $o->entra_tenant_id !== null,
+                'verifiziert' => $o->isVerified(),
+                'gesperrt' => $o->isLocked(),
                 'angelegt' => $o->created_at?->toDateString(),
             ])->all();
 
@@ -54,7 +60,9 @@ class OrganizationAdminController extends Controller
                 'plattform_id' => $organization->platform_id,
                 'microsoft_tenant' => $organization->entra_tenant_id,
                 'domain' => $organization->email_domain,
-                'domain_automatisch' => $organization->is_domain_auto_join,
+                // RO14 SG6
+                'verifiziert' => $organization->verified_at?->toIso8601String(),
+                'gesperrt' => $organization->locked_at?->toIso8601String(),
                 'angelegt' => $organization->created_at?->toIso8601String(),
                 'angelegt_von' => $creator?->name,
                 'mitglieder' => $organization->members()->with('user')->orderBy('created_at')->get()
@@ -92,6 +100,43 @@ class OrganizationAdminController extends Controller
     {
         $organizations->clearDomainByAdmin($this->currentUser($request), $organization);
 
-        return back()->with('status', 'Domain gelöst; die automatische Aufnahme ist aus.');
+        return back()->with('status', 'Domain gelöst; Konten dieser Domain sehen die Organisation nicht mehr als Vorschlag.');
+    }
+
+    /** Umbenennen durch die Rechteverwaltung der Plattform (RO14 SG6). */
+    public function rename(Request $request, Organization $organization, OrganizationService $organizations): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
+
+        return $this->run(fn () => $organizations->renameByPlatform($this->currentUser($request), $organization, (string) $data['name']), 'Organisation umbenannt.', 'name');
+    }
+
+    /** Sperren (RO14 SG6): keine Einladungen, kein Beitritt, keine Verwaltung durch die Organisations-Admins. */
+    public function lock(Request $request, Organization $organization, OrganizationService $organizations): RedirectResponse
+    {
+        return $this->run(fn () => $organizations->lockByPlatform($this->currentUser($request), $organization, true), 'Organisation gesperrt.');
+    }
+
+    public function unlock(Request $request, Organization $organization, OrganizationService $organizations): RedirectResponse
+    {
+        return $this->run(fn () => $organizations->lockByPlatform($this->currentUser($request), $organization, false), 'Organisation entsperrt.');
+    }
+
+    /** Als verifiziert markieren (RO14 SG6). */
+    public function verify(Request $request, Organization $organization, OrganizationService $organizations): RedirectResponse
+    {
+        return $this->run(fn () => $organizations->verify($this->currentUser($request), $organization), 'Organisation als verifiziert markiert.');
+    }
+
+    /** Aktion ausführen; Abweisungen als Fehlermeldung zurück zur Seite. */
+    private function run(Closure $action, string $message, string $field = 'organisation'): RedirectResponse
+    {
+        try {
+            $action();
+        } catch (AccessDenied $e) {
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
+        }
+
+        return back()->with('status', $message);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Data;
 
+use EduKSX\Core\Data\DataClass;
+
 /**
  * Zweck je Tabelle (DB-Standard B9, API-Standard C9, #314): Zweck, Rechtsgrundlage bzw. Auftrag, Geltungsbereich (B1),
  * Betroffene, Empfänger und Löschfrist. Jede Tabelle (ohne Framework-Tabellen) gehört zu genau einem Zweck; ein Test
@@ -59,10 +61,10 @@ final class Purposes
             'purpose' => 'Organisationen (Schulen, Gemeinden): Mitglieder, Einladungen, Darstellung der Organisation',
             'basis' => 'Nutzungsbedingungen; Organisation durch eine berechtigte Person angelegt',
             'scope' => 'Organisation',
-            'subjects' => 'Mitglieder und eingeladene Personen einer Organisation',
+            'subjects' => 'Mitglieder, eingeladene und anfragende Personen einer Organisation',
             'recipients' => 'Mitglieder der Organisation; Servicekonten der Organisation (Scope glossary:terms.read)',
-            'retention' => 'Einladungen bis Ablauf; Organisation im Papierkorb 30 Tage, dann endgültig',
-            'tables' => ['organizations', 'organization_members', 'organization_invitations', 'term_organization_overrides'],
+            'retention' => 'Einladungen bis Ablauf; Beitrittsanfragen 14 Tage bzw. bis zum Entscheid; Organisation im Papierkorb 30 Tage, dann endgültig',
+            'tables' => ['organizations', 'organization_members', 'organization_invitations', 'organization_join_requests', 'term_organization_overrides'],
             'operations' => ['listOrganizationTerms', 'getOrganizationTerm'],
         ],
         'personal_display' => [
