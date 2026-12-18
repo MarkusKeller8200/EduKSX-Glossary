@@ -44,8 +44,14 @@ final class History
         'organization_invitations' => 'Einladung',
     ];
 
-    /** @return list<array{am: string, wer: string, was: string, details: string}> */
-    public static function forUser(User $user): array
+    /**
+     * Verlauf eines Kontos. Einträge aus dem Sicherheitsprotokoll des Core nur in der Selbstauskunft (`$selfService`):
+     * die Benutzerverwaltung hat kein Leserecht am Sicherheitsprotokoll (Auflagen 8 und 56, bis #682 mit
+     * `access.audit.read`).
+     *
+     * @return list<array{am: string, wer: string, was: string, details: string}>
+     */
+    public static function forUser(User $user, bool $selfService = false): array
     {
         $entries = self::changes(DB::table('data_changes')->where(function ($q) use ($user): void {
             $q->where(fn ($q) => $q->where('subject_type', 'users')->where('subject_id', $user->id));
@@ -53,7 +59,9 @@ final class History
         foreach (UserAudit::query()->where('target_user_id', $user->id)->latest('id')->limit(self::LIMIT)->get() as $e) {
             $entries[] = self::audit($e);
         }
-        array_push($entries, ...self::security($user));
+        if ($selfService) {
+            array_push($entries, ...self::security($user));
+        }
 
         return self::sorted($entries);
     }
@@ -167,12 +175,12 @@ final class History
         $id = strtolower((string) $user->id);
         $sets = [SecurityLogReader::platformSubject($id)['entries']];
         $organizations = DB::table('security_events')->whereNotNull('organization_id')
-            ->where('target_type', 'account')->where('target_id', $id)->distinct()->pluck('organization_id');
+            ->where('target_type', 'account')->where('target_id', $id)->distinct()->limit(self::LIMIT)->pluck('organization_id');
         foreach ($organizations as $organization) {
             $sets[] = SecurityLogReader::subject((string) $organization, $id)['entries'];
         }
         $out = [];
-        foreach (array_merge(...$sets) as $e) {
+        foreach (array_slice(array_merge(...$sets), 0, self::LIMIT * 2) as $e) {
             if ($e['role'] !== 'target') {
                 continue;
             }

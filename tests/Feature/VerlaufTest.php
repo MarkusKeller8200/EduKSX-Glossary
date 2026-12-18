@@ -52,7 +52,8 @@ final class VerlaufTest extends TestCase
         Audit::log($admin, $lea, 'account.blocked');
         Audit::log($lea, $admin, 'account.blocked');   // Lea als Akteurin: gehört nicht in ihren Verlauf
 
-        $verlauf = History::forUser($lea);
+        $verlauf = History::forUser($lea, selfService: true);
+        $this->assertSame([], array_values(array_filter(History::forUser($lea), fn (array $e): bool => $e['wer'] === History::PROTOCOL)));
         $gesperrt = array_values(array_filter($verlauf, fn (array $e): bool => $e['was'] === 'Konto gesperrt'));
         $this->assertCount(1, $gesperrt);
         $this->assertSame(History::PROTOCOL, $gesperrt[0]['wer']);
