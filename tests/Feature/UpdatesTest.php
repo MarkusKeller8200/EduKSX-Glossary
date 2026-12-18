@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Models\UserAudit;
 use App\Support\Settings;
 use App\Support\UpdateCheck;
 use App\Support\UpdateJobs;
@@ -75,7 +74,10 @@ class UpdatesTest extends TestCase
         $this->post('/admin/system/update', ['ziel' => '0.9.2'])->assertSessionHasNoErrors();
 
         $this->assertSame('0.9.2', UpdateJobs::pending()['ziel'] ?? null);
-        $this->assertTrue(UserAudit::query()->where('action', 'system.update.requested')->exists());
+        $requested = $this->securityEvents('system.update.requested');
+        $this->assertCount(1, $requested);
+        $this->assertSame('ok', $requested[0]->result);
+        $this->assertNull($requested[0]->target_id);
         $this->post('/admin/system/update', ['ziel' => '0.9.2'])->assertSessionHasErrors('ziel');
     }
 

@@ -9,7 +9,7 @@ use App\Glossary\GlossaryService;
 use App\Models\Role;
 use App\Models\Term;
 use App\Models\User;
-use App\Models\UserAudit;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
@@ -88,9 +88,14 @@ class AccessTest extends TestCase
         $this->artisan('glossary:developer', ['email' => 'admin@example.org', '--grund' => 'Erstes Setup'])->assertSuccessful();
 
         $this->assertTrue($admin->refresh()->isDeveloper());
-        $entry = UserAudit::query()->where('action', 'role.assigned')->where('target_user_id', $admin->id)->latest('id')->firstOrFail();
-        $this->assertSame('Serverbefehl: Erstes Setup', $entry->actor_label);
+        $entry = collect($this->securityEvents('role.assigned'))->where('target_id', $admin->id)->last();
+        $this->assertNotNull($entry);
+        $this->assertSame('system', $entry->actor_type);
+        $this->assertNull($entry->actor_id);
         $this->assertSame('ok', $entry->result);
+        // Der Grund des Serverbefehls ist die Begründung, der Auslöser steht in den Angaben
+        $this->assertSame('Erstes Setup', $entry->reason);
+        $this->assertSame('console', $entry->details['trigger'] ?? null);
         $this->assertTrue($admin->hasPermission('system'));
     }
 
@@ -107,7 +112,7 @@ class AccessTest extends TestCase
                 $this->assertFalse($target->refresh()->isDeveloper());
             }
         }
-        $this->assertSame(2, UserAudit::query()->where('result', 'denied')->count());
+        $this->assertSame(2, DB::table('security_events')->where('action', 'role.assigned')->where('result', 'denied')->count());
     }
 
     public function test_letzter_developer_ist_geschuetzt(): void

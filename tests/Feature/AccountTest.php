@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -81,7 +80,10 @@ class AccountTest extends TestCase
         $this->post('/konto/loeschen', ['password' => 'ein-langes-Test-Passwort-1'])->assertRedirect('/');
         $this->assertGuest();
         $this->assertNull(User::query()->find($user->id));
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.deleted')->exists());
+        $this->assertCount(1, $this->securityEvents('account.deleted'));
+        // Löschung: das Konto steht danach weder als Ziel noch als Akteur im Sicherheitsprotokoll
+        $this->assertDatabaseMissing('security_events', ['target_id' => $user->id]);
+        $this->assertDatabaseMissing('security_events', ['actor_id' => $user->id]);
         $this->post('/anmelden', ['email' => 'c@example.org', 'password' => 'ein-langes-Test-Passwort-1'])->assertSessionHasErrors('email');
     }
 

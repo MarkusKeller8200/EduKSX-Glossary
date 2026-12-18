@@ -144,7 +144,7 @@ entfernt, wenn der letzte Eintrag abgelaufen ist.
 | 3       | Entscheid Fristen (Abschnitt 7); Altbestand ist entschieden (Variante A)                                              | Kachel; Fristen über EduKSX-Architektur | Offen   |
 | 4       | Core ergänzt K1 bis K8                                                                                                | EduKSX-Core #188                        | Offen   |
 | 5       | Test, der jeden heutigen Schlüssel einer Zeile aus Abschnitt 4 zuordnet; Schutztest zu `role_requests` (Abschnitt 12) | –                                       | Im Test |
-| 6       | `security_events` anlegen, `Audit::log()` schreibt nach Core, `user_audit` nur noch lesen                             | Core-Release mit Schritt 4              | Offen   |
+| 6       | `security_events` anlegen, `Audit::log()` schreibt nach Core, `user_audit` nur noch lesen                             | Core-Release mit Schritt 4              | Im Test |
 | 7       | Anzeige, Auskunft, Löschen des Kontos und Löschfristen umstellen; Dokumente nachführen                                | Schritt 6                               | Offen   |
 | 8       | Prüfung der Umsetzung durch den `privacy-reviewer`                                                                    | Schritt 7                               | Offen   |
 | 9       | `user_audit` entfernen                                                                                                | letzter Alteintrag abgelaufen           | Offen   |
@@ -155,7 +155,7 @@ Urteil vom 18.12.2026: unbedenklich mit Auflagen (Nr. 1 bis 10). Urteil und Aufl
 
 ## 12. Zuordnung der Schlüssel (Schritt 5, #736)
 
-Stand 18.12.2026. Die Zuordnung steht im Code (`App\Access\SecurityEvents`), ein Test hält fest, dass jeder Schlüssel im Code genau einer Zeile zugeordnet ist. `user_audit` bleibt beschrieben, bis Projektverantwortliche:r diese Liste freigibt (Schritt 6).
+Stand 18.12.2026. Die Zuordnung steht im Code (`App\Access\SecurityEvents`), ein Test hält fest, dass jeder Schlüssel im Code genau einer Zeile zugeordnet ist. Die Liste ist freigegeben (Kachel 18.12.2026); seit Schritt 6 schreibt `SecurityEvents::record()` ins Sicherheitsprotokoll des Core, `user_audit` wird nur noch gelesen.
 
 ### 12.1 Ins Sicherheitsprotokoll
 
@@ -241,3 +241,12 @@ Stand 18.12.2026. Die Zuordnung steht im Code (`App\Access\SecurityEvents`), ein
 | `system.mail_retry`               | Mail-Protokoll (mail_log)                      | Offen  |
 | `system.mail_forget`              | Mail-Protokoll (mail_log)                      | Offen  |
 | `abgleich.run`                    | Ablaufprotokoll des Abgleichs                  | Offen  |
+
+## 13. Schritt 6 – Befunde
+
+| Nr. | Befund                                                                                                                                                                                                                                                                                | Status  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| S1  | Neue Einträge erscheinen in Verlauf, Kontoseite der Administration und Auskunft erst mit EduKSX-Core #329 (Lesen ohne Organisation); bis dahin zeigen diese Seiten nur den Altbestand aus `user_audit`.                                                                               | Offen   |
+| S2  | Löschkette: `account.deleted` behält in `user_audit` die Konto-ID (`Audit::KEEP_TARGET`). Im Sicherheitsprotokoll des Core leert `SecurityLog::forget()` auch dieses Ziel. Der Nachweis gelöschter Konten nach einer Wiederherstellung kommt mit #741 aus dem Löschregister des Core. | Offen   |
+| S3  | Serverbefehl: Bezeichnung «Serverbefehl: <Grund>» wird zu Auslöser `console` in den Angaben und Grund als Begründung (`reason`, vom Core maskiert).                                                                                                                                   | Im Test |
+| S4  | Einstellungen (`settings.changed`) stehen nicht mehr im Protokoll; die Seite der Einstellungen zeigt den Änderungsverlauf (`data_changes`) und den Altbestand.                                                                                                                        | Im Test |

@@ -6,7 +6,6 @@ use App\Access\Permission;
 use App\Access\Sso\MicrosoftLogin;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use App\Models\UserIdentity;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -107,7 +106,7 @@ class SsoTest extends TestCase
         $this->get('/anmelden/microsoft/rueckkehr')->assertRedirect('/konto')->assertSessionHas('status');
 
         $this->assertSame(1, $admin->identities()->count());
-        $this->assertTrue(UserAudit::query()->where('action', 'identity.linked')->where('result', 'ok')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'identity.linked', 'target_id' => $admin->id, 'result' => 'ok']);
 
         // lösen mit Passwort
         $identity = $admin->identities()->firstOrFail();

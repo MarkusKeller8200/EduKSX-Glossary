@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Models\UserAudit;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\TestMail;
 use Illuminate\Support\Facades\Mail;
@@ -45,7 +44,8 @@ class SystemTest extends TestCase
         $this->post('/admin/system/testmail', ['an' => 'empfang@example.org'])->assertRedirect()->assertSessionHas('status');
 
         Mail::assertSent(TestMail::class, fn (TestMail $mail): bool => $mail->hasTo('empfang@example.org'));
-        $this->assertTrue(UserAudit::query()->where('action', 'system.testmail')->where('result', 'ok')->exists());
+        // Nachweis im Mail-Protokoll, nicht im Sicherheitsprotokoll
+        $this->assertSame([], $this->securityEvents('system.testmail'));
     }
 
     public function test_testmail_im_log_ohne_versanddienst(): void

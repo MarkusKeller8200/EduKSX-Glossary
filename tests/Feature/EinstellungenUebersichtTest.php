@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Models\UserAudit;
 use App\Support\AppVersion;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -63,9 +62,12 @@ final class EinstellungenUebersichtTest extends TestCase
         $this->post('/admin/einstellungen/geheim/metrics.token', ['aktion' => 'entfernen'])->assertRedirect();
         Settings::flush();
         $this->get('/metrics')->assertNotFound();
-        $log = UserAudit::query()->where('action', 'settings.changed')->orderBy('id')->get()->pluck('new_values')->all();
-        $this->assertSame(['gesetzt', 'erneuert', 'entfernt'], array_column($log, 'new'));
+        // Nachweis im Änderungsverlauf (data_changes), nicht im Sicherheitsprotokoll
+        $log = DB::table('data_changes')->where('subject_type', 'settings')->where('subject_id', 'metrics.token')->orderBy('id')->pluck('changes')
+            ->map(fn ($c): array => json_decode((string) $c, true))->all();
+        $this->assertSame(['gesetzt', 'erneuert', 'entfernt'], array_column(array_column($log, 'value'), 'new'));
         $this->assertStringNotContainsString($token, json_encode($log));
+        $this->assertSame([], $this->securityEvents('settings.changed'));
     }
 
     public function test_umgebung_hat_vorrang_und_sperrt(): void

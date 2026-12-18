@@ -129,7 +129,7 @@ final class DevSicherungTest extends TestCase
         $this->assertNull(DB::table('organizations')->value('created_by_id'));
         // vorheriger Stand automatisch gesichert, Protokoll
         $this->assertTrue(collect(DevBackups::list())->contains('automatisch', true));
-        $this->assertSame(1, DB::table('user_audit')->where('action', 'system.restore')->where('result', 'ok')->count());
+        $this->assertSame(1, DB::table('security_events')->where('action', 'system.restore')->where('result', 'ok')->count());
     }
 
     public function test_hochladen_mit_passwort(): void

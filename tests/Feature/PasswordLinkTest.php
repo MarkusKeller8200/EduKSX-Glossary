@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Models\UserAudit;
 use App\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -20,7 +19,7 @@ class PasswordLinkTest extends TestCase
         $this->actingAs($this->admin());
         $this->post("/admin/benutzer/{$user->id}/passwort-link")->assertRedirect()->assertSessionHas('status');
         Notification::assertSentTo($user, ResetPasswordNotification::class);
-        $this->assertTrue(UserAudit::query()->where('action', 'password.reset_sent')->where('target_user_id', $user->id)->where('result', 'ok')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'password.reset_sent', 'target_id' => $user->id, 'result' => 'ok']);
     }
 
     public function test_ohne_mailversand_oder_ohne_recht_abgewiesen(): void

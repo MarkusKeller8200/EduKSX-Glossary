@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -27,6 +28,9 @@ final class VerlaufTest extends TestCase
         // Admin vergibt eine Rolle
         $this->actingAs($admin = $this->admin());
         $this->put("/admin/benutzer/{$user->id}/rollen", ['rollen' => [Role::USER, Role::MODERATOR]])->assertRedirect();
+        $this->assertDatabaseHas('security_events', ['action' => 'role.assigned', 'target_id' => $user->id, 'actor_id' => $admin->id, 'result' => 'ok']);
+        // Der Verlauf liest weiter user_audit; neue Einträge erscheinen erst mit Core #329. Altbestand (#736):
+        UserAudit::query()->create(['actor_id' => $admin->id, 'target_user_id' => $user->id, 'action' => 'role.assigned', 'new_values' => ['role' => Role::MODERATOR], 'result' => 'ok']);
 
         $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p
             ->where('verlauf', fn ($v): bool => $this->enthaelt($v->all(), 'Rolle vergeben') && $this->enthaelt($v->all(), 'Konto geändert', 'Funktion geändert')));

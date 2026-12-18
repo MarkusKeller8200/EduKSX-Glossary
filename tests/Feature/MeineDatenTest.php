@@ -4,13 +4,13 @@ namespace Tests\Feature;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
-use App\Access\Audit;
 use App\Access\Service\ServiceAccountManager;
 use App\Data\PersonalData;
 use App\Glossary\GlossaryService;
 use App\Models\Role;
 use App\Models\TermUserOverride;
 use App\Models\User;
+use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
 use App\Proposals\ProposalService;
 use Illuminate\Support\Facades\DB;
@@ -41,8 +41,9 @@ final class MeineDatenTest extends TestCase
         $organizations->invite($lea, $organization, 'neu@schule.example');
         $accounts = app(ServiceAccountManager::class);
         $accounts->createToken($lea, $accounts->create($lea, 'Intranet', 'Begriffe', ['glossary:terms.read']), 'Prod', 30);
-        Audit::log($lea, $remo, 'account.blocked');
-        Audit::log($remo, $lea, 'account.blocked');
+        // Altbestand (#736): user_audit wird weiter gelesen und gehört zur Auskunft; neue Einträge folgen mit Core #329
+        UserAudit::query()->create(['actor_id' => $lea->id, 'target_user_id' => $remo->id, 'action' => 'account.blocked', 'result' => 'ok']);
+        UserAudit::query()->create(['actor_id' => $remo->id, 'target_user_id' => $lea->id, 'action' => 'account.blocked', 'result' => 'ok']);
         DB::table('import_batches')->insert(['imported_by_id' => $lea->id, 'user_label' => 'Lea', 'file_name' => 'a.xlsx', 'format_version' => 1, 'rows' => 1, 'created_count' => 1, 'updated_count' => 0, 'error_count' => 0]);
 
         return [$lea, $remo];
@@ -84,7 +85,7 @@ final class MeineDatenTest extends TestCase
         $this->assertStringContainsString(PersonalData::OTHER, (string) $json);
 
         // Aufruf im Sicherheitsprotokoll
-        $this->assertDatabaseHas('user_audit', ['action' => 'account.data_exported', 'actor_id' => $lea->id, 'target_user_id' => $lea->id]);
+        $this->assertDatabaseHas('security_events', ['action' => 'account.data_exported', 'actor_id' => $lea->id, 'target_id' => $lea->id, 'result' => 'ok']);
     }
 
     public function test_verwaltung_exportiert_fuer_eine_anfrage_per_brief(): void
@@ -93,7 +94,7 @@ final class MeineDatenTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->get("/admin/benutzer/{$lea->id}/daten")->assertOk()->assertJsonPath('subject.email', 'lea@schule.example');
-        $this->assertDatabaseHas('user_audit', ['action' => 'account.data_exported', 'actor_id' => $admin->id, 'target_user_id' => $lea->id]);
+        $this->assertDatabaseHas('security_events', ['action' => 'account.data_exported', 'actor_id' => $admin->id, 'target_id' => $lea->id, 'result' => 'ok']);
         $this->actingAs($lea)->get("/admin/benutzer/{$lea->id}/daten")->assertForbidden();
     }
 
@@ -104,7 +105,7 @@ final class MeineDatenTest extends TestCase
 
         $this->artisan('glossary:einschraenken', ['konto' => 'lea@schule.example'])->assertSuccessful();
         $this->assertTrue($lea->fresh()?->is_processing_restricted);
-        $this->assertDatabaseHas('user_audit', ['action' => 'account.processing_restricted', 'target_user_id' => $lea->id]);
+        $this->assertDatabaseHas('security_events', ['action' => 'account.processing_restricted', 'target_id' => $lea->id, 'actor_type' => 'system']);
 
         // nicht angezeigt
         $this->actingAs($admin)->get('/admin/benutzer')->assertInertia(fn (Assert $p) => $p->where('benutzer', fn ($list) => collect($list)->contains(fn ($u) => $u['id'] === $lea->id && $u['email'] === '' && $u['name'] === 'Bearbeitung eingeschränkt')));

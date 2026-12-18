@@ -7,7 +7,6 @@ use App\Access\AccountManager;
 use App\Access\RoleManager;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserAudit;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
@@ -57,7 +56,7 @@ class SecurityTest extends TestCase
         $this->post('/anmelden', ['email' => 'mod@example.org', 'password' => 'ein-langes-Test-Passwort-1'])
             ->assertSessionHasErrors('email');
         $this->assertGuest();
-        $this->assertTrue(UserAudit::query()->where('action', 'account.blocked')->where('result', 'ok')->exists());
+        $this->assertDatabaseHas('security_events', ['action' => 'account.blocked', 'target_id' => $moderator->id, 'actor_id' => $admin->id, 'result' => 'ok']);
 
         $this->artisan('glossary:admin', ['email' => 'mod@example.org', '--entsperren' => true])->assertSuccessful();
         $this->assertTrue($moderator->refresh()->isActive());
@@ -88,8 +87,11 @@ class SecurityTest extends TestCase
         $this->artisan('glossary:admin', ['email' => 'admin@example.org', '--reset-2fa' => true])->assertSuccessful();
 
         $this->assertFalse($admin->refresh()->hasTwoFactor());
-        $entry = UserAudit::query()->where('action', 'mfa.reset')->firstOrFail();
-        $this->assertSame($admin->id, $entry->target_user_id);
-        $this->assertSame('Serverbefehl', $entry->actor_label);
+        $events = $this->securityEvents('mfa.reset');
+        $this->assertCount(1, $events);
+        $this->assertSame($admin->id, $events[0]->target_id);
+        $this->assertSame('system', $events[0]->actor_type);
+        $this->assertNull($events[0]->actor_id);
+        $this->assertSame('console', $events[0]->details['trigger'] ?? null);
     }
 }

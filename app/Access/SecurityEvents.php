@@ -147,10 +147,15 @@ final class SecurityEvents
         if (isset($old['permissions'])) {
             $details['permissions_old'] = $old['permissions'];
         }
+        $labelReason = null;
         if ($actor === null) {
-            $details['trigger'] = self::TRIGGERS[$label ?? RoleManager::SERVER] ?? 'system';
+            // «Serverbefehl: <Grund>»: der Teil vor dem Doppelpunkt ist der Auslöser, der Grund geht als Begründung
+            // ins Protokoll (der Core maskiert Adressen darin)
+            $parts = explode(':', $label ?? RoleManager::SERVER, 2);
+            $details['trigger'] = self::TRIGGERS[trim($parts[0])] ?? 'system';
+            $labelReason = isset($parts[1]) && trim($parts[1]) !== '' ? trim($parts[1]) : null;
         }
-        $reason = isset($new['reason']) && is_string($new['reason']) ? $new['reason'] : null;
+        $reason = isset($new['reason']) && is_string($new['reason']) ? $new['reason'] : $labelReason;
         $targetId = match (self::IN[$action]) {
             'account' => $target?->id,
             'role' => $roleId,
