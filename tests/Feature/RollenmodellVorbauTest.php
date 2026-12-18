@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Access\Permission;
+use App\Access\Schema2\Manifest;
+use App\Access\Schema2\PreviousRoles;
+use App\Models\Organization;
+use App\Models\OrganizationMember;
+use App\Models\Role;
+use EduKSX\Core\Access\AccessManifest;
+use EduKSX\Core\Access\RoleTakeoverSource;
+use Tests\TestCase;
+
+/**
+ * Vorbau der Umstellung auf das Rollenmodell nach Schema 2 (#682, Plan 6.2 und 6.3): Manifest gültig, Zerlegung der
+ * bisherigen Rollen ohne Ausweitung (U5), Quelle der Übernahme. Ausgeschaltet: Das bisherige Modell gilt weiter (E32).
+ */
+class RollenmodellVorbauTest extends TestCase
+{
+    public function test_manifest_ist_gueltig_und_nicht_aktiv(): void
+    {
+        $this->assertSame([], AccessManifest::problems(Manifest::definition()));
+        // ausgeschaltet: kein Schema unter eduksx.access, keine Quelle im Container
+        $this->assertNull(config('eduksx.access.schema'));
+        $this->assertFalse(app()->bound(RoleTakeoverSource::class));
+    }
+
+    public function test_jedes_recht_ausser_den_grundrechten_ist_zugeordnet(): void
+    {
+        $abilities = array_keys(Manifest::definition()['abilities']);
+        foreach (Permission::keys() as $permission) {
+            if (Permission::isBasic($permission)) {
+                $this->assertArrayNotHasKey($permission, Manifest::PERMISSIONS, 'Grundrechte bleiben ausserhalb (Architektur #262)');
+
+                continue;
+            }
+            $this->assertArrayHasKey($permission, Manifest::PERMISSIONS, $permission);
+            foreach (Manifest::PERMISSIONS[$permission] as $ability) {
+                $this->assertContains($ability, $abilities, $permission);
+            }
+        }
+    }
+
+    public function test_zerlegung_der_standardrollen(): void
+    {
+        $this->assertSame(['editor', 'user_manager', 'service_manager'], $this->split(Role::ADMIN)['platform']);   // U2
+        $orgAdmin = $this->split(Role::ORG_ADMIN);   // U3
+        $this->assertSame([], $orgAdmin['platform']);
+        $this->assertSame(['org_service_manager'], $orgAdmin['organization']);
+        $this->assertSame(['moderator'], $this->split(Role::MODERATOR)['platform']);
+        foreach ([Role::USER, Role::GUEST] as $key) {
+            $this->assertSame(['platform' => [], 'organization' => [], 'unmapped' => []], $this->split($key));
+        }
+    }
+
+    public function test_niemand_erhaelt_mehr_rechte_als_vorher(): void
+    {
+        foreach (Role::query()->where('key', '!=', Role::DEVELOPER)->get() as $role) {
+            $before = $role->permissionKeys();
+            $split = Manifest::split($role->key, $before);
+            $after = [];
+            foreach ([...$split['platform'], ...$split['organization']] as $new) {
+                array_push($after, ...Manifest::previousRightsOf($new));
+            }
+            $this->assertSame([], array_values(array_diff($after, $before)), "Rolle «{$role->key}»");
+        }
+    }
+
+    public function test_angepasste_rolle_ohne_passende_modulrolle_wird_nicht_ausgeweitet(): void
+    {
+        // nur «Vorschläge prüfen»: Moderation hätte zusätzlich «Begriffe bearbeiten» → nicht übernommen (U4, U5)
+        $split = Manifest::split('eigene', ['propose', 'moderate', 'settings']);
+        $this->assertSame([], $split['platform']);
+        $this->assertEqualsCanonicalizing(['moderate', 'settings'], $split['unmapped']);
+    }
+
+    public function test_quelle_liefert_referenzen_und_zuordnung(): void
+    {
+        $admin = $this->userWithRoles([Role::ADMIN], 'a@schule.example');
+        $orgAdmin = $this->userWithRoles([Role::USER, Role::ORG_ADMIN], 'o@schule.example');
+        $ohneOrg = $this->userWithRoles([Role::ORG_ADMIN], 'x@schule.example');
+        $gesperrt = $this->userWithRoles([Role::ADMIN], 's@schule.example');
+        $gesperrt->forceFill(['status' => 'blocked'])->save();
+        $organization = Organization::query()->create(['name' => 'Schule Muster', 'created_by_id' => $orgAdmin->id]);
+        OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $orgAdmin->id, 'role' => 'admin', 'status' => 'active']);
+
+        $entries = iterator_to_array((new PreviousRoles)->accounts(), false);
+        $this->assertEqualsCanonicalizing([
+            ['organization_id' => null, 'subject' => $admin->id, 'role' => 'admin:editor'],
+            ['organization_id' => null, 'subject' => $admin->id, 'role' => 'admin:user_manager'],
+            ['organization_id' => null, 'subject' => $admin->id, 'role' => 'admin:service_manager'],
+            ['organization_id' => $organization->id, 'subject' => $orgAdmin->id, 'role' => 'org-admin:org_service_manager'],
+        ], $entries);
+        foreach ($entries as $entry) {
+            $this->assertStringNotContainsString('@', json_encode($entry, JSON_THROW_ON_ERROR));
+        }
+        $this->assertNotContains($ohneOrg->id, array_column($entries, 'subject'));
+
+        $map = PreviousRoles::map();
+        $this->assertSame(['platform' => 'editor'], $map['admin:editor']);
+        $this->assertSame(Manifest::ORGANIZATION_FUNCTION_ROLE, $map['org-admin:org_service_manager']);
+        $this->assertArrayNotHasKey('developer:editor', $map);
+
+        $developer = collect(PreviousRoles::preview())->firstWhere('role', Role::DEVELOPER);
+        $this->assertSame([], $developer['platform'] ?? null);
+        $this->assertContains('system', $developer['unmapped'] ?? []);
+    }
+
+    /** @return array{platform: list<string>, organization: list<string>, unmapped: list<string>} */
+    private function split(string $key): array
+    {
+        return Manifest::split($key, Role::byKey($key)->permissionKeys());
+    }
+}

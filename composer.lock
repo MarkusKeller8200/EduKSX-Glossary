@@ -450,12 +450,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "9985d439b6338d3341788f4146930086c002c66e"
+                "reference": "9432c554592b987696ce79086ed9cc862122fbdc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/9985d439b6338d3341788f4146930086c002c66e",
-                "reference": "9985d439b6338d3341788f4146930086c002c66e",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/9432c554592b987696ce79086ed9cc862122fbdc",
+                "reference": "9432c554592b987696ce79086ed9cc862122fbdc",
                 "shasum": ""
             },
             "require": {
@@ -525,7 +525,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-18T12:17:07+00:00"
+            "time": "2026-12-18T12:34:06+00:00"
         },
         {
             "name": "egulias/email-validator",

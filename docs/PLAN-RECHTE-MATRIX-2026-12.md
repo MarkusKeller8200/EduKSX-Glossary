@@ -146,3 +146,20 @@ stehen in keiner Modulrolle.
 ### 6.6 Datenschutzprüfung
 
 Urteil vom 18.12.2026: unbedenklich mit Auflagen (Nr. 11 bis 16). Urteil und Auflagen des `privacy-reviewer` stehen im Register [DATENSCHUTZ-AUFLAGEN.md](DATENSCHUTZ-AUFLAGEN.md).
+
+## 7. Vorbau ohne Umschalten (#682, 18.12.2026)
+
+**Entschieden am 18.12.2026 (Projektverantwortliche:r, Kachel zu #682):** Zwei Lücken im Rollenkonzept gehen als
+[EduKSX-Architektur #262](https://github.com/MarkusKeller8200/EduKSX-Architektur/issues/262) an die Architektur. Bis zum
+Entscheid baut das Glossary nur vor; das bisherige Modell gilt unverändert (E32).
+
+| Nr. | Punkt                                                                                                                                                                                                                     | Status  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| K1  | Lücke 1: Grundrechte jedes Kontos (Nr. 1 bis 4) haben im Modus `hybrid` keinen Platz. Der Entwurf lässt sie ausserhalb des Manifests (Weg a in #262)                                                                      | Offen   |
+| K2  | Lücke 2: Moderation und Redaktion werden Plattformrollen (`privileged`, `step_up`, Vergabe nach E41). Strenger als heute (F3)                                                                                             | Offen   |
+| K3  | Manifest-Entwurf `App\Access\Schema2\Manifest` (Schema 2, `hybrid`), bewusst nicht unter `eduksx.access`; Test: `AccessManifest::problems()` leer                                                                         | Im Test |
+| K4  | Recht 12 der Organisation als eigenes Recht `org_service_accounts.manage`, über die Funktionsrolle `org_admin` des Katalogs (R45)                                                                                         | Im Test |
+| K5  | Zerlegung je Rolle nach Kategorie (U1, U2, U3); ein Teil ohne Modulrolle mit genau denselben Rechten wird nicht übernommen und in der Vorschau genannt (U4, U5). Rechte der Schutzklasse `system` nie (R8)                | Im Test |
+| K6  | Quelle `App\Access\Schema2\PreviousRoles` für `eduksx:rollen-uebernehmen`: nur aktive Konten, Referenz = Konto-ID, Organisation aus der aktiven Mitgliedschaft; nicht im Container gebunden. Zuordnung über `map()`       | Im Test |
+| K7  | Test «niemand erhält mehr Rechte als vorher» je Rolle (`RollenmodellVorbauTest`)                                                                                                                                          | Im Test |
+| K8  | Offen bis zum Umschalten: Betriebsrolle `eduksx.access_platform.operator_role` (die Rechte 13 und 14 stehen in keiner Modulrolle), Gates aus Core, Sicherheitsprotokoll, Rollenverwaltung (D1), täglicher Befehl, Auftrag | Offen   |
