@@ -24,12 +24,8 @@ final class PreviousRoles implements RoleTakeoverSource
     public function accounts(): iterable
     {
         $splits = self::splits();
-        $organizations = DB::table('organization_members')->where('status', 'active')
-            ->pluck('organization_id', 'user_id')->all();
-        $rows = DB::table('user_roles')->join('users', 'users.id', '=', 'user_roles.user_id')
-            ->where('users.status', 'active')
-            ->orderBy('user_roles.user_id')->get(['user_roles.user_id', 'user_roles.role_id']);
-        foreach ($rows as $row) {
+        $organizations = self::adminOrganizations();
+        foreach (self::activeRows() as $row) {
             $split = $splits[(string) $row->role_id] ?? null;
             if ($split === null) {
                 continue;
@@ -68,22 +64,54 @@ final class PreviousRoles implements RoleTakeoverSource
     }
 
     /**
-     * Vorschau ohne Änderung: je bisherige Rolle die neuen Modulrollen, die nicht übernommenen Rechte und die Anzahl
-     * Konten. Keine Personendaten.
+     * Vorschau ohne Änderung (U7, Auflagen 15 und 16): je bisherige Rolle die neuen Modulrollen, die nicht übernommenen
+     * Rechte und Anzahlen: übernommene Konten, ausgelassen wegen Sperre und, bei Teilen der Organisation, ausgelassen
+     * ohne Admin-Mitgliedschaft. Keine Personendaten.
      *
-     * @return list<array{role: string, platform: list<string>, organization: list<string>, unmapped: list<string>, accounts: int}>
+     * @return list<array{role: string, platform: list<string>, organization: list<string>, unmapped: list<string>, accounts: int, skipped_inactive: int, skipped_no_organization: int}>
      */
     public static function preview(): array
     {
-        $counts = DB::table('user_roles')->selectRaw('role_id, count(*) as anzahl')->groupBy('role_id')
+        $all = DB::table('user_roles')->selectRaw('role_id, count(*) as anzahl')->groupBy('role_id')
             ->pluck('anzahl', 'role_id')->all();
+        $organizations = self::adminOrganizations();
+        $active = [];
+        $withoutOrganization = [];
+        foreach (self::activeRows() as $row) {
+            $id = (string) $row->role_id;
+            $active[$id] = ($active[$id] ?? 0) + 1;
+            if (! isset($organizations[(string) $row->user_id])) {
+                $withoutOrganization[$id] = ($withoutOrganization[$id] ?? 0) + 1;
+            }
+        }
         $out = [];
         foreach (self::splits(withOperator: true) as $id => $split) {
             $out[] = ['role' => $split['key'], 'platform' => $split['platform'], 'organization' => $split['organization'],
-                'unmapped' => $split['unmapped'], 'accounts' => (int) ($counts[$id] ?? 0)];
+                'unmapped' => $split['unmapped'], 'accounts' => $active[$id] ?? 0,
+                'skipped_inactive' => (int) ($all[$id] ?? 0) - ($active[$id] ?? 0),
+                'skipped_no_organization' => $split['organization'] !== [] ? ($withoutOrganization[$id] ?? 0) : 0];
         }
 
         return $out;
+    }
+
+    /**
+     * Organisation je Konto, nur aus aktiven Mitgliedschaften mit der Rolle Admin (U3, Auflage 12, Auflage 35).
+     *
+     * @return array<string, string>
+     */
+    private static function adminOrganizations(): array
+    {
+        return array_map('strval', DB::table('organization_members')->where('status', 'active')->where('role', 'admin')
+            ->pluck('organization_id', 'user_id')->all());
+    }
+
+    /** @return iterable<object{user_id: string, role_id: string}> */
+    private static function activeRows(): iterable
+    {
+        return DB::table('user_roles')->join('users', 'users.id', '=', 'user_roles.user_id')
+            ->where('users.status', 'active')
+            ->orderBy('user_roles.user_id')->get(['user_roles.user_id', 'user_roles.role_id']);
     }
 
     /**

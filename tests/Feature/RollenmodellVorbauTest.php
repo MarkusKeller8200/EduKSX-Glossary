@@ -80,10 +80,13 @@ class RollenmodellVorbauTest extends TestCase
         $admin = $this->userWithRoles([Role::ADMIN], 'a@schule.example');
         $orgAdmin = $this->userWithRoles([Role::USER, Role::ORG_ADMIN], 'o@schule.example');
         $ohneOrg = $this->userWithRoles([Role::ORG_ADMIN], 'x@schule.example');
+        $mitglied = $this->userWithRoles([Role::ORG_ADMIN], 'm@schule.example');
         $gesperrt = $this->userWithRoles([Role::ADMIN], 's@schule.example');
         $gesperrt->forceFill(['status' => 'blocked'])->save();
         $organization = Organization::query()->create(['name' => 'Schule Muster', 'created_by_id' => $orgAdmin->id]);
         OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $orgAdmin->id, 'role' => 'admin', 'status' => 'active']);
+        // einfaches Mitglied mit der Rolle von Hand: keine Servicekonten der Organisation (Auflage 35)
+        OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $mitglied->id, 'role' => 'member', 'status' => 'active']);
 
         $entries = iterator_to_array((new PreviousRoles)->accounts(), false);
         $this->assertEqualsCanonicalizing([
@@ -96,13 +99,17 @@ class RollenmodellVorbauTest extends TestCase
             $this->assertStringNotContainsString('@', json_encode($entry, JSON_THROW_ON_ERROR));
         }
         $this->assertNotContains($ohneOrg->id, array_column($entries, 'subject'));
+        $this->assertNotContains($mitglied->id, array_column($entries, 'subject'));
 
         $map = PreviousRoles::map();
         $this->assertSame(['platform' => 'editor'], $map['admin:editor']);
         $this->assertSame(Manifest::ORGANIZATION_FUNCTION_ROLE, $map['org-admin:org_service_manager']);
         $this->assertArrayNotHasKey('developer:editor', $map);
 
-        $developer = collect(PreviousRoles::preview())->firstWhere('role', Role::DEVELOPER);
+        $preview = collect(PreviousRoles::preview());
+        $this->assertSame(1, $preview->firstWhere('role', Role::ADMIN)['skipped_inactive'] ?? null);
+        $this->assertSame(2, $preview->firstWhere('role', Role::ORG_ADMIN)['skipped_no_organization'] ?? null);
+        $developer = $preview->firstWhere('role', Role::DEVELOPER);
         $this->assertSame([], $developer['platform'] ?? null);
         $this->assertContains('system', $developer['unmapped'] ?? []);
     }
