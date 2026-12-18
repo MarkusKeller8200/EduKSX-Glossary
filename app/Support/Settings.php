@@ -36,6 +36,8 @@ final class Settings
         'retention.audit_years' => ['group' => 'Löschfristen', 'label' => 'Audit-Protokoll aufbewahren', 'hint' => 'Danach werden Einträge gelöscht. Höchstfrist der Plattform: 1 Jahr.', 'type' => 'int', 'min' => 1, 'max' => 1, 'unit' => 'Jahre'],
         'retention.proposal_months' => ['group' => 'Löschfristen', 'label' => 'Vorschläge mit Personenbezug', 'hint' => 'Nach Abschluss; danach ohne Personenbezug («Community»).', 'type' => 'int', 'min' => 6, 'max' => 60, 'unit' => 'Monate'],
         'source_check.months' => ['group' => 'Quellenprüfung', 'label' => 'Wiedervorlage der Herkunft nach', 'hint' => 'Seite «Prüfung»: Herkunft nie oder vor dieser Zeit geprüft.', 'type' => 'int', 'min' => 1, 'max' => 60, 'unit' => 'Monaten'],
+        // Passwortregeln aus eduksx/core (#695): Schlüssel von Core, Vorgabe aus (AN5); GLOSSARY_PASSWORD_CHECK_EXTERNAL hat Vorrang
+        'auth.password_breach_check' => ['group' => 'Konten', 'label' => 'Passwörter mit bekannten Lecks abgleichen', 'hint' => 'Prüft neue Passwörter beim externen Dienst «Have I Been Pwned» (übermittelt werden nur die ersten 5 Zeichen des SHA-1-Hashes). Vorgabe aus.', 'type' => 'bool', 'env' => 'GLOSSARY_PASSWORD_CHECK_EXTERNAL'],
         'registration.open' => ['group' => 'Konten', 'label' => 'Registrierung offen', 'hint' => 'Neue Konten selbst anlegen (mit E-Mail oder Microsoft). Wirkt nur mit eingerichtetem Versand (Systemseite); «Passwort vergessen» und Einladungen gehen unabhängig davon.', 'type' => 'bool'],
         'publish.four_eyes' => ['group' => 'Freigabe', 'label' => 'Vier-Augen-Prinzip', 'hint' => 'Freigeben nicht durch die Person der letzten Änderung. Gilt für «Veröffentlichen»; Zusammenführen und Wiederherstellen sind ausgenommen.', 'type' => 'bool'],
         'privacy.draft_notice' => ['group' => 'Hinweise und Links', 'label' => 'Hinweis «Datenschutzerklärung im Entwurf»', 'hint' => 'Auf /datenschutz, bis die Erklärung juristisch geprüft ist (#66).', 'type' => 'bool'],
@@ -82,6 +84,7 @@ final class Settings
             'retention.proposal_months' => 24,
             'source_check.months' => 12,
             'publish.four_eyes' => false,
+            'auth.password_breach_check' => (bool) config('glossary.password_check_external', false),
             'registration.open' => (bool) config('glossary.registration_open', false),
             'privacy.draft_notice' => (bool) config('glossary.privacy_draft', false),
             'links.github_repo' => (string) config('glossary.github_repo', ''),
