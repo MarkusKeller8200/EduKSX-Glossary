@@ -4,12 +4,17 @@ namespace Tests\Feature;
 
 use App\Access\Permission;
 use App\Access\Schema2\Manifest;
+use App\Access\Schema2\PlatformGrantNotice;
 use App\Access\Schema2\PreviousRoles;
+use App\Mail\PlatformRoleGrantedNotice;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use EduKSX\Core\Access\AccessManifest;
+use EduKSX\Core\Access\PlatformAssignments;
+use EduKSX\Core\Access\PlatformRoleGranted;
 use EduKSX\Core\Access\RoleTakeoverSource;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -137,6 +142,31 @@ class RollenmodellVorbauTest extends TestCase
     }
 
     /** @return array{platform: list<string>, organization: list<string>, unmapped: list<string>} */
+    public function test_moderation_ist_fachliche_plattformrolle_mit_leichter_stufe(): void
+    {
+        $manifest = Manifest::definition();
+        $this->assertSame(['moderator'], AccessManifest::functionalPlatformRoles($manifest));
+        // Vergabe nur mit dem Recht der Rechteverwaltung, das selbst nicht in der leichten Stufe liegt (FP3)
+        config(['eduksx.access' => $manifest, 'eduksx.access_platform.grant_ability' => Manifest::GRANT_ABILITY]);
+        $this->assertSame('users.manage', PlatformAssignments::grantAbility());
+        // Redaktion, Benutzerverwaltung und Servicekonten bleiben bei E41
+        foreach (['editor', 'user_manager', 'service_manager', 'proposal_service'] as $role) {
+            $this->assertNotContains($role, AccessManifest::functionalPlatformRoles($manifest));
+        }
+    }
+
+    public function test_meldung_an_den_plattformbetrieb_ohne_namen(): void
+    {
+        Mail::fake();
+        // ohne Betriebsrolle (Modell ausgeschaltet) geht keine Meldung
+        (new PlatformGrantNotice)->handle(new PlatformRoleGranted('zuweisung-1'));
+        Mail::assertNothingOutgoing();
+
+        $html = (new PlatformRoleGrantedNotice)->render();
+        $this->assertStringContainsString('/rechte/plattform', $html);
+        $this->assertStringNotContainsString('zuweisung-1', $html);
+    }
+
     private function split(string $key): array
     {
         return Manifest::split($key, Role::byKey($key)->permissionKeys());

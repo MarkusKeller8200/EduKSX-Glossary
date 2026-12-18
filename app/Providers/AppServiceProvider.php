@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Access\IdentEvents;
 use App\Access\PasswordPolicy;
 use App\Access\Permission;
+use App\Access\Schema2\PlatformGrantNotice;
 use App\Access\Service\ServiceAccountManager;
 use App\Data\DataClasses;
 use App\Database\PostgresSchema;
@@ -17,6 +18,7 @@ use App\Organizations\OrganizationService;
 use App\Support\Settings;
 use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\PlatformRoleGranted;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Platform\Metrics;
@@ -69,6 +71,8 @@ class AppServiceProvider extends ServiceProvider
             : 'mcp:'.$request->ip()));
 
         // CSP (#397): erst nach den Kopfzeilen von eduksx/core erzwingen bzw. die interne Kopfzeile entfernen
+        // Leichte Stufe der Plattformrollen (Core E88, RO13 FP6): Vergabe dem Plattformbetrieb melden
+        Event::listen(PlatformRoleGranted::class, [PlatformGrantNotice::class, 'handle']);
         Event::listen(RequestHandled::class, fn (RequestHandled $e) => ContentSecurityPolicy::finalize($e->response));
 
         // Rechte aus Rollen (#36, DEC-017): je Recht ein Gate; Prüfung immer serverseitig. Privilegierte Rechte nur

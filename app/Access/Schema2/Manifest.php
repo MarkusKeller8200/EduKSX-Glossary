@@ -13,9 +13,10 @@ use App\Access\Permission;
  * - Grundrechte des Kontos (RO12, GK1–GK10): {@see self::BASIC_RIGHTS} stehen nicht im Manifest; das Glossary prüft
  *   sie selbst, nur für aktive Personenkonten. Servicekonten brauchen für Vorschläge das Recht `proposals.create` (GK5).
  * - «Organisation gründen» ist kein Grundrecht, sondern Selbstgründung nach RO14 ({@see self::SELF_FOUNDING}).
- * - Moderation ist eine fachliche Plattformrolle nach RO13 ({@see self::PROFESSIONAL_PLATFORM_ROLES}); die
- *   Kennzeichnung im Manifest kommt mit EduKSX-Core #326, bis dahin gilt für sie E41. Redaktion, Benutzerverwaltung
- *   und Servicekonten sind Plattformrollen nach E41.
+ * - Moderation ist eine fachliche Plattformrolle nach RO13 ({@see self::PROFESSIONAL_PLATFORM_ROLES}), im Manifest
+ *   unter `functional_platform_roles` (Core #326, E87): Wer `users.manage` hat ({@see self::GRANT_ABILITY}), vergibt
+ *   sie ohne zweite Person; der Plattformbetrieb sichtet nachträglich ({@see PlatformGrantNotice}). Redaktion,
+ *   Benutzerverwaltung und Servicekonten sind Plattformrollen nach E41.
  *
  * Zuordnung und Schnitt nach docs/PLAN-RECHTE-MATRIX-2026-12.md, Abschnitte 2 und 6.2. Die Rechte `settings.update`
  * und `system.manage` haben die Schutzklasse `system` und stehen in keiner Modulrolle (R8).
@@ -58,8 +59,14 @@ final class Manifest
     /** Recht für Servicekonten, die Vorschläge einreichen (GK5); für Personen bleibt es ein Grundrecht. */
     public const SERVICE_PERMISSIONS = ['propose' => 'proposals.create'];
 
-    /** Fachliche Plattformrollen mit leichter Stufe der Vergabe (RO13, FP1–FP10); wirksam erst mit Core #326. */
+    /** Fachliche Plattformrollen mit leichter Stufe der Vergabe (RO13, FP1–FP10; Core E87, E88). */
     public const PROFESSIONAL_PLATFORM_ROLES = ['moderator'];
+
+    /**
+     * Plattformrecht der Rechteverwaltung, das fachliche Plattformrollen vergibt (`eduksx.access_platform.grant_ability`,
+     * FP3). Die Rolle mit diesem Recht (`user_manager`) vergibt der Plattformbetrieb nach E41.
+     */
+    public const GRANT_ABILITY = 'users.manage';
 
     /** @var array<string, list<string>> Modulrollen nach Plan 6.2, ohne Grundrechte */
     public const ROLES = [
@@ -83,7 +90,7 @@ final class Manifest
     /**
      * Manifest nach Schema 2 (Aufbau: `EduKSX\Core\Access\AccessManifest`).
      *
-     * @return array{schema: int, mode: string, abilities: array<string, array<string, mixed>>, roles: array<string, list<string>>, function_roles: array<string, list<string>>}
+     * @return array{schema: int, mode: string, abilities: array<string, array<string, mixed>>, roles: array<string, list<string>>, functional_platform_roles: list<string>, function_roles: array<string, list<string>>}
      */
     public static function definition(): array
     {
@@ -111,6 +118,7 @@ final class Manifest
                 ],
             ],
             'roles' => self::ROLES,
+            'functional_platform_roles' => self::PROFESSIONAL_PLATFORM_ROLES,
             // Organisations-Admin des Katalogs (Plan U3); Plattformrollen stehen hier nie (R45)
             'function_roles' => ['org_admin' => ['org_service_manager']],
         ];
