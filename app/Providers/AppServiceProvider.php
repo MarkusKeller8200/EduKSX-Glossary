@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Access\IdentEvents;
 use App\Access\PasswordPolicy;
 use App\Access\Permission;
+use App\Access\Service\ServiceAccountManager;
 use App\Data\DataClasses;
 use App\Database\PostgresSchema;
 use App\Glossary\Journal;
@@ -43,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PublicCache::class);
         // Einstellungen über den Baustein von eduksx/core (#523): Definitionen des Glossary anmelden
         $this->app->afterResolving(CoreSettings::class, fn (CoreSettings $settings) => Settings::register($settings));
+        // Servicekonten über den Baustein von eduksx/core (#697): Scopes, Regeln und Modelle des Glossary
+        config(['eduksx.service_accounts' => array_merge((array) config('eduksx.service_accounts', []), ServiceAccountManager::config())]);
     }
 
     public function boot(): void
@@ -51,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Datenklassen und Änderungsverlauf aus eduksx/core (#696): Liste des Glossary anmelden, Akteur wie im Journal
         DataClasses::register();
+        ServiceAccountManager::register();
         DataChanges::resolveActorUsing(function (): Actor {
             $user = auth()->user();
             $user = $user instanceof User ? $user : null;

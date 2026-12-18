@@ -10,6 +10,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Core 0.9.0 (Vorbereitung):** Das Glossary baut auf dem Stand von `eduksx/core` nach 0.8.0 auf. Bis Core 0.9.0
   erscheint, verweist `composer.json` auf `dev-main as 0.9.0`; vor dem Release kommt wieder eine feste Version hinein.
+- **Servicekonten aus Core (#697):** Anlegen, Tokens, Scopes, Prüfung und Protokoll laufen über
+  `EduKSX\Core\Service\ServiceAccounts` (Core #291). Die Modelle des Glossary erben von denen aus Core, die Regeln
+  des Glossary (Scopes, Recht je Scope, Konten einer Organisation, alte Namen bis 1.0) stehen in der Konfiguration.
+  Bestehende Tokens (`glossary_sa_` und `gls_`) gelten weiter. Ein Organisations-Scope ohne Organisation wird neu
+  mit «geht über die eigenen Rechte hinaus» abgewiesen.
 - **Drosselung der Anmeldung aus Core (#699):** Die Anmeldung bremst über `EduKSX\Core\Auth\LoginThrottle`: wie bisher
   5 Fehlversuche je Konto und Adresse, dazu 20 je Adresse über alle Konten (je 60 Sekunden); die Route bremst
   weiterhin schon nach 10 Anfragen je Minute und Adresse.
