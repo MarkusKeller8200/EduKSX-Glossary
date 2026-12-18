@@ -166,18 +166,37 @@ class ServiceAccountTest extends TestCase
         $this->assertSame(['glossary:proposals.write'], ServiceAccountManager::current($eingabe->scopes));
     }
 
+    /** #725: `glossary:term-drafts.read` und `glossary:sync.admin` nach Standard C2; die alten Namen gelten bis 1.0 weiter. */
+    public function test_scopes_term_drafts_und_sync_admin_mit_alten_namen(): void
+    {
+        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+
+        // alte Namen beim Anlegen werden umgesetzt; gespeichert bleiben bis 1.0 auch die alten (Rücksprung, U18)
+        $eingabe = $this->manager->create($dev, 'Eingabe', 'Test', ['glossary:terms.drafts', 'glossary:sync.publish']);
+        $this->assertSame(['glossary:term-drafts.read', 'glossary:sync.admin', 'glossary:terms.drafts', 'glossary:sync.publish'], $eingabe->scopes);
+        $this->assertSame(['glossary:term-drafts.read', 'glossary:sync.admin'], ServiceAccountManager::current($eingabe->scopes));
+
+        // Konto, das nur die alten Namen gespeichert hat (Stand bis 0.22)
+        $alt = $this->manager->create($dev, 'Alt', 'Test', ['glossary:sync.read']);
+        $alt->forceFill(['scopes' => ['glossary:terms.drafts', 'glossary:sync.publish']])->save();
+        $this->assertTrue($alt->fresh()?->hasScope('glossary:term-drafts.read'));
+        $this->assertTrue($alt->fresh()?->hasScope('glossary:sync.admin'));
+        ['plain' => $plain] = $this->manager->createToken($dev, $alt, 'Alt', 30);
+        $this->assertNotNull($this->manager->authenticate($plain, 'glossary:sync.admin'));
+    }
+
     /** Scopes nachträglich ändern (#554): Token bleibt gültig, Änderung im Protokoll, Rechte geprüft. */
     public function test_scopes_nachtraeglich_aendern(): void
     {
         $dev = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
         $account = $this->manager->create($dev, 'Sync test', 'Entwicklungs-Sync', ['glossary:sync.read', 'glossary:sync.write']);
         ['plain' => $plain] = $this->manager->createToken($dev, $account, 'dev', 30);
-        $this->assertNull($this->manager->authenticate($plain, 'glossary:sync.publish'));
+        $this->assertNull($this->manager->authenticate($plain, 'glossary:sync.admin'));
 
-        $this->actingAs($dev)->put("/admin/servicekonten/{$account->id}/scopes", ['scopes' => ['glossary:sync.read', 'glossary:sync.write', 'glossary:sync.publish']])
+        $this->actingAs($dev)->put("/admin/servicekonten/{$account->id}/scopes", ['scopes' => ['glossary:sync.read', 'glossary:sync.write', 'glossary:sync.admin']])
             ->assertSessionHasNoErrors()->assertRedirect();
         // dasselbe Token hat jetzt den neuen Scope
-        $this->assertNotNull($this->manager->authenticate($plain, 'glossary:sync.publish'));
+        $this->assertNotNull($this->manager->authenticate($plain, 'glossary:sync.admin'));
         $entry = ServiceAccountAudit::query()->where('service_account_id', $account->id)->where('action', 'service.scopes')->firstOrFail();
         $this->assertSame('ok', $entry->result);
 

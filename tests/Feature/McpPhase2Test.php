@@ -58,7 +58,7 @@ final class McpPhase2Test extends TestCase
         $this->assertContains('glossary_propose_term_change', $tools);
         $this->assertContains('glossary_get_proposal_status', $tools);
         $this->assertNotContains('glossary_get_draft', $tools);
-        $this->assertContains('glossary_get_draft', $this->tools($this->token(['glossary:terms.drafts'])));
+        $this->assertContains('glossary_get_draft', $this->tools($this->token(['glossary:term-drafts.read'])));
 
         $this->rpc('tools/list', [], 'glossary_sa_ungueltig')->assertStatus(401);
     }
@@ -86,7 +86,7 @@ final class McpPhase2Test extends TestCase
     public function test_aenderung_an_entwurf_und_arbeitsstand_lesen(): void
     {
         $draft = app(GlossaryService::class)->save(null, ['official_abbreviation' => 'KLP', 'official_name' => 'Klassenlehrperson', 'note' => 'intern'], null, true);
-        $reader = $this->token(['glossary:terms.drafts']);
+        $reader = $this->token(['glossary:term-drafts.read']);
         $this->rpc('tools/call', ['name' => 'glossary_get_draft', 'arguments' => ['reference' => $draft->id]], $reader)
             ->assertOk()->assertJsonPath('result.structuredContent.term.note', 'intern')->assertJsonPath('result.structuredContent.published', false);
 

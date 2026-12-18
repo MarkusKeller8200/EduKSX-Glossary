@@ -116,11 +116,11 @@ class SyncApiController extends Controller
         // validate() liefert bei verschachtelten Regeln nur die geprüften Schlüssel; die Abbilder vollständig lesen
         $data = ['terms' => array_values((array) $request->input('terms', [])), 'categories' => array_values((array) $request->input('categories', [])), 'sources' => array_values((array) $request->input('sources', []))];
         $publish = $request->boolean('publish');
-        if ($publish && ! $token->account->hasScope('glossary:sync.publish')) {
-            throw ProblemException::common(403, 'forbidden', 'Für «direkt veröffentlichen» fehlt der Scope «glossary:sync.publish».');
+        if ($publish && ! $token->account->hasScope('glossary:sync.admin')) {
+            throw ProblemException::common(403, 'forbidden', 'Für «direkt veröffentlichen» fehlt der Scope «glossary:sync.admin».');
         }
         /** @var array{terms?: list<array{base_revision: int|null, term: array<string, mixed>}>, categories?: list<array<string, mixed>>, sources?: list<array<string, mixed>>} $data */
-        $result = $receiver->receive($data, 'Sync ('.$token->account->name.')', $publish, $token->account->hasScope('glossary:sync.publish'));
+        $result = $receiver->receive($data, 'Sync ('.$token->account->name.')', $publish, $token->account->hasScope('glossary:sync.admin'));
         $count = fn (string $s): int => count(array_filter($result['terms'], fn (array $r): bool => str_starts_with($r['status'], $s)));
         $this->accounts->logUse($token, 'sync.upload', [
             'terms' => count($result['terms']), 'created' => $count('created'), 'updated' => $count('updated'),

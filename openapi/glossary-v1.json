@@ -1747,7 +1747,7 @@
         ],
         "summary": "Begriffe und Listen übertragen",
         "operationId": "uploadSyncItems",
-        "description": "Legt Begriffe und Listeneinträge an bzw. führt sie nach, je Begriff als Entwurf oder veröffentlicht. Braucht den Scope `glossary:sync.write`, für «direkt veröffentlichen» zusätzlich `glossary:sync.publish`. Konflikte (anderer Stand als `base_revision`) stehen je Begriff in der Antwort. Mit `Idempotency-Key` legt ein wiederholter Upload nichts doppelt an (B3, #726); der Schlüssel wird Pflicht, sobald alle Umgebungen ihn senden.",
+        "description": "Legt Begriffe und Listeneinträge an bzw. führt sie nach, je Begriff als Entwurf oder veröffentlicht. Braucht den Scope `glossary:sync.write`, für «direkt veröffentlichen» zusätzlich `glossary:sync.admin`. Konflikte (anderer Stand als `base_revision`) stehen je Begriff in der Antwort. Mit `Idempotency-Key` legt ein wiederholter Upload nichts doppelt an (B3, #726); der Schlüssel wird Pflicht, sobald alle Umgebungen ihn senden.",
         "security": [
           {
             "serviceToken": []

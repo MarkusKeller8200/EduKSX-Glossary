@@ -140,7 +140,7 @@ final class EntwicklungsSyncTest extends TestCase
     public function test_direkt_veroeffentlichen_mit_scope(): void
     {
         $this->role('test');
-        $token = $this->token(['glossary:sync.write', 'glossary:sync.publish']);
+        $token = $this->token(['glossary:sync.write', 'glossary:sync.admin']);
         $new = app(ContentState::class)->term($this->begriff('XX', false));
         Term::query()->delete();
         $result = $this->postJson('/api/sync/upload', ['publish' => true, 'terms' => [['base_revision' => null, 'term' => $new]]], ['Authorization' => "Bearer {$token}"])
@@ -153,7 +153,7 @@ final class EntwicklungsSyncTest extends TestCase
     {
         // #726: Idempotency-Key (B3) beim Sync-Upload
         $this->role('test');
-        $token = $this->token(['glossary:sync.write', 'glossary:sync.publish']);
+        $token = $this->token(['glossary:sync.write', 'glossary:sync.admin']);
         $new = app(ContentState::class)->term($this->begriff('IK', false));
         Term::query()->delete();
         $headers = ['Authorization' => "Bearer {$token}", 'Idempotency-Key' => 'sync-726-a'];
@@ -279,7 +279,7 @@ final class EntwicklungsSyncTest extends TestCase
         $this->assertTrue($json['terms'][0]['published']);
         $this->assertCount(4, $this->getJson('/api/sync/state', ['Authorization' => "Bearer {$token}"])->json('terms.'.$term->id));
 
-        $write = $this->token(['glossary:sync.write', 'glossary:sync.publish']);   // ohne sync.read
+        $write = $this->token(['glossary:sync.write', 'glossary:sync.admin']);   // ohne sync.read
         $this->postJson('/api/sync/items', ['terms' => [$term->id]], ['Authorization' => "Bearer {$write}"])->assertForbidden();   // Scope fehlt (#613)
         $this->role('development');
         $this->postJson('/api/sync/items', ['terms' => [$term->id]], ['Authorization' => "Bearer {$token}"])->assertForbidden();
@@ -352,7 +352,7 @@ final class EntwicklungsSyncTest extends TestCase
         $peer->base = ['terms' => $here['terms'], 'categories' => $here['categories'], 'sources' => $here['sources']];
         $peer->save();
         $uploaded = null;
-        $this->fakeRemote('test', ['glossary:sync.read', 'glossary:sync.write', 'glossary:sync.publish'], $remote, $uploaded);
+        $this->fakeRemote('test', ['glossary:sync.read', 'glossary:sync.write', 'glossary:sync.admin'], $remote, $uploaded);
 
         $sync = app(DevSync::class);
         $row = $sync->compare($peer)['rows'][0];

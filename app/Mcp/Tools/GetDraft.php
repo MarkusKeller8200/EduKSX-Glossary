@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /**
- * Arbeitsstand eines Begriffs lesen, auch Entwürfe (#491): nur mit Scope «glossary:terms.drafts», damit eine KI
+ * Arbeitsstand eines Begriffs lesen, auch Entwürfe (#491): nur mit Scope «glossary:term-drafts.read», damit eine KI
  * bestehende Einträge vervollständigen kann. Ohne Personendaten (Autor:innen fehlen im Abbild).
  */
 #[Name('glossary_get_draft')]
@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsIdempotent]
 class GetDraft extends Tool
 {
-    public const SCOPE = 'glossary:terms.drafts';
+    public const SCOPE = 'glossary:term-drafts.read';   // bis 0.22 «glossary:terms.drafts», gilt bis 1.0 weiter (#725)
 
     public function shouldRegister(): bool
     {

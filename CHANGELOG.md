@@ -11,6 +11,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Passwortregeln aus Core (#695):** Die Regeln kommen aus `eduksx/core` (`Auth\PasswordRules`). Neu lässt sich eine
   Sperrliste bekannter Passwörter hinterlegen (`EDUKSX_PASSWORD_BLOCKLIST`). Der Abgleich mit bekannten Lecks ist neu
   auch unter Administration › Einstellungen schaltbar; `GLOSSARY_PASSWORD_CHECK_EXTERNAL` hat Vorrang, Vorgabe bleibt aus.
+- **Scopes nach Standard C2 (#725):** `glossary:terms.drafts` heisst neu `glossary:term-drafts.read`, `glossary:sync.publish`
+  neu `glossary:sync.admin`. Tokens mit den alten Namen funktionieren bis 1.0 weiter; beim Anlegen werden alte Namen
+  umgesetzt, gespeichert bleiben beide (Rücksprung auf die Vorversion). Eine Gegenstelle mit älterem Stand wird erkannt.
 - **Sync-Upload mit `Idempotency-Key` (#726):** `POST /api/v1/sync/upload` nimmt den Schlüssel an, und der Entwicklungs-Sync
   sendet ihn bei jedem Upload. Ein wiederholter Upload legt damit nichts doppelt an. Pflicht wird der Schlüssel erst,
   wenn dev, test und prod ihn senden.
