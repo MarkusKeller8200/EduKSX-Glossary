@@ -15,7 +15,6 @@ use EduKSX\Core\Auth\Totp;
  */
 final class TwoFactor
 {
-
     /** Neuen (noch unbestätigten) Schlüssel erzeugen; ersetzt einen früheren unbestätigten. */
     public function start(User $user): string
     {
