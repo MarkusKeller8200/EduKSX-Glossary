@@ -106,7 +106,7 @@ final class PreviousRoles implements RoleTakeoverSource
             ->pluck('organization_id', 'user_id')->all());
     }
 
-    /** @return iterable<object{user_id: string, role_id: string}> */
+    /** @return iterable<int, \stdClass> */
     private static function activeRows(): iterable
     {
         return DB::table('user_roles')->join('users', 'users.id', '=', 'user_roles.user_id')
