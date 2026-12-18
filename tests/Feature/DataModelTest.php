@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\Audit;
 use App\Glossary\ExcelFormat;
 use App\Glossary\GlossaryService;
 use App\Glossary\Journal;
@@ -89,6 +90,24 @@ class DataModelTest extends TestCase
         $this->assertSame(0, TermUserOverride::query()->count());
         $this->assertSame(1, Term::query()->count());
         $this->assertSame(Journal::DELETED_LABEL, DB::table('term_publication_events')->value('actor_label'));
+    }
+
+    public function test_kontoloeschung_entfernt_bezug_im_protokoll(): void
+    {
+        // #733: kein Protokolleintrag zeigt nach dem Löschen auf das Konto, weder als Akteur noch als Ziel
+        $user = $this->community('protokoll@example.org');
+        $other = $this->community('andere@example.org');
+        Audit::log($user, $user, 'account.verified');
+        Audit::log($user, $other, 'account.verified');
+        Audit::log($other, $user, 'account.verified');
+        DB::table('service_account_audit')->insert(['actor_id' => $user->id, 'action' => 'service.created', 'result' => 'ok', 'created_at' => now()]);
+
+        $user->delete();
+
+        $this->assertSame(0, DB::table('user_audit')->where('actor_id', $user->id)->orWhere('target_user_id', $user->id)->count());
+        $this->assertSame(0, DB::table('service_account_audit')->where('actor_id', $user->id)->count());
+        $this->assertSame(2, DB::table('user_audit')->where('actor_label', Journal::DELETED_LABEL)->count());
+        $this->assertSame(1, DB::table('user_audit')->where('target_user_id', $other->id)->count());
     }
 
     // ---------- Meine Darstellung (C) ----------

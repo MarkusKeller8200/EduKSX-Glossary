@@ -133,7 +133,8 @@ class SystemController extends Controller
             $manifest = DatabaseDump::create($file, $password);
         } catch (RuntimeException $e) {
             @unlink($file);
-            Audit::log($user, null, 'system.dump', ['fehler' => $e->getMessage()], 'failed');
+            // fester Grund statt Meldungstext (#733): die Meldung kann Pfade oder Werte enthalten
+            Audit::log($user, null, 'system.dump', ['reason' => 'dump_failed'], 'failed');
 
             throw ValidationException::withMessages(['passwort' => $e->getMessage()]);
         }

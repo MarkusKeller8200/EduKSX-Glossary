@@ -2,6 +2,8 @@
 
 namespace App\Access;
 
+use App\Glossary\Journal;
+use App\Models\ServiceAccountAudit;
 use App\Models\User;
 use App\Models\UserAudit;
 
@@ -21,5 +23,16 @@ final class Audit
             'new_values' => $new,
             'result' => $result,
         ]);
+    }
+
+    /**
+     * Kontolöschung (#733, DATENSCHUTZ-VERZEICHNIS): Bezug auf das Konto als Akteur und als Ziel leeren, auch im
+     * Protokoll der Servicekonten. Aktion, Zeit und Ergebnis bleiben; als Akteur steht «Gelöschtes Konto».
+     */
+    public static function forget(User $user): void
+    {
+        UserAudit::query()->where('actor_id', $user->id)->toBase()->update(['actor_id' => null, 'actor_label' => Journal::DELETED_LABEL]);
+        UserAudit::query()->where('target_user_id', $user->id)->toBase()->update(['target_user_id' => null]);
+        ServiceAccountAudit::query()->where('actor_id', $user->id)->toBase()->update(['actor_id' => null, 'actor_label' => Journal::DELETED_LABEL]);
     }
 }

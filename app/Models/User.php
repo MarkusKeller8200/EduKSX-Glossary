@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Access\Audit;
 use App\Access\Permission;
 use App\Data\DataChanges;
 use App\Data\RecordsDataChanges;
@@ -143,6 +144,7 @@ class User extends Authenticatable
             DataChanges::forget($user);
             ProposalService::forget($user);
             OrganizationService::forget($user);
+            Audit::forget($user);   // Protokoll ohne Bezug auf das Konto (#733)
         });
     }
 

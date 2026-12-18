@@ -100,6 +100,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Protokoll ohne Adressen (#733):** Eine Änderung der E-Mail-Adresse steht im Protokoll nur noch als «geändert»;
+  frühere Einträge verlieren die Adressen (Migration, Zählung als Eintrag «Protokoll bereinigt»). Beim Löschen eines
+  Kontos zeigt kein Eintrag im Protokoll und im Protokoll der Servicekonten mehr auf das Konto. Ein fehlgeschlagener
+  Datenbank-Abzug protokolliert einen festen Grund statt der Fehlermeldung.
 - **Endtest (#728):** Der Admin-Ablauf öffnet nicht mehr `/admin/einstellungen` (Recht nur für Developer), sondern
   Rollen, Listen und Servicekonten. Die Suche auf dem Handy findet den Begriff auch in der Kachelansicht. Der Link
   «Meine Vorschläge» im Text von «Begriff vorschlagen» ist unterstrichen (WCAG 1.4.1).

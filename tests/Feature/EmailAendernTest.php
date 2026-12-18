@@ -45,7 +45,9 @@ final class EmailAendernTest extends TestCase
         $this->get((string) parse_url($url, PHP_URL_PATH))->assertForbidden();   // ohne Signatur
         $this->get($this->pfad($url))->assertRedirect('/konto')->assertSessionHas('status');
         $this->assertSame('neu@schule.example', $user->refresh()->email);
-        $this->assertTrue(UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.email_changed')->exists());
+        $entry = UserAudit::query()->where('target_user_id', $user->id)->where('action', 'account.email_changed')->firstOrFail();
+        // #733: keine Adressen im Protokoll
+        $this->assertNull($entry->new_values);
 
         // nur einmal gültig
         $this->get($this->pfad($url))->assertSessionHas('status', 'Der Link ist abgelaufen oder wurde schon verwendet.');
