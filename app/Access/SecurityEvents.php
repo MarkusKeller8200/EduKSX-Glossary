@@ -115,7 +115,7 @@ final class SecurityEvents
      */
     public const DETAILS = [
         'role', 'requested', 'permissions', 'permissions_old', 'provider', 'via', 'rolle', 'remaining', 'count', 'self',
-        'durch', 'an', 'proposal', 'mailer', 'ziel', 'von', 'anlass', 'verschluesselt', 'tabellen', 'zeilen',
+        'durch', 'proposal', 'mailer', 'ziel', 'von', 'anlass', 'verschluesselt', 'tabellen', 'zeilen',
         'anonymisiert', 'entfallen', 'konten_behalten', 'version', 'schluessel_neu', 'rows', 'pushed', 'pulled',
         'conflicts', 'errors', 'adressen', 'ziele', 'akteure', 'servicekonten',
     ];
@@ -143,7 +143,9 @@ final class SecurityEvents
         }
         $new ??= [];
         $organizationId = isset($new['organization_id']) && is_string($new['organization_id']) ? $new['organization_id'] : null;
-        $details = array_intersect_key($new, array_flip(self::DETAILS));
+        // nur Skalare und Listen von Skalaren, Texte gekürzt (Auflage 40): keine verschachtelten Angaben
+        $details = array_filter(array_intersect_key($new, array_flip(self::DETAILS)), self::scalarish(...));
+        $details = array_map(fn ($v) => is_string($v) ? mb_substr($v, 0, 100) : $v, $details);
         if (isset($old['permissions'])) {
             $details['permissions_old'] = $old['permissions'];
         }
@@ -171,6 +173,16 @@ final class SecurityEvents
             $reason,
             $actor !== null ? new Actor('person', (string) $actor->id) : Actor::system(),
         );
+    }
+
+    /** Skalar oder Liste von Skalaren (Auflage 40). */
+    private static function scalarish(mixed $value): bool
+    {
+        if (is_array($value)) {
+            return array_is_list($value) && array_filter($value, fn ($v) => ! is_scalar($v) && $v !== null) === [];
+        }
+
+        return is_scalar($value) || $value === null;
     }
 
     public static function known(string $action): bool

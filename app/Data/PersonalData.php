@@ -25,6 +25,12 @@ final class PersonalData
     /** Spaltennamen, die auf ein Konto verweisen. */
     private const REFERENCE = '/^(user_id|actor_id|author_id|target_user_id|responsible_user_id)$|_by_id$/';
 
+    /**
+     * Tabellen mit eigener Auswahl: Im Sicherheitsprotokoll des Core steht das Ziel als Art und ID (`target_type`,
+     * `target_id`); die Auswahl über {@see self::REFERENCE} fände nur die handelnde Person (#736, Auflage 36).
+     */
+    private const OWN_SELECTION = ['security_events'];
+
     /** Bezeichnung einer Person neben ihrem Verweis (gleiche Zeile). */
     private const LABELS = [
         'actor_label' => 'actor_id',
@@ -42,7 +48,7 @@ final class PersonalData
         $out = [];
         foreach (DataClasses::MAP as $table => $columns) {
             foreach (array_keys($columns) as $column) {
-                if ($table !== 'users' && preg_match(self::REFERENCE, $column) === 1) {
+                if ($table !== 'users' && ! in_array($table, self::OWN_SELECTION, true) && preg_match(self::REFERENCE, $column) === 1) {
                     $out[$table][] = $column;
                 }
             }
@@ -66,6 +72,9 @@ final class PersonalData
             })->get()->all();
             $tables[$table] = $this->rows($table, $rows, $user, $columns);
         }
+        if (array_key_exists('security_events', DataClasses::MAP)) {
+            $tables['security_events'] = $this->securityEvents($user);
+        }
         $tables = array_filter($tables, fn (array $t): bool => $t['rows'] !== []);
         ksort($tables);
 
@@ -77,6 +86,32 @@ final class PersonalData
             'note' => 'Alle Daten des Kontos im Glossary (Auskunft und Datenherausgabe). Verweise auf andere Personen sind ersetzt.',
             'tables' => $tables,
         ];
+    }
+
+    /**
+     * Einträge des Sicherheitsprotokolls, in denen die Person handelt oder Ziel ist. Handelnde andere Personen und
+     * andere Konten als Ziel werden ersetzt, ihre Pseudonyme fallen weg (#736, Auflage 36).
+     *
+     * @return array{purpose: ?string, labels: array<string, string>, rows: list<array<string, mixed>>}
+     */
+    private function securityEvents(User $user): array
+    {
+        $id = strtolower((string) $user->id);
+        $rows = DB::table('security_events')
+            ->where(fn ($q) => $q->where('actor_id', $id)->orWhere(fn ($t) => $t->where('target_type', 'account')->where('target_id', $id)))
+            ->orderBy('id')->get()->all();
+        foreach ($rows as $row) {
+            if ($row->actor_id !== null && $row->actor_id !== $id) {
+                $row->actor_id = self::OTHER;
+                $row->actor_ref = null;
+            }
+            if (($row->target_type ?? null) === 'account' && $row->target_id !== null && $row->target_id !== $id) {
+                $row->target_id = self::OTHER;
+                $row->target_ref = null;
+            }
+        }
+
+        return $this->rows('security_events', $rows, $user);
     }
 
     /**

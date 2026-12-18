@@ -378,7 +378,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `actor_type` | intern |
 | `actor_id` | intern |
 | `actor_ref` | intern |
-| `reason` | intern |
+| `reason` | personenbezogen |
 | `details` | intern |
 | `request_id` | intern |
 | `previous_hash` | intern |

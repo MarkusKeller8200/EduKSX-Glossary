@@ -319,7 +319,7 @@ final class DataClasses
             'actor_type' => DataClass::Internal,
             'actor_id' => DataClass::Internal,
             'actor_ref' => DataClass::Internal,
-            'reason' => DataClass::Internal,
+            'reason' => DataClass::Personal,
             'details' => DataClass::Internal,
             'request_id' => DataClass::Internal,
             'previous_hash' => DataClass::Internal,

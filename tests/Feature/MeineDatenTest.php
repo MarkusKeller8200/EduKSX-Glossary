@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Audit;
 use App\Access\Service\ServiceAccountManager;
 use App\Data\PersonalData;
 use App\Glossary\GlossaryService;
@@ -44,6 +45,9 @@ final class MeineDatenTest extends TestCase
         // Altbestand (#736): user_audit wird weiter gelesen und gehört zur Auskunft; neue Einträge folgen mit Core #329
         UserAudit::query()->create(['actor_id' => $lea->id, 'target_user_id' => $remo->id, 'action' => 'account.blocked', 'result' => 'ok']);
         UserAudit::query()->create(['actor_id' => $remo->id, 'target_user_id' => $lea->id, 'action' => 'account.blocked', 'result' => 'ok']);
+        // Sicherheitsprotokoll des Core: Lea handelt an Remo, Remo an Lea (Auflage 36)
+        Audit::log($lea, $remo, 'account.blocked');
+        Audit::log($remo, $lea, 'account.blocked');
         DB::table('import_batches')->insert(['imported_by_id' => $lea->id, 'user_label' => 'Lea', 'file_name' => 'a.xlsx', 'format_version' => 1, 'rows' => 1, 'created_count' => 1, 'updated_count' => 0, 'error_count' => 0]);
 
         return [$lea, $remo];
@@ -83,6 +87,14 @@ final class MeineDatenTest extends TestCase
         $this->assertArrayNotHasKey('password', $export['tables']['users']['rows'][0]);
         $this->assertArrayNotHasKey('token_hash', $export['tables']['service_account_tokens']['rows'][0] ?? []);
         $this->assertStringContainsString(PersonalData::OTHER, (string) $json);
+
+        // Sicherheitsprotokoll: beide Einträge (als Akteurin und als Ziel), die andere Person ersetzt, ohne Pseudonym
+        $security = array_values(array_filter($export['tables']['security_events']['rows'] ?? [], fn (array $r): bool => $r['action'] === 'account.blocked'));
+        $this->assertCount(2, $security);
+        $this->assertSame([PersonalData::OTHER, $lea->id], [$security[0]['target_id'], $security[0]['actor_id']]);
+        $this->assertSame([$lea->id, PersonalData::OTHER], [$security[1]['target_id'], $security[1]['actor_id']]);
+        $this->assertNull($security[0]['target_ref']);
+        $this->assertNull($security[1]['actor_ref']);
 
         // Aufruf im Sicherheitsprotokoll
         $this->assertDatabaseHas('security_events', ['action' => 'account.data_exported', 'actor_id' => $lea->id, 'target_id' => $lea->id, 'result' => 'ok']);
