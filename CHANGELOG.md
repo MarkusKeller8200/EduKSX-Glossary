@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Datensicherung über die Plattform (#741):** Die tägliche Sicherung entsteht verschlüsselt über den gemeinsamen
+  Baustein der Plattform (`glossary:sicherung` bleibt); `glossary:wiederherstellen` spielt neue Sicherungen und weiterhin
+  bisherige Dumps ein. Endgültig gelöschte Konten stehen im Löschregister und werden nach einer Wiederherstellung erneut
+  gelöscht; Sperren seit der Sicherung gelten danach wieder. Ein Download der Sicherung über die Oberfläche gibt es nicht.
 - **Sicherheitsprotokoll aus dem Core (#736):** Protokolleinträge zu Konten, Rollen, Organisationen und System gehen ins
   unveränderliche Sicherheitsprotokoll des Core (1 Jahr); das bisherige Protokoll wird nur noch gelesen. Der Verlauf des
   Kontos zeigt die neuen Einträge ohne Namen der Gegenseite, die Datenauskunft enthält sie ohne Kennungen anderer

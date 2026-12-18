@@ -190,6 +190,11 @@ production ist er gesperrt. Ersetzt werden alle Felder der Klassen personenbezog
 
 ## Daten auf eine andere Instanz übernehmen (#353)
 
+**Seit #741:** Tägliche Sicherungen entstehen über den Core (`eduksx:sicherung`, verschlüsselt, nur in den Umgebungen
+aus `eduksx.backups.environments`). `glossary:wiederherstellen` reicht eine Kennung bzw. `.eduksx-backup` an
+`eduksx:wiederherstellen` weiter (Umzug in ein leeres System mit `--umzug`); ZIP-Dumps aus `glossary:dump` laufen wie
+unten beschrieben. Ein Download der Sicherung über die Oberfläche ist ausgeschaltet (Datenschutz-Auflage 17).
+
 Eine vollständige Sicherung (`glossary:dump`, #268) lässt sich mit `php artisan glossary:wiederherstellen <datei.zip>`
 einspielen – als Rückweg nach einem Fehler oder um die Daten auf eine neue Instanz zu bringen (z. B. von dev nach prod,
 Umzug Stufe 1). Quelle und Ziel dürfen verschiedene Datenbanken haben (SQLite → PostgreSQL); im Container mit

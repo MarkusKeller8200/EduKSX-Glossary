@@ -46,15 +46,25 @@ Litestream-Replik ist dort noch als offen vermerkt.
 
 ## Nach einer Wiederherstellung
 
-Wird eine Sicherung zurückgespielt, wendet der Dienst vor dem Start das **Löschregister** an (alle seither endgültig
-gelöschten Konten und Daten werden erneut gelöscht); ohne erreichbares Register startet er nicht. Danach
-`php artisan glossary:loeschfristen` ausführen. Seit der Sicherung
-gelöschte Konten (Einträge `account.deleted` im aktuellen Protokoll) nochmals löschen und gesperrte Konten erneut
-sperren.
+Jede endgültige Kontolöschung (selbst, durch die Verwaltung, nach einer Löschfrist, von Ident gemeldet) steht im
+**Löschregister** des Core – nur ID, Zeitpunkt und Grund (`request`, `retention`, `source`), verschlüsselt, ausserhalb
+der Datenbank (#741). Wird eine Sicherung mit `glossary:wiederherstellen` zurückgespielt, läuft im Wartungsmodus vor der
+ersten Anfrage:
 
-**Offen (#736, Auflage 38):** Seit der Umstellung auf das Sicherheitsprotokoll des Core leert die Kontolöschung auch das
-Ziel des Eintrags `account.deleted`. Gelöschte Konten lassen sich danach nur noch über das Löschregister des Core
-bestimmen; es kommt mit #741. Bis dahin kein Release auf test oder produktion.
+1. Der Core wendet das Löschregister an; ohne erreichbares, unverändertes Register spielt er nichts zurück.
+2. Das Glossary löscht die registrierten Konten über den normalen Weg erneut (Journal, Historie, Vorschläge,
+   Organisation und Protokoll ohne Bezug auf das Konto).
+3. Sperren, Löschvormerkungen und Einschränkungen der Bearbeitung, die seit der Sicherung im Sicherheitsprotokoll stehen,
+   gelten wieder; Aufhebungen nicht (das Konto bleibt im strengeren Stand, bis die Verwaltung es freigibt).
+4. Die Löschfristen (`glossary:loeschfristen`) werden angewendet.
+
+Bisherige Dumps (`glossary:dump`, ZIP) laufen weiter über den alten Weg ohne diese Schritte: danach
+`php artisan glossary:loeschfristen` ausführen und Konten, die seit dem Dump gelöscht wurden, anhand des Löschregisters
+(`eduksx:loeschregister --pruefen`) bzw. des Sicherheitsprotokolls prüfen.
+
+**Im Test (#741, Auflage 38):** Löschregister und Schritte nach der Wiederherstellung sind umgesetzt. Vor einem Release
+auf test oder produktion: Register auf jeder Instanz eingerichtet (`EDUKSX_ERASURE_KEY`, eigenes Volume) und eine
+Wiederherstellung einmal geprüft.
 
 ## Änderungen
 

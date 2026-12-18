@@ -181,6 +181,17 @@ erfolgreichen Testmail (#646); SMTP-Server mit interner Adresse nur mit `EDUKSX_
 | `TZ`                                             | `Europe/Zurich` | Zeitzone des Sicherungsdienstes                                                       |
 | `GLOSSARY_DIR`                                   | – (Pflicht)     | Ordner der Installation für den Updater, z. B. `/opt/glossary`                        |
 
+**Datensicherung über den Core (#741)** – nur Namen und Pfade, Werte nie ins Repository oder in Issues:
+
+| Variable                       | Standard                                         | Bedeutung                                                                                                                                                                                   |
+| ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ★ `EDUKSX_BACKUP_PUBLIC_KEY`   | leer = Übergang mit der bisherigen Kopie         | öffentlicher Schlüssel des Betriebs (X25519, base64) für `glossary:sicherung`; erzeugt auf dem Arbeitsplatz mit `eduksx:sicherung --schluesselpaar`, privater Teil nur im Geheimnisspeicher |
+| `EDUKSX_BACKUP_PATH`           | `storage/app/eduksx/sicherungen`                 | Ablage der verschlüsselten Sicherungen (30 Tage); der Dienst «backup» sichert diesen Ordner ausser Haus                                                                                     |
+| `EDUKSX_BACKUP_WORK_PATH`      | `storage/app/eduksx/sicherungen-arbeit`          | Zwischenstände (0700), nicht im Web-Ordner                                                                                                                                                  |
+| `EDUKSX_BACKUP_OPERATION_PATH` | leer                                             | Ordner mit Sicherungen des Betriebs, nur lesend (Liste)                                                                                                                                     |
+| ★🔒 `EDUKSX_ERASURE_KEY`       | leer = Löschregister aus, Zurückspielen gesperrt | Schlüssel des Löschregisters (base64, `eduksx:loeschregister --schluessel`); ohne ihn keine Wiederherstellung über den Core                                                                 |
+| ★ `EDUKSX_ERASURE_PATH`        | `storage/app/eduksx/loeschregister`              | Ablage des Löschregisters; auf ein eigenes Volume legen, das nicht mit der Datenbank zurückgespielt wird (sonst Warnung auf der Systemseite)                                                |
+
 ## 10. GitHub
 
 Repository → Settings → Secrets and variables → Actions. Nur dev wird aus GitHub ausgerollt. test und prod holen ihre

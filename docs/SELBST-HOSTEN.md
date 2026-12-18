@@ -99,9 +99,16 @@ Begriffe sind schreibgeschützt; eigene Begriffe bleiben unberührt. Von Hand: `
 
 - Vor jedem Start sichert der Container die Datenbank (`storage/app/backups/vor-update-*.sqlite`, auf PostgreSQL
   `vor-update-*.zip` als Dump; die letzten 10).
-- Täglich 02:15 eine vollständige Kopie (`taeglich.sqlite`, auf PostgreSQL der Dump `taeglich.zip`); mit `compose.backup.yaml` sichert restic sie um 02:30
-  verschlüsselt ausser Haus, bewahrt sie 30 Tage auf und testet am 1. des Monats die Wiederherstellung. Den Stand zeigt
-  System → Konfiguration.
+- Täglich 02:15 eine Sicherung über den Core (`glossary:sicherung` → `eduksx:sicherung`, #741): verschlüsselt mit dem
+  öffentlichen Schlüssel des Betriebs (`EDUKSX_BACKUP_PUBLIC_KEY`) nach `storage/app/eduksx/sicherungen`, 30 Tage. Mit
+  `compose.backup.yaml` sichert restic den Ordner um 02:30 ausser Haus, bewahrt ihn 30 Tage auf und prüft am 1. des
+  Monats die Prüfsumme der neuesten Sicherung. Den Stand zeigt System → Konfiguration.
+- **Übergang:** Ohne `EDUKSX_BACKUP_PUBLIC_KEY` entsteht wie bisher die Kopie `taeglich.sqlite` (PostgreSQL:
+  `taeglich.zip`). Nach dem Umstellen die alten Dateien `storage/app/backups/taeglich.*` von Hand entfernen, sonst
+  bleiben sie im Volume liegen.
+- **Löschregister** (`EDUKSX_ERASURE_KEY`, `EDUKSX_ERASURE_PATH` auf einem eigenen Volume): einmal einrichten mit
+  `php artisan eduksx:loeschregister --einrichten`. Jedes endgültig gelöschte Konto steht dort nur mit ID und Grund;
+  ohne Register lehnt der Core das Zurückspielen ab.
 - Sofort sichern und testen: `docker compose run --rm -e SICHERUNG_TEST=jetzt backup jetzt`.
 - **Vollständiger Dump** (#268): Administration › System › «Vollständige Sicherung (Dump)» oder
   `docker compose exec app php artisan glossary:dump --passwort`. ZIP mit exakter Kopie der Datenbank
@@ -109,8 +116,14 @@ Begriffe sind schreibgeschützt; eigene Begriffe bleiben unberührt. Von Hand: `
   Datenbank) und `manifest.json` (Zeilen je Tabelle, Prüfsummen). Mit Passwort AES-256-verschlüsselt;
   `GLOSSARY_DUMP_REQUIRE_PASSWORD=true` erlaubt nur noch verschlüsselte Dumps. Wiederherstellen wie unten mit
   `datenbank/glossary.sqlite`.
-- **Wiederherstellen auf PostgreSQL:** `docker compose exec app php artisan glossary:wiederherstellen <datei.zip>`
-  (Dump aus `vor-update-*.zip`, `taeglich.zip` oder `glossary:dump`, zuerst mit `--trocken`).
+- **Wiederherstellen einer Sicherung des Core:** `docker compose exec app php artisan glossary:wiederherstellen <kennung>
+  --trocken`, danach mit `--bestaetigen=<kennung>` (Kennungen: `eduksx:sicherungen`). Das Schlüsselpaar des Betriebs
+  wird verdeckt abgefragt oder mit `--schluessel-stdin` übergeben. Der Core legt vorher eine Sicherung an, schaltet den
+  Wartungsmodus ein und wendet das Löschregister an; danach gleicht das Glossary Sperren mit dem Sicherheitsprotokoll ab
+  und wendet die Löschfristen an.
+- **Wiederherstellen eines bisherigen Dumps (PostgreSQL):** `docker compose exec app php artisan glossary:wiederherstellen
+  <datei.zip>` (Dump aus `vor-update-*.zip`, `taeglich.zip` oder `glossary:dump`, zuerst mit `--trocken`); das Format
+  wird erkannt.
 - **Wiederherstellen (SQLite):**
 
 ```bash
