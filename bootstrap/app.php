@@ -11,6 +11,7 @@ use App\Http\Middleware\NoStoreWhenAuthenticated;
 use App\Http\Middleware\RedirectFormerHost;
 use App\Http\Middleware\RequirePrivacyAcknowledgement;
 use EduKSX\Core\Eloquent\StaleModel;
+use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -49,6 +50,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             // vollständige CSP mit Nonce, zuerst Report-Only (#397)
             ContentSecurityPolicy::class,
+            // Sitzungsdauer aus eduksx/core (#699, KONZEPT-ANMELDUNG AN5): 30 Min. Leerlauf in der Administration,
+            // 8 Std. sonst, absolut 12 Std.
+            SessionTimeout::class,
             EnsureAccountActive::class,
             RequirePrivacyAcknowledgement::class,
             HandleInertiaRequests::class,

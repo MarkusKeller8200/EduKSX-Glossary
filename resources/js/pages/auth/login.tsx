@@ -3,7 +3,6 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -20,7 +19,7 @@ export default function Login({
     passwortVergessen: boolean;
     microsoft: boolean;
 }) {
-    const form = useForm({ email: '', password: '', remember: false });
+    const form = useForm({ email: '', password: '' });
     const { flash } = usePage().props;
 
     const submit = (e: FormEvent) => {
@@ -74,16 +73,6 @@ export default function Login({
                             }
                         />
                         <InputError message={form.errors.password} />
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Checkbox
-                            id="remember"
-                            checked={form.data.remember}
-                            onCheckedChange={(v) =>
-                                form.setData('remember', v === true)
-                            }
-                        />
-                        <Label htmlFor="remember">Angemeldet bleiben</Label>
                     </div>
                     <Button
                         type="submit"

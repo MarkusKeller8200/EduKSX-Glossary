@@ -15,6 +15,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   des Glossary (Scopes, Recht je Scope, Konten einer Organisation, alte Namen bis 1.0) stehen in der Konfiguration.
   Bestehende Tokens (`glossary_sa_` und `gls_`) gelten weiter. Den Organisations-Scope kann nur noch ein
   Organisations-Admin vergeben, auch beim nachträglichen Ändern (bisher auch Admins mit «Konten verwalten»).
+- **Sitzungsdauer aus Core, ohne «Angemeldet bleiben» (#699, KONZEPT-ANMELDUNG AN5):** Eine Sitzung endet nach
+  30 Minuten ohne Anfrage in der Administration, sonst nach 8 Stunden, in jedem Fall nach 12 Stunden
+  (`SessionTimeout` aus `eduksx/core`). Das Häkchen «Angemeldet bleiben» entfällt; gespeicherte Erinnerungs-Tokens
+  werden bei der Migration geleert, alle melden sich einmal neu an.
 - **Drosselung der Anmeldung aus Core (#699):** Die Anmeldung bremst über `EduKSX\Core\Auth\LoginThrottle`: wie bisher
   5 Fehlversuche je Konto und Adresse, dazu 20 je Adresse über alle Konten (je 60 Sekunden); die Route bremst
   weiterhin schon nach 10 Anfragen je Minute und Adresse.

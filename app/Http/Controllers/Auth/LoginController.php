@@ -74,7 +74,7 @@ class LoginController extends Controller
         // Zweiter Faktor eingerichtet → erst nach dem Code anmelden (#11)
         if ($user->hasTwoFactor()) {
             $request->session()->regenerate();
-            $request->session()->put(['login.id' => $user->id, 'login.remember' => $request->boolean('remember')]);
+            $request->session()->put(['login.id' => $user->id]);
             if ($weak !== null) {
                 $request->session()->put('login.password_notice', $weak);
             }
@@ -83,7 +83,8 @@ class LoginController extends Controller
         }
 
         // Noch ohne zweiten Faktor: anmelden; wer privilegierte Rechte hat, muss ihn danach einrichten (#37)
-        Auth::login($user, $request->boolean('remember'));
+        // ohne «Angemeldet bleiben» (#699): die Sitzung endet nach den Regeln von SessionTimeout (eduksx/core)
+        Auth::login($user);
         $request->session()->regenerate();
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
