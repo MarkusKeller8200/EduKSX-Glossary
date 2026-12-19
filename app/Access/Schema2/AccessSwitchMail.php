@@ -32,6 +32,8 @@ final class AccessSwitchMail
         $fixed = trim((string) config('glossary.operations_email', ''));
         if ($fixed !== '' && filter_var($fixed, FILTER_VALIDATE_EMAIL) !== false) {
             $out[] = $fixed;
+        } elseif ($fixed !== '') {
+            Log::warning('Rechte: GLOSSARY_BETRIEB_EMAIL ist keine gültige Adresse und wird nicht verwendet');
         }
         try {
             $role = Schema::hasTable(PlatformAssignments::TABLE) ? PlatformAssignments::operatorRole() : null;

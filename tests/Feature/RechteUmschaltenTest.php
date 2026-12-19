@@ -6,6 +6,7 @@ use App\Access\AccessDenied;
 use App\Access\CoreAccess;
 use App\Access\Permission;
 use App\Access\RoleManager;
+use App\Access\Schema2\AccessSwitchMail;
 use App\Access\Schema2\Manifest;
 use App\Access\Schema2\PreviousRoles;
 use App\Http\Middleware\RequireAssignmentExpiry;
@@ -361,6 +362,11 @@ class RechteUmschaltenTest extends TestCase
         $this->einschalten();
         Mail::assertNothingQueued();
         $this->assertSame('warnung', collect(CoreAccess::checks())->firstWhere('pruefung', 'Meldung an den Plattformbetrieb')['status'] ?? null);
+
+        // ungültige Adresse: nicht verwendet, Warnung (P16 Auflage 85)
+        config(['glossary.operations_email' => 'kein-postfach']);
+        $this->assertSame([], AccessSwitchMail::recipients());
+        $this->assertStringContainsString('keine gültige Adresse', collect(CoreAccess::checks())->firstWhere('pruefung', 'Meldung an den Plattformbetrieb')['hinweis'] ?? '');
     }
 
     public function test_kontoloeschung_entfernt_zuweisungen_und_vorschlaege_auch_ausgeschaltet(): void

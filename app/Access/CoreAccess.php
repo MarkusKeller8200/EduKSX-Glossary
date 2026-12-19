@@ -415,8 +415,11 @@ final class CoreAccess
         } else {
             $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'ok', 'hinweis' => 'Rollenmodell aus Core; Rechte unter /'.self::ADMIN_PATH];
         }
-        if (trim((string) config('glossary.operations_email', '')) === '') {
+        $operations = trim((string) config('glossary.operations_email', ''));
+        if ($operations === '') {
             $out[] = ['pruefung' => 'Meldung an den Plattformbetrieb', 'status' => 'warnung', 'hinweis' => 'GLOSSARY_BETRIEB_EMAIL setzen: Mails zum Umschalten gehen sonst nur an Konten mit Betriebsrolle (Auflage 70).'];
+        } elseif (filter_var($operations, FILTER_VALIDATE_EMAIL) === false) {
+            $out[] = ['pruefung' => 'Meldung an den Plattformbetrieb', 'status' => 'warnung', 'hinweis' => 'GLOSSARY_BETRIEB_EMAIL ist keine gültige Adresse; Mails zum Umschalten gehen nur an Konten mit Betriebsrolle (Auflage 70).'];
         }
         $problems = AccessManifest::problems((array) config('eduksx.access', []));
         if ($problems !== []) {
