@@ -57,6 +57,20 @@ final class Purposes
             'tables' => ['user_audit', 'service_account_audit', 'data_changes', 'security_events', 'security_holds', 'security_hold_entries', 'security_hold_requests', 'security_target_ends'],
             'operations' => [],
         ],
+        'rights' => [
+            'purpose' => 'Rechte nach dem Rollenmodell aus eduksx/core: Zuweisungen in der Organisation, Plattformrollen, Vorschläge aus der Übernahme der bisherigen Rollen, Sperrstand',
+            'basis' => 'Pflicht zur Informationssicherheit (Rechte nur nach Bedarf, befristet, nachvollziehbar); nur bei eingeschaltetem Schalter GLOSSARY_ACCESS_CORE beschrieben',
+            'scope' => 'Plattform/intern; Organisation',
+            'subjects' => 'Personen mit Rechten in der Redaktion, Verwaltung oder einer Organisation sowie die Personen, die vergeben oder bestätigen',
+            'recipients' => 'Plattformbetrieb; Benutzerverwaltung; Organisations-Admins für die eigene Organisation',
+            'retention' => 'Zuweisungen und Plattformrollen 5 Jahre nach Ende; offene Vorschläge verfallen nach 30 Tagen, entschiedene nach 1 Jahr gelöscht; Auskunft zu zweit höchstens 24 Stunden; Notfallzugriffe 5 Jahre nach Ende; beim Löschen eines Kontos sofort entfernt',
+            'tables' => [
+                'access_states', 'access_state_entries', 'access_assignments', 'access_mappings', 'access_manifest_releases',
+                'access_custom_roles', 'access_platform_assignments', 'access_role_proposals', 'access_emergency_grants',
+                'access_platform_audit_requests',
+            ],
+            'operations' => [],
+        ],
         'organizations' => [
             'purpose' => 'Organisationen (Schulen, Gemeinden): Mitglieder, Einladungen, Darstellung der Organisation',
             'basis' => 'Nutzungsbedingungen; Organisation durch eine berechtigte Person angelegt',

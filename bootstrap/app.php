@@ -1,5 +1,6 @@
 <?php
 
+use App\Access\CoreAccess;
 use App\Http\Middleware\ApiLocale;
 use App\Http\Middleware\AuthenticateServiceToken;
 use App\Http\Middleware\ContentSecurityPolicy;
@@ -20,6 +21,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -90,6 +92,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return back()->withErrors(['form' => $e->getMessage()])->withInput();
         });
+
+        // Rollenmodell aus Core (#682, Auflage 74): fehlt ein Recht nur wegen einer abgelaufenen Bestätigung mit dem
+        // zweiten Faktor, zur Bestätigung statt 403 (Web, ausgeschaltet nie)
+        $exceptions->render(fn (AccessDeniedHttpException $e, Request $request) => CoreAccess::stepUpResponse($request));
 
         // API: Fehler als application/problem+json mit code und request_id aus eduksx/core (API-Standard A6, #334)
         Problem::register($exceptions);

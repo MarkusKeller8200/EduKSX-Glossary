@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Access\Audit;
 use App\Access\BasicRights;
+use App\Access\CoreAccess;
 use App\Access\Permission;
 use App\Enums\InstitutionKind;
 use App\Glossary\Journal;
@@ -149,6 +150,7 @@ class User extends Authenticatable
             ProposalService::forget($user);
             OrganizationService::forget($user);
             Audit::forget($user);   // Protokoll ohne Bezug auf das Konto (#733)
+            CoreAccess::forgetAccount((string) $user->id);   // Zuweisungen, Plattformrollen, Vorschläge (#682, Auflage 71)
         });
     }
 
@@ -203,6 +205,11 @@ class User extends Authenticatable
 
     public function isDeveloper(): bool
     {
+        // Rollenmodell aus Core (#682): an die Stelle von «Developer» tritt die Betriebsrolle der Plattform
+        if (CoreAccess::active()) {
+            return CoreAccess::isOperator($this);
+        }
+
         return in_array(Role::DEVELOPER, $this->roleKeys(), true);
     }
 
@@ -216,7 +223,8 @@ class User extends Authenticatable
         if ($this->permissionCache !== null) {
             return $this->permissionCache;
         }
-        if ($this->isDeveloper()) {
+        $core = CoreAccess::active();
+        if (! $core && $this->isDeveloper()) {
             return $this->permissionCache = array_values(array_filter(Permission::keys(), BasicRights::enabled(...)));
         }
         $granted = DB::table('role_permissions')
@@ -224,6 +232,11 @@ class User extends Authenticatable
             ->where('user_roles.user_id', $this->id)
             ->pluck('role_permissions.permission')->all();
         $granted = array_map('strval', $granted);
+        if ($core) {
+            // Rollenmodell aus Core (#682, S4): Grundrechte weiter aus den Rollen des Glossary, alle übrigen Rechte nur
+            // aus wirksamen Zuweisungen des Core; die alten Rollen geben dann nichts mehr frei (Auflage 69)
+            $granted = [...array_values(array_filter($granted, Permission::isBasic(...))), ...CoreAccess::permissionsOf($this)];
+        }
 
         // abgeschaltete Grundrechte fehlen für alle Konten (RO12 GK8)
         return $this->permissionCache = array_values(array_filter(Permission::keys(), fn (string $p): bool => in_array($p, $granted, true) && BasicRights::enabled($p)));

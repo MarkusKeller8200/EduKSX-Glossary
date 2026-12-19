@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Access\CoreAccess;
 use EduKSX\Core\System\SystemCheck;
 use EduKSX\Core\System\SystemChecks;
 
@@ -79,6 +80,15 @@ final class GlossarySystemChecks
             strlen($token) < 32 => SystemCheck::warning('Dienste', $name, 'Mindestens 32 zufällige Zeichen verwenden.'),
             default => SystemCheck::ok('Dienste', $name, 'eingeschaltet'),
         };
+
+        // Rechte (#682): Rollenmodell, Rückweg (Auflage 69), lokaler Betrieb in Produktion
+        foreach (CoreAccess::checks() as $check) {
+            $checks[] = match ($check['status']) {
+                'fehler' => SystemCheck::error('Rechte', $check['pruefung'], $check['hinweis']),
+                'warnung' => SystemCheck::warning('Rechte', $check['pruefung'], $check['hinweis']),
+                default => SystemCheck::ok('Rechte', $check['pruefung'], $check['hinweis']),
+            };
+        }
 
         return $checks;
     }

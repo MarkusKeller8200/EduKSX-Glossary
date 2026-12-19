@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\RecoveryCodesRenewed;
 use App\Mail\SecurityNotice;
 use App\Models\User;
+use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
@@ -77,6 +78,8 @@ class TwoFactorController extends Controller
         $request->session()->forget('login.id');
         Auth::login($user);
         $request->session()->regenerate();
+        // Anmeldung mit zweitem Faktor zählt als erste Bestätigung (Step-up des Core; Claim der Rechte, #682 Auflage 74)
+        StepUp::confirmed($request);
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
         $response = $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect('/');

@@ -87,6 +87,12 @@ final class SecurityEvents
         'system.backup.deleted' => null,
         'system.update.requested' => null,
         'audit.cleaned' => null,
+        // Umschalten der Rechte auf das Rollenmodell des Core (#682, Auflage 70): System als Akteur
+        'access.core_enabled' => null,
+        'access.core_switch_changed' => null,
+        // Rückweg per Befehl glossary:rechte-zurueck (Auflage 69): je Konto die neu gesetzten Rollen, dann ausgeschaltet
+        'access.roles_restored' => null,
+        'access.core_disabled' => null,
         // Abgleich: Gegenstellen und Abzüge
         'sync.peer.created' => null,
         'sync.peer.deleted' => null,

@@ -1,0 +1,396 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Access\AccessDenied;
+use App\Access\CoreAccess;
+use App\Access\Permission;
+use App\Access\RoleManager;
+use App\Access\Schema2\Manifest;
+use App\Access\Schema2\PreviousRoles;
+use App\Http\Middleware\RequireAssignmentExpiry;
+use App\Http\Middleware\RequireTwoFactor;
+use App\Models\Organization;
+use App\Models\OrganizationMember;
+use App\Models\Role;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\AccessAdmin;
+use EduKSX\Core\Access\AccessAudit;
+use EduKSX\Core\Access\AccessManifest;
+use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Access\PlatformAssignments;
+use EduKSX\Core\Access\PlatformAudit;
+use EduKSX\Core\Access\RoleProposals;
+use EduKSX\Core\Access\RoleTakeoverSource;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Http\Middleware\EnsureRecentTwoFactor;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * Umschalten der Rechte auf das Rollenmodell aus Core (#682, Plan Abschnitt 8, S1–S10; Auflagen 13, 15, 69–75).
+ * Nur erfundene Daten, Adressen unter `.example`.
+ */
+class RechteUmschaltenTest extends TestCase
+{
+    private const AUFTRAG = 'GS-2026-17';
+
+    protected function tearDown(): void
+    {
+        CoreAccess::refresh();
+        AccessAdmin::using(null);
+        AccessAudit::using(null);
+        parent::tearDown();
+    }
+
+    public function test_schalter_aus_alles_wie_bisher(): void
+    {
+        // S1, S10: ab Werk aus; Rollen des Glossary geben die Rechte, kein Manifest, keine Quelle der Übernahme
+        $admin = $this->admin();
+        $this->assertFalse(CoreAccess::active());
+        $this->assertNull(config('eduksx.access.schema'));
+        $this->assertFalse(app()->bound(RoleTakeoverSource::class));
+        $this->assertTrue(Gate::forUser($admin)->allows('publish'));
+        $this->assertContains('manage-users', $admin->permissions());
+        $this->assertNull(DB::table('settings')->where('key', CoreAccess::SINCE)->value('value'));
+        $this->assertSame('ok', collect(CoreAccess::checks())->firstWhere('pruefung', 'Rollenmodell')['status'] ?? null);
+        // die Tabellen aus Core sind trotzdem angelegt (Migrationen laufen immer)
+        foreach (['access_assignments', 'access_platform_assignments', 'access_role_proposals', 'access_state_entries'] as $table) {
+            $this->assertTrue(DB::getSchemaBuilder()->hasTable($table), $table);
+        }
+    }
+
+    public function test_manifest_mit_betriebsrolle_ist_gueltig_und_ohne_kontrolle_bei_der_vergabe(): void
+    {
+        $manifest = Manifest::definition();
+        $this->assertSame([], AccessManifest::problems($manifest));
+        $this->assertSame([Manifest::OPERATOR_ABILITY], Manifest::ROLES[Manifest::PLATFORM_OPERATOR_ROLE]);
+        // Rechte 13 und 14 bleiben system und stehen in keiner Modulrolle (R8)
+        foreach (Manifest::ROLES as $role => $abilities) {
+            $this->assertNotContains('settings.update', $abilities, $role);
+            $this->assertNotContains('system.manage', $abilities, $role);
+        }
+        // Auflage 13: keine Modulrolle verbindet die Vergabe mit einem Kontrollrecht (Leserecht auf das Protokoll)
+        foreach (Manifest::ROLES as $role => $abilities) {
+            $categories = array_map(fn (string $a): string => (string) $manifest['abilities'][$a]['category'], $abilities);
+            $this->assertFalse(in_array('users.manage', $abilities, true) && in_array('governance', $categories, true), $role);
+            $this->assertNotContains('governance', $categories, $role);
+            $this->assertSame([], array_intersect(PlatformAudit::RIGHTS, $abilities), $role);
+        }
+    }
+
+    public function test_uebernahme_schlaegt_nie_eine_rolle_mit_leserecht_vor_und_nennt_nur_anzahlen(): void
+    {
+        $admin = $this->admin();
+        $this->einschalten();
+        // Auflage 13: Ziele der Übernahme sind nie die Protokoll-Rolle des Core und nie eine Rolle mit Kontrollrecht
+        $manifest = Manifest::definition();
+        foreach (PreviousRoles::map() as $previous => $target) {
+            if (is_array($target)) {
+                $this->assertNotSame(PlatformAudit::ROLE, $target['platform'], $previous);
+                $this->assertNotSame(Manifest::PLATFORM_OPERATOR_ROLE, $target['platform'], $previous);
+                foreach (Manifest::ROLES[$target['platform']] as $ability) {
+                    $this->assertNotSame('governance', $manifest['abilities'][$ability]['category'], $previous);
+                }
+            } else {
+                $this->assertSame(Manifest::ORGANIZATION_FUNCTION_ROLE, $target, $previous);
+            }
+        }
+
+        // Auflage 15: Probe und Lauf nennen nur Anzahlen, keine Konten; Einträge mit System als Akteur
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG, '--probe' => true]));
+        $probe = Artisan::output();
+        $this->assertSame(0, DB::table('access_role_proposals')->count());
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        $run = Artisan::output();
+        foreach ([$probe, $run] as $output) {
+            $this->assertStringNotContainsString((string) $admin->id, $output);
+            $this->assertStringNotContainsString('@', $output);
+        }
+        $this->assertSame(3, DB::table('access_role_proposals')->where('subject', $admin->id)->count());   // U2
+        foreach ($this->securityEvents('access.proposal.created') as $event) {
+            $this->assertSame('system', $event->actor_type);
+        }
+    }
+
+    public function test_ohne_zuweisung_keine_rechte_ausser_den_grundrechten(): void
+    {
+        // S4, Auflage 69: die alten Rollen geben eingeschaltet nichts mehr frei, die Grundrechte bleiben
+        $admin = $this->admin();
+        $this->einschalten();
+        $admin = $admin->fresh() ?? $admin;
+        $this->actingAs($admin);
+        $this->frischBestaetigt();
+        $this->assertSame([], array_values(array_diff($admin->permissions(), Permission::BASIC)));
+        $this->assertContains('propose', $admin->permissions());
+        foreach (Permission::privilegedArea() as $permission) {
+            $this->assertFalse(Gate::forUser($admin)->allows($permission), $permission);
+        }
+        $this->assertTrue(Gate::forUser($admin)->allows('propose'));
+    }
+
+    public function test_nach_uebernahme_und_bestaetigung_dieselben_rechte_wie_vorher(): void
+    {
+        // U5, S10: vor der Übernahme die Rechte nach den Rollen des Glossary festhalten
+        $admin = $this->admin();
+        $moderator = $this->userWithRoles([Role::MODERATOR], 'moderation@schule.example');
+        $orgAdmin = $this->userWithRoles([Role::USER, Role::ORG_ADMIN], 'leitung@schule.example');
+        $organization = Organization::query()->create(['name' => 'Schule Muster', 'created_by_id' => $orgAdmin->id]);
+        OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $orgAdmin->id, 'role' => 'admin', 'status' => 'active']);
+        $before = [];
+        foreach ([$admin, $moderator, $orgAdmin] as $user) {
+            $before[$user->id] = $this->privileged($user->permissions());
+        }
+
+        $this->einschalten();
+        $betrieb1 = $this->userWithRoles([Role::USER], 'betrieb1@plattform.example');
+        $betrieb2 = $this->userWithRoles([Role::USER], 'betrieb2@plattform.example');
+        PlatformAssignments::installOperator((string) $betrieb1->id, self::AUFTRAG);
+        PlatformAssignments::installOperator((string) $betrieb2->id, self::AUFTRAG);
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+
+        // Plattform: Vorschlag bestätigen (Antrag mit Ende, Auflage 14), zweite Person des Betriebs bestätigt (E41)
+        $until = CarbonImmutable::now('UTC')->addMonths(6);
+        foreach (DB::table('access_role_proposals')->whereNull('organization_id')->where('state', 'open')->pluck('id') as $id) {
+            $assignment = RoleProposals::confirmPlatform((string) $id, (string) $betrieb1->id, $until, true);
+            PlatformAssignments::approve($assignment, (string) $betrieb2->id, true);
+        }
+        // Organisation: Ergebnis der Bestätigung wie der erste Organisations-Admin (wirksame Zuweisung `org_admin`)
+        $this->assertSame(1, DB::table('access_role_proposals')->where('organization_id', $organization->id)->count());
+        Assignments::installFirstAdmin((string) $organization->id, (string) $orgAdmin->id, self::AUFTRAG);
+
+        foreach ([$admin, $moderator, $orgAdmin] as $user) {
+            $user = $user->fresh() ?? $user;
+            $after = $this->privileged($user->permissions());
+            $this->assertEqualsCanonicalizing($before[$user->id], $after, (string) $user->email);
+        }
+
+        // ausgeübt wird ein Recht nur mit frischer Bestätigung des zweiten Faktors (Auflage 74)
+        $admin = $admin->fresh() ?? $admin;
+        $this->actingAs($admin);
+        $this->assertFalse(Gate::forUser($admin)->allows('publish'));
+        $this->frischBestaetigt();
+        $this->assertTrue(Gate::forUser($admin)->allows('publish'));
+        $this->assertTrue(Gate::forUser($admin)->allows('manage-users'));
+        $this->assertFalse(Gate::forUser($admin)->allows('settings'));   // Rechte 13 und 14 nur mit der Betriebsrolle
+
+        // Organisation: nur über die aktive Mitgliedschaft (Auflage 74)
+        $orgAdmin = $orgAdmin->fresh() ?? $orgAdmin;
+        $this->actingAs($orgAdmin);
+        $this->frischBestaetigt();
+        $this->assertTrue(Gate::forUser($orgAdmin)->allows('service-tokens'));
+        OrganizationMember::query()->where('user_id', $orgAdmin->id)->update(['status' => 'blocked']);
+        $this->assertFalse(Gate::forUser($orgAdmin->fresh() ?? $orgAdmin)->allows('service-tokens'));
+    }
+
+    public function test_rollenseite_nur_anzeige(): void
+    {
+        // S5: Rechte ausser den Grundrechten werden nicht mehr über die Rollen des Glossary vergeben
+        $admin = $this->admin();
+        $ziel = $this->userWithRoles([Role::USER], 'ziel@schule.example');
+        $this->einschalten();
+        $manager = app(RoleManager::class);
+        try {
+            $manager->assign($admin, $ziel, Role::byKey(Role::MODERATOR));
+            $this->fail('Vergabe über die Rollen des Glossary hätte abgewiesen werden müssen.');
+        } catch (AccessDenied $e) {
+            $this->assertSame(RoleManager::CORE_MANAGED, $e->getMessage());
+        }
+        $this->assertNotContains(Role::MODERATOR, $ziel->fresh()?->roleKeys() ?? []);
+        // die Rolle für neue Konten (nur Grundrechte) bleibt möglich
+        $neu = User::query()->create(['name' => 'Neu Konto', 'email' => 'neu@schule.example', 'password' => 'ein-langes-Test-Passwort-1']);
+        $manager->assignDefault($neu, 'Registrierung');
+        $this->assertContains(Role::USER, $neu->fresh()?->roleKeys() ?? []);
+    }
+
+    public function test_seiten_rechte_nur_mit_zweitem_faktor_und_eigener_organisation(): void
+    {
+        // Auflage 73: Middleware der Seiten «Rechte» und Kontext nur der eigenen, aktiven Organisation
+        $this->einschalten();
+        $middleware = (array) config('eduksx.access_admin.middleware');
+        foreach (['auth', RequireTwoFactor::class, EnsureRecentTwoFactor::class, RequireAssignmentExpiry::class] as $required) {
+            $this->assertContains($required, $middleware);
+        }
+        $this->assertTrue(config('eduksx.access_admin.enabled'));
+        $this->assertSame(CoreAccess::ADMIN_PATH, config('eduksx.access_admin.path'));
+
+        $leitung = $this->userWithRoles([Role::USER], 'leitung@schule-a.example');
+        $fremd = $this->userWithRoles([Role::USER], 'leitung@schule-b.example');
+        $ohne = $this->userWithRoles([Role::USER], 'ohne@schule.example');
+        $a = Organization::query()->create(['name' => 'Schule A', 'created_by_id' => $leitung->id]);
+        $b = Organization::query()->create(['name' => 'Schule B', 'created_by_id' => $fremd->id]);
+        OrganizationMember::query()->create(['organization_id' => $a->id, 'user_id' => $leitung->id, 'role' => 'admin', 'status' => 'active']);
+        OrganizationMember::query()->create(['organization_id' => $b->id, 'user_id' => $fremd->id, 'role' => 'admin', 'status' => 'active']);
+
+        $this->assertSame(strtolower((string) $a->id), AccessAdmin::context($this->anfrage($leitung))['organization'] ?? null);
+        $this->assertSame(strtolower((string) $b->id), AccessAdmin::context($this->anfrage($fremd))['organization'] ?? null);
+        $this->assertNull(AccessAdmin::context($this->anfrage($ohne)));   // ohne aktive Organisation keine Organisationsrechte
+    }
+
+    public function test_bestaetigung_in_der_organisation_nur_mit_ablaufdatum(): void
+    {
+        // Auflage 72: Bestätigen eines Vorschlags bzw. Anlegen einer Zuweisung ohne Ablaufdatum wird abgewiesen
+        Route::post('/test-rechte/vorschlaege/{id}/{step}', fn () => 'weiter')->middleware(['web', RequireAssignmentExpiry::class])->name('eduksx.access.proposal.decide');
+        Route::post('/test-rechte/zuweisungen', fn () => 'weiter')->middleware(['web', RequireAssignmentExpiry::class])->name('eduksx.access.assignments.store');
+        $id = (string) Str::uuid();
+
+        $this->post("/test-rechte/vorschlaege/{$id}/bestaetigen", ['bereich_typ' => 'organization'])->assertSessionHasErrors('gueltig_bis');
+        $this->post("/test-rechte/vorschlaege/{$id}/bestaetigen", ['bereich_typ' => 'organization', 'gueltig_bis' => '2027-06-30'])->assertOk();
+        $this->post("/test-rechte/vorschlaege/{$id}/ablehnen")->assertOk();   // Ablehnen braucht kein Datum
+        $this->post('/test-rechte/zuweisungen', ['gueltig_ab' => '2026-12-19'])->assertSessionHasErrors('gueltig_bis');
+        $this->post('/test-rechte/zuweisungen', ['gueltig_ab' => '2026-12-19', 'gueltig_bis' => '2027-06-30'])->assertOk();
+        // Auflage 82: nicht in der Vergangenheit, höchstens 24 Monate voraus
+        $past = CarbonImmutable::now('UTC')->subDay()->format('Y-m-d');
+        $this->post('/test-rechte/zuweisungen', ['gueltig_bis' => $past])->assertSessionHasErrors('gueltig_bis');
+        $this->post('/test-rechte/zuweisungen', ['gueltig_bis' => '9999-12-31'])->assertSessionHasErrors('gueltig_bis');
+    }
+
+    public function test_einbahn_und_protokoll_beim_umschalten(): void
+    {
+        // Auflagen 69 und 70: erstes Einschalten vermerkt und protokolliert, Ausschalten ändert das Modell nicht
+        $admin = $this->admin();
+        $this->einschalten();
+        $this->assertNotNull(DB::table('settings')->where('key', CoreAccess::SINCE)->value('value'));
+        $enabled = $this->securityEvents('access.core_enabled');
+        $this->assertCount(1, $enabled);
+        $this->assertSame('system', $enabled[0]->actor_type);
+
+        config(['glossary.access_core' => false]);
+        CoreAccess::refresh();
+        $this->assertTrue(CoreAccess::active());   // Einbahn: der Vermerk gilt
+        CoreAccess::remember();
+        CoreAccess::remember();   // nur einmal je Wechsel
+        $changed = $this->securityEvents('access.core_switch_changed');
+        $this->assertCount(1, $changed);
+        $this->assertFalse($changed[0]->details['an'] ?? null);
+        $this->assertSame('warnung', collect(CoreAccess::checks())->firstWhere('pruefung', 'Rollenmodell')['status'] ?? null);
+
+        // «aus nach ein»: entzogene Rechte kommen nicht über die alten Rollen zurück
+        $admin = $admin->fresh() ?? $admin;
+        $this->actingAs($admin);
+        $this->frischBestaetigt();
+        $this->assertNotContains('publish', $admin->permissions());
+        $this->assertFalse(Gate::forUser($admin)->allows('publish'));
+    }
+
+    public function test_rueckweg_nur_per_befehl_mit_vorschau(): void
+    {
+        // Auflage 69, Kachel 19.12.2026: Rückweg setzt die bisherigen Rollen aus den wirksamen Zuweisungen des Core
+        $admin = $this->admin();
+        $moderator = $this->userWithRoles([Role::MODERATOR], 'moderation@schule.example');
+        $gesperrt = $this->userWithRoles([Role::USER, Role::MODERATOR], 'gesperrt@schule.example');
+        $this->einschalten();
+        $betrieb1 = $this->userWithRoles([Role::USER], 'betrieb1@plattform.example');
+        $betrieb2 = $this->userWithRoles([Role::USER], 'betrieb2@plattform.example');
+        PlatformAssignments::installOperator((string) $betrieb1->id, self::AUFTRAG);
+        PlatformAssignments::installOperator((string) $betrieb2->id, self::AUFTRAG);
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        // nur die Vorschläge des Admins bestätigen; die Moderation bleibt ohne Zuweisung (wie ein Entzug in Core)
+        $until = CarbonImmutable::now('UTC')->addMonths(6);
+        foreach (DB::table('access_role_proposals')->whereNull('organization_id')->where('state', 'open')->where('subject', (string) $admin->id)->pluck('id') as $id) {
+            $assignment = RoleProposals::confirmPlatform((string) $id, (string) $betrieb1->id, $until, true);
+            PlatformAssignments::approve($assignment, (string) $betrieb2->id, true);
+        }
+
+        $gesperrt->forceFill(['status' => 'blocked'])->save();
+
+        // solange der Schalter an ist, verweigert der Befehl
+        $this->assertSame(1, Artisan::call('glossary:rechte-zurueck'));
+
+        config(['glossary.access_core' => false]);
+        CoreAccess::refresh();
+        $this->assertSame(0, Artisan::call('glossary:rechte-zurueck'));   // Vorschau ändert nichts
+        $this->assertStringContainsString('moderator', Artisan::output());
+        $this->assertTrue(CoreAccess::active());
+        $this->assertTrue($moderator->fresh()?->roles()->where('key', Role::MODERATOR)->exists());
+
+        $this->assertSame(1, Artisan::call('glossary:rechte-zurueck', ['--ausfuehren' => true]));   // ohne Grund nicht
+        $this->assertSame(0, Artisan::call('glossary:rechte-zurueck', ['--ausfuehren' => true, '--grund' => self::AUFTRAG]));
+        $this->assertFalse(CoreAccess::active());
+        $this->assertTrue($admin->fresh()?->roles()->where('key', Role::ADMIN)->exists());
+        $this->assertFalse($moderator->fresh()?->roles()->where('key', Role::MODERATOR)->exists());
+        // Auflage 78: gesperrte Konten behalten höchstens die Grundrolle
+        $this->assertFalse($gesperrt->fresh()?->roles()->where('key', Role::MODERATOR)->exists());
+        // Auflage 80: Daten des Rollenmodells entfallen
+        $this->assertSame(0, DB::table('access_role_proposals')->count());
+        $this->assertSame(0, DB::table('access_platform_assignments')->count());
+        $this->assertNotEmpty($this->securityEvents('access.roles_restored'));
+        $this->assertCount(1, $this->securityEvents('access.core_disabled'));
+    }
+
+    public function test_kontoloeschung_entfernt_zuweisungen_und_vorschlaege_auch_ausgeschaltet(): void
+    {
+        // Auflage 71: Löschkette unabhängig vom Schalter
+        $user = $this->userWithRoles([Role::USER], 'weg@schule.example');
+        $now = CarbonImmutable::now('UTC');
+        DB::table('access_platform_assignments')->insert(['id' => (string) Str::uuid(), 'actor' => 'person', 'subject' => (string) $user->id,
+            'role' => 'editor', 'valid_from' => $now, 'valid_until' => $now->addMonths(6), 'state' => 'requested',
+            'requested_by_id' => 'system', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('access_role_proposals')->insert(['id' => (string) Str::uuid(), 'organization_id' => null, 'subject' => (string) $user->id,
+            'previous_role' => 'admin:editor', 'role' => 'editor', 'state' => 'open', 'reference' => self::AUFTRAG,
+            'expires_at' => $now->addDays(30), 'created_at' => $now, 'updated_at' => $now]);
+
+        $user->delete();
+
+        $this->assertSame(0, DB::table('access_platform_assignments')->where('subject', $user->id)->count());
+        $this->assertSame(0, DB::table('access_role_proposals')->where('subject', $user->id)->count());
+        $this->assertContains('access_platform_assignments.subject', config('eduksx.erasure.targets.account'));
+        $this->assertContains('access_role_proposals.subject', config('eduksx.erasure.targets.account'));
+    }
+
+    public function test_taeglicher_lauf_laesst_vorschlaege_verfallen(): void
+    {
+        // Auflage 76: der tägliche Befehl des Core (Zeitplan bei eingeschaltetem Modell) lässt Vorschläge verfallen
+        $admin = $this->admin();
+        $this->einschalten();
+        $this->assertTrue(config('eduksx.access_state.enabled'));
+        $this->assertTrue(config('eduksx.access_state.local'));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        CarbonImmutable::setTestNow(CarbonImmutable::now()->addDays(RoleProposals::validDays() + 1));
+        try {
+            $this->assertSame(0, Artisan::call('eduksx:zuweisungen-pruefen'));
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+        $this->assertSame(0, DB::table('access_role_proposals')->where('subject', $admin->id)->where('state', 'open')->count());
+    }
+
+    /** Wie beim Start mit GLOSSARY_ACCESS_CORE=true (register und boot des AppServiceProvider). */
+    private function einschalten(): void
+    {
+        config(['glossary.access_core' => true]);
+        CoreAccess::refresh();
+        CoreAccess::apply();
+        CoreAccess::boot();
+        $this->assertTrue(CoreAccess::active());
+    }
+
+    /** Bestätigung mit dem zweiten Faktor in der Sitzung des angemeldeten Kontos (Step-up). */
+    private function frischBestaetigt(): void
+    {
+        app('session')->put(StepUp::SESSION, CarbonImmutable::now()->getTimestamp());
+    }
+
+    private function anfrage(User $user): Request
+    {
+        $request = Request::create('/'.CoreAccess::ADMIN_PATH);
+        $request->setUserResolver(fn () => $user);
+
+        return $request;
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     * @return list<string>
+     */
+    private function privileged(array $permissions): array
+    {
+        return array_values(array_diff($permissions, Permission::BASIC));
+    }
+}

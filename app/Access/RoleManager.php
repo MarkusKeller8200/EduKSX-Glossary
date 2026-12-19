@@ -26,6 +26,7 @@ final class RoleManager
     public function assign(?User $actor, User $target, Role $role, ?string $label = null): void
     {
         $this->guard($actor, $target, $role, 'role.assigned', function () use ($actor, $target, $role): void {
+            self::requireGlossaryModel($role);
             if ($role->key === Role::DEVELOPER) {
                 $this->requireDeveloperOrServer($actor, 'Developer vergeben darf nur ein Developer oder der Serverbefehl.');
 
@@ -57,6 +58,7 @@ final class RoleManager
     public function revoke(?User $actor, User $target, Role $role, ?string $label = null): void
     {
         $this->guard($actor, $target, $role, 'role.revoked', function () use ($actor, $target, $role): void {
+            self::requireGlossaryModel($role);
             if ($role->key === Role::DEVELOPER) {
                 $this->requireDeveloperOrServer($actor, 'Developer entziehen darf nur ein Developer oder der Serverbefehl.');
                 if ($this->countWithRole(Role::DEVELOPER, except: $target) === 0) {
@@ -90,6 +92,7 @@ final class RoleManager
         $removed = array_values(array_diff($old, $permissions));
 
         $this->guard($actor, null, $role, 'role.permissions', function () use ($actor, $role, $permissions, $added, $removed): void {
+            self::requireGlossaryModel(null);
             if ($role->key === Role::DEVELOPER) {
                 throw new AccessDenied('Die Developer-Rolle ist eine Systemrolle und nicht einstellbar.');
             }
@@ -124,6 +127,7 @@ final class RoleManager
     {
         $key = Str::slug($name);
         $this->guard($actor, null, null, 'role.created', function () use ($actor, $key): void {
+            self::requireGlossaryModel(null);
             $this->requireManager($actor);
             if ($key === '' || Role::query()->where('key', $key)->exists()) {
                 throw new AccessDenied('Diese Rolle gibt es schon oder der Name ist leer.');
@@ -137,6 +141,24 @@ final class RoleManager
     }
 
     // ---------- Regeln ----------
+
+    /** Hinweis, wenn Rollen mit dem Rollenmodell aus Core nicht mehr hier vergeben werden (#682, S5). */
+    public const CORE_MANAGED = 'Rechte werden im Rollenmodell aus Core unter «Rechte» (/rechte) vergeben; die Rollen des Glossary sind nur noch Anzeige.';
+
+    /**
+     * Mit dem Rollenmodell aus Core (#682, S5) ändert sich hier nichts mehr, was ein Recht ausser den Grundrechten
+     * gibt oder nimmt: weder die Matrix noch eigene Rollen noch Rollen mit solchen Rechten. Die Rolle für neue Konten
+     * (nur Grundrechte, S4) bleibt möglich. Ohne Rolle: jede Änderung an Rollen selbst.
+     */
+    private static function requireGlossaryModel(?Role $role): void
+    {
+        if (! CoreAccess::active()) {
+            return;
+        }
+        if ($role === null || $role->key === Role::DEVELOPER || array_filter($role->permissionKeys(), fn (string $p): bool => ! Permission::isBasic($p)) !== []) {
+            throw new AccessDenied(self::CORE_MANAGED);
+        }
+    }
 
     private function requireDeveloperOrServer(?User $actor, string $message): void
     {

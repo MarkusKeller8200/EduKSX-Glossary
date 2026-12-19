@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\CoreAccess;
 use App\Access\RoleManager;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
@@ -181,9 +182,10 @@ class UserController extends Controller
             'beschreibung' => $r->description,
             'zugewiesen' => in_array($r->key, $assigned, true),
             // Anzeige: nur innerhalb der eigenen Befugnis änderbar (geprüft wird im RoleManager)
-            'aenderbar' => $actor->isDeveloper()
+            // Rollenmodell aus Core (#682, S5): nur Anzeige, vergeben wird unter «Rechte»
+            'aenderbar' => ! CoreAccess::active() && ($actor->isDeveloper()
                 || ($r->key !== Role::DEVELOPER && $actor->id !== $user->id
-                    && array_diff($r->permissionKeys(), $actor->permissions()) === []),
+                    && array_diff($r->permissionKeys(), $actor->permissions()) === [])),
         ])->all();
 
         $names = User::query()->pluck('name', 'id');
@@ -241,6 +243,7 @@ class UserController extends Controller
                 'selbst' => $actor->id === $user->id,
             ],
             'rollen' => $roles,
+            'rechte_core' => CoreAccess::active() ? '/'.CoreAccess::ADMIN_PATH : null,
             'protokoll' => $audit,
             // Verlauf (#417): Änderungen an den Angaben und Aktionen, unten aufklappbar
             'verlauf' => History::forUser($user),

@@ -20,6 +20,10 @@ return [
     'app_version' => env('APP_VERSION'),
     'commit' => env('APP_COMMIT'),
 
+    // Rechte nach dem Rollenmodell aus eduksx/core (#682, docs/ROLLEN-RECHTE.md «Umschalten»): ab Werk aus. Einmal
+    // eingeschaltet, gilt das Modell weiter, bis nach dem Ausschalten glossary:rechte-zurueck --ausfuehren lief (Auflage 69)
+    'access_core' => (bool) env('GLOSSARY_ACCESS_CORE', false),
+
     // Repository für «Fehler melden» / «Idee vorschlagen» (vorausgefüllte Issue-Formulare); leer = Knöpfe ausblenden
     'github_repo' => env('GLOSSARY_GITHUB_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
 

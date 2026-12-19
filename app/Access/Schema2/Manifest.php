@@ -2,13 +2,15 @@
 
 namespace App\Access\Schema2;
 
+use App\Access\CoreAccess;
 use App\Access\Permission;
 
 /**
  * Entwurf des Berechtigungsmanifests nach Schema 2 (Rollenkonzept des Core, Etappe 6b, Modus `hybrid`; #682).
  *
- * Vorbau, ausgeschaltet: Das Manifest steht bewusst nicht unter `eduksx.access`, damit das bisherige Modell
- * unverändert gilt (E32). Grundlage: EduKSX-Architektur KONZEPT-ROLLEN §8b (RO12–RO14, #262):
+ * Das Manifest steht nur unter `eduksx.access`, wenn das Rollenmodell aus Core eingeschaltet ist
+ * ({@see CoreAccess::apply()}, #682 Abschnitt 8); sonst gilt das bisherige Modell unverändert (E32). Grundlage:
+ * EduKSX-Architektur KONZEPT-ROLLEN §8b (RO12–RO14, #262):
  *
  * - Grundrechte des Kontos (RO12, GK1–GK10): {@see self::BASIC_RIGHTS} stehen nicht im Manifest; das Glossary prüft
  *   sie selbst, nur für aktive Personenkonten. Servicekonten brauchen für Vorschläge das Recht `proposals.create` (GK5).
@@ -76,7 +78,27 @@ final class Manifest
         'service_manager' => ['service_accounts.manage'],
         'org_service_manager' => ['org_service_accounts.manage'],
         'proposal_service' => ['proposals.create'],   // nur Servicekonten (GK5, FP8: Vergabe nach E41)
+        // Betriebsrolle der Plattform (`eduksx.access_platform.operator_role`, #682 S2): nur von Hand nach E41, nie
+        // übernommen (R8). Ihr Recht steht stellvertretend für «Allgemeine Einstellungen» und «System und Sicherheit»
+        'operator' => [self::OPERATOR_ABILITY],
     ];
+
+    /**
+     * Plattformrolle des Plattformbetriebs (`eduksx.access_platform.operator_role`). Sie vergibt und bestätigt
+     * Plattformrollen auf den Seiten «Rechte» des Core (E41) und erhält im Glossary die Rechte 13 und 14.
+     */
+    public const PLATFORM_OPERATOR_ROLE = 'operator';
+
+    /**
+     * Recht der Betriebsrolle. Abweichung vom Plan (S2): Rechte der Schutzklasse `system` verweigert der Core immer
+     * und lässt sie in keiner Modulrolle zu (R8, `AccessManifest::problems()`); `settings.update` und `system.manage`
+     * bleiben darum `system` und unbenutzt. Das Glossary bildet die Rechte 13 und 14 auf dieses privilegierte Recht ab
+     * ({@see self::OPERATOR_PERMISSIONS}).
+     */
+    public const OPERATOR_ABILITY = 'platform.operate';
+
+    /** Bisherige Rechte, die nur die Betriebsrolle hat (Rechte 13 und 14, Schutzklasse `system` im Glossary). */
+    public const OPERATOR_PERMISSIONS = ['settings', 'system'];
 
     /** Bisherige Rolle, deren Recht 12 nur in der eigenen Organisation gilt (Plan U3). */
     public const ORGANIZATION_ROLE = 'org-admin';
@@ -109,6 +131,7 @@ final class Manifest
                 'service_accounts.manage' => self::platform('Servicekonten und Token verwalten', 'technical', 'admin'),
                 'settings.update' => self::platform('Allgemeine Einstellungen', 'technical', 'admin', protection: 'system'),
                 'system.manage' => self::platform('System und Sicherheit', 'technical', 'admin', ['person', 'service'], 'system'),
+                self::OPERATOR_ABILITY => self::platform('Plattformbetrieb: Einstellungen, System und Sicherheit', 'technical', 'admin'),
                 'org_service_accounts.manage' => [
                     'context' => 'organization', 'label' => 'Servicekonten der Organisation verwalten',
                     'category' => 'technical', 'protection' => 'privileged', 'actors' => ['person'],

@@ -12,6 +12,210 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | besonders schützenswert | nur «changed» | sofort löschen |
 | geheim | nur «changed» | löschen |
 
+## `access_states`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `security_version` | intern |
+| `configuration_version` | intern |
+| `synced_at` | intern |
+| `gap_at` | intern |
+| `purge_at` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `access_state_entries`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `kind` | intern |
+| `entry_id` | personenbezogen |
+| `effect` | intern |
+| `security_version` | intern |
+| `effective_at` | intern |
+| `purge_at` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `access_assignments`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `actor` | intern |
+| `subject` | personenbezogen |
+| `function_role` | personenbezogen |
+| `module_roles` | intern |
+| `scopes` | personenbezogen |
+| `valid_from` | intern |
+| `valid_until` | intern |
+| `basis` | personenbezogen |
+| `substitute_for` | personenbezogen |
+| `delegated_from` | intern |
+| `state` | personenbezogen |
+| `sensitive` | intern |
+| `requested_by_id` | personenbezogen |
+| `decided_by_id` | personenbezogen |
+| `decided_at` | intern |
+| `ended_by_id` | personenbezogen |
+| `ended_at` | intern |
+| `reviewed_at` | intern |
+| `review_reported_at` | intern |
+| `created_at` | intern |
+| `created_by_id` | personenbezogen |
+| `updated_at` | intern |
+| `updated_by_id` | personenbezogen |
+| `lock_version` | intern |
+
+## `access_mappings`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `version` | intern |
+| `base_version` | intern |
+| `content` | intern |
+| `fingerprint` | intern |
+| `manifest` | intern |
+| `state` | intern |
+| `needs_approval` | intern |
+| `approved_by_id` | personenbezogen |
+| `approved_at` | intern |
+| `published_at` | intern |
+| `created_at` | intern |
+| `created_by_id` | personenbezogen |
+| `updated_at` | intern |
+| `updated_by_id` | personenbezogen |
+| `lock_version` | intern |
+
+## `access_manifest_releases`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `snapshot` | intern |
+| `auto_release` | intern |
+| `state` | intern |
+| `requested_by_id` | personenbezogen |
+| `decided_by_id` | personenbezogen |
+| `decided_at` | intern |
+| `reference` | intern |
+| `created_at` | intern |
+| `created_by_id` | personenbezogen |
+| `updated_at` | intern |
+| `updated_by_id` | personenbezogen |
+| `lock_version` | intern |
+
+## `access_custom_roles`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `key` | intern |
+| `parent` | intern |
+| `name` | intern |
+| `archived_at` | intern |
+| `archived_by_id` | personenbezogen |
+| `draft` | intern |
+| `retired_at` | intern |
+| `retired_by_id` | personenbezogen |
+| `successor` | intern |
+| `created_at` | intern |
+| `created_by_id` | personenbezogen |
+| `updated_at` | intern |
+| `updated_by_id` | personenbezogen |
+| `lock_version` | intern |
+
+## `access_platform_assignments`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `actor` | intern |
+| `subject` | personenbezogen |
+| `role` | personenbezogen |
+| `valid_from` | intern |
+| `valid_until` | intern |
+| `state` | intern |
+| `reference` | intern |
+| `requested_by_id` | personenbezogen |
+| `decided_by_id` | personenbezogen |
+| `decided_at` | intern |
+| `ended_by_id` | personenbezogen |
+| `ended_at` | intern |
+| `reviewed_at` | intern |
+| `review_reported_at` | intern |
+| `tier` | intern |
+| `sighted_at` | intern |
+| `sighted_by_id` | personenbezogen |
+| `created_at` | intern |
+| `created_by_id` | personenbezogen |
+| `updated_at` | intern |
+| `updated_by_id` | personenbezogen |
+
+## `access_role_proposals`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `subject` | personenbezogen |
+| `previous_role` | personenbezogen |
+| `role` | personenbezogen |
+| `state` | intern |
+| `reference` | intern |
+| `assignment_id` | intern |
+| `decided_by_id` | personenbezogen |
+| `decided_at` | intern |
+| `expires_at` | intern |
+| `created_at` | intern |
+| `created_by_id` | personenbezogen |
+| `updated_at` | intern |
+| `updated_by_id` | personenbezogen |
+
+## `access_emergency_grants`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `subject` | personenbezogen |
+| `abilities` | intern |
+| `cause` | intern |
+| `reference` | intern |
+| `started_at` | personenbezogen |
+| `ends_at` | intern |
+| `ended_at` | personenbezogen |
+| `end_kind` | intern |
+| `review_due_on` | intern |
+| `reviewed_at` | intern |
+| `reviewed_by_id` | personenbezogen |
+| `review_result` | personenbezogen |
+| `escalated_at` | intern |
+| `created_at` | intern |
+| `created_by_id` | personenbezogen |
+| `updated_at` | intern |
+| `updated_by_id` | personenbezogen |
+
+## `access_platform_audit_requests`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `account` | personenbezogen |
+| `case_number` | intern |
+| `requested_by` | personenbezogen |
+| `created_at` | intern |
+| `expires_at` | intern |
+
 ## `categories`
 
 | Spalte | Klasse |
