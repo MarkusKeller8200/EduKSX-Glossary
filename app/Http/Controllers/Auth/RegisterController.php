@@ -56,6 +56,10 @@ class RegisterController extends Controller
         ], [
             'datenschutz.accepted' => 'Bitte die Kenntnisnahme der Datenschutzerklärung bestätigen.',
         ]);
+        // Laravel macht aus dem leeren Honeypot-Feld null (ConvertEmptyStringsToNull); SpamGuard erwartet '' (Core #380)
+        if ($request->exists(SpamGuard::HONEYPOT_FIELD) && $request->input(SpamGuard::HONEYPOT_FIELD) === null) {
+            $request->merge([SpamGuard::HONEYPOT_FIELD => '']);
+        }
         SpamGuard::check($request);
 
         $email = strtolower((string) $data['email']);
