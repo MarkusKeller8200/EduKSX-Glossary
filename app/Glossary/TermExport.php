@@ -3,7 +3,7 @@
 namespace App\Glossary;
 
 use App\Models\Term;
-use App\Support\Download;
+use EduKSX\Core\Spreadsheet\Download;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

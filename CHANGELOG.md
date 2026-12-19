@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Excel und CSV über die Plattform (#738):** Import und Export von Excel- und CSV-Dateien laufen über den gemeinsamen
+  Baustein der Plattform; Dateien, Spalten und Meldungen bleiben gleich. Neu weist der Import Tabellen mit mehr als
+  16 384 Spalten ab, und Downloads tragen zusätzlich `X-Content-Type-Options: nosniff`.
 - **Datensicherung über die Plattform (#741):** Die tägliche Sicherung entsteht verschlüsselt über den gemeinsamen
   Baustein der Plattform (`glossary:sicherung` bleibt); `glossary:wiederherstellen` spielt neue Sicherungen und weiterhin
   bisherige Dumps ein. Endgültig gelöschte Konten stehen im Löschregister und werden nach einer Wiederherstellung erneut
