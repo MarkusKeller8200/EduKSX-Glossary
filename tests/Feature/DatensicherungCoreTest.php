@@ -89,6 +89,10 @@ final class DatensicherungCoreTest extends TestCase
         $this->assertTrue(config('eduksx.backups.features.restore_command'));
         $this->assertSame(30, config('eduksx.backups.retention_days'));
         $this->assertContains('access_assignments.subject', config('eduksx.erasure.targets.account'));
+        // Litestream (#747): nie gesichert
+        foreach (['_litestream_lock', '_litestream_seq'] as $table) {
+            $this->assertContains($table, config('eduksx.backups.skip_tables'));
+        }
     }
 
     public function test_taegliche_sicherung_ruft_den_core(): void
