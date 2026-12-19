@@ -119,7 +119,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
-- **DSFA bzw. Vorabkontrolle geklärt (#630):** `docs/DATENSCHUTZ.md` hält als Vorschlag fest, wer verpflichtet ist
+- **DSFA bzw. Vorabkontrolle geklärt (#630):** `docs/DATENSCHUTZ.md` hält fest (Haltung des Projekts, rechtliche Prüfung offen), wer verpflichtet ist
   und warum für das Glossary allein keine Vorabkontrolle nötig ist; die Kurz-Folgenabschätzung vor dem öffentlichen
   Betrieb bleibt Pflicht. Der Entscheid steht im Abschnitt «Entscheide».
 - **Logformat und Einstellungen geprüft (#693):** `App\Logging\ModuleProcessor` und der Wrapper `App\Support\Settings`
