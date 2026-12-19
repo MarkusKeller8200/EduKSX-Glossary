@@ -45,7 +45,7 @@ final class RequireAssignmentExpiry
         }
         $step = self::STEPS[$name];
 
-        return $step === null || ($route instanceof Route && $route->parameter('step') === $step);
+        return $step === null || $route->parameter('step') === $step;
     }
 
     private static function hasExpiry(Request $request): bool
