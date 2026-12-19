@@ -162,6 +162,8 @@ return [
         ],
     ],
 
+    // Spam-Schutz (#739): Block `spam` kommt unverändert aus Core (EDUKSX_SPAM_PROVIDER, Vorgabe honeypot)
+
     /*
     | Sicherheitskopfzeilen (API-Standard C6, Plattform §6). frame-src ergänzen nur, wenn das Modul etwas einbettet.
     */
