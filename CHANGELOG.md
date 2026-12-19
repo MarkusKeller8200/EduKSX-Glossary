@@ -38,7 +38,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Rollenmodell der Plattform (#682):** Rechte und Rollen lassen sich auf das Rollenmodell aus dem Core umschalten
   (`GLOSSARY_ACCESS_CORE`, ab Werk aus; ausgeschaltet ändert sich nichts). Eingeschaltet werden die bisherigen Rollen
   übernommen, Rollen nur noch auf der Seite «Rechte» vergeben (immer mit Ablaufdatum, mit frisch bestätigtem zweitem
-  Faktor), die Rollenseite zeigt nur noch an. Das Umschalten wird protokolliert. Wird der Schalter danach wieder
+  Faktor), die Rollenseite zeigt nur noch an. Das Umschalten wird protokolliert und als Mail ohne Namen an den Plattformbetrieb gemeldet (`GLOSSARY_BETRIEB_EMAIL` und Konten mit Betriebsrolle). Wird der Schalter danach wieder
   ausgeschaltet, gilt das Rollenmodell weiter (Warnung auf der Systemseite), bis `glossary:rechte-zurueck` nach einer
   Vorschau die bisherigen Rollen aus den Zuweisungen setzt; so kehrt kein entzogenes Recht zurück. Zuweisungen werden mit dem Konto gelöscht.
   **Selbst gegründete Organisationen:** Ein Konto gründet höchstens eine Organisation; nach dem Löschen gilt eine

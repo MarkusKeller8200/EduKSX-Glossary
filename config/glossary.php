@@ -24,6 +24,10 @@ return [
     // eingeschaltet, gilt das Modell weiter, bis nach dem Ausschalten glossary:rechte-zurueck --ausfuehren lief (Auflage 69)
     'access_core' => (bool) env('GLOSSARY_ACCESS_CORE', false),
 
+    // Adresse des Plattformbetriebs für die Mail beim Umschalten des Rollenmodells (Auflage 70); nötig für das erste
+    // Einschalten, wenn noch niemand die Betriebsrolle hat. Leer = nur Konten mit Betriebsrolle
+    'operations_email' => (string) env('GLOSSARY_BETRIEB_EMAIL', ''),
+
     // Repository für «Fehler melden» / «Idee vorschlagen» (vorausgefüllte Issue-Formulare); leer = Knöpfe ausblenden
     'github_repo' => env('GLOSSARY_GITHUB_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
 

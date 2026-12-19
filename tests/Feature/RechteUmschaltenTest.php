@@ -6,10 +6,12 @@ use App\Access\AccessDenied;
 use App\Access\CoreAccess;
 use App\Access\Permission;
 use App\Access\RoleManager;
+use App\Access\Schema2\AccessSwitchMail;
 use App\Access\Schema2\Manifest;
 use App\Access\Schema2\PreviousRoles;
 use App\Http\Middleware\RequireAssignmentExpiry;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Mail\AccessSwitchNotice;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Role;
@@ -29,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -322,6 +325,48 @@ class RechteUmschaltenTest extends TestCase
         $this->assertSame(0, DB::table('access_platform_assignments')->count());
         $this->assertNotEmpty($this->securityEvents('access.roles_restored'));
         $this->assertCount(1, $this->securityEvents('access.core_disabled'));
+    }
+
+    public function test_mail_an_den_plattformbetrieb_beim_umschalten(): void
+    {
+        // Auflage 70: Mail ohne Namen an die feste Adresse des Betriebs und an Konten mit Betriebsrolle
+        Mail::fake();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch', 'glossary.operations_email' => 'betrieb@plattform.example']);
+        $this->einschalten();
+        Mail::assertQueued(AccessSwitchNotice::class, 1);
+        Mail::assertQueued(AccessSwitchNotice::class, fn (AccessSwitchNotice $m): bool => $m->kind === AccessSwitchNotice::ENABLED && $m->hasTo('betrieb@plattform.example'));
+
+        $betrieb = $this->userWithRoles([Role::USER], 'betrieb1@plattform.example');
+        PlatformAssignments::installOperator((string) $betrieb->id, self::AUFTRAG);
+        config(['glossary.access_core' => false]);
+        CoreAccess::refresh();
+        CoreAccess::remember();
+        Mail::assertQueued(AccessSwitchNotice::class, fn (AccessSwitchNotice $m): bool => $m->kind === AccessSwitchNotice::SWITCHED_OFF && $m->hasTo('betrieb@plattform.example'));
+        Mail::assertQueued(AccessSwitchNotice::class, fn (AccessSwitchNotice $m): bool => $m->kind === AccessSwitchNotice::SWITCHED_OFF && $m->hasTo('betrieb1@plattform.example'));
+
+        // ohne Namen, ohne Konten, ohne Grund
+        $html = (new AccessSwitchNotice(AccessSwitchNotice::SWITCHED_OFF, '19.12.2026 10:00'))->render();
+        $this->assertStringContainsString('Schalter ausgeschaltet', $html);
+        $this->assertStringNotContainsString('betrieb1', $html);
+        $this->assertStringNotContainsString(self::AUFTRAG, $html);
+
+        // Rückweg: Empfänger vor dem Löschen der Betriebsrolle bestimmt
+        $this->assertSame(0, Artisan::call('glossary:rechte-zurueck', ['--ausfuehren' => true, '--grund' => self::AUFTRAG]));
+        Mail::assertQueued(AccessSwitchNotice::class, fn (AccessSwitchNotice $m): bool => $m->kind === AccessSwitchNotice::RESTORED && $m->hasTo('betrieb1@plattform.example'));
+    }
+
+    public function test_ohne_adresse_und_ohne_betriebsrolle_keine_mail_aber_hinweis(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch', 'glossary.operations_email' => '']);
+        $this->einschalten();
+        Mail::assertNothingQueued();
+        $this->assertSame('warnung', collect(CoreAccess::checks())->firstWhere('pruefung', 'Meldung an den Plattformbetrieb')['status'] ?? null);
+
+        // ungültige Adresse: nicht verwendet, Warnung (P16 Auflage 85)
+        config(['glossary.operations_email' => 'kein-postfach']);
+        $this->assertSame([], AccessSwitchMail::recipients());
+        $this->assertStringContainsString('keine gültige Adresse', collect(CoreAccess::checks())->firstWhere('pruefung', 'Meldung an den Plattformbetrieb')['hinweis'] ?? '');
     }
 
     public function test_kontoloeschung_entfernt_zuweisungen_und_vorschlaege_auch_ausgeschaltet(): void

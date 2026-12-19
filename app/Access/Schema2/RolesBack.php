@@ -4,6 +4,7 @@ namespace App\Access\Schema2;
 
 use App\Access\CoreAccess;
 use App\Access\SecurityEvents;
+use App\Mail\AccessSwitchNotice;
 use App\Models\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -85,6 +86,7 @@ final class RolesBack
     {
         $plan = self::plan();
         $ids = Role::query()->pluck('id', 'key')->map(fn ($v): string => (string) $v)->all();
+        $recipients = AccessSwitchMail::recipients();   // vor dem Löschen der Betriebsrolle bestimmen (Auflage 70)
         DB::transaction(function () use ($plan, $ids, $reason): void {
             foreach ($plan['accounts'] as $account => $change) {
                 foreach ($change['remove'] as $key) {
@@ -110,6 +112,7 @@ final class RolesBack
         foreach (array_keys($plan['accounts']) as $account) {
             User::query()->find($account)?->flushPermissions();
         }
+        AccessSwitchMail::send(AccessSwitchNotice::RESTORED, $recipients);
 
         return count($plan['accounts']);
     }
