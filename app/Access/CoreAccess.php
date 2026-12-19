@@ -232,6 +232,10 @@ final class CoreAccess
             return false;
         }
         $abilities = in_array($permission, Manifest::OPERATOR_PERMISSIONS, true) ? [Manifest::OPERATOR_ABILITY] : (Manifest::PERMISSIONS[$permission] ?? []);
+        // Auflage 83: nur das Recht über das Gate prüfen, das das Konto überhaupt hat (keine falschen Ablehnungen im Protokoll)
+        if (count($abilities) > 1 && ! in_array($permission, self::permissionsOf($user), true)) {
+            return false;
+        }
         foreach ($abilities as $ability) {
             if (Gate::has($ability) && Gate::forUser($user)->allows($ability)) {
                 return true;
@@ -379,7 +383,9 @@ final class CoreAccess
      */
     public static function forgetAccount(string $accountId): void
     {
-        foreach (['access_assignments' => 'subject', PlatformAssignments::TABLE => 'subject', RoleProposals::TABLE => 'subject'] as $table => $column) {
+        // Auflage 81: auch Notfallzugriffe und Anträge auf das Protokoll der Plattform
+        foreach (['access_assignments' => 'subject', PlatformAssignments::TABLE => 'subject', RoleProposals::TABLE => 'subject',
+            'access_emergency_grants' => 'subject', 'access_platform_audit_requests' => 'account'] as $table => $column) {
             if (Schema::hasTable($table)) {
                 DB::table($table)->where($column, $accountId)->delete();
             }

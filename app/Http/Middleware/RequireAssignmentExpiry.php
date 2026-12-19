@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -21,7 +22,10 @@ final class RequireAssignmentExpiry
         'eduksx.access.proposal.decide' => 'bestaetigen',
     ];
 
-    public const MESSAGE = 'Bitte ein Ablaufdatum angeben: Rechte in der Organisation gelten im Glossary nur befristet.';
+    public const MESSAGE = 'Bitte ein Ablaufdatum nach heute und höchstens 24 Monate voraus angeben: Rechte in der Organisation gelten im Glossary nur befristet.';
+
+    /** Höchstdauer einer Zuweisung in der Organisation (Auflage 82, ZU PRÜFEN). */
+    public const MAX_MONTHS = 24;
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -48,6 +52,14 @@ final class RequireAssignmentExpiry
     {
         $until = $request->input('gueltig_bis');
 
-        return is_string($until) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) === 1;
+        if (! is_string($until) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) !== 1) {
+            return false;
+        }
+        $date = CarbonImmutable::createFromFormat('!Y-m-d', $until, 'UTC');
+        $today = CarbonImmutable::now('UTC')->startOfDay();
+
+        // Auflage 82: nach heute und höchstens MAX_MONTHS voraus
+        return $date instanceof CarbonImmutable && $date->format('Y-m-d') === $until
+            && $date->greaterThan($today) && $date->lessThanOrEqualTo($today->addMonths(self::MAX_MONTHS));
     }
 }

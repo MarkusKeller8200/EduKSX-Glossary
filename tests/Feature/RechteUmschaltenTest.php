@@ -245,6 +245,10 @@ class RechteUmschaltenTest extends TestCase
         $this->post("/test-rechte/vorschlaege/{$id}/ablehnen")->assertOk();   // Ablehnen braucht kein Datum
         $this->post('/test-rechte/zuweisungen', ['gueltig_ab' => '2026-12-19'])->assertSessionHasErrors('gueltig_bis');
         $this->post('/test-rechte/zuweisungen', ['gueltig_ab' => '2026-12-19', 'gueltig_bis' => '2027-06-30'])->assertOk();
+        // Auflage 82: nicht in der Vergangenheit, höchstens 24 Monate voraus
+        $past = CarbonImmutable::now('UTC')->subDay()->format('Y-m-d');
+        $this->post('/test-rechte/zuweisungen', ['gueltig_bis' => $past])->assertSessionHasErrors('gueltig_bis');
+        $this->post('/test-rechte/zuweisungen', ['gueltig_bis' => '9999-12-31'])->assertSessionHasErrors('gueltig_bis');
     }
 
     public function test_einbahn_und_protokoll_beim_umschalten(): void
@@ -280,6 +284,7 @@ class RechteUmschaltenTest extends TestCase
         // Auflage 69, Kachel 19.12.2026: Rückweg setzt die bisherigen Rollen aus den wirksamen Zuweisungen des Core
         $admin = $this->admin();
         $moderator = $this->userWithRoles([Role::MODERATOR], 'moderation@schule.example');
+        $gesperrt = $this->userWithRoles([Role::USER, Role::MODERATOR], 'gesperrt@schule.example');
         $this->einschalten();
         $betrieb1 = $this->userWithRoles([Role::USER], 'betrieb1@plattform.example');
         $betrieb2 = $this->userWithRoles([Role::USER], 'betrieb2@plattform.example');
@@ -292,6 +297,8 @@ class RechteUmschaltenTest extends TestCase
             $assignment = RoleProposals::confirmPlatform((string) $id, (string) $betrieb1->id, $until, true);
             PlatformAssignments::approve($assignment, (string) $betrieb2->id, true);
         }
+
+        $gesperrt->forceFill(['status' => 'blocked'])->save();
 
         // solange der Schalter an ist, verweigert der Befehl
         $this->assertSame(1, Artisan::call('glossary:rechte-zurueck'));
@@ -308,6 +315,11 @@ class RechteUmschaltenTest extends TestCase
         $this->assertFalse(CoreAccess::active());
         $this->assertTrue($admin->fresh()?->roles()->where('key', Role::ADMIN)->exists());
         $this->assertFalse($moderator->fresh()?->roles()->where('key', Role::MODERATOR)->exists());
+        // Auflage 78: gesperrte Konten behalten höchstens die Grundrolle
+        $this->assertFalse($gesperrt->fresh()?->roles()->where('key', Role::MODERATOR)->exists());
+        // Auflage 80: Daten des Rollenmodells entfallen
+        $this->assertSame(0, DB::table('access_role_proposals')->count());
+        $this->assertSame(0, DB::table('access_platform_assignments')->count());
         $this->assertNotEmpty($this->securityEvents('access.roles_restored'));
         $this->assertCount(1, $this->securityEvents('access.core_disabled'));
     }

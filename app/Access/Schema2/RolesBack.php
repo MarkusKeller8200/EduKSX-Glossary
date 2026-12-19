@@ -11,6 +11,7 @@ use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\LocalClaim;
 use EduKSX\Core\Access\PlatformAssignments;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -27,6 +28,10 @@ use Throwable;
  */
 final class RolesBack
 {
+    /** Daten des Rollenmodells, die beim Rückweg entfallen (Auflage 80). */
+    private const CORE_TABLES = ['access_role_proposals', 'access_platform_assignments', 'access_assignments',
+        'access_emergency_grants', 'access_platform_audit_requests', 'access_state_entries'];
+
     /**
      * Neue Rollen je Konto und Unterschiede zur Tabelle `user_roles`.
      *
@@ -38,9 +43,10 @@ final class RolesBack
         $now = CarbonImmutable::now('UTC');
         $accounts = [];
         $counts = [];
-        foreach (User::query()->where('status', 'active')->orderBy('id')->get() as $user) {
+        // Auflage 78: alle Konten; gesperrte behalten höchstens die Grundrolle (keine ungeprüften Rechte nach dem Entsperren)
+        foreach (User::query()->orderBy('id')->get() as $user) {
             $id = (string) $user->id;
-            [$platform, $organization] = self::holdings($user, $now);
+            [$platform, $organization] = $user->status === 'active' ? self::holdings($user, $now) : [[], []];
             $current = DB::table('user_roles')->where('user_id', $id)->pluck('role_id')->map(fn ($v): string => (string) $v)->all();
             $target = [];
             foreach ($roles as $role) {
@@ -88,7 +94,14 @@ final class RolesBack
                     DB::table('user_roles')->insertOrIgnore(['user_id' => $account, 'role_id' => $ids[$key]]);
                 }
                 $target = User::query()->find($account);
-                SecurityEvents::record(null, $target, 'access.roles_restored', ['permissions' => $change['add'], 'permissions_old' => $change['remove']], 'ok', 'automatisch');
+                SecurityEvents::record(null, $target, 'access.roles_restored', ['rolle' => $change['add'], 'entfallen' => $change['remove']], 'ok', 'automatisch');
+            }
+            // Auflage 80: ohne Modell läuft der tägliche Lauf nicht mehr; Zuweisungen, Vorschläge und Sperrstand entfallen
+            // (die Entscheide stehen im Sicherheitsprotokoll)
+            foreach (self::CORE_TABLES as $table) {
+                if (Schema::hasTable($table)) {
+                    DB::table($table)->delete();
+                }
             }
             DB::table('settings')->whereIn('key', [CoreAccess::SINCE, CoreAccess::SWITCH])->delete();
             SecurityEvents::record(null, null, 'access.core_disabled', ['an' => false, 'count' => count($plan['accounts']), 'grund' => mb_substr($reason, 0, 100)], 'ok', 'automatisch');
@@ -140,7 +153,7 @@ final class RolesBack
             return true;
         }
         if ($role->key === Manifest::OPERATOR_ROLE) {
-            return CoreAccess::isOperator($user);
+            return $user->status === 'active' && CoreAccess::isOperator($user);
         }
         $split = Manifest::split($role->key, $role->permissionKeys());
         if ($split['unmapped'] !== [] || ($split['platform'] === [] && $split['organization'] === [])) {
