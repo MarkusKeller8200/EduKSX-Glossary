@@ -21,8 +21,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   unveränderliche Sicherheitsprotokoll des Core (1 Jahr); das bisherige Protokoll wird nur noch gelesen. Der Verlauf des
   Kontos zeigt die neuen Einträge ohne Namen der Gegenseite, die Datenauskunft enthält sie ohne Kennungen anderer
   Personen. Einstellungen stehen im Änderungsverlauf.
-- **Rollenmodell der Plattform (Vorbereitung, #682):** Entwurf der Rechte und Rollen nach dem neuen Rollenmodell und
-  Übernahme der bisherigen Rollen vorbereitet, noch ausgeschaltet. Rechte und Rollen ändern sich nicht.
+- **Rollenmodell der Plattform (#682):** Rechte und Rollen lassen sich auf das Rollenmodell aus dem Core umschalten
+  (`GLOSSARY_ACCESS_CORE`, ab Werk aus; ausgeschaltet ändert sich nichts). Eingeschaltet werden die bisherigen Rollen
+  übernommen, Rollen nur noch auf der Seite «Rechte» vergeben (immer mit Ablaufdatum, mit frisch bestätigtem zweitem
+  Faktor), die Rollenseite zeigt nur noch an. Das Umschalten ist endgültig und wird protokolliert; die Systemseite
+  warnt, wenn der Schalter danach wieder aus ist. Zuweisungen werden mit dem Konto gelöscht.
   **Selbst gegründete Organisationen:** Ein Konto gründet höchstens eine Organisation; nach dem Löschen gilt eine
   Sperrfrist (Einstellung «Sperrfrist für eine neue Gründung», Vorgabe 90 Tage). Je Organisation höchstens 50 offene
   Einladungen, gültig 14 Tage. Über die E-Mail-Domain wird niemand mehr automatisch aufgenommen: Schalten die

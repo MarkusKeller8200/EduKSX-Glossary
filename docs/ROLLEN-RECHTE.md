@@ -1,6 +1,6 @@
 # Rollen und Rechte – EduKSX-Glossary
 
-Stand: 18.12.2026 · Grundlage: EduKSX-Architektur `docs/KONZEPT-ROLLEN.md` §8b (RO12–RO14), Plan
+Stand: 19.12.2026 · Grundlage: EduKSX-Architektur `docs/KONZEPT-ROLLEN.md` §8b (RO12–RO14), Plan
 [PLAN-RECHTE-MATRIX-2026-12.md](PLAN-RECHTE-MATRIX-2026-12.md). Die vollständige Matrix erzeugt `php artisan
 eduksx:rollen-rechte`, sobald das Glossary auf das Rollenmodell umgestellt ist (#682).
 
@@ -58,3 +58,21 @@ Speichern). Der Schlüssel der Drosselung enthält die Kennung des Kontos nur al
 **Bekannte Lücke beim Web-Export (Auflage 53):** Ist «Exportieren» abgeschaltet, weist schon das Gate (`can:export`)
 den Aufruf mit 403 ab. Diese Abweisung steht nicht im Sicherheitsprotokoll (`rights.refused` schreibt nur
 `BasicRights::use`); das Abschalten selbst steht im Änderungsverlauf der Einstellungen. Status: Offen.
+
+## Umschalten auf das Rollenmodell aus Core (#682)
+
+Schalter `GLOSSARY_ACCESS_CORE`, ab Werk aus (Plan Abschnitt 8). Aus gelten die Rollen und Rechte des Glossary wie
+bisher. Entscheidend ist allein `App\Access\CoreAccess::active()`.
+
+| Nr. | Schritt bzw. Regel                                                                                                                                                                                                                                                                                                              | Status  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| U1  | Vorher auf test: Sicherung, `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` in Produktion, `GLOSSARY_ACCESS_CORE=true`, Neustart. Das erste Einschalten steht im Sicherheitsprotokoll (`access.core_enabled`, System als Akteur)                                                                                                    | Im Test |
+| U2  | Betriebsrolle für zwei Personen auf schriftlichen Auftrag: `php artisan eduksx:plattformbetrieb <Konto-ID> --auftrag=<Nummer>` (befristet 12 Monate, protokolliert); weitere vergibt der Plattformbetrieb unter `/rechte/plattform`                                                                                             | Im Test |
+| U3  | Übernahme: `php artisan eduksx:rollen-uebernehmen --auftrag=<Nummer> --probe` (nur Anzahlen), danach ohne `--probe`. Es entstehen Vorschläge, wirksam wird nichts von selbst                                                                                                                                                    | Im Test |
+| U4  | Vorschläge bestätigen unter `/rechte/plattform` (Plattformrollen, zweite Person, Ende Pflicht) und `/rechte/vorschlaege` (Organisation, Ablaufdatum Pflicht); offene Vorschläge verfallen nach 30 Tagen                                                                                                                         | Im Test |
+| U5  | Die Rollenseite und die Rollen im Benutzerdetail sind danach nur Anzeige; Rechte ausser den Grundrechten vergibt nur noch `/rechte`                                                                                                                                                                                             | Im Test |
+| U6  | Rechte gelten nur mit frischer Bestätigung des zweiten Faktors (höchstens 10 Minuten); danach führt die Administration zur Bestätigungsseite                                                                                                                                                                                    | Im Test |
+| U7  | **Einbahn:** Ist das Modell einmal eingeschaltet, gilt es weiter, auch wenn `GLOSSARY_ACCESS_CORE` wieder `false` ist. Die Systemseite warnt, der Wechsel steht im Sicherheitsprotokoll (`access.core_switch_changed`). Ein Rückweg auf die alten Rollen ist nicht vorgesehen; er bräuchte einen eigenen Entscheid (Auflage 69) | Im Test |
+
+Die Rechte 13 und 14 («Allgemeine Einstellungen», «System und Sicherheit») hat eingeschaltet nur die Betriebsrolle
+`operator`; sie tritt an die Stelle von «Developer». Grundrechte und Servicekonten prüft weiter das Glossary.
