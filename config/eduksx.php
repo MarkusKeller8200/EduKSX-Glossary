@@ -160,7 +160,8 @@ return [
         'previous_keys' => [],
         'path' => env('EDUKSX_ERASURE_PATH'),   // null = storage/app/eduksx/loeschregister
         'targets' => [
-            'account' => ['access_assignments.subject'],
+            // Rollenmodell aus Core (#682, Auflage 71): Zuweisungen, Plattformrollen und Vorschläge eines Kontos
+            'account' => ['access_assignments.subject', 'access_platform_assignments.subject', 'access_role_proposals.subject'],
         ],
     ],
 
