@@ -2,12 +2,14 @@
 
 namespace App\Access;
 
+use App\Access\Schema2\AccessSwitchMail;
 use App\Access\Schema2\Manifest;
 use App\Access\Schema2\PreviousRoles;
 use App\Access\Schema2\RolesBack;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\RequireAssignmentExpiry;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Mail\AccessSwitchNotice;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use Carbon\CarbonImmutable;
@@ -200,6 +202,7 @@ final class CoreAccess
                 self::store(self::SWITCH, true);
                 self::refresh();
                 SecurityEvents::record(null, null, 'access.core_enabled', ['an' => true], 'ok', 'automatisch');
+                AccessSwitchMail::send(AccessSwitchNotice::ENABLED);   // Auflage 70
                 Log::warning('Rechte: Rollenmodell aus eduksx/core eingeschaltet (docs/ROLLEN-RECHTE.md «Umschalten»)');
 
                 return;
@@ -208,6 +211,7 @@ final class CoreAccess
                 self::store(self::SWITCH, $requested);
                 // ausgeschaltet bleibt das Modell des Core wirksam bis glossary:rechte-zurueck; der Wechsel steht im Protokoll
                 SecurityEvents::record(null, null, 'access.core_switch_changed', ['an' => $requested, 'anlass' => $requested ? 'eingeschaltet' : 'ausgeschaltet, Rollenmodell des Core gilt weiter'], 'ok', 'automatisch');
+                AccessSwitchMail::send($requested ? AccessSwitchNotice::SWITCHED_ON : AccessSwitchNotice::SWITCHED_OFF);   // Auflage 70
                 Log::warning($requested ? 'Rechte: Schalter GLOSSARY_ACCESS_CORE wieder eingeschaltet'
                     : 'Rechte: Schalter GLOSSARY_ACCESS_CORE ausgeschaltet; das Rollenmodell des Core gilt bis glossary:rechte-zurueck weiter');
             }
@@ -410,6 +414,9 @@ final class CoreAccess
             $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'warnung', 'hinweis' => 'GLOSSARY_ACCESS_CORE ist aus, das Rollenmodell aus Core gilt aber weiter bis zum Rückweg: php artisan glossary:rechte-zurueck (Vorschau), dann mit --ausfuehren.'];
         } else {
             $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'ok', 'hinweis' => 'Rollenmodell aus Core; Rechte unter /'.self::ADMIN_PATH];
+        }
+        if (trim((string) config('glossary.operations_email', '')) === '') {
+            $out[] = ['pruefung' => 'Meldung an den Plattformbetrieb', 'status' => 'warnung', 'hinweis' => 'GLOSSARY_BETRIEB_EMAIL setzen: Mails zum Umschalten gehen sonst nur an Konten mit Betriebsrolle (Auflage 70).'];
         }
         $problems = AccessManifest::problems((array) config('eduksx.access', []));
         if ($problems !== []) {
