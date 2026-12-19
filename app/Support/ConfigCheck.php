@@ -123,7 +123,7 @@ final class ConfigCheck
             $token === '' ? 'aus' : ($master ? 'Nur auf test setzen – auf dem Master ist die Anmeldung gesperrt.'
                 : (strlen($token) < 32 ? 'Mindestens 32 zufällige Zeichen verwenden.' : 'eingeschaltet')));
 
-        // Rechte (#682): Rollenmodell, Einbahn (Auflage 69), lokaler Betrieb in Produktion
+        // Rechte (#682): Rollenmodell, Rückweg (Auflage 69), lokaler Betrieb in Produktion
         foreach (CoreAccess::checks() as $check) {
             $add('Rechte', $check['pruefung'], $check['status'], $check['hinweis']);
         }

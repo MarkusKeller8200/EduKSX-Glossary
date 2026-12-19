@@ -275,6 +275,43 @@ class RechteUmschaltenTest extends TestCase
         $this->assertFalse(Gate::forUser($admin)->allows('publish'));
     }
 
+    public function test_rueckweg_nur_per_befehl_mit_vorschau(): void
+    {
+        // Auflage 69, Kachel 19.12.2026: Rückweg setzt die bisherigen Rollen aus den wirksamen Zuweisungen des Core
+        $admin = $this->admin();
+        $moderator = $this->userWithRoles([Role::MODERATOR], 'moderation@schule.example');
+        $this->einschalten();
+        $betrieb1 = $this->userWithRoles([Role::USER], 'betrieb1@plattform.example');
+        $betrieb2 = $this->userWithRoles([Role::USER], 'betrieb2@plattform.example');
+        PlatformAssignments::installOperator((string) $betrieb1->id, self::AUFTRAG);
+        PlatformAssignments::installOperator((string) $betrieb2->id, self::AUFTRAG);
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        // nur die Vorschläge des Admins bestätigen; die Moderation bleibt ohne Zuweisung (wie ein Entzug in Core)
+        $until = CarbonImmutable::now('UTC')->addMonths(6);
+        foreach (DB::table('access_role_proposals')->whereNull('organization_id')->where('state', 'open')->where('subject', (string) $admin->id)->pluck('id') as $id) {
+            $assignment = RoleProposals::confirmPlatform((string) $id, (string) $betrieb1->id, $until, true);
+            PlatformAssignments::approve($assignment, (string) $betrieb2->id, true);
+        }
+
+        // solange der Schalter an ist, verweigert der Befehl
+        $this->assertSame(1, Artisan::call('glossary:rechte-zurueck'));
+
+        config(['glossary.access_core' => false]);
+        CoreAccess::refresh();
+        $this->assertSame(0, Artisan::call('glossary:rechte-zurueck'));   // Vorschau ändert nichts
+        $this->assertStringContainsString('moderator', Artisan::output());
+        $this->assertTrue(CoreAccess::active());
+        $this->assertTrue($moderator->fresh()?->roles()->where('key', Role::MODERATOR)->exists());
+
+        $this->assertSame(1, Artisan::call('glossary:rechte-zurueck', ['--ausfuehren' => true]));   // ohne Grund nicht
+        $this->assertSame(0, Artisan::call('glossary:rechte-zurueck', ['--ausfuehren' => true, '--grund' => self::AUFTRAG]));
+        $this->assertFalse(CoreAccess::active());
+        $this->assertTrue($admin->fresh()?->roles()->where('key', Role::ADMIN)->exists());
+        $this->assertFalse($moderator->fresh()?->roles()->where('key', Role::MODERATOR)->exists());
+        $this->assertNotEmpty($this->securityEvents('access.roles_restored'));
+        $this->assertCount(1, $this->securityEvents('access.core_disabled'));
+    }
+
     public function test_kontoloeschung_entfernt_zuweisungen_und_vorschlaege_auch_ausgeschaltet(): void
     {
         // Auflage 71: Löschkette unabhängig vom Schalter

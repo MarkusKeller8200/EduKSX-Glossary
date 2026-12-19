@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Access\Schema2\Manifest;
 use App\Access\Schema2\PreviousRoles;
+use App\Access\Schema2\RolesBack;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\RequireAssignmentExpiry;
 use App\Http\Middleware\RequireTwoFactor;
@@ -42,9 +43,10 @@ use Throwable;
  *
  * - Schalter `GLOSSARY_ACCESS_CORE` (`glossary.access_core`), ab Werk aus. Aus: Rollen und Rechte des Glossary wie
  *   bisher.
- * - Einbahn (Auflage 69): Beim ersten Start mit eingeschaltetem Schalter vermerkt das Glossary den Zeitpunkt in der
+ * - Rückweg (Auflage 69): Beim ersten Start mit eingeschaltetem Schalter vermerkt das Glossary den Zeitpunkt in der
  *   Tabelle `settings` ({@see self::SINCE}). Ist er vermerkt, gilt das Modell des Core weiter, auch wenn der Schalter
- *   wieder aus ist; so kehren entzogene Rechte nicht über die alten Rollen zurück. Die Systemseite warnt dann
+ *   wieder aus ist, bis `glossary:rechte-zurueck --ausfuehren` die bisherigen Rollen aus den Zuweisungen des Core
+ *   neu setzt (Kachel 19.12.2026, {@see RolesBack}); so kehren entzogene Rechte nicht zurück. Die Systemseite warnt dann
  *   ({@see self::checks()}). Erstes Einschalten und jeder spätere Wechsel des Schalters stehen im Sicherheitsprotokoll
  *   mit System als Akteur (Auflage 70).
  *
@@ -94,7 +96,7 @@ final class CoreAccess
         return config('glossary.access_core', false) === true;
     }
 
-    /** Ist das Modell des Core schon einmal eingeschaltet worden (Einbahn)? */
+    /** Ist das Modell des Core eingeschaltet worden und noch nicht per glossary:rechte-zurueck zurückgenommen? */
     public static function remembered(): bool
     {
         if (self::$remembered !== null) {
@@ -198,16 +200,16 @@ final class CoreAccess
                 self::store(self::SWITCH, true);
                 self::refresh();
                 SecurityEvents::record(null, null, 'access.core_enabled', ['an' => true], 'ok', 'automatisch');
-                Log::warning('Rechte: Rollenmodell aus eduksx/core eingeschaltet (Einbahn, docs/ROLLEN-RECHTE.md «Umschalten»)');
+                Log::warning('Rechte: Rollenmodell aus eduksx/core eingeschaltet (docs/ROLLEN-RECHTE.md «Umschalten»)');
 
                 return;
             }
             if ($seen !== $requested) {
                 self::store(self::SWITCH, $requested);
-                // ausgeschaltet bleibt das Modell des Core wirksam (Einbahn); der Wechsel steht im Protokoll
+                // ausgeschaltet bleibt das Modell des Core wirksam bis glossary:rechte-zurueck; der Wechsel steht im Protokoll
                 SecurityEvents::record(null, null, 'access.core_switch_changed', ['an' => $requested, 'anlass' => $requested ? 'eingeschaltet' : 'ausgeschaltet, Rollenmodell des Core gilt weiter'], 'ok', 'automatisch');
                 Log::warning($requested ? 'Rechte: Schalter GLOSSARY_ACCESS_CORE wieder eingeschaltet'
-                    : 'Rechte: Schalter GLOSSARY_ACCESS_CORE ausgeschaltet; das Rollenmodell des Core gilt weiter (Einbahn)');
+                    : 'Rechte: Schalter GLOSSARY_ACCESS_CORE ausgeschaltet; das Rollenmodell des Core gilt bis glossary:rechte-zurueck weiter');
             }
         } catch (Throwable $e) {
             Log::warning('Rechte: Stand des Schalters nicht vermerkt', ['exception' => $e::class]);
@@ -388,7 +390,7 @@ final class CoreAccess
     }
 
     /**
-     * Prüfungen für die Systemseite (Einbahn, Auflage 69; lokaler Betrieb in Produktion, E59).
+     * Prüfungen für die Systemseite (Rückweg, Auflage 69; lokaler Betrieb in Produktion, E59).
      *
      * @return list<array{pruefung: string, status: 'ok'|'warnung'|'fehler', hinweis: string}>
      */
@@ -399,7 +401,7 @@ final class CoreAccess
         }
         $out = [];
         if (! self::requested()) {
-            $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'warnung', 'hinweis' => 'GLOSSARY_ACCESS_CORE ist aus, das Rollenmodell aus Core gilt aber weiter (seit dem ersten Einschalten, Einbahn). Rechte unter «Rechte» vergeben; Rückweg nur nach docs/ROLLEN-RECHTE.md «Umschalten».'];
+            $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'warnung', 'hinweis' => 'GLOSSARY_ACCESS_CORE ist aus, das Rollenmodell aus Core gilt aber weiter bis zum Rückweg: php artisan glossary:rechte-zurueck (Vorschau), dann mit --ausfuehren.'];
         } else {
             $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'ok', 'hinweis' => 'Rollenmodell aus Core; Rechte unter /'.self::ADMIN_PATH];
         }
