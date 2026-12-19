@@ -105,7 +105,7 @@ final class ConfigCheck
 
         // Paare: beide oder keiner
         foreach ([
-            'Spam-Schutz (Turnstile)' => ['glossary.turnstile.site_key', 'glossary.turnstile.secret'],
+            'Spam-Schutz (Turnstile)' => ['eduksx.spam.turnstile.site_key', 'eduksx.spam.turnstile.secret'],
             'Anmeldung mit Microsoft' => ['services.microsoft.client_id', 'services.microsoft.client_secret'],
         ] as $label => [$a, $b]) {
             $hasA = (string) config($a) !== '';

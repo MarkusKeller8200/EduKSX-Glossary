@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Spam-Schutz über die Plattform (#739):** Die Registrierung prüft gegen Spam über den gemeinsamen Baustein der
+  Plattform. Vorgabe ist neu ein Schutz ohne externen Dienst (verstecktes Feld und Mindestzeit zwischen Anzeige und
+  Absenden, ohne Cookie). Cloudflare Turnstile gilt nur noch mit `EDUKSX_SPAM_PROVIDER=turnstile` und beiden Schlüsseln
+  (Freigabe je Instanz, Hinweis in der Datenschutzerklärung); der Server sendet Cloudflare keine IP-Adresse mehr, und
+  ohne Turnstile nennt die Sicherheitsrichtlinie Cloudflare nicht mehr.
 - **Excel und CSV über die Plattform (#738):** Import und Export von Excel- und CSV-Dateien laufen über den gemeinsamen
   Baustein der Plattform; Dateien, Spalten und Meldungen bleiben gleich. Neu weist der Import Tabellen mit mehr als
   16 384 Spalten ab, und Downloads tragen zusätzlich `X-Content-Type-Options: nosniff`.

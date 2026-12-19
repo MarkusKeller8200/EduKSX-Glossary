@@ -45,7 +45,7 @@ class ConfigCheckTest extends TestCase
 
     public function test_halb_eingerichteter_dienst_ist_eine_warnung_ohne_geheimnis(): void
     {
-        config(['glossary.turnstile.site_key' => 'site', 'glossary.turnstile.secret' => '', 'services.microsoft.client_secret' => 'sehr-geheim']);
+        config(['eduksx.spam.turnstile.site_key' => 'site', 'eduksx.spam.turnstile.secret' => '', 'services.microsoft.client_secret' => 'sehr-geheim']);
         $checks = ConfigCheck::run();
 
         $this->assertSame(ConfigCheck::WARNUNG, $this->ergebnis($checks, 'Spam-Schutz'));

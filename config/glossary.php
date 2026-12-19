@@ -76,11 +76,7 @@ return [
         'audit_years' => (int) env('GLOSSARY_RETENTION_AUDIT_YEARS', 1),   // Höchstfrist der Plattform: 1 Jahr (#586)
     ],
 
-    // Spam-Schutz für Formulare (Cloudflare Turnstile, #41); ohne Schlüssel ausgeschaltet (lokal)
-    'turnstile' => [
-        'site_key' => env('TURNSTILE_SITE_KEY'),
-        'secret' => env('TURNSTILE_SECRET_KEY'),
-    ],
+    // Spam-Schutz für Formulare: config/eduksx.php › spam aus Core (#739, EDUKSX_SPAM_PROVIDER)
 
     // Reduzierte Fassung auf GitHub Pages (docs/KONZEPT-HOSTING.md)
     'pages_url' => env('GLOSSARY_PAGES_URL', 'https://markuskeller8200.github.io/EduKSX-Glossary/'),

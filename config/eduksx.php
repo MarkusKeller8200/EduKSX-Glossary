@@ -166,8 +166,8 @@ return [
     | Sicherheitskopfzeilen (API-Standard C6, Plattform §6). frame-src ergänzen nur, wenn das Modul etwas einbettet.
     */
     'security_headers' => [
-        // Turnstile (Registrierung) bettet ein iframe von Cloudflare ein (#397)
-        'frame_src' => ["'self'", 'https://challenges.cloudflare.com'],
+        // Turnstile (Registrierung) ergänzt Core nur, wenn eingeschaltet (SpamGuard::frameSources, #739)
+        'frame_src' => ["'self'"],
         'hsts' => 'max-age=31536000; includeSubDomains',
     ],
 
