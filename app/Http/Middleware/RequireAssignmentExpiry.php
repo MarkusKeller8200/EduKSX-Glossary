@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -33,13 +34,14 @@ final class RequireAssignmentExpiry
 
     private static function applies(Request $request): bool
     {
-        $name = $request->route()?->getName();
+        $route = $request->route();
+        $name = $route instanceof Route ? $route->getName() : null;
         if (! is_string($name) || ! array_key_exists($name, self::STEPS)) {
             return false;
         }
         $step = self::STEPS[$name];
 
-        return $step === null || $request->route('step') === $step;
+        return $step === null || ($route instanceof Route && $route->parameter('step') === $step);
     }
 
     private static function hasExpiry(Request $request): bool

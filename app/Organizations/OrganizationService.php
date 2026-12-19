@@ -5,6 +5,7 @@ namespace App\Organizations;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\CoreAccess;
 use App\Access\RoleManager;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
@@ -980,7 +981,9 @@ final class OrganizationService
     private function grantRole(OrganizationMember $member): void
     {
         $user = $member->user;
-        if (in_array(Role::ORG_ADMIN, $user->roleKeys(), true)) {
+        // Rollenmodell aus Core (#682): Rechte der Organisation kommen aus Zuweisungen unter «Rechte»; die alte Rolle gibt
+        // dann nichts mehr frei und wird weder vergeben noch entzogen. Die Mitgliedschaft wirkt über den Claim.
+        if (CoreAccess::active() || in_array(Role::ORG_ADMIN, $user->roleKeys(), true)) {
             return;
         }
         $this->roles->assign(null, $user, Role::byKey(Role::ORG_ADMIN), self::LABEL);
@@ -990,7 +993,7 @@ final class OrganizationService
     /** Globale Rolle nur entziehen, wenn die Organisation sie vergeben hat. */
     private function revokeRole(OrganizationMember $member): void
     {
-        if (! $member->is_role_granted) {
+        if (! $member->is_role_granted || CoreAccess::active()) {
             return;
         }
         $this->roles->revoke(null, $member->user, Role::byKey(Role::ORG_ADMIN), self::LABEL);
