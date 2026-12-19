@@ -76,11 +76,7 @@ return [
         'audit_years' => (int) env('GLOSSARY_RETENTION_AUDIT_YEARS', 1),   // Höchstfrist der Plattform: 1 Jahr (#586)
     ],
 
-    // Spam-Schutz für Formulare (Cloudflare Turnstile, #41); ohne Schlüssel ausgeschaltet (lokal)
-    'turnstile' => [
-        'site_key' => env('TURNSTILE_SITE_KEY'),
-        'secret' => env('TURNSTILE_SECRET_KEY'),
-    ],
+    // Spam-Schutz für Formulare: config/eduksx.php › spam aus Core (#739, EDUKSX_SPAM_PROVIDER)
 
     // Reduzierte Fassung auf GitHub Pages (docs/KONZEPT-HOSTING.md)
     'pages_url' => env('GLOSSARY_PAGES_URL', 'https://markuskeller8200.github.io/EduKSX-Glossary/'),
@@ -88,9 +84,7 @@ return [
     // Mail-Versand (#219): mit MAIL_MAILER in der Umgebung gilt diese, die Einstellung in der Administration ist gesperrt
     'mail_env' => env('MAIL_MAILER') !== null,
 
-    // Updates (#176, #177, #178): Hinweis auf neue Versionen (GitHub-Releases), Quelle der Releases
-    'update_check' => (bool) env('GLOSSARY_UPDATE_CHECK', true),
-    'update_repo' => env('GLOSSARY_UPDATE_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
+    // Updates (#177, #178); Hinweis auf neue Versionen: config/eduksx.php › system (#740, EDUKSX_UPDATE_CHECK, Opt-in)
     // Zusätzlicher Schlüssel für «Jetzt aktualisieren» (#177); leer = nur Recht «system» mit zweitem Faktor
     'update_key' => env('GLOSSARY_UPDATE_KEY', ''),
     // Vollständiger Dump (#268): Passwort vorschreiben (Vorgabe aus, später an); Passwort für den Befehl ohne Eingabe

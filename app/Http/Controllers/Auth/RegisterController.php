@@ -9,14 +9,13 @@ use App\Mail\ConfirmRegistration;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Support\Registration;
-use App\Support\Turnstile;
+use EduKSX\Core\Spam\SpamGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -38,7 +37,8 @@ class RegisterController extends Controller
         abort_unless(Registration::open(), 404);
 
         return Inertia::render('auth/register', [
-            'turnstile' => Turnstile::siteKey(),
+            // Spam-Schutz aus Core (#739): Vorgabe Honeypot ohne externen Dienst, Turnstile nur nach Freigabe je Instanz
+            'spam' => SpamGuard::fields(),
             'datenschutzVersion' => (string) config('glossary.privacy_version'),
         ]);
     }
@@ -53,13 +53,14 @@ class RegisterController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'datenschutz' => ['accepted'],
             'news' => ['boolean'],
-            'cf-turnstile-response' => ['nullable', 'string', 'max:4000'],
         ], [
             'datenschutz.accepted' => 'Bitte die Kenntnisnahme der Datenschutzerklärung bestätigen.',
         ]);
-        if (! Turnstile::verify($data['cf-turnstile-response'] ?? null, $request->ip())) {
-            throw ValidationException::withMessages(['form' => 'Die Prüfung gegen Spam ist fehlgeschlagen. Bitte nochmals versuchen.']);
+        // Laravel macht aus dem leeren Honeypot-Feld null (ConvertEmptyStringsToNull); SpamGuard erwartet '' (Core #380)
+        if ($request->exists(SpamGuard::HONEYPOT_FIELD) && $request->input(SpamGuard::HONEYPOT_FIELD) === null) {
+            $request->merge([SpamGuard::HONEYPOT_FIELD => '']);
         }
+        SpamGuard::check($request);
 
         $email = strtolower((string) $data['email']);
         $user = User::query()->where('email', $email)->first();

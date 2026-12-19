@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserAudit;
-use App\Support\EnvironmentOverview;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\System\EnvironmentOverview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -44,7 +44,7 @@ class SettingsController extends Controller
             'neuesGeheimnis' => session('neues_geheimnis'),
             // Umgebung nur für Developer (Recht «system»): Infrastruktur, Geheimnisse nur gesetzt / nicht gesetzt
             'umgebung' => Gate::allows('system') ? EnvironmentOverview::items() : null,
-            'ordner' => Gate::allows('system') ? EnvironmentOverview::directory() : null,
+            'ordner' => Gate::allows('system') ? self::directory() : null,
             'protokoll' => self::changes($names),
         ]);
     }
@@ -109,5 +109,13 @@ class SettingsController extends Controller
         }
 
         return back()->with('status', $changed === [] ? 'Keine Änderung.' : count($changed).' Einstellung(en) gespeichert.');
+    }
+
+    /** Ordner der Installation für den Hinweis «so ändern» */
+    private static function directory(): string
+    {
+        $dir = getenv('GLOSSARY_DIR');
+
+        return is_string($dir) && $dir !== '' ? $dir : '/docker/glossary';
     }
 }

@@ -2,7 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Support\ConfigCheck;
+use EduKSX\Core\System\SystemCheck;
+use EduKSX\Core\System\SystemChecks;
 use Illuminate\Console\Command;
 
 /**
@@ -17,14 +18,15 @@ class CheckConfig extends Command
 
     public function handle(): int
     {
-        $checks = ConfigCheck::run();
-        $symbol = [ConfigCheck::OK => 'ok', ConfigCheck::WARNUNG => 'Warnung', ConfigCheck::FEHLER => 'FEHLER'];
+        // Prüfungen aus Core und des Glossary (#740, GlossarySystemChecks)
+        $checks = SystemChecks::run();
+        $symbol = [SystemCheck::OK => 'ok', SystemCheck::WARNING => 'Warnung', SystemCheck::ERROR => 'FEHLER'];
         $this->table(
             ['Bereich', 'Prüfung', 'Ergebnis', 'Hinweis'],
-            array_map(fn (array $c): array => [$c['bereich'], $c['pruefung'], $symbol[$c['status']] ?? $c['status'], $c['hinweis']], $checks),
+            array_map(fn (SystemCheck $c): array => [$c->area, $c->name, $symbol[$c->status], $c->hint], $checks),
         );
 
-        if (ConfigCheck::hasErrors($checks)) {
+        if (SystemChecks::hasErrors($checks)) {
             $this->error('Die Konfiguration hat Fehler.');
 
             return self::FAILURE;

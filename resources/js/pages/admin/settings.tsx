@@ -28,13 +28,15 @@ type Einstellung = {
     herkunft: 'Umgebung' | 'Administration' | 'Vorgabe';
 };
 
+/** Wert der Umgebung aus Core (EnvironmentOverview, #740) */
 type Umgebung = {
     name: string;
-    gruppe: string;
-    geheim: boolean;
-    bedeutung: string;
-    gesetzt: boolean;
-    wert: string | null;
+    group: string;
+    secret: boolean;
+    meaning: string;
+    set: boolean;
+    from_file: boolean;
+    value: string | null;
 };
 
 type Eintrag = {
@@ -174,7 +176,7 @@ function UmgebungListe({
     umgebung: Umgebung[];
     ordner: string;
 }) {
-    const gruppen = [...new Set(umgebung.map((u) => u.gruppe))];
+    const gruppen = [...new Set(umgebung.map((u) => u.group))];
 
     return (
         <section className="mt-12">
@@ -195,7 +197,7 @@ function UmgebungListe({
                     <table className="mt-2 w-full text-sm">
                         <tbody>
                             {umgebung
-                                .filter((u) => u.gruppe === g)
+                                .filter((u) => u.group === g)
                                 .map((u) => (
                                     <tr
                                         key={u.name}
@@ -205,20 +207,22 @@ function UmgebungListe({
                                             {u.name}
                                         </td>
                                         <td className="py-1.5 pr-3 break-all">
-                                            {!u.gesetzt ? (
+                                            {!u.set ? (
                                                 <span className="text-muted-foreground">
                                                     nicht gesetzt (Vorgabe)
                                                 </span>
-                                            ) : u.geheim ? (
+                                            ) : u.secret || u.from_file ? (
                                                 <span className="text-emerald-700 dark:text-emerald-400">
-                                                    gesetzt
+                                                    {u.from_file
+                                                        ? 'gesetzt (aus Datei)'
+                                                        : 'gesetzt'}
                                                 </span>
                                             ) : (
-                                                <code>{u.wert}</code>
+                                                <code>{u.value}</code>
                                             )}
                                         </td>
                                         <td className="py-1.5 text-muted-foreground">
-                                            {u.bedeutung}
+                                            {u.meaning}
                                         </td>
                                     </tr>
                                 ))}

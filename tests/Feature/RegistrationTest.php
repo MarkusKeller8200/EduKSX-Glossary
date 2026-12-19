@@ -122,13 +122,63 @@ class RegistrationTest extends TestCase
         $this->mailOn();
         $this->post('/registrieren', [...self::FORM, 'datenschutz' => false])->assertSessionHasErrors('datenschutz');
 
-        config(['glossary.turnstile.site_key' => 'site', 'glossary.turnstile.secret' => 'secret']);
+        // Turnstile (#739: nur nach Freigabe je Instanz) über SpamGuard aus Core
+        config(['eduksx.spam.provider' => 'turnstile', 'eduksx.spam.turnstile.site_key' => 'site', 'eduksx.spam.turnstile.secret' => 'secret']);
+        $this->get('/registrieren')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('spam.provider', 'turnstile')->where('spam.site_key', 'site')->missing('spam.secret'));
         Http::fake(['challenges.cloudflare.com/*' => Http::sequence()->push(['success' => false])->push(['success' => true])]);
         $this->post('/registrieren', [...self::FORM, 'cf-turnstile-response' => 'token'])->assertSessionHasErrors('form');
         $this->assertSame(0, User::query()->count());
 
         $this->post('/registrieren', [...self::FORM, 'cf-turnstile-response' => 'token'])->assertSessionHasNoErrors();
         $this->assertSame(1, User::query()->count());
+        Http::assertSent(fn ($request): bool => ! array_key_exists('remoteip', $request->data()));
+    }
+
+    /** #739: Vorgabe Honeypot ohne externen Dienst – Bots (Feld gefüllt, zu schnell, ohne Zeitpunkt) werden abgewiesen. */
+    public function test_honeypot_weist_bots_ab_und_laesst_personen_durch(): void
+    {
+        $this->mailOn();
+        config(['eduksx.spam.provider' => 'honeypot']);
+        Http::fake();
+        $spam = null;
+        $this->get('/registrieren')->assertOk()->assertInertia(function (Assert $p) use (&$spam) {
+            $p->where('spam.provider', 'honeypot')->etc();
+            $spam = $p->toArray()['props']['spam'];
+        });
+        $this->assertIsArray($spam);
+        $time = (string) $spam['time'];
+
+        $this->post('/registrieren', self::FORM)->assertSessionHasErrors('form');
+        $this->post('/registrieren', [...self::FORM, 'eduksx_form_time' => $time])->assertSessionHasErrors('form');
+        $this->travel(5)->seconds();
+        $this->post('/registrieren', [...self::FORM, 'eduksx_form_time' => $time, 'eduksx_website' => 'https://spam.example'])->assertSessionHasErrors('form');
+        $this->assertSame(0, User::query()->count());
+
+        $this->post('/registrieren', [...self::FORM, 'eduksx_form_time' => $time, 'eduksx_website' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(1, User::query()->count());
+        Http::assertNothingSent();
+    }
+
+    /** Richtlinie aus Core (frame-src) und Glossary (script-src, connect-src) der Registrierungsseite. */
+    private function policies(): string
+    {
+        $headers = $this->get('/registrieren')->assertOk()->headers;
+
+        return $headers->get('Content-Security-Policy').' '.$headers->get('Content-Security-Policy-Report-Only');
+    }
+
+    /** #739: Ohne eingeschaltetes Turnstile nennt die Sicherheitsrichtlinie Cloudflare nicht. */
+    public function test_ohne_turnstile_kein_cloudflare_in_der_richtlinie(): void
+    {
+        $this->mailOn();
+        config(['eduksx.spam.provider' => 'honeypot', 'eduksx.spam.turnstile.site_key' => 'site', 'eduksx.spam.turnstile.secret' => 'secret']);
+        $csp = $this->policies();
+        $this->assertStringNotContainsString('challenges.cloudflare.com', $csp);
+
+        config(['eduksx.spam.provider' => 'turnstile']);
+        $csp = $this->policies();
+        $this->assertStringContainsString('challenges.cloudflare.com', $csp);
     }
 
     public function test_passwort_vergessen(): void

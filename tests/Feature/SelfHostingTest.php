@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Support\ConfigCheck;
+use EduKSX\Core\System\SystemCheck;
+use EduKSX\Core\System\SystemChecks;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -24,12 +25,12 @@ class SelfHostingTest extends TestCase
         parent::tearDown();
     }
 
-    /** @param  list<array{bereich: string, pruefung: string, status: string, hinweis: string}>  $checks */
+    /** @param  list<SystemCheck>  $checks */
     private function ergebnis(array $checks, string $pruefung): string
     {
         foreach ($checks as $c) {
-            if ($c['pruefung'] === $pruefung) {
-                return $c['status'];
+            if ($c->name === $pruefung) {
+                return $c->status;
             }
         }
         $this->fail("Prüfung «{$pruefung}» fehlt.");
@@ -52,13 +53,13 @@ class SelfHostingTest extends TestCase
 
     public function test_stand_der_sicherung_ausser_haus(): void
     {
-        $this->assertSame(ConfigCheck::OK, $this->ergebnis(ConfigCheck::run(), 'Sicherung ausser Haus'));
+        $this->assertSame(SystemCheck::OK, $this->ergebnis(SystemChecks::run(), 'Sicherung ausser Haus'));
 
         File::ensureDirectoryExists($this->dir);
         file_put_contents($this->dir.'/sicherung.json', json_encode(['am' => now()->subDays(3)->toIso8601String(), 'ergebnis' => 'ok']));
-        $this->assertSame(ConfigCheck::WARNUNG, $this->ergebnis(ConfigCheck::run(), 'Sicherung ausser Haus'));
+        $this->assertSame(SystemCheck::WARNING, $this->ergebnis(SystemChecks::run(), 'Sicherung ausser Haus'));
 
         file_put_contents($this->dir.'/sicherung.json', json_encode(['am' => now()->toIso8601String(), 'ergebnis' => 'fehler', 'meldung' => 'Ziel nicht erreichbar']));
-        $this->assertSame(ConfigCheck::FEHLER, $this->ergebnis(ConfigCheck::run(), 'Sicherung ausser Haus'));
+        $this->assertSame(SystemCheck::ERROR, $this->ergebnis(SystemChecks::run(), 'Sicherung ausser Haus'));
     }
 }

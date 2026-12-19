@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use EduKSX\Core\Spam\SpamGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,17 +59,18 @@ class ContentSecurityPolicy
     /** @return list<string> */
     public static function policy(string $nonce): array
     {
-        $turnstile = 'https://challenges.cloudflare.com';
+        // Cloudflare nur, wenn Turnstile eingeschaltet ist (#739); sonst kein externer Dienst in der Richtlinie
+        $turnstile = implode(' ', SpamGuard::frameSources());
 
         return [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$nonce}' {$turnstile}",
+            trim("script-src 'self' 'nonce-{$nonce}' {$turnstile}"),
             "style-src 'self' 'nonce-{$nonce}'",
             // React setzt Stile als Attribut (style="…"); das erlaubt keine Scripts
             "style-src-attr 'unsafe-inline'",
             "img-src 'self' data: blob:",
             "font-src 'self' data:",
-            "connect-src 'self' {$turnstile}",
+            trim("connect-src 'self' {$turnstile}"),
             "worker-src 'self'",
             "manifest-src 'self'",
             "form-action 'self' https://login.microsoftonline.com",

@@ -12,8 +12,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\ExportController;
 use App\Models\ImportBatch;
 use App\Models\Term;
-use App\Support\Download;
-use App\Support\SpreadsheetReader;
+use EduKSX\Core\Spreadsheet\Download;
+use EduKSX\Core\Spreadsheet\SpreadsheetException;
+use EduKSX\Core\Spreadsheet\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -23,7 +24,6 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
@@ -105,7 +105,7 @@ class ExcelController extends Controller
             $table = SpreadsheetReader::read((string) $file->getRealPath(), $file->getClientOriginalName(), [
                 ...ExcelFormat::header(), ...ExcelFormat::OLD_COLUMNS, ...ExcelFormat::INTRANET_FULL,
             ]);
-        } catch (RuntimeException $e) {
+        } catch (SpreadsheetException $e) {
             throw ValidationException::withMessages(['datei' => $e->getMessage()]);
         }
         $old = array_values(array_intersect(ExcelFormat::OLD_COLUMNS, $table['header']));
