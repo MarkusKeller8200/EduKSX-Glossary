@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Organizations\PlatformChange;
 use App\Support\CoreBackup;
+use App\Support\GlossarySystemChecks;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\PlatformRoleGranted;
@@ -53,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Systemseite (#740): Prüfungen des Glossary zusätzlich zu denen aus Core
+        GlossarySystemChecks::register();
         $this->configureDefaults();
 
         // Datenklassen und Änderungsverlauf aus eduksx/core (#696): Liste des Glossary anmelden, Akteur wie im Journal

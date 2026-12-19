@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Support\Settings;
-use App\Support\UpdateCheck;
 use App\Support\UpdateJobs;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -19,7 +18,8 @@ class UpdatesTest extends TestCase
     {
         parent::setUp();
         File::deleteDirectory(UpdateJobs::dir());
-        config(['glossary.version' => '0.9.1', 'glossary.update_check' => true, 'glossary.update_key' => '']);
+        // Opt-in je Instanz (#740): Hinweis aus Core nur mit EDUKSX_UPDATE_CHECK=true
+        config(['glossary.version' => '0.9.1', 'eduksx.version' => '0.9.1', 'eduksx.system.update_check' => true, 'glossary.update_key' => '']);
         Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v0.9.2'])]);
     }
 
@@ -37,20 +37,24 @@ class UpdatesTest extends TestCase
 
     public function test_neue_version_wird_erkannt(): void
     {
-        $status = UpdateCheck::status();
+        $status = UpdateJobs::status();
 
-        $this->assertTrue($status['neu']);
-        $this->assertSame('0.9.2', $status['neueste']);
-        $this->assertSame('korrektur', $status['art']);
-        $this->assertSame('funktion', UpdateCheck::kind('0.9.1', '0.10.0'));
-        $this->assertSame('hauptversion', UpdateCheck::kind('0.9.1', '1.0.0'));
+        $this->assertTrue($status['newer']);
+        $this->assertSame('0.9.2', $status['latest']);
+        $this->assertSame('patch', $status['kind']);
     }
 
     public function test_pruefung_ausgeschaltet_fragt_nicht_nach(): void
     {
-        config(['glossary.update_check' => false]);
+        config(['eduksx.system.update_check' => false]);
+        $this->assertNull(UpdateJobs::latest());
+        $this->assertFalse(UpdateJobs::status()['enabled']);
 
-        $this->assertNull(UpdateCheck::latest());
+        // Opt-in an, aber in den Einstellungen ausgeschaltet
+        config(['eduksx.system.update_check' => true]);
+        Settings::set($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'), ['updates.check' => false]);
+        Settings::flush();
+        $this->assertNull(UpdateJobs::latest());
         Http::assertNothingSent();
     }
 
@@ -70,7 +74,7 @@ class UpdatesTest extends TestCase
         $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'dev@example.org'));
 
         $this->get('/admin/system')->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->where('update.neu', true)->where('update.dienst', true));
+            ->where('update.newer', true)->where('update.dienst', true));
         $this->post('/admin/system/update', ['ziel' => '0.9.2'])->assertSessionHasNoErrors();
 
         $this->assertSame('0.9.2', UpdateJobs::pending()['ziel'] ?? null);

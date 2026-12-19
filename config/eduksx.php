@@ -165,6 +165,38 @@ return [
     // Spam-Schutz (#739): Block `spam` kommt unverändert aus Core (EDUKSX_SPAM_PROVIDER, Vorgabe honeypot)
 
     /*
+    | Systemseite (#740, Core System\SystemOverview): eingebaute Prüfungen aus Core, eigene über
+    | App\Support\GlossarySystemChecks. Werte der Umgebung: Core bringt die gemeinsamen, hier nur die des Glossary
+    | ([Name, Gruppe, geheim, Bedeutung]). Hinweis auf neue Versionen: Opt-in je Instanz (Entscheid 18.12.2026) mit
+    | EDUKSX_UPDATE_CHECK=true; die Einstellung «Auf neue Versionen prüfen» kann ihn zusätzlich ausschalten.
+    */
+    'system' => [
+        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'database', 'storage', 'mail', 'queue', 'health', 'backup', 'erasure', 'ident_reconciliation', 'platform_audit'],
+        'environment' => [
+            ['GLOSSARY_HOST', 'Anwendung', false, 'Adresse der Instanz (APP_URL wird daraus gebildet)'],
+            ['GLOSSARY_IMAGE', 'Anwendung', false, 'Image und Version des Containers'],
+            ['GLOSSARY_REDIRECT_HOST', 'Anwendung', false, 'frühere Adresse, die weiterleitet'],
+            ['DB_SCHEMA', 'Datenbank', false, 'Schema auf PostgreSQL'],
+            ['LOG_FORMAT', 'Betrieb', false, 'json = eine Zeile JSON je Eintrag'],
+            ['GLOSSARY_DEV_BACKUPS', 'Betrieb', false, 'Sicherung (Restore) in der Administration – nur auf dev'],
+            ['GLOSSARY_DUMP_PASSWORD', 'Betrieb', true, 'Passwort für glossary:dump ohne Eingabe'],
+            ['GLOSSARY_DUMP_REQUIRE_PASSWORD', 'Betrieb', false, 'Dumps nur mit Passwort (sperrt die Einstellung)'],
+            ['GLOSSARY_METRICS_TOKEN', 'Betrieb', true, 'Token für /metrics (sperrt die Einstellung)'],
+            ['GLOSSARY_SOURCE_URL', 'Betrieb', false, 'Quellcode-Link (sperrt die Einstellung)'],
+            ['GLOSSARY_UPDATE_KEY', 'Betrieb', true, 'Schlüssel des Update-Dienstes'],
+            ['EDUKSX_UPDATE_CHECK', 'Betrieb', false, 'true = auf neue Versionen prüfen (Opt-in)'],
+            ['EDUKSX_UPDATE_REPO', 'Betrieb', false, 'Repository der Releases (owner/name)'],
+            ['EDUKSX_SPAM_PROVIDER', 'Anmeldung', false, 'Spam-Schutz der Registrierung: honeypot, turnstile oder none'],
+            ['TURNSTILE_SITE_KEY', 'Anmeldung', false, 'Turnstile: öffentlicher Schlüssel (nur nach Freigabe)'],
+            ['TURNSTILE_SECRET_KEY', 'Anmeldung', true, 'Turnstile: geheimer Schlüssel'],
+            ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
+            ['MICROSOFT_CLIENT_SECRET', 'Anmeldung', true, 'Geheimnis der Anmeldung mit Microsoft'],
+        ],
+        'update_check' => (bool) env('EDUKSX_UPDATE_CHECK', false),
+        'update_repo' => env('EDUKSX_UPDATE_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
+    ],
+
+    /*
     | Sicherheitskopfzeilen (API-Standard C6, Plattform §6). frame-src ergänzen nur, wenn das Modul etwas einbettet.
     */
     'security_headers' => [

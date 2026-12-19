@@ -67,8 +67,8 @@ Ohne Proxy-Baustein lauscht die App nur auf `127.0.0.1:8080` – dann leitet ein
 - **Proxy:** `HTTPS_PROXY`/`HTTP_PROXY` in `.env`, Baustein `compose.schulnetz.yaml`.
 - **Eigene Zertifizierungsstelle:** Zertifikate (PEM, Endung `.crt`) in den Ordner `ca/` legen, dann
   `docker compose up -d`. Sie gelten zusätzlich zu den üblichen, z. B. für die Anmeldung über den OIDC-Dienst der Schule.
-- **Ohne Internet:** Offline-Paket nur auf Wunsch (Entscheid 12.11.2026). Bis dahin: Hinweis auf neue Versionen
-  ausschalten (`GLOSSARY_UPDATE_CHECK=false`).
+- **Ohne Internet:** Offline-Paket nur auf Wunsch (Entscheid 12.11.2026). Der Hinweis auf neue Versionen ist
+  ab Werk aus; nur mit Internet `EDUKSX_UPDATE_CHECK=true` setzen.
 
 ## Abgleich mit dem öffentlichen Glossary
 

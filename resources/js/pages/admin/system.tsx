@@ -23,17 +23,18 @@ type Mail = {
     queue: string;
 };
 
+/** Prüfung aus Core (SystemCheck, #740) */
 type Pruefung = {
-    bereich: string;
-    pruefung: string;
-    status: 'ok' | 'warnung' | 'fehler';
-    hinweis: string;
+    area: string;
+    name: string;
+    status: 'ok' | 'warning' | 'error';
+    hint: string;
 };
 
 const STATUS: Record<Pruefung['status'], string> = {
     ok: 'ok',
-    warnung: 'Warnung',
-    fehler: 'Fehler',
+    warning: 'Warnung',
+    error: 'Fehler',
 };
 
 /** Systemseite (#40, #196): E-Mail-Versand und Konfiguration prüfen. Zugangsdaten stehen nur in der Umgebung des Servers. */
@@ -115,21 +116,21 @@ export default function System({
                     <tbody>
                         {pruefung.map((p) => (
                             <tr
-                                key={`${p.bereich}-${p.pruefung}`}
+                                key={`${p.area}-${p.name}`}
                                 className="border-t border-border align-top"
                             >
                                 <td className="py-1.5 pr-3">
                                     <span className="text-muted-foreground">
-                                        {p.bereich}:
+                                        {p.area}:
                                     </span>{' '}
-                                    {p.pruefung}
+                                    {p.name}
                                 </td>
                                 <td className="py-1.5 pr-3">
                                     <Badge
                                         variant={
-                                            p.status === 'fehler'
+                                            p.status === 'error'
                                                 ? 'destructive'
-                                                : p.status === 'warnung'
+                                                : p.status === 'warning'
                                                   ? 'outline'
                                                   : 'secondary'
                                         }
@@ -138,7 +139,7 @@ export default function System({
                                     </Badge>
                                 </td>
                                 <td className="py-1.5 text-muted-foreground">
-                                    {p.hinweis}
+                                    {p.hint}
                                 </td>
                             </tr>
                         ))}

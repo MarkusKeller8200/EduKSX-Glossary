@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Systemseite über die Plattform (#740):** Prüfungen, Werte der Umgebung und Hinweis auf neue Versionen kommen aus dem
+  gemeinsamen Baustein der Plattform; das Glossary ergänzt eigene Prüfungen (Sicherungen, Testkonten, Dienste).
+  `glossary:pruefen` bleibt. Der Hinweis auf neue Versionen ist neu Opt-in je Instanz (`EDUKSX_UPDATE_CHECK=true`,
+  Quelle `EDUKSX_UPDATE_REPO`; ersetzt `GLOSSARY_UPDATE_CHECK`/`GLOSSARY_UPDATE_REPO`), die Einstellung «Auf neue
+  Versionen prüfen» schaltet ihn zusätzlich aus. Werte aus einer Datei (`*_FILE`) zeigen nur noch «gesetzt (aus Datei)»
+  ohne Pfad.
 - **Spam-Schutz über die Plattform (#739):** Die Registrierung prüft gegen Spam über den gemeinsamen Baustein der
   Plattform. Vorgabe ist neu ein Schutz ohne externen Dienst (verstecktes Feld und Mindestzeit zwischen Anzeige und
   Absenden, ohne Cookie). Cloudflare Turnstile gilt nur noch mit `EDUKSX_SPAM_PROVIDER=turnstile` und beiden Schlüsseln
