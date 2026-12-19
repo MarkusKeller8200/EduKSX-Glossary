@@ -133,7 +133,9 @@ return [
         'work_path' => env('EDUKSX_BACKUP_WORK_PATH'),          // null = storage/app/eduksx/sicherungen-arbeit
         'operation_path' => env('EDUKSX_BACKUP_OPERATION_PATH'),
         'environments' => ['dev', 'test', 'staging', 'prod'],
-        'skip_tables' => ['sessions', 'cache', 'cache_locks'],
+        // Tabellen von Litestream (prod) nie sichern (#747); nicht in keep_tables, sonst wiese ein Umzug sie als
+        // «nicht leer» ab. Sicherungen mit diesen Tabellen gibt es nur auf test (0.23.0-beta.3).
+        'skip_tables' => ['sessions', 'cache', 'cache_locks', '_litestream_lock', '_litestream_seq'],
         'keep_tables' => [],
         'download_middleware' => null,
         'download_limit' => 2,

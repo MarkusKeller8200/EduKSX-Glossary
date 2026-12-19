@@ -170,6 +170,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Datensicherung ohne Litestream-Tabellen (#747):** Die Sicherung über den Core lässt `_litestream_lock` und
+  `_litestream_seq` aus, damit eine Wiederherstellung auf prod Litestream nicht stört.
+
 - **Protokoll ohne Adressen (#733):** Eine Änderung der E-Mail-Adresse steht im Protokoll nur noch als «geändert»;
   frühere Einträge verlieren die Adressen (Migration, Zählung als Eintrag «Protokoll bereinigt»). Beim Löschen eines
   Kontos zeigt kein Eintrag im Protokoll und im Protokoll der Servicekonten mehr auf das Konto. Ein fehlgeschlagener
