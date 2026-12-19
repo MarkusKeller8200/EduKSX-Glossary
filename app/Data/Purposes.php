@@ -62,7 +62,7 @@ final class Purposes
             'basis' => 'Pflicht zur Informationssicherheit (Rechte nur nach Bedarf, befristet, nachvollziehbar); nur bei eingeschaltetem Schalter GLOSSARY_ACCESS_CORE beschrieben',
             'scope' => 'Plattform/intern; Organisation',
             'subjects' => 'Personen mit Rechten in der Redaktion, Verwaltung oder einer Organisation sowie die Personen, die vergeben oder bestätigen',
-            'recipients' => 'Plattformbetrieb; Benutzerverwaltung; Organisations-Admins für die eigene Organisation',
+            'recipients' => 'Plattformbetrieb; Benutzerverwaltung; Organisations-Admins für die eigene Organisation; Mail ohne Namen an den Plattformbetrieb (Funktionsadresse und Konten mit Betriebsrolle) beim Umschalten und beim Rückweg',
             'retention' => 'Zuweisungen und Plattformrollen 5 Jahre nach Ende; offene Vorschläge verfallen nach 30 Tagen, entschiedene nach 1 Jahr gelöscht; Auskunft zu zweit höchstens 24 Stunden; Notfallzugriffe 5 Jahre nach Ende; beim Löschen eines Kontos sofort entfernt',
             'tables' => [
                 'access_states', 'access_state_entries', 'access_assignments', 'access_mappings', 'access_manifest_releases',
