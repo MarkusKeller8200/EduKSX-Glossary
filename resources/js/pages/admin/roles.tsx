@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { palette } from '@/lib/colors';
 import { cn } from '@/lib/utils';
+import CoreRightsNotice from '@/components/core-rights-notice';
 
 type Rolle = {
     id: string;
@@ -56,10 +57,12 @@ export default function Roles({
     rollen,
     rechte,
     developer,
+    rechte_core: rechteCore = null,
 }: {
     rollen: Rolle[];
     rechte: Recht[];
     developer: boolean;
+    rechte_core?: string | null;
 }) {
     return (
         <>
@@ -84,6 +87,8 @@ export default function Roles({
                 Faktor.
             </p>
 
+            <CoreRightsNotice pfad={rechteCore} />
+
             <Hierarchie rollen={rollen} rechte={rechte} />
 
             <h2 className="mt-8 text-lg font-semibold">Rechte je Rolle</h2>
@@ -95,11 +100,12 @@ export default function Roles({
                         rolle={r}
                         rechte={rechte}
                         developer={developer}
+                        nurAnzeige={rechteCore !== null}
                     />
                 ))}
             </div>
 
-            <NeueRolle />
+            {rechteCore === null ? <NeueRolle /> : null}
         </>
     );
 }
@@ -201,14 +207,17 @@ function RolleKarte({
     rolle,
     rechte,
     developer,
+    nurAnzeige = false,
 }: {
     rolle: Rolle;
     rechte: Recht[];
     developer: boolean;
+    nurAnzeige?: boolean;
 }) {
     const form = useForm<{ rechte: string[] }>({ rechte: rolle.rechte });
     const errors = form.errors as Record<string, string | undefined>;
     const gesperrt = (r: Recht) =>
+        nurAnzeige ||
         rolle.system ||
         r.klasse === 'system' ||
         (!developer &&

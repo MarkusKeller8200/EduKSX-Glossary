@@ -1,0 +1,429 @@
+<?php
+
+namespace App\Access;
+
+use App\Access\Schema2\Manifest;
+use App\Access\Schema2\PreviousRoles;
+use App\Http\Middleware\EnsureAccountActive;
+use App\Http\Middleware\RequireAssignmentExpiry;
+use App\Http\Middleware\RequireTwoFactor;
+use App\Models\User;
+use App\Organizations\OrganizationService;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\AccessAdmin;
+use EduKSX\Core\Access\AccessAudit;
+use EduKSX\Core\Access\AccessGates;
+use EduKSX\Core\Access\AccessManifest;
+use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\Assignment;
+use EduKSX\Core\Access\LocalClaim;
+use EduKSX\Core\Access\PlatformAssignments;
+use EduKSX\Core\Access\PlatformClaim;
+use EduKSX\Core\Access\RoleClaim;
+use EduKSX\Core\Access\RoleProposals;
+use EduKSX\Core\Access\RoleTakeoverSource;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Http\Middleware\EnsureRecentTwoFactor;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+/**
+ * Umschalten der Rechte auf das Rollenmodell aus eduksx/core (#682, docs/PLAN-RECHTE-MATRIX-2026-12.md Abschnitt 8).
+ *
+ * Einzige Stelle, die entscheidet, welches Modell gilt ({@see self::active()}):
+ *
+ * - Schalter `GLOSSARY_ACCESS_CORE` (`glossary.access_core`), ab Werk aus. Aus: Rollen und Rechte des Glossary wie
+ *   bisher.
+ * - Einbahn (Auflage 69): Beim ersten Start mit eingeschaltetem Schalter vermerkt das Glossary den Zeitpunkt in der
+ *   Tabelle `settings` ({@see self::SINCE}). Ist er vermerkt, gilt das Modell des Core weiter, auch wenn der Schalter
+ *   wieder aus ist; so kehren entzogene Rechte nicht über die alten Rollen zurück. Die Systemseite warnt dann
+ *   ({@see self::checks()}). Erstes Einschalten und jeder spätere Wechsel des Schalters stehen im Sicherheitsprotokoll
+ *   mit System als Akteur (Auflage 70).
+ *
+ * Eingeschaltet:
+ *
+ * - {@see self::apply()} setzt die Konfiguration des Core: Manifest nach Schema 2 ({@see Manifest::definition()}),
+ *   lokaler Sperrstand, Zuordnung je Organisation, Betriebsrolle `operator`, Vergabe der Moderation mit `users.manage`
+ *   (RO13), Seiten «Rechte» unter `/rechte` hinter Anmeldung, aktivem Konto, zweitem Faktor und frischer Bestätigung
+ *   (Auflage 73).
+ * - {@see self::boot()} meldet die Gates des Core an (`AccessGates::register`) mit dem lokalen Claim: Organisation aus
+ *   der aktiven Mitgliedschaft, Zeitpunkt der letzten Bestätigung mit dem zweiten Faktor (Step-up), nicht der
+ *   Anmeldung; ohne aktive Organisation keine Rechte der Organisation; Rechte der Plattform über den Claim der
+ *   Plattform (Auflage 74).
+ * - Die bisherigen Gates (`edit-terms`, `moderate` …) bleiben mit ihren Namen und zeigen über {@see self::allows()}
+ *   auf die Rechte des Manifests ({@see Manifest::PERMISSIONS}). Grundrechte und Servicekonten prüft weiter das
+ *   Glossary (S4).
+ * - {@see self::permissionsOf()} liefert die Rechte, die ein Konto über wirksame Zuweisungen hat (Anzeige, Menüs,
+ *   `User::permissions()`); ausgeübt wird ein Recht nur über das Gate mit frischer Bestätigung.
+ */
+final class CoreAccess
+{
+    /** Einstellung: Zeitpunkt (ISO 8601) des ersten Starts mit eingeschaltetem Schalter. */
+    public const SINCE = 'access.core_since';
+
+    /** Einstellung: zuletzt gesehener Stand des Schalters (für den Eintrag bei einem Wechsel, Auflage 70). */
+    public const SWITCH = 'access.core_switch';
+
+    /** Pfad der Seiten «Rechte» aus dem Core (S5). */
+    public const ADMIN_PATH = 'rechte';
+
+    private const SETTINGS_TABLE = 'settings';
+
+    private static ?bool $remembered = null;
+
+    /** Anwendung, für die boot() schon lief (je Instanz einmal, auch über Tests hinweg). */
+    private static ?int $booted = null;
+
+    /** Gilt das Rollenmodell des Core? Einzige Stelle der Entscheidung (Auflage 69). */
+    public static function active(): bool
+    {
+        return self::requested() || self::remembered();
+    }
+
+    /** Ist der Schalter `GLOSSARY_ACCESS_CORE` gesetzt? */
+    public static function requested(): bool
+    {
+        return config('glossary.access_core', false) === true;
+    }
+
+    /** Ist das Modell des Core schon einmal eingeschaltet worden (Einbahn)? */
+    public static function remembered(): bool
+    {
+        if (self::$remembered !== null) {
+            return self::$remembered;
+        }
+        try {
+            $value = DB::table(self::SETTINGS_TABLE)->where('key', self::SINCE)->value('value');
+        } catch (Throwable) {
+            return false;   // vor der Migration (erster Start, Build ohne Datenbank): nichts vermerkt, nichts merken
+        }
+
+        return self::$remembered = is_string($value) && $value !== '';
+    }
+
+    /** Zwischenspeicher des Vermerks verwerfen (Tests, nach dem Vermerken). */
+    public static function refresh(): void
+    {
+        self::$remembered = null;
+    }
+
+    /**
+     * Konfiguration des Core für das Rollenmodell setzen. Im `register()` aufgerufen, damit der Core seine Routen und
+     * den Zeitplan danach ausrichtet.
+     */
+    public static function apply(): void
+    {
+        config([
+            'eduksx.access' => Manifest::definition(),
+            'eduksx.access_state.enabled' => true,
+            'eduksx.access_state.local' => true,
+            'eduksx.access_mappings.enabled' => true,
+            'eduksx.access_platform.operator_role' => Manifest::PLATFORM_OPERATOR_ROLE,
+            'eduksx.access_platform.grant_ability' => Manifest::GRANT_ABILITY,
+            'eduksx.access_admin.enabled' => true,
+            'eduksx.access_admin.path' => self::ADMIN_PATH,
+            // Auflage 73: Anmeldung, aktives Konto, zweiter Faktor eingerichtet und frisch bestätigt; Auflage 72
+            'eduksx.access_admin.middleware' => ['web', 'auth', EnsureAccountActive::class, RequireTwoFactor::class,
+                EnsureRecentTwoFactor::class, RequireAssignmentExpiry::class],
+            // Bestätigung mit dem zweiten Faktor (Step-up) aus dem Core; nach Ablauf führt RequireTwoFactor dorthin
+            'eduksx.step_up.routes' => true,
+            'eduksx.step_up.middleware' => ['web', 'auth', EnsureAccountActive::class],
+            'eduksx.step_up.home' => '/admin',
+        ]);
+    }
+
+    /**
+     * Gates, Protokoll, Kontext der Seiten «Rechte» und Quelle der Übernahme anmelden (im `boot()`). Danach vermerkt
+     * das Glossary den Stand des Schalters ({@see self::remember()}).
+     */
+    public static function boot(): void
+    {
+        if (self::$booted !== spl_object_id(app())) {
+            self::$booted = spl_object_id(app());
+            // jede Entscheidung über ein Recht der Plattform steht im Sicherheitsprotokoll (R43); ohne Protokoll verweigert der Core
+            AccessAudit::toSecurityLog();
+            AccessGates::register(fn (mixed $user): ?RoleClaim => self::claimOf($user), fn (mixed $user): ?PlatformClaim => self::platformClaimOf($user));
+            AccessAdmin::using(function (Request $request): ?array {
+                $user = $request->user();
+                if (! $user instanceof User || ! $user->isActive()) {
+                    return null;
+                }
+
+                // Organisations-Admins sehen nur die eigene Organisation (Auflage 73): die aktive Mitgliedschaft
+                return ['organization' => self::organizationOf($user), 'account' => (string) $user->id];
+            });
+            // Übernahme nur bei eingeschaltetem Modell (S6); die Ausgabe des Befehls nennt nur Anzahlen (Auflage 15)
+            app()->bind(RoleTakeoverSource::class, PreviousRoles::class);
+        }
+        if (app()->runningInConsole()) {
+            try {
+                // Zuordnung der bisherigen Rollen aus der Datenbank (U1); nur für den Befehl der Übernahme nötig
+                if (Schema::hasTable('roles')) {
+                    config(['eduksx.access_takeover.map' => PreviousRoles::map()]);
+                }
+            } catch (Throwable) {
+                // vor der Migration: keine Zuordnung, der Befehl meldet das selbst
+            }
+        }
+        self::remember();
+    }
+
+    /**
+     * Stand des Schalters vermerken (Auflagen 69, 70): beim ersten Einschalten den Zeitpunkt, bei jedem Wechsel einen
+     * Eintrag im Sicherheitsprotokoll mit System als Akteur. Ohne Tabelle (vor der Migration) geschieht nichts.
+     */
+    public static function remember(): void
+    {
+        try {
+            if (! Schema::hasTable(self::SETTINGS_TABLE) || ! SecurityLog::installed()) {
+                return;
+            }
+            $requested = self::requested();
+            $since = DB::table(self::SETTINGS_TABLE)->where('key', self::SINCE)->value('value');
+            $seen = DB::table(self::SETTINGS_TABLE)->where('key', self::SWITCH)->value('value');
+            $seen = is_string($seen) ? json_decode($seen, true) : null;
+            if ((! is_string($since) || $since === '') && ! $requested) {
+                return;   // nie eingeschaltet: nichts zu vermerken
+            }
+            if (! is_string($since) || $since === '') {
+                self::store(self::SINCE, CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z'));
+                self::store(self::SWITCH, true);
+                self::refresh();
+                SecurityEvents::record(null, null, 'access.core_enabled', ['an' => true], 'ok', 'automatisch');
+                Log::warning('Rechte: Rollenmodell aus eduksx/core eingeschaltet (Einbahn, docs/ROLLEN-RECHTE.md «Umschalten»)');
+
+                return;
+            }
+            if ($seen !== $requested) {
+                self::store(self::SWITCH, $requested);
+                // ausgeschaltet bleibt das Modell des Core wirksam (Einbahn); der Wechsel steht im Protokoll
+                SecurityEvents::record(null, null, 'access.core_switch_changed', ['an' => $requested, 'anlass' => $requested ? 'eingeschaltet' : 'ausgeschaltet, Rollenmodell des Core gilt weiter'], 'ok', 'automatisch');
+                Log::warning($requested ? 'Rechte: Schalter GLOSSARY_ACCESS_CORE wieder eingeschaltet'
+                    : 'Rechte: Schalter GLOSSARY_ACCESS_CORE ausgeschaltet; das Rollenmodell des Core gilt weiter (Einbahn)');
+            }
+        } catch (Throwable $e) {
+            Log::warning('Rechte: Stand des Schalters nicht vermerkt', ['exception' => $e::class]);
+        }
+    }
+
+    /**
+     * Bisheriges Recht über das Rollenmodell des Core prüfen (Adapter-Gate, S3). Grundrechte prüft weiter das Glossary
+     * (S4); die Rechte 13 und 14 hat nur die Betriebsrolle ({@see Manifest::OPERATOR_PERMISSIONS}).
+     */
+    public static function allows(User $user, string $permission): bool
+    {
+        if (! $user->isActive()) {
+            return false;
+        }
+        if (Permission::isBasic($permission)) {
+            return $user->hasPermission($permission);
+        }
+        if (! $user->hasTwoFactor()) {
+            return false;
+        }
+        $abilities = in_array($permission, Manifest::OPERATOR_PERMISSIONS, true) ? [Manifest::OPERATOR_ABILITY] : (Manifest::PERMISSIONS[$permission] ?? []);
+        foreach ($abilities as $ability) {
+            if (Gate::has($ability) && Gate::forUser($user)->allows($ability)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Rechte (bisherige Schlüssel ohne Grundrechte), die das Konto über wirksame Zuweisungen hat: Plattformrollen und
+     * Rollen der aktiven Organisation. Ohne Prüfung des Step-up und ohne Eintrag im Protokoll: nur für Anzeige und
+     * Regeln, nie als Ersatz für das Gate.
+     *
+     * @return list<string>
+     */
+    public static function permissionsOf(User $user): array
+    {
+        if (! $user->isActive()) {
+            return [];
+        }
+        $roles = [];
+        try {
+            foreach (PlatformAssignments::effective((string) $user->id) as $entry) {
+                if ($entry['actor'] === Assignment::PERSON) {
+                    $roles[] = $entry['role'];
+                }
+            }
+            $organization = self::organizationOf($user);
+            if ($organization !== null) {
+                foreach (LocalClaim::forAccount($organization, (string) $user->id)->entriesAt(CarbonImmutable::now('UTC')) as $entry) {
+                    $roles[] = $entry->role;
+                }
+            }
+        } catch (Throwable) {
+            return [];   // im Zweifel keine Rechte (R34)
+        }
+        $abilities = [];
+        /** @var array<string, list<string>> $manifestRoles */
+        $manifestRoles = (array) config('eduksx.access.roles', Manifest::ROLES);
+        foreach (array_unique($roles) as $role) {
+            array_push($abilities, ...($manifestRoles[$role] ?? []));
+        }
+        $out = [];
+        foreach (Manifest::PERMISSIONS as $permission => $mapped) {
+            if (in_array($permission, Manifest::OPERATOR_PERMISSIONS, true)) {
+                $mapped = [Manifest::OPERATOR_ABILITY];
+            }
+            if (array_intersect($mapped, $abilities) !== []) {
+                $out[] = $permission;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Hat das Konto wirksam die Betriebsrolle der Plattform (ersetzt «Developer»)? */
+    public static function isOperator(User $user): bool
+    {
+        if (! $user->isActive()) {
+            return false;
+        }
+        try {
+            return PlatformAssignments::isOperator((string) $user->id);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Organisation des Kontos für den Claim: nur die aktive Mitgliedschaft eines aktiven Kontos (Auflage 74). */
+    public static function organizationOf(User $user): ?string
+    {
+        $organization = app(OrganizationService::class)->activeOrganizationOf($user);
+
+        return $organization !== null ? strtolower((string) $organization->id) : null;
+    }
+
+    /**
+     * Zeitpunkt der letzten Bestätigung mit dem zweiten Faktor in der Sitzung des angemeldeten Kontos (Step-up; die
+     * Anmeldung mit zweitem Faktor zählt als erste Bestätigung). Für andere Konten nie (Auflage 74).
+     */
+    public static function secondFactorAt(User $user): ?int
+    {
+        if (! app()->bound('session') || auth()->id() !== $user->id) {
+            return null;
+        }
+        $at = app('session')->get(StepUp::SESSION);
+
+        return is_int($at) && $at > 0 ? $at : null;
+    }
+
+    /** Claim der Organisation; ohne aktive Organisation keiner (Auflage 74). */
+    public static function claimOf(mixed $user): ?RoleClaim
+    {
+        if (! $user instanceof User || ! $user->isActive()) {
+            return null;
+        }
+        $organization = self::organizationOf($user);
+        if ($organization === null) {
+            return null;
+        }
+        try {
+            return LocalClaim::forAccount($organization, (string) $user->id, self::secondFactorAt($user));
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** Claim der Plattform über den lokalen Baustein (`platformClaimOf`, Auflage 74). */
+    public static function platformClaimOf(mixed $user): ?PlatformClaim
+    {
+        if (! $user instanceof User || ! $user->isActive()) {
+            return null;
+        }
+        try {
+            return LocalClaim::forPlatform((string) $user->id, self::secondFactorAt($user));
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Zur Bestätigung mit dem zweiten Faktor führen, wenn ein Recht nur wegen einer abgelaufenen Bestätigung fehlt
+     * (Seiten mit Inertia: über `Inertia::location`). Null: nicht zuständig.
+     */
+    public static function stepUpResponse(Request $request): ?Response
+    {
+        $user = $request->user();
+        if (! self::active() || ! $user instanceof User || ! $user->hasTwoFactor() || ! $request->hasSession()
+            || StepUp::isFresh($request) || self::permissionsOf($user) === [] || $request->expectsJson() && ! $request->header('X-Inertia')) {
+            return null;
+        }
+        if (! Route::has('eduksx.step-up')) {
+            return null;
+        }
+        $request->session()->put('url.intended', $request->isMethod('GET') ? $request->fullUrl() : url()->previous());
+        $target = route('eduksx.step-up');
+
+        return $request->header('X-Inertia') ? Inertia::location($target) : redirect()->to($target);
+    }
+
+    /**
+     * Zuweisungen, Plattformrollen und Vorschläge eines gelöschten Kontos entfernen, unabhängig vom Schalter
+     * (Auflage 71). Sperren des Kontos im lokalen Sperrstand gehen mit.
+     */
+    public static function forgetAccount(string $accountId): void
+    {
+        foreach (['access_assignments' => 'subject', PlatformAssignments::TABLE => 'subject', RoleProposals::TABLE => 'subject'] as $table => $column) {
+            if (Schema::hasTable($table)) {
+                DB::table($table)->where($column, $accountId)->delete();
+            }
+        }
+        if (Schema::hasTable('access_state_entries')) {
+            DB::table('access_state_entries')->where('kind', AccessState::ACCOUNT)->where('entry_id', $accountId)->delete();
+        }
+    }
+
+    /**
+     * Prüfungen für die Systemseite (Einbahn, Auflage 69; lokaler Betrieb in Produktion, E59).
+     *
+     * @return list<array{pruefung: string, status: 'ok'|'warnung'|'fehler', hinweis: string}>
+     */
+    public static function checks(): array
+    {
+        if (! self::active()) {
+            return [['pruefung' => 'Rollenmodell', 'status' => 'ok', 'hinweis' => 'Rollen und Rechte des Glossary (Schalter GLOSSARY_ACCESS_CORE aus)']];
+        }
+        $out = [];
+        if (! self::requested()) {
+            $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'warnung', 'hinweis' => 'GLOSSARY_ACCESS_CORE ist aus, das Rollenmodell aus Core gilt aber weiter (seit dem ersten Einschalten, Einbahn). Rechte unter «Rechte» vergeben; Rückweg nur nach docs/ROLLEN-RECHTE.md «Umschalten».'];
+        } else {
+            $out[] = ['pruefung' => 'Rollenmodell', 'status' => 'ok', 'hinweis' => 'Rollenmodell aus Core; Rechte unter /'.self::ADMIN_PATH];
+        }
+        $problems = AccessManifest::problems((array) config('eduksx.access', []));
+        if ($problems !== []) {
+            $out[] = ['pruefung' => 'Berechtigungsmanifest', 'status' => 'fehler', 'hinweis' => implode(' | ', $problems)];
+        }
+        if (AccessState::localUnconfirmed()) {
+            $out[] = ['pruefung' => 'Lokaler Betrieb der Rechte', 'status' => 'fehler', 'hinweis' => 'In Produktion EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true setzen, sonst verweigert der Core alle Rechte (E59).'];
+        }
+        try {
+            if (PlatformAssignments::operatorRole() !== null && ! DB::table(PlatformAssignments::TABLE)->where('role', Manifest::PLATFORM_OPERATOR_ROLE)->where('state', PlatformAssignments::ACTIVE)->exists()) {
+                $out[] = ['pruefung' => 'Plattformbetrieb', 'status' => 'warnung', 'hinweis' => 'Noch keine Betriebsrolle: php artisan eduksx:plattformbetrieb <Konto-ID> --auftrag=<Nummer> (zwei Personen).'];
+            }
+        } catch (Throwable) {
+            // ohne Tabelle: die Migrationen fehlen, das meldet die Prüfung der Datenbank
+        }
+
+        return $out;
+    }
+
+    /** Wert in der Tabelle `settings` (JSON wie die Einstellungen des Core), ohne Definition: nur für den Vermerk. */
+    private static function store(string $key, mixed $value): void
+    {
+        DB::table(self::SETTINGS_TABLE)->updateOrInsert(['key' => $key], ['value' => json_encode($value, JSON_THROW_ON_ERROR), 'updated_at' => now()]);
+    }
+}

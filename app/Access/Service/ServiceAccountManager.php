@@ -3,6 +3,7 @@
 namespace App\Access\Service;
 
 use App\Access\AccessDenied;
+use App\Access\CoreAccess;
 use App\Models\Organization;
 use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
@@ -105,8 +106,9 @@ final class ServiceAccountManager
      */
     public static function register(): void
     {
-        Gate::define('service-accounts.create', fn (User $user): bool => $user->hasPermission('service-tokens'));
-        Gate::define('service-accounts.manage-all', fn (User $user): bool => $user->hasPermission('manage-users'));
+        // Rollenmodell aus Core (#682): über die Gates des Core (Zuweisung und frische Bestätigung), sonst wie bisher
+        Gate::define('service-accounts.create', fn (User $user): bool => CoreAccess::active() ? CoreAccess::allows($user, 'service-tokens') : $user->hasPermission('service-tokens'));
+        Gate::define('service-accounts.manage-all', fn (User $user): bool => CoreAccess::active() ? CoreAccess::allows($user, 'manage-users') : $user->hasPermission('manage-users'));
         foreach (array_unique(array_filter(self::SCOPE_PERMISSIONS)) as $permission) {
             Gate::define('service-accounts.scope.'.$permission, fn (User $user): bool => $user->hasPermission($permission));
         }

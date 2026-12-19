@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Access\CoreAccess;
 use App\Access\IdentEvents;
 use App\Access\PasswordPolicy;
 use App\Access\Permission;
@@ -50,6 +51,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->afterResolving(CoreSettings::class, fn (CoreSettings $settings) => Settings::register($settings));
         // Servicekonten über den Baustein von eduksx/core (#697): Scopes, Regeln und Modelle des Glossary
         config(['eduksx.service_accounts' => array_merge((array) config('eduksx.service_accounts', []), ServiceAccountManager::config())]);
+        // Rollenmodell aus eduksx/core (#682): Konfiguration vor dem boot() des Core, damit Routen und Zeitplan stimmen
+        if (CoreAccess::active()) {
+            CoreAccess::apply();
+        }
     }
 
     public function boot(): void
@@ -86,10 +91,16 @@ class AppServiceProvider extends ServiceProvider
 
         // Rechte aus Rollen (#36, DEC-017): je Recht ein Gate; Prüfung immer serverseitig. Privilegierte Rechte nur
         // mit bestätigtem zweitem Faktor und aktivem Konto (#37, KONZEPT-BENUTZER 5.3); Grundrechte ohne (#110)
+        // Rollenmodell aus Core (#682, S3): dieselben Namen, die Prüfung läuft dann über CoreAccess und die Gates des Core
         foreach (Permission::keys() as $permission) {
-            Gate::define($permission, fn (User $user): bool => $user->isActive()
-                && $user->hasPermission($permission)
-                && (Permission::isBasic($permission) || $user->hasTwoFactor()));
+            Gate::define($permission, fn (User $user): bool => CoreAccess::active() && ! Permission::isBasic($permission)
+                ? CoreAccess::allows($user, $permission)
+                : $user->isActive()
+                    && $user->hasPermission($permission)
+                    && (Permission::isBasic($permission) || $user->hasTwoFactor()));
+        }
+        if (CoreAccess::active()) {
+            CoreAccess::boot();
         }
         // Zugang zur Administration: irgendein Recht ausser den Grundrechten (Einrichtung des zweiten Faktors
         // ist dort möglich; die einzelnen Aktionen verlangen ihn)

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Access\CoreAccess;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -121,6 +122,11 @@ final class ConfigCheck
             $token === '' ? self::OK : ($master ? self::FEHLER : (strlen($token) < 32 ? self::WARNUNG : self::OK)),
             $token === '' ? 'aus' : ($master ? 'Nur auf test setzen – auf dem Master ist die Anmeldung gesperrt.'
                 : (strlen($token) < 32 ? 'Mindestens 32 zufällige Zeichen verwenden.' : 'eingeschaltet')));
+
+        // Rechte (#682): Rollenmodell, Einbahn (Auflage 69), lokaler Betrieb in Produktion
+        foreach (CoreAccess::checks() as $check) {
+            $add('Rechte', $check['pruefung'], $check['status'], $check['hinweis']);
+        }
 
         return $checks;
     }

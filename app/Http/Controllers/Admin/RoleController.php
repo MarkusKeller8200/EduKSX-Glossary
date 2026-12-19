@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccessDenied;
+use App\Access\CoreAccess;
 use App\Access\Permission;
 use App\Access\RoleManager;
 use App\Http\Controllers\Controller;
@@ -50,6 +51,8 @@ class RoleController extends Controller
             'rollen' => $roles,
             'rechte' => $permissions,
             'developer' => $actor->isDeveloper(),
+            // Rollenmodell aus Core (#682, S5): nur Anzeige, vergeben wird unter «Rechte»
+            'rechte_core' => CoreAccess::active() ? '/'.CoreAccess::ADMIN_PATH : null,
         ]);
     }
 

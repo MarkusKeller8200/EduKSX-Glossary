@@ -87,6 +87,9 @@ final class SecurityEvents
         'system.backup.deleted' => null,
         'system.update.requested' => null,
         'audit.cleaned' => null,
+        // Umschalten der Rechte auf das Rollenmodell des Core (#682, Auflage 70): System als Akteur
+        'access.core_enabled' => null,
+        'access.core_switch_changed' => null,
         // Abgleich: Gegenstellen und Abzüge
         'sync.peer.created' => null,
         'sync.peer.deleted' => null,
