@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Support\Settings;
-use App\Support\UpdateCheck;
 use App\Support\UpdateJobs;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
@@ -31,7 +30,7 @@ class CheckUpdates extends Command
 
             return self::SUCCESS;
         }
-        $target = UpdateJobs::automaticTarget((string) config('glossary.version'), UpdateCheck::latest(), $policy);
+        $target = UpdateJobs::automaticTarget((string) config('glossary.version'), UpdateJobs::latest(), $policy);
         if ($target === null) {
             $this->line('Keine passende neue Version.');
 

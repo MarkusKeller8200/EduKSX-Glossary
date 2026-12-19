@@ -10,9 +10,10 @@ use App\Models\Category;
 use App\Models\ListTranslation;
 use App\Models\Source;
 use App\Models\User;
-use App\Support\Download;
 use App\Support\Palette;
-use App\Support\SpreadsheetReader;
+use EduKSX\Core\Spreadsheet\Download;
+use EduKSX\Core\Spreadsheet\SpreadsheetException;
+use EduKSX\Core\Spreadsheet\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -22,7 +23,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
@@ -54,7 +54,7 @@ class ListController extends Controller
         abort_if($file === null || is_array($file), 422);
         try {
             $table = SpreadsheetReader::read((string) $file->getRealPath(), $file->getClientOriginalName(), [...ListTransfer::header(), ListTransfer::INTRANET_ID]);
-        } catch (RuntimeException $e) {
+        } catch (SpreadsheetException $e) {
             throw ValidationException::withMessages(['datei' => $e->getMessage()]);
         }
         if (! in_array('Bezeichnung', $table['header'], true)) {

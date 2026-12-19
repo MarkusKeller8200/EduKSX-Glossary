@@ -8,6 +8,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Systemseite über die Plattform (#740):** Prüfungen, Werte der Umgebung und Hinweis auf neue Versionen kommen aus dem
+  gemeinsamen Baustein der Plattform; das Glossary ergänzt eigene Prüfungen (Sicherungen, Testkonten, Dienste).
+  `glossary:pruefen` bleibt. Der Hinweis auf neue Versionen ist neu Opt-in je Instanz (`EDUKSX_UPDATE_CHECK=true`,
+  Quelle `EDUKSX_UPDATE_REPO`; ersetzt `GLOSSARY_UPDATE_CHECK`/`GLOSSARY_UPDATE_REPO`), die Einstellung «Auf neue
+  Versionen prüfen» schaltet ihn zusätzlich aus. Werte aus einer Datei (`*_FILE`) zeigen nur noch «gesetzt (aus Datei)»
+  ohne Pfad.
+- **Spam-Schutz über die Plattform (#739):** Die Registrierung prüft gegen Spam über den gemeinsamen Baustein der
+  Plattform. Vorgabe ist neu ein Schutz ohne externen Dienst (verstecktes Feld und Mindestzeit zwischen Anzeige und
+  Absenden, ohne Cookie). Cloudflare Turnstile gilt nur noch mit `EDUKSX_SPAM_PROVIDER=turnstile` und beiden Schlüsseln
+  (Freigabe je Instanz, Hinweis in der Datenschutzerklärung); der Server sendet Cloudflare keine IP-Adresse mehr, und
+  ohne Turnstile nennt die Sicherheitsrichtlinie Cloudflare nicht mehr.
+- **Excel und CSV über die Plattform (#738):** Import und Export von Excel- und CSV-Dateien laufen über den gemeinsamen
+  Baustein der Plattform; Dateien, Spalten und Meldungen bleiben gleich. Neu weist der Import Tabellen mit mehr als
+  16 384 Spalten ab, und Downloads tragen zusätzlich `X-Content-Type-Options: nosniff`.
 - **Datensicherung über die Plattform (#741):** Die tägliche Sicherung entsteht verschlüsselt über den gemeinsamen
   Baustein der Plattform (`glossary:sicherung` bleibt); `glossary:wiederherstellen` spielt neue Sicherungen und weiterhin
   bisherige Dumps ein. Endgültig gelöschte Konten stehen im Löschregister und werden nach einer Wiederherstellung erneut
@@ -123,6 +137,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Doku
 
+- **DSFA bzw. Vorabkontrolle geklärt (#630):** `docs/DATENSCHUTZ.md` hält fest (Haltung des Projekts, rechtliche Prüfung offen), wer verpflichtet ist
+  und warum für das Glossary allein keine Vorabkontrolle nötig ist; die Kurz-Folgenabschätzung vor dem öffentlichen
+  Betrieb bleibt Pflicht. Der Entscheid steht im Abschnitt «Entscheide».
 - **Logformat und Einstellungen geprüft (#693):** `App\Logging\ModuleProcessor` und der Wrapper `App\Support\Settings`
   bleiben (Core setzt keine Version in die Logzeile; der Wrapper trägt die Regeln des Glossary). Befunde, auch zur
   Tabelle `settings`, in `docs/PLAN-CORE-UEBERNAHME-2026-12.md` Abschnitt 5; neue Tests `LogFormatTest` und

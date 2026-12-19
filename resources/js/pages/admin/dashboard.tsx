@@ -23,7 +23,7 @@ export default function Dashboard({
     admins: number;
     stats: Stats;
     /** neue Version verfügbar (#176), nur mit Recht «system» */
-    update: { neueste: string; art: string | null; url: string | null } | null;
+    update: { latest: string; kind: string | null; url: string | null } | null;
     /** offene Bewerbungen als Moderator/in (#460) */
     anfragen: number;
 }) {
@@ -40,12 +40,12 @@ export default function Dashboard({
                     role="status"
                     className="mt-4 rounded-md border border-info/30 bg-info-soft px-3 py-2 text-sm text-info"
                 >
-                    Neue Version {update.neueste} verfügbar
-                    {update.art === 'korrektur'
+                    Neue Version {update.latest} verfügbar
+                    {update.kind === 'patch'
                         ? ' (Korrektur)'
-                        : update.art === 'funktion'
+                        : update.kind === 'minor'
                           ? ' (neue Funktionen)'
-                          : update.art === 'hauptversion'
+                          : update.kind === 'major'
                             ? ' (Hauptversion)'
                             : ''}
                     .{' '}

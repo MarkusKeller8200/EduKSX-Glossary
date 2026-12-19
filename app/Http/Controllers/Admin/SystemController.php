@@ -6,14 +6,14 @@ use App\Access\Audit;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\AppVersion;
-use App\Support\ConfigCheck;
 use App\Support\DatabaseDump;
 use App\Support\DevBackups;
-use App\Support\UpdateCheck;
 use App\Support\UpdateJobs;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\MailLog;
 use EduKSX\Core\Mail\TestMail;
+use EduKSX\Core\System\SystemCheck;
+use EduKSX\Core\System\SystemChecks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -43,10 +43,10 @@ class SystemController extends Controller
                 'fehlgeschlagen' => DB::table('failed_jobs')->count(),
             ],
             'version' => AppVersion::info()['version'],
-            // Prüfung der Konfiguration (#196), ohne Werte von Geheimnissen
-            'pruefung' => ConfigCheck::run(),
+            // Prüfung der Konfiguration (#196, aus Core seit #740), ohne Werte von Geheimnissen
+            'pruefung' => array_map(fn (SystemCheck $c): array => $c->toArray(), SystemChecks::run()),
             // Hinweis auf neue Versionen (#176) und Update-Dienst (#177)
-            'update' => UpdateCheck::status() + [
+            'update' => UpdateJobs::status() + [
                 'dienst' => UpdateJobs::serviceActive(),
                 'stand' => UpdateJobs::state(),
                 'auftrag' => UpdateJobs::pending(),

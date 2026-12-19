@@ -10,7 +10,7 @@ use App\Glossary\PrintRow;
 use App\Glossary\TermExport;
 use App\Models\User;
 use App\Statistics\Usage;
-use App\Support\Download;
+use EduKSX\Core\Spreadsheet\Download;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 

@@ -13,7 +13,7 @@ use App\Models\TermUserOverride;
 use App\Models\User;
 use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
-use App\Support\SpreadsheetWriter;
+use EduKSX\Core\Spreadsheet\SpreadsheetWriter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;

@@ -5,8 +5,7 @@ namespace Tests\Feature;
 use App\Glossary\ListTransfer;
 use App\Models\Category;
 use App\Models\Source;
-use App\Support\Csv;
-use App\Support\SpreadsheetWriter;
+use EduKSX\Core\Spreadsheet\SpreadsheetWriter;
 use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -77,7 +76,7 @@ class ListTransferTest extends TestCase
 
     public function test_csv_und_ohne_recht(): void
     {
-        $csv = Csv::make(ListTransfer::header(), [['', 'NEU', 'Neue Kategorie', '', '', '', '', '', '']]);
+        $csv = SpreadsheetWriter::csv(ListTransfer::header(), [['', 'NEU', 'Neue Kategorie', '', '', '', '', '', '']]);
         $file = UploadedFile::fake()->createWithContent('liste.csv', $csv);
         $this->post('/admin/listen/kategorien/import', ['datei' => $file])->assertOk()->assertInertia(fn (Assert $p) => $p->where('plan.0.art', 'neu'));
 

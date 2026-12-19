@@ -8,11 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export type UpdateStand = {
-    aktiv: boolean;
-    installiert: string;
-    neueste: string | null;
-    neu: boolean;
-    art: 'korrektur' | 'funktion' | 'hauptversion' | null;
+    // Hinweis auf neue Versionen aus Core (#740)
+    enabled: boolean;
+    installed: string;
+    latest: string | null;
+    newer: boolean;
+    kind: 'patch' | 'minor' | 'major' | null;
     url: string | null;
     dienst: boolean;
     stand: { status?: string; meldung?: string; gemeldet?: string } | null;
@@ -30,9 +31,9 @@ export type UpdateStand = {
 };
 
 const ART: Record<string, string> = {
-    korrektur: 'Korrektur',
-    funktion: 'neue Funktionen',
-    hauptversion: 'Hauptversion',
+    patch: 'Korrektur',
+    minor: 'neue Funktionen',
+    major: 'Hauptversion',
 };
 
 const datum = (iso: string) =>
@@ -40,11 +41,11 @@ const datum = (iso: string) =>
 
 /** Updates (#176, #177): installierte und neueste Version, Auftrag an den Update-Dienst, Protokoll. */
 export default function UpdatePanel({ update: u }: { update: UpdateStand }) {
-    const form = useForm({ ziel: u.neueste ?? '', schluessel: '' });
+    const form = useForm({ ziel: u.latest ?? '', schluessel: '' });
     const submit = async (e: FormEvent) => {
         e.preventDefault();
         const ok = await confirmAction(
-            `Auf ${u.neueste ?? ''} aktualisieren? Vor dem Neustart wird die Datenbank gesichert; die Website ist kurz nicht erreichbar. Schlägt die Prüfung fehl, springt der Dienst automatisch auf den bisherigen Stand zurück.`,
+            `Auf ${u.latest ?? ''} aktualisieren? Vor dem Neustart wird die Datenbank gesichert; die Website ist kurz nicht erreichbar. Schlägt die Prüfung fehl, springt der Dienst automatisch auf den bisherigen Stand zurück.`,
             { confirmLabel: 'Aktualisieren' },
         );
         if (ok) {
@@ -56,21 +57,21 @@ export default function UpdatePanel({ update: u }: { update: UpdateStand }) {
         <section className="mt-8 max-w-3xl">
             <h2 className="flex items-center gap-2 text-lg font-semibold">
                 Updates
-                {u.neu ? (
+                {u.newer ? (
                     <Badge>
-                        Neue Version {u.neueste}
-                        {u.art ? ` (${ART[u.art]})` : ''}
+                        Neue Version {u.latest}
+                        {u.kind ? ` (${ART[u.kind]})` : ''}
                     </Badge>
                 ) : null}
             </h2>
             <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[16rem_1fr]">
                 <dt className="text-muted-foreground">Installiert</dt>
-                <dd>{u.installiert}</dd>
+                <dd>{u.installed}</dd>
                 <dt className="text-muted-foreground">Neueste Version</dt>
                 <dd>
-                    {!u.aktiv
-                        ? 'Prüfung ausgeschaltet (Einstellungen)'
-                        : (u.neueste ?? 'unbekannt (nicht erreichbar)')}
+                    {!u.enabled
+                        ? 'Prüfung aus (Opt-in mit EDUKSX_UPDATE_CHECK=true, Einstellungen)'
+                        : (u.latest ?? 'unbekannt (nicht erreichbar)')}
                     {u.url ? (
                         <>
                             {' '}
@@ -105,7 +106,7 @@ export default function UpdatePanel({ update: u }: { update: UpdateStand }) {
                 ) : null}
             </dl>
 
-            {u.dienst && u.neu && !u.auftrag ? (
+            {u.dienst && u.newer && !u.auftrag ? (
                 <form onSubmit={submit} className="mt-4 grid max-w-md gap-3">
                     {u.schluessel ? (
                         <div className="grid gap-2">
@@ -126,7 +127,7 @@ export default function UpdatePanel({ update: u }: { update: UpdateStand }) {
                     <InputError message={form.errors.ziel} />
                     <div>
                         <Button type="submit" disabled={form.processing}>
-                            Jetzt auf {u.neueste} aktualisieren
+                            Jetzt auf {u.latest} aktualisieren
                         </Button>
                     </div>
                 </form>

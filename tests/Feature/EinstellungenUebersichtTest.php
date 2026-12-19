@@ -36,9 +36,9 @@ final class EinstellungenUebersichtTest extends TestCase
         $page = $this->get('/admin/einstellungen')->assertOk();
         $page->assertInertia(fn (Assert $p) => $p->component('admin/settings')->has('umgebung')->whereNot('ordner', null));
         $items = collect($page->viewData('page')['props']['umgebung'])->keyBy('name');
-        $this->assertSame('true', $items['GLOSSARY_DEV_BACKUPS']['wert']);
-        $this->assertTrue($items['APP_KEY']['gesetzt']);
-        $this->assertNull($items['APP_KEY']['wert']);
+        $this->assertSame('true', $items['GLOSSARY_DEV_BACKUPS']['value']);
+        $this->assertTrue($items['APP_KEY']['set']);
+        $this->assertNull($items['APP_KEY']['value']);
         $this->assertStringNotContainsString('geheim-geheim', (string) $page->getContent());
     }
 

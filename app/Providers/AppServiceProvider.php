@@ -18,8 +18,8 @@ use App\Models\User;
 use App\Organizations\OrganizationService;
 use App\Organizations\PlatformChange;
 use App\Support\CoreBackup;
+use App\Support\GlossarySystemChecks;
 use App\Support\Settings;
-use App\Support\Turnstile;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\PlatformRoleGranted;
 use EduKSX\Core\Data\Actor;
@@ -59,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Systemseite (#740): Prüfungen des Glossary zusätzlich zu denen aus Core
+        GlossarySystemChecks::register();
         $this->configureDefaults();
 
         // Datenklassen und Änderungsverlauf aus eduksx/core (#696): Liste des Glossary anmelden, Akteur wie im Journal
@@ -151,10 +153,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Abruflimit «api» (120/Min. je Token bzw. Adresse) kommt aus eduksx/core (#334).
-        // Spam-Schutz (Turnstile, #41) bettet sich als iframe ein: frame-src für die Sicherheitskopfzeilen von Core
-        if (Turnstile::enabled()) {
-            config(['eduksx.security_headers.frame_src' => ["'self'", 'https://challenges.cloudflare.com']]);
-        }
+        // Spam-Schutz (#739): Core ergänzt frame-src selbst, wenn Turnstile eingeschaltet ist (SpamGuard::frameSources)
     }
 
     /**

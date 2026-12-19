@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Console\Commands\AiGuide;
 use App\Glossary\ExcelFormat;
-use App\Support\SpreadsheetReader;
+use EduKSX\Core\Spreadsheet\SpreadsheetReader;
 use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;

@@ -14,14 +14,26 @@ declare global {
     }
 }
 
+/**
+ * Spam-Schutz aus Core (SpamGuard, #739): `honeypot` (Vorgabe, ohne externen Dienst) mit verstecktem Feld und
+ * verschlüsseltem Zeitpunkt, `turnstile` nur nach Freigabe je Instanz, `none` aus. Feldnamen wie in Core.
+ */
+type Spam = {
+    provider: 'honeypot' | 'turnstile' | 'none';
+    time?: string;
+    site_key?: string;
+};
+
 /** Konto anlegen (#41): Double-Opt-in per E-Mail, Spam-Schutz, Kenntnisnahme der Datenschutzerklärung. */
 export default function Register({
-    turnstile,
+    spam,
     datenschutzVersion,
 }: {
-    turnstile: string | null;
+    spam: Spam;
     datenschutzVersion: string;
 }) {
+    const turnstile =
+        spam.provider === 'turnstile' ? (spam.site_key ?? null) : null;
     const form = useForm({
         first_name: '',
         last_name: '',
@@ -31,6 +43,8 @@ export default function Register({
         datenschutz: false,
         news: false,
         'cf-turnstile-response': '',
+        eduksx_website: '',
+        eduksx_form_time: spam.time ?? '',
     });
     const errors = form.errors as Record<string, string | undefined>;
     const setToken = useRef((token: string) =>
@@ -199,6 +213,31 @@ export default function Register({
                             freiwillig.
                         </Label>
                     </div>
+                    {spam.provider === 'honeypot' ? (
+                        // Falle für Bots: für Menschen unsichtbar, nicht erreichbar mit Tastatur und Screenreader
+                        <div
+                            aria-hidden="true"
+                            className="absolute -left-[9999px] h-px w-px overflow-hidden"
+                        >
+                            <label htmlFor="eduksx_website">
+                                Website (bitte leer lassen)
+                            </label>
+                            <input
+                                id="eduksx_website"
+                                name="eduksx_website"
+                                type="text"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                value={form.data.eduksx_website}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'eduksx_website',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </div>
+                    ) : null}
                     {turnstile ? (
                         <div
                             className="cf-turnstile"

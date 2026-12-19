@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Access\Audit;
 use App\Models\User;
+use EduKSX\Core\System\UpdateCheck;
 use InvalidArgumentException;
 
 /**
@@ -98,6 +99,34 @@ final class UpdateJobs
     }
 
     /**
+     * Hinweis auf neue Versionen aus Core (#740): Opt-in je Instanz (EDUKSX_UPDATE_CHECK); die Einstellung
+     * «Auf neue Versionen prüfen» schaltet ihn zusätzlich aus.
+     *
+     * @return array{enabled: bool, installed: string, latest: string|null, newer: bool, kind: string|null, url: string|null}
+     */
+    public static function status(): array
+    {
+        self::applySetting();
+
+        return UpdateCheck::status();
+    }
+
+    /** Neueste veröffentlichte Version, null wenn aus oder unbekannt. */
+    public static function latest(): ?string
+    {
+        self::applySetting();
+
+        return UpdateCheck::latest();
+    }
+
+    private static function applySetting(): void
+    {
+        if (! Settings::bool('updates.check')) {
+            config(['eduksx.system.update_check' => false]);
+        }
+    }
+
+    /**
      * Zielversion nach der Richtlinie für automatische Updates (#178, Entscheid 12.11.2026: Vorgabe «nur
      * Korrekturen», abschaltbar; nie automatisch über eine Hauptversion). Null = nichts zu tun.
      */
@@ -109,8 +138,8 @@ final class UpdateJobs
         $kind = UpdateCheck::kind($installed, $latest);
 
         return match ($policy) {
-            'korrektur' => $kind === 'korrektur' ? $latest : null,
-            'funktion' => $kind !== 'hauptversion' ? $latest : null,
+            'korrektur' => $kind === 'patch' ? $latest : null,
+            'funktion' => $kind !== 'major' ? $latest : null,
             default => null,
         };
     }

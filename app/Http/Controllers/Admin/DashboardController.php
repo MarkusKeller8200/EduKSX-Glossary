@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\Source;
 use App\Models\Term;
 use App\Models\User;
-use App\Support\UpdateCheck;
+use App\Support\UpdateJobs;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +30,7 @@ class DashboardController extends Controller
                 'release' => PublicationRelease::query()->max('id'),
             ],
             // Neue Version verfügbar (#176): nur für das Recht «system»
-            'update' => Gate::allows('system') && UpdateCheck::status()['neu'] ? UpdateCheck::status() : null,
+            'update' => Gate::allows('system') && ($update = UpdateJobs::status())['newer'] ? $update : null,
             // offene Bewerbungen als Moderator/in (#460): nur für «manage-users»
             'anfragen' => Gate::allows('manage-users') ? RoleRequests::openCount() : 0,
         ]);
