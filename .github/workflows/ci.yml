@@ -1,17 +1,22 @@
 name: ci
 
-# Prüfung für Pull Requests und Pushes auf andere Branches (aus sek-intranet tests.yml übernommen).
-# Pushes auf main prüft deploy.yml (ruft diesen Workflow auf). Reine Doku-Änderungen lösen keine Prüfung aus.
+# Prüfung für Pull Requests (aus sek-intranet tests.yml übernommen). Pushes auf main prüft image.yml (ruft diesen
+# Workflow auf). Reine Doku-Änderungen lösen keine Prüfung aus.
+# CI sparsam (Blueprint #201, my-github-blueprint#203): kein Push-Lauf mehr auf Feature-Branches – derselbe Stand lief
+# sonst zweimal (Push und Pull Request). Ein neuer Push bricht den laufenden PR-Lauf ab. Entwurfs-PRs prüfen nur
+# «ci» (SQLite); «postgres» läuft beim Wechsel auf «Bereit zur Prüfung» (ready_for_review), vor dem Merge also immer.
 on:
-  push:
-    branches-ignore: [main]
-    paths-ignore: ['**/*.md', 'site/**', '.github/dependabot.yml']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: ['**/*.md', 'site/**']
   workflow_call:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }} # eigener Lauf, wenn «image» die CI aufruft
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:
@@ -128,6 +133,7 @@ jobs:
   # Gleiche Tests gegen PostgreSQL (#287, W1): Migrationen, CHECK-Regeln, Fremdschlüssel und Typen auch dort.
   # Reine SQLite-Tests (STRICT, Übergang aus 0.11, Sicherung als Datei) werden übersprungen.
   postgres:
+    if: ${{ !github.event.pull_request.draft }} # nicht im Entwurf (#203)
     runs-on: ubuntu-latest
     services:
       postgres:
