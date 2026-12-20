@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -68,7 +69,7 @@ final class DrosselungTest extends TestCase
         $this->assertNotEmpty($praefixe);
     }
 
-    private function postCspBericht(): \Illuminate\Testing\TestResponse
+    private function postCspBericht(): TestResponse
     {
         return $this->call('POST', '/csp-bericht', [], [], [], ['CONTENT_TYPE' => 'application/csp-report'], (string) json_encode(['csp-report' => [
             'violated-directive' => 'require-trusted-types-for', 'blocked-uri' => 'trusted-types-sink', 'document-uri' => 'https://glossary.example/',
