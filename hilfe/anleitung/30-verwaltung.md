@@ -14,3 +14,7 @@ Für die Verwaltung (zweiter Faktor Pflicht):
 - **Einstellungen:** Links, Löschfristen, Abgleich mit dem öffentlichen Glossary und mehr.
 - **System:** E-Mail-Versand, Sicherung und Wiederherstellung, Updates, Abgleich zwischen Umgebungen.
 - **Statistik:** Abrufe je Kanal pro Tag, ohne Cookies und ohne IP-Adressen.
+
+**Hinweis:** Ist auf Ihrer Plattform das gemeinsame Rollenmodell eingeschaltet, zeigen «Rollen» und die Rollen eines
+Kontos nur noch an. Rechte ausser den Grundrechten vergeben Sie dann auf den Seiten «Rechte», immer mit Ablaufdatum
+und mit frisch bestätigtem zweitem Faktor.
