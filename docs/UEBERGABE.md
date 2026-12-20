@@ -1,10 +1,29 @@
 # Übergabe EduKSX-Glossary
 
-Stand 18.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 20.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
+
+- **0.23.0 – Meilenstein 29 (18.–20.12.2026, Status: Im Test):** Auf Core `^0.9.0` umgestellt. Gemergt:
+  PR 742 (#696–#699, #697 Servicekonten, Grundrechte und Selbstgründung RO12–RO14), PR 743 (#736 Sicherheitsprotokoll
+  aus Core), PR 744 (#741 Datensicherung über Core, Löschregister), PR 746 (Version 0.23.0-beta.3), PR 748 (#747
+  Litestream-Tabellen), PR 750 (#738 Excel/CSV, #739 Spam-Schutz, #740 Systemseite aus Core), PR 752 (#682 Rechte aus
+  Core hinter `GLOSSARY_ACCESS_CORE`, ab Werk aus; Rückweg `glossary:rechte-zurueck`), PR 753 (Auflage 70: Mail an
+  den Plattformbetrieb beim Umschalten, `GLOSSARY_BETRIEB_EMAIL`). Im Test: #682, #738–#740, #747. #696–#699, #736,
+  #741, #630 geschlossen.
+    - **Vor dem Einschalten von `GLOSSARY_ACCESS_CORE` auf test:** Image nach beta.3 (enthält PR 752/753);
+      `GLOSSARY_BETRIEB_EMAIL` ist auf test gesetzt (20.12.2026); Auflage 79 (Protokollmenge, EduKSX-Core #379) Offen;
+      Ablauf in `docs/ROLLEN-RECHTE.md` «Umschalten».
+    - **Auf test, `app.env` geändert:** Komodos «Deploy» erstellt die Container nicht immer neu; sicher ist
+      `sudo docker compose -f /opt/markussx/stacks/eduksx-test/glossary/compose.yaml up -d`.
+    - **Vor dem Release:** `EDUKSX_BACKUP_PUBLIC_KEY`, `EDUKSX_ERASURE_KEY` und Volume `eduksx-loeschregister` auf prod
+      (auf test eingerichtet bis auf die erste Sicherung: `eduksx:loeschregister --einrichten`, `eduksx:sicherung
+      --ausloeser manual`).
+    - **Offen ohne Issue:** Datenklasse `settings.value` (Plan #681 Abschnitt 5); offene Punkte der Pläne
+      Sicherheitsprotokoll, Rechte-Matrix und Plattformregeln siehe `docs/plan/UEBERSICHT.md`. EduKSX-Core #380
+      (Honeypot nach ConvertEmptyStringsToNull, `triage`).
 
 - **Sicherheitsprotokoll, Rollenschnitt, Plattformregeln (18.12.2026, #700, #716, #723):** Pläne
   `docs/PLAN-SICHERHEITSPROTOKOLL-2026-12.md`, `docs/PLAN-RECHTE-MATRIX-2026-12.md` Abschnitt 6 und
@@ -20,12 +39,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   Cloud-Sitzung nicht erreichbar ist: erster echter Lauf nach dem Merge, dabei `tests/endtest/axe-bekannt.json`
   füllen. Abläufe, die speichern, fehlen noch.
 
-- **Plan «Kopien durch Core ersetzen» (17.12.2026, #681, Status: Im Test):** `docs/PLAN-CORE-UEBERNAHME-2026-12.md`;
-  Folge-Issues #692 bis #700 (`triage`), in Core #187 und #188. Achtung: Tabelle `role_requests` gibt es auch in Core
+- **Plan «Kopien durch Core ersetzen» (17.12.2026, #681, Status: 🟢 Erledigt, geprüft 20.12.2026):**
+  `docs/plan/PLAN-681-CORE-UEBERNAHME-2026-12.md`; Folge-Issues #692 bis #700 geschlossen. Achtung: Tabelle `role_requests` gibt es auch in Core
   mit anderem Aufbau, die Core-Migration dazu nie veröffentlichen.
-- **Rechte-Matrix aus Core (17.12.2026, #682, Status: Offen, Vorbereitung Im Test):** `docs/PLAN-RECHTE-MATRIX-2026-12.md`
-  mit Zuordnung der Rechte und Rollen, Lücken L1 bis L10 und Reihenfolge. Umstellung erst nach EduKSX-Core #148, #156
-  und #157; `admin` und `org-admin` müssen dann aufgeteilt werden.
+- **Rechte-Matrix aus Core (17.12.2026, #682, Status: Im Test):** `docs/PLAN-RECHTE-MATRIX-2026-12.md`; umgesetzt in
+  PR 752 hinter dem Schalter `GLOSSARY_ACCESS_CORE` (siehe oben «0.23.0»).
 - **Prüfung der öffentlichen API (17.12.2026, #684, Status: Im Test):** Bericht im Issue, Abweichungen als #701 bis
   #704 (`triage`). Spectral und oasdiff laufen in `ci.yml`.
 
