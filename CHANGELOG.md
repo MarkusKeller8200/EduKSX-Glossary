@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.23.0] – 2026-12-20
+
 ### Geändert
 
 - **Systemseite über die Plattform (#740):** Prüfungen, Werte der Umgebung und Hinweis auf neue Versionen kommen aus dem
