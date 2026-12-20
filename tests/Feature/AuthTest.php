@@ -189,7 +189,7 @@ class AuthTest extends TestCase
     public function test_fehlversuche_je_adresse_werden_gebremst(): void
     {
         // auch über viele Konten hinweg: 20 Fehlversuche je Adresse (#699); die Route bremst schon nach 10 je Minute
-        // (throttle:10,1), hier ohne diese Schicht geprüft
+        // (throttle:anmeldung), hier ohne diese Schicht geprüft
         $this->withoutMiddleware(ThrottleRequests::class);
         for ($i = 0; $i < 20; $i++) {
             $this->post('/anmelden', ['email' => "konto{$i}@example.org", 'password' => 'falsch-falsch-falsch']);

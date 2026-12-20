@@ -6,6 +6,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Anmeldung nicht mehr durch CSP-Berichte gebremst (#761):** Jede Abrufbremse zählt neu für sich. Bisher teilten sich
+  Bremsen ohne eigenen Namen einen Zähler je Adresse, sodass einige Berichte zur Sicherheitsrichtlinie die Anmeldung
+  mit «Zu viele Anfragen» sperren konnten. Die Grenzen selbst bleiben gleich. Titel und Ladebalken der Seiten lösen
+  keine Berichte zu Trusted Types und Inline-Stilen mehr aus.
+
 ## [0.23.0] – 2026-12-20
 
 ### Geändert

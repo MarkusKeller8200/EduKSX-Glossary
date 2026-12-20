@@ -58,7 +58,7 @@ Route::get('robots.txt', [SearchEngineController::class, 'robots'])->name('robot
 Route::get('sitemap.xml', [SearchEngineController::class, 'sitemap'])->name('sitemap');
 // Suche ohne Treffer melden (X4, #285): ohne Personenbezug, begrenzt
 // Metriken für Prometheus: GET /metrics legt eduksx/core an (#698, Token aus der Einstellung «metrics.token»)
-Route::post('suche/ohne-treffer', [SearchMissController::class, 'store'])->middleware('throttle:20,1')->name('search-miss');
+Route::post('suche/ohne-treffer', [SearchMissController::class, 'store'])->middleware('throttle:20,1,search-miss')->name('search-miss');
 Route::get('versionen', [PageController::class, 'versions'])->name('versions');
 Route::get('legals', [PageController::class, 'legals'])->name('legals');
 Route::get('impressum', [PageController::class, 'imprint'])->name('imprint');
@@ -70,18 +70,18 @@ Route::get('hilfe/bilder/{datei}', [PageController::class, 'manualImage'])->wher
 Route::get('entwickler', [PageController::class, 'developers'])->name('developers');
 // Begriff melden aus Browser-Erweiterung und Einbindung (#480, DEC-042): CORS nur für Erweiterungen und eingetragene
 // Webseiten, nur JSON (Vorabprüfung des Browsers statt CSRF-Token)
-Route::prefix('erweiterung')->middleware([AllowCandidateOrigins::class, 'throttle:60,1'])->group(function () {
+Route::prefix('erweiterung')->middleware([AllowCandidateOrigins::class, 'throttle:60,1,candidates'])->group(function () {
     Route::match(['GET', 'OPTIONS'], 'ich', [CandidateController::class, 'me'])->name('candidates.me');
     Route::match(['POST', 'OPTIONS'], 'kandidaten', [CandidateController::class, 'store'])
         ->withoutMiddleware(PreventRequestForgery::class)->name('candidates.store');
 });
 // Verstösse gegen die Content Security Policy (#397), ohne CSRF-Token (der Browser schickt sie selbst)
-Route::post('csp-bericht', CspReportController::class)->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:30,1')->name('csp.report');
+Route::post('csp-bericht', CspReportController::class)->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:csp-bericht')->name('csp.report');
 // Mit KI recherchieren (#481): Anleitung, Markdown und leere Vorlage
 Route::get('mit-ki-recherchieren', [PageController::class, 'aiGuide'])->name('ai-guide');
 Route::get('mit-ki-recherchieren.md', [PageController::class, 'aiGuideMarkdown'])->name('ai-guide.markdown');
-Route::get('mit-ki-recherchieren/vorlage.xlsx', [PageController::class, 'aiTemplate'])->middleware('throttle:20,1')->name('ai-guide.template');
-Route::get('entwickler/datenmodell.sql', [PageController::class, 'schemaSql'])->middleware('throttle:20,1')->name('developers.schema');
+Route::get('mit-ki-recherchieren/vorlage.xlsx', [PageController::class, 'aiTemplate'])->middleware('throttle:20,1,ai-guide.template')->name('ai-guide.template');
+Route::get('entwickler/datenmodell.sql', [PageController::class, 'schemaSql'])->middleware('throttle:20,1,developers.schema')->name('developers.schema');
 // Datenschutzerklärung (#42); Kenntnisnahme für angemeldete Konten
 Route::get('datenschutz', [PrivacyController::class, 'show'])->name('privacy');
 Route::middleware('auth')->group(function () {
@@ -92,40 +92,40 @@ Route::middleware('auth')->group(function () {
 Route::get('g/{code}', [PageController::class, 'permalink'])->where('code', '[0-9A-Za-z]{6}')->name('permalink');
 Route::get('begriffe/{slug}', [PageController::class, 'term'])->where('slug', '[a-z0-9-]+')->name('term');
 // Einsammeln Stufe 3 (#437): Rückmeldung zum Begriff (P5) und Text prüfen öffentlich (E2, O2)
-Route::post('begriffe/{slug}/rueckmeldung', [TermFeedbackController::class, 'store'])->where('slug', '[a-z0-9-]+')->middleware('throttle:10,1')->name('term.feedback');
+Route::post('begriffe/{slug}/rueckmeldung', [TermFeedbackController::class, 'store'])->where('slug', '[a-z0-9-]+')->middleware('throttle:10,1,term.feedback')->name('term.feedback');
 Route::get('text-pruefen', [PublicTextCheckController::class, 'create'])->name('text-check');
-Route::post('text-pruefen', [PublicTextCheckController::class, 'store'])->middleware('throttle:10,1')->name('text-check.store');
+Route::post('text-pruefen', [PublicTextCheckController::class, 'store'])->middleware('throttle:10,1,text-check.store')->name('text-check.store');
 // Vorschläge (#113, DEC-024): ab Benutzer (Recht «propose»), nur eigene Vorschläge sichtbar
 Route::middleware(['auth', 'can:propose'])->prefix('vorschlaege')->group(function () {
     Route::get('neu', [ProposalController::class, 'create'])->name('proposals.create');
-    Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:10,1')->name('proposals.store')
+    Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:10,1,proposals.store')->name('proposals.store')
         ->defaults('eduksx.operation', 'createProposal');   // G4 Regel B (#727)
-    Route::post('{proposal}/antwort', [ProposalController::class, 'answer'])->whereUuid('proposal')->middleware('throttle:20,1')->name('proposals.answer');
+    Route::post('{proposal}/antwort', [ProposalController::class, 'answer'])->whereUuid('proposal')->middleware('throttle:20,1,proposals.answer')->name('proposals.answer');
 });
 // Eigene Vorschläge ansehen und zurückziehen unabhängig vom Grundrecht «propose» (P9 Auflage 45): Abschalten nimmt
 // niemandem die eigenen Daten; der Controller zeigt nur eigene Vorschläge.
-Route::middleware(['auth', 'throttle:30,1'])->prefix('vorschlaege')->group(function () {
-    Route::get('/', [ProposalController::class, 'index'])->withoutMiddleware('throttle:30,1')->name('proposals');
-    Route::get('{proposal}', [ProposalController::class, 'show'])->whereUuid('proposal')->withoutMiddleware('throttle:30,1')->name('proposals.show');
+Route::middleware(['auth', 'throttle:30,1,proposals.own'])->prefix('vorschlaege')->group(function () {
+    Route::get('/', [ProposalController::class, 'index'])->withoutMiddleware('throttle:30,1,proposals.own')->name('proposals');
+    Route::get('{proposal}', [ProposalController::class, 'show'])->whereUuid('proposal')->withoutMiddleware('throttle:30,1,proposals.own')->name('proposals.show');
     Route::post('{proposal}/zurueckziehen', [ProposalController::class, 'withdraw'])->whereUuid('proposal')->name('proposals.withdraw')
         ->defaults('eduksx.operation', 'withdrawProposal');
 });
 
 // Export veröffentlichter Daten (#111): ab Benutzer, ausserhalb der Administration
-Route::get('export', ExportController::class)->middleware(['auth', 'can:export', 'throttle:20,1'])->name('export');
-Route::post('export', [ExportController::class, 'selection'])->middleware(['auth', 'can:export', 'throttle:30,1'])->name('export.selection');
+Route::get('export', ExportController::class)->middleware(['auth', 'can:export', 'throttle:20,1,export'])->name('export');
+Route::post('export', [ExportController::class, 'selection'])->middleware(['auth', 'can:export', 'throttle:30,1,export.selection'])->name('export.selection');
 
 // Meine Darstellung (DEC-020): persönliche Anpassung eines Begriffs, nur für das eigene Konto, ab Benutzer (#114)
-Route::middleware(['auth', 'can:personal-display', 'throttle:30,1'])->group(function () {
+Route::middleware(['auth', 'can:personal-display', 'throttle:30,1,term.personal'])->group(function () {
     Route::put('begriffe/{slug}/meine-darstellung', [PersonalDisplayController::class, 'update'])->where('slug', '[a-z0-9-]+')->name('term.personal');
 });
 // Eigene Darstellung löschen unabhängig vom Grundrecht (P9 Auflage 45): Abschalten nimmt niemandem die eigenen Daten
 Route::delete('begriffe/{slug}/meine-darstellung', [PersonalDisplayController::class, 'destroy'])->where('slug', '[a-z0-9-]+')
-    ->middleware(['auth', 'throttle:30,1'])->name('term.personal.destroy');
+    ->middleware(['auth', 'throttle:30,1,term.personal.destroy'])->name('term.personal.destroy');
 
 // Organisation (#148, DEC-025): für angemeldete Konten; Regeln im OrganizationService
-Route::middleware(['auth', 'throttle:30,1'])->prefix('organisation')->group(function () {
-    Route::get('/', [OrganizationController::class, 'show'])->withoutMiddleware('throttle:30,1')->name('organization');
+Route::middleware(['auth', 'throttle:30,1,organization'])->prefix('organisation')->group(function () {
+    Route::get('/', [OrganizationController::class, 'show'])->withoutMiddleware('throttle:30,1,organization')->name('organization');
     Route::post('/', [OrganizationController::class, 'store'])->name('organization.store');
     Route::put('/', [OrganizationController::class, 'update'])->name('organization.update');
     Route::put('tenant', [OrganizationController::class, 'tenant'])->name('organization.tenant');
@@ -139,13 +139,13 @@ Route::middleware(['auth', 'throttle:30,1'])->prefix('organisation')->group(func
     Route::post('anfragen/{joinRequest}/bestaetigen', [OrganizationController::class, 'confirmJoinRequest'])->whereNumber('joinRequest')->name('organization.request.confirm');
     Route::post('anfragen/{joinRequest}/ablehnen', [OrganizationController::class, 'rejectJoinRequest'])->whereNumber('joinRequest')->name('organization.request.reject');
     Route::post('{organization}/melden', [OrganizationController::class, 'report'])->whereUuid('organization')->middleware('throttle:organization-report')->name('organization.report');
-    Route::post('einladungen', [OrganizationController::class, 'invite'])->middleware('throttle:10,1')->name('organization.invite');
+    Route::post('einladungen', [OrganizationController::class, 'invite'])->middleware('throttle:10,1,organization.invite')->name('organization.invite');
     Route::delete('einladungen/{invitation}', [OrganizationController::class, 'revokeInvitation'])->whereNumber('invitation')->name('organization.invitation.destroy');
     Route::post('einladungen/{invitation}/annehmen', [OrganizationController::class, 'accept'])->whereNumber('invitation')->name('organization.invitation.accept');
     Route::post('einladungen/{invitation}/ablehnen', [OrganizationController::class, 'decline'])->whereNumber('invitation')->name('organization.invitation.decline');
     Route::post('mitglieder/{member}/sperren', [OrganizationController::class, 'block'])->whereNumber('member')->name('organization.member.block');
     Route::post('mitglieder/{member}/entsperren', [OrganizationController::class, 'unblock'])->whereNumber('member')->name('organization.member.unblock');
-    Route::post('mitglieder/{member}/zwei-faktor', [OrganizationController::class, 'resetTwoFactor'])->whereNumber('member')->middleware('throttle:10,1')->name('organization.member.reset-2fa');
+    Route::post('mitglieder/{member}/zwei-faktor', [OrganizationController::class, 'resetTwoFactor'])->whereNumber('member')->middleware('throttle:10,1,organization.member.reset-2fa')->name('organization.member.reset-2fa');
     Route::put('mitglieder/{member}/rolle', [OrganizationController::class, 'role'])->whereNumber('member')->name('organization.member.role');
     Route::delete('mitglieder/{member}', [OrganizationController::class, 'remove'])->whereNumber('member')->name('organization.member.destroy');
     Route::post('vorschlaege/{proposal}/bestaetigen', [OrganizationController::class, 'confirmProposal'])->whereUuid('proposal')->name('organization.proposal.confirm');
@@ -153,7 +153,7 @@ Route::middleware(['auth', 'throttle:30,1'])->prefix('organisation')->group(func
     Route::post('darstellungen/{override}/ablehnen', [OrganizationController::class, 'rejectPersonal'])->whereUuid('override')->name('organization.personal.reject');
     Route::post('vorschlaege/{proposal}/ablehnen', [OrganizationController::class, 'rejectProposal'])->whereUuid('proposal')->name('organization.proposal.reject');
 });
-Route::middleware(['auth', 'throttle:30,1'])->group(function () {
+Route::middleware(['auth', 'throttle:30,1,term.organization'])->group(function () {
     Route::put('begriffe/{slug}/organisation-darstellung', [OrganizationDisplayController::class, 'update'])->where('slug', '[a-z0-9-]+')->name('term.organization');
     Route::post('begriffe/{slug}/organisation-darstellung/aus-meiner', [OrganizationDisplayController::class, 'fromPersonal'])->where('slug', '[a-z0-9-]+')->name('term.organization.from-personal');
     Route::delete('begriffe/{slug}/organisation-darstellung', [OrganizationDisplayController::class, 'destroy'])->where('slug', '[a-z0-9-]+')->name('term.organization.destroy');
@@ -167,65 +167,65 @@ Route::view('api/swagger', 'api-swagger')->name('api.swagger');
 // Anmeldung lokaler Konten (DEC-014); keine Registrierung
 Route::middleware('guest')->group(function () {
     Route::get('anmelden', [LoginController::class, 'create'])->name('login');
-    Route::post('anmelden', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+    Route::post('anmelden', [LoginController::class, 'store'])->middleware('throttle:anmeldung')->name('login.store');
     Route::get('anmelden/code', [TwoFactorController::class, 'challenge'])->name('login.two-factor');
-    Route::post('anmelden/code', [TwoFactorController::class, 'verify'])->middleware('throttle:10,1')->name('login.two-factor.verify');
+    Route::post('anmelden/code', [TwoFactorController::class, 'verify'])->middleware('throttle:anmeldung-code')->name('login.two-factor.verify');
     Route::post('anmelden/code/abbrechen', [TwoFactorController::class, 'cancel'])->name('login.two-factor.cancel');
     // Zweiten Faktor selbst zurücksetzen (#403): Link per Mail, dann E-Mail und Passwort
-    Route::post('anmelden/code/zuruecksetzen', [TwoFactorResetController::class, 'request'])->middleware('throttle:5,1')->name('two-factor.reset.request');
+    Route::post('anmelden/code/zuruecksetzen', [TwoFactorResetController::class, 'request'])->middleware('throttle:5,1,two-factor.reset.request')->name('two-factor.reset.request');
     Route::get('zwei-faktor-zuruecksetzen/{user}/{hash}', [TwoFactorResetController::class, 'show'])->whereUuid('user')->middleware('signed')->name('two-factor.reset');
-    Route::post('zwei-faktor-zuruecksetzen/{user}/{hash}', [TwoFactorResetController::class, 'reset'])->whereUuid('user')->middleware(['signed', 'throttle:10,1'])->name('two-factor.reset.confirm');
+    Route::post('zwei-faktor-zuruecksetzen/{user}/{hash}', [TwoFactorResetController::class, 'reset'])->whereUuid('user')->middleware(['signed', 'throttle:10,1,two-factor.reset.confirm'])->name('two-factor.reset.confirm');
 
     // Selbstregistrierung mit Double-Opt-in und «Passwort vergessen» (#41); nur mit eingerichtetem Mailversand
     Route::get('registrieren', [RegisterController::class, 'create'])->name('register');
-    Route::post('registrieren', [RegisterController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
+    Route::post('registrieren', [RegisterController::class, 'store'])->middleware('throttle:5,1,register.store')->name('register.store');
     Route::get('passwort-vergessen', [PasswordResetController::class, 'create'])->name('password.request');
-    Route::post('passwort-vergessen', [PasswordResetController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
+    Route::post('passwort-vergessen', [PasswordResetController::class, 'store'])->middleware('throttle:5,1,password.email')->name('password.email');
     Route::get('passwort-zuruecksetzen/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
-    Route::post('passwort-zuruecksetzen', [PasswordResetController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
+    Route::post('passwort-zuruecksetzen', [PasswordResetController::class, 'update'])->middleware('throttle:10,1,password.update')->name('password.update');
 });
 // Testkonten für die Bildschirmfotos der Anleitung (#671, E7): nur mit GLOSSARY_DOKU_LOGIN_TOKEN, sonst 404
 Route::post('doku/anmelden', [DokuLoginController::class, 'store'])
-    ->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:10,1')->name('doku.login');
+    ->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:10,1,doku.login')->name('doku.login');
 Route::post('abmelden', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 // Anmeldung mit Microsoft (#45): auch für angemeldete Konten (Verknüpfen nach Passwortbestätigung)
-Route::get('anmelden/microsoft', [SsoController::class, 'redirect'])->middleware('throttle:20,1')->name('sso.microsoft');
-Route::get('anmelden/microsoft/rueckkehr', [SsoController::class, 'callback'])->middleware('throttle:20,1')->name('sso.microsoft.callback');
+Route::get('anmelden/microsoft', [SsoController::class, 'redirect'])->middleware('throttle:20,1,sso.microsoft')->name('sso.microsoft');
+Route::get('anmelden/microsoft/rueckkehr', [SsoController::class, 'callback'])->middleware('throttle:20,1,sso.microsoft.callback')->name('sso.microsoft.callback');
 
 // Bestätigungslink der Registrierung (signiert, 60 Minuten; ohne Anmeldung)
 Route::get('registrieren/bestaetigen/{user}/{hash}', [RegisterController::class, 'verify'])
-    ->middleware(['signed', 'throttle:10,1'])->whereUuid('user')->name('register.verify');
+    ->middleware(['signed', 'throttle:10,1,register.verify'])->whereUuid('user')->name('register.verify');
 // Bestätigung der neuen E-Mail-Adresse (#416): auch ohne Anmeldung, z. B. auf dem Handy
 Route::get('konto/email/bestaetigen/{user}/{hash}', [EmailChangeController::class, 'confirm'])
-    ->middleware(['signed', 'throttle:10,1'])->whereUuid('user')->name('account.email.confirm');
+    ->middleware(['signed', 'throttle:10,1,account.email.confirm'])->whereUuid('user')->name('account.email.confirm');
 
 // Konto löschen ohne eigenes Passwort (#445): Link an die eigene Adresse, auch ohne Anmeldung
 Route::get('konto/loeschen/bestaetigen/{user}/{hash}', [AccountDeletionController::class, 'show'])
-    ->middleware(['signed', 'throttle:10,1'])->whereUuid('user')->name('account.delete.confirm');
+    ->middleware(['signed', 'throttle:10,1,account.delete.confirm'])->whereUuid('user')->name('account.delete.confirm');
 Route::post('konto/loeschen/bestaetigen/{user}/{hash}', [AccountDeletionController::class, 'destroy'])
-    ->middleware(['signed', 'throttle:10,1'])->whereUuid('user')->name('account.delete.confirm.post');
+    ->middleware(['signed', 'throttle:10,1,account.delete.confirm.post'])->whereUuid('user')->name('account.delete.confirm.post');
 
 // Mein Konto (#39): für alle angemeldeten Konten, auch Community
 Route::middleware('auth')->prefix('konto')->group(function () {
     Route::get('/', [AccountController::class, 'show'])->name('account');
     Route::put('/', [AccountController::class, 'update'])->name('account.update');
-    Route::get('meine-daten', [AccountController::class, 'data'])->middleware('throttle:10,1')->name('account.data');
-    Route::post('news', [AccountController::class, 'news'])->middleware('throttle:10,1')->name('account.news');
+    Route::get('meine-daten', [AccountController::class, 'data'])->middleware('throttle:10,1,account.data')->name('account.data');
+    Route::post('news', [AccountController::class, 'news'])->middleware('throttle:10,1,account.news')->name('account.news');
     // ausgeblendete Hinweise wieder anzeigen (#469)
-    Route::post('hinweise', [AccountController::class, 'resetNotices'])->middleware('throttle:10,1')->name('account.notices');
+    Route::post('hinweise', [AccountController::class, 'resetNotices'])->middleware('throttle:10,1,account.notices')->name('account.notices');
     // Als Moderator/in bewerben (#460)
-    Route::post('moderation', [AccountController::class, 'applyModeration'])->middleware('throttle:5,1')->name('account.moderation');
+    Route::post('moderation', [AccountController::class, 'applyModeration'])->middleware('throttle:5,1,account.moderation')->name('account.moderation');
     Route::delete('moderation/{roleRequest}', [AccountController::class, 'withdrawModeration'])->whereNumber('roleRequest')->name('account.moderation.withdraw');
-    Route::put('passwort', [AccountController::class, 'password'])->middleware('throttle:10,1')->name('account.password');
+    Route::put('passwort', [AccountController::class, 'password'])->middleware('throttle:10,1,account.password')->name('account.password');
     // E-Mail-Adresse ändern mit Bestätigung (#416)
-    Route::post('email', [EmailChangeController::class, 'request'])->middleware('throttle:5,1')->name('account.email');
-    Route::post('loeschen', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('account.destroy');
-    Route::post('anmeldedienste/microsoft', [SsoController::class, 'startLink'])->middleware('throttle:5,1')->name('account.identities.microsoft');
-    Route::delete('anmeldedienste/{identity}', [SsoController::class, 'unlink'])->whereNumber('identity')->middleware('throttle:5,1')->name('account.identities.destroy');
+    Route::post('email', [EmailChangeController::class, 'request'])->middleware('throttle:5,1,account.email')->name('account.email');
+    Route::post('loeschen', [AccountController::class, 'destroy'])->middleware('throttle:5,1,account.destroy')->name('account.destroy');
+    Route::post('anmeldedienste/microsoft', [SsoController::class, 'startLink'])->middleware('throttle:5,1,account.identities.microsoft')->name('account.identities.microsoft');
+    Route::delete('anmeldedienste/{identity}', [SsoController::class, 'unlink'])->whereNumber('identity')->middleware('throttle:5,1,account.identities.destroy')->name('account.identities.destroy');
 
     // Zweiter Faktor (#11, #37): Pflicht für privilegierte Rechte, sonst freiwillig
     Route::get('zwei-faktor', [TwoFactorController::class, 'setup'])->name('account.two-factor');
-    Route::post('zwei-faktor', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1')->name('account.two-factor.confirm');
+    Route::post('zwei-faktor', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1,account.two-factor.confirm')->name('account.two-factor.confirm');
     Route::post('zwei-faktor/codes', [TwoFactorController::class, 'recoveryCodes'])->name('account.two-factor.codes');
 });
 
@@ -241,10 +241,10 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
     // Abgleich mit dem Master (#180): ansehen und ein-/ausblenden mit «edit-terms», jetzt abgleichen mit «settings»
     Route::get('abgleich', [MasterSyncController::class, 'index'])->middleware('can:edit-terms')->name('admin.master-sync');
     Route::post('abgleich/sichtbarkeit', [MasterSyncController::class, 'visibility'])->middleware('can:edit-terms')->name('admin.master-sync.visibility');
-    Route::post('abgleich/jetzt', [MasterSyncController::class, 'run'])->middleware(['can:settings', 'throttle:5,10'])->name('admin.master-sync.run');
+    Route::post('abgleich/jetzt', [MasterSyncController::class, 'run'])->middleware(['can:settings', 'throttle:5,10,admin.master-sync.run'])->name('admin.master-sync.run');
     // Einsammeln und Prüfen (Konzept Einsammeln, Prototyp)
     Route::get('einsammeln', [CurationController::class, 'index'])->middleware('can:edit-terms')->name('admin.curation');
-    Route::post('einsammeln/text', [CurationController::class, 'scan'])->middleware(['can:edit-terms', 'throttle:20,1'])->name('admin.curation.scan');
+    Route::post('einsammeln/text', [CurationController::class, 'scan'])->middleware(['can:edit-terms', 'throttle:20,1,admin.curation.scan'])->name('admin.curation.scan');
     Route::post('begriffe', [TermController::class, 'store'])->middleware('can:edit-terms')->name('admin.terms.store');
     Route::get('begriffe/{term}', [TermController::class, 'show'])->whereUuid('term')->middleware('can:edit-terms')->name('admin.terms.show');
     Route::get('begriffe/{term}/bearbeiten', [TermController::class, 'edit'])->whereUuid('term')->middleware('can:edit-terms')->name('admin.terms.edit');
@@ -284,7 +284,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
     Route::middleware('can:lists')->group(function () {
         Route::get('listen', [ListController::class, 'index'])->name('admin.lists');
         Route::get('listen/{list}/export', [ListController::class, 'export'])->whereIn('list', ['kategorien', 'herkunft'])->name('admin.lists.export');
-        Route::post('listen/{list}/import', [ListController::class, 'preview'])->whereIn('list', ['kategorien', 'herkunft'])->middleware('throttle:20,1')->name('admin.lists.import');
+        Route::post('listen/{list}/import', [ListController::class, 'preview'])->whereIn('list', ['kategorien', 'herkunft'])->middleware('throttle:20,1,admin.lists.import')->name('admin.lists.import');
         Route::post('listen/{list}/import/{token}', [ListController::class, 'apply'])->whereIn('list', ['kategorien', 'herkunft'])->whereUuid('token')->name('admin.lists.import.apply');
         Route::post('listen/{list}', [ListController::class, 'store'])->whereIn('list', ['kategorien', 'herkunft'])->name('admin.lists.store');
         Route::put('listen/{list}/{id}', [ListController::class, 'update'])->whereIn('list', ['kategorien', 'herkunft'])->whereUuid('id')->name('admin.lists.update');
@@ -300,11 +300,11 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::post('anfragen/{roleRequest}/ablehnen', [RoleRequestController::class, 'reject'])->whereNumber('roleRequest')->name('admin.role-requests.reject');
         Route::post('benutzer', [UserController::class, 'store'])->name('admin.users.store');
         Route::get('benutzer/{user}', [UserController::class, 'show'])->whereUuid('user')->name('admin.users.show');
-        Route::get('benutzer/{user}/daten', [UserController::class, 'data'])->whereUuid('user')->middleware('throttle:10,1')->name('admin.users.data');
+        Route::get('benutzer/{user}/daten', [UserController::class, 'data'])->whereUuid('user')->middleware('throttle:10,1,admin.users.data')->name('admin.users.data');
         Route::put('benutzer/{user}/rollen', [UserController::class, 'updateRoles'])->whereUuid('user')->name('admin.users.roles');
         Route::post('benutzer/{user}/sperren', [UserController::class, 'block'])->whereUuid('user')->name('admin.users.block');
         Route::post('benutzer/{user}/entsperren', [UserController::class, 'unblock'])->whereUuid('user')->name('admin.users.unblock');
-        Route::post('benutzer/{user}/passwort-link', [UserController::class, 'sendPasswordReset'])->whereUuid('user')->middleware('throttle:10,1')->name('admin.users.password-link');
+        Route::post('benutzer/{user}/passwort-link', [UserController::class, 'sendPasswordReset'])->whereUuid('user')->middleware('throttle:10,1,admin.users.password-link')->name('admin.users.password-link');
         Route::post('benutzer/{user}/zwei-faktor', [UserController::class, 'resetTwoFactor'])->whereUuid('user')->name('admin.users.reset-2fa');
         // Konto löschen mit Frist (#626); wiederherstellen prüft der AccountManager (nur Super-Admins)
         Route::post('benutzer/{user}/loeschen', [UserController::class, 'destroy'])->whereUuid('user')->name('admin.users.destroy');
@@ -327,7 +327,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
     Route::middleware('can:moderate')->group(function () {
         Route::get('vorschlaege', [AdminProposalController::class, 'index'])->name('admin.proposals');
         Route::get('vorschlaege/sammeln', [AdminProposalController::class, 'bulk'])->name('admin.proposals.bulk');
-        Route::post('vorschlaege/sammeln', [AdminProposalController::class, 'bulkApply'])->middleware('throttle:20,1')->name('admin.proposals.bulk.apply');
+        Route::post('vorschlaege/sammeln', [AdminProposalController::class, 'bulkApply'])->middleware('throttle:20,1,admin.proposals.bulk.apply')->name('admin.proposals.bulk.apply');
         Route::get('vorschlaege/{proposal}', [AdminProposalController::class, 'show'])->whereUuid('proposal')->name('admin.proposals.show');
         Route::post('vorschlaege/{proposal}/annehmen', [AdminProposalController::class, 'accept'])->whereUuid('proposal')->name('admin.proposals.accept');
         Route::post('vorschlaege/{proposal}/ablehnen', [AdminProposalController::class, 'reject'])->whereUuid('proposal')->name('admin.proposals.reject');
@@ -339,7 +339,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::get('servicekonten', [ServiceAccountController::class, 'index'])->name('admin.service');
         Route::post('servicekonten', [ServiceAccountController::class, 'store'])->name('admin.service.store');
         Route::get('servicekonten/{account}', [ServiceAccountController::class, 'show'])->whereUuid('account')->name('admin.service.show');
-        Route::post('servicekonten/{account}/token', [ServiceAccountController::class, 'createToken'])->whereUuid('account')->middleware('throttle:10,1')->name('admin.service.token');
+        Route::post('servicekonten/{account}/token', [ServiceAccountController::class, 'createToken'])->whereUuid('account')->middleware('throttle:10,1,admin.service.token')->name('admin.service.token');
         Route::put('servicekonten/{account}/scopes', [ServiceAccountController::class, 'updateScopes'])->whereUuid('account')->name('admin.service.scopes');
         Route::post('servicekonten/{account}/status', [ServiceAccountController::class, 'status'])->whereUuid('account')->name('admin.service.status');
         Route::delete('servicekonten/token/{token}', [ServiceAccountController::class, 'revokeToken'])->whereUuid('token')->name('admin.service.revoke');
@@ -349,7 +349,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
     Route::middleware('can:settings')->group(function () {
         Route::get('einstellungen', [SettingsController::class, 'index'])->name('admin.settings');
         Route::put('einstellungen', [SettingsController::class, 'update'])->name('admin.settings.update');
-        Route::post('einstellungen/geheim/{key}', [SettingsController::class, 'secret'])->where('key', '[a-z_.]+')->middleware('throttle:10,1')->name('admin.settings.secret');
+        Route::post('einstellungen/geheim/{key}', [SettingsController::class, 'secret'])->where('key', '[a-z_.]+')->middleware('throttle:10,1,admin.settings.secret')->name('admin.settings.secret');
     });
 
     // System (#40): nur Developer (Recht «system»)
@@ -357,34 +357,34 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::get('system', [SystemController::class, 'index'])->name('admin.system');
         // Entwicklungs-Sync (#478): Gegenstellen, Holen, Vergleichen, Hochladen
         Route::get('system/sync', [SyncController::class, 'index'])->name('admin.sync');
-        Route::post('system/sync/gegenstellen', [SyncController::class, 'store'])->middleware('throttle:10,1')->name('admin.sync.store');
+        Route::post('system/sync/gegenstellen', [SyncController::class, 'store'])->middleware('throttle:10,1,admin.sync.store')->name('admin.sync.store');
         Route::delete('system/sync/gegenstellen/{peer}', [SyncController::class, 'destroy'])->whereUuid('peer')->name('admin.sync.destroy');
-        Route::get('system/sync/gegenstellen/{peer}', [SyncController::class, 'compare'])->whereUuid('peer')->middleware('throttle:20,1')->name('admin.sync.compare');
-        Route::post('system/sync/gegenstellen/{peer}/holen', [SyncController::class, 'pull'])->whereUuid('peer')->middleware('throttle:3,10')->name('admin.sync.pull');
-        Route::post('system/sync/gegenstellen/{peer}/synchronisieren', [SyncController::class, 'synchronize'])->whereUuid('peer')->middleware('throttle:10,10')->name('admin.sync.synchronize');
-        Route::get('system/sync/gegenstellen/{peer}/eintrag', [SyncController::class, 'detail'])->whereUuid('peer')->middleware('throttle:60,1')->name('admin.sync.detail');
+        Route::get('system/sync/gegenstellen/{peer}', [SyncController::class, 'compare'])->whereUuid('peer')->middleware('throttle:20,1,admin.sync.compare')->name('admin.sync.compare');
+        Route::post('system/sync/gegenstellen/{peer}/holen', [SyncController::class, 'pull'])->whereUuid('peer')->middleware('throttle:3,10,admin.sync.pull')->name('admin.sync.pull');
+        Route::post('system/sync/gegenstellen/{peer}/synchronisieren', [SyncController::class, 'synchronize'])->whereUuid('peer')->middleware('throttle:10,10,admin.sync.synchronize')->name('admin.sync.synchronize');
+        Route::get('system/sync/gegenstellen/{peer}/eintrag', [SyncController::class, 'detail'])->whereUuid('peer')->middleware('throttle:60,1,admin.sync.detail')->name('admin.sync.detail');
         // Papierkorb (#286): wiederherstellen nur Developer
         Route::get('papierkorb', [TrashController::class, 'index'])->name('admin.trash');
         Route::post('papierkorb/{kind}/{id}/wiederherstellen', [TrashController::class, 'restore'])->whereIn('kind', ['kategorien', 'herkunft', 'organisationen'])->name('admin.trash.restore');
-        Route::post('system/testmail', [SystemController::class, 'testMail'])->middleware('throttle:5,1')->name('admin.system.testmail');
+        Route::post('system/testmail', [SystemController::class, 'testMail'])->middleware('throttle:5,1,admin.system.testmail')->name('admin.system.testmail');
         // Mail-Protokoll (#463): fehlgeschlagene Mails erneut versuchen oder verwerfen
         Route::post('system/mails/{uuid}/wiederholen', [SystemController::class, 'retryMail'])->whereUuid('uuid')->name('admin.system.mail.retry');
         Route::delete('system/mails/{uuid}', [SystemController::class, 'forgetMail'])->whereUuid('uuid')->name('admin.system.mail.forget');
-        Route::post('system/update', [SystemController::class, 'requestUpdate'])->middleware('throttle:5,1')->name('admin.system.update');
-        Route::post('system/dump', [SystemController::class, 'dump'])->middleware('throttle:3,10')->name('admin.system.dump');
+        Route::post('system/update', [SystemController::class, 'requestUpdate'])->middleware('throttle:5,1,admin.system.update')->name('admin.system.update');
+        Route::post('system/dump', [SystemController::class, 'dump'])->middleware('throttle:3,10,admin.system.dump')->name('admin.system.dump');
         // Sicherungen mit Wiederherstellung, nur auf dev (#355, GLOSSARY_DEV_BACKUPS)
-        Route::post('system/sicherungen', [DevBackupController::class, 'store'])->middleware('throttle:5,10')->name('admin.system.backups.store');
-        Route::post('system/wiederherstellen', [DevBackupController::class, 'restore'])->middleware('throttle:5,10')->name('admin.system.backups.restore');
+        Route::post('system/sicherungen', [DevBackupController::class, 'store'])->middleware('throttle:5,10,admin.system.backups.store')->name('admin.system.backups.store');
+        Route::post('system/wiederherstellen', [DevBackupController::class, 'restore'])->middleware('throttle:5,10,admin.system.backups.restore')->name('admin.system.backups.restore');
         Route::delete('system/sicherungen/{name}', [DevBackupController::class, 'destroy'])->where('name', '[A-Za-z0-9._-]+')->name('admin.system.backups.destroy');
     });
 
     // Excel (#13, #15, #111): Export des Arbeitsstands (Redaktion) getrennt vom Import mit Vorschau
     Route::get('export', [ExcelController::class, 'export'])->middleware(['can:edit-terms', 'can:export'])->name('admin.export');
-    Route::post('export', [ExcelController::class, 'exportSelection'])->middleware(['can:edit-terms', 'can:export', 'throttle:30,1'])->name('admin.export.selection');
+    Route::post('export', [ExcelController::class, 'exportSelection'])->middleware(['can:edit-terms', 'can:export', 'throttle:30,1,admin.export.selection'])->name('admin.export.selection');
     Route::middleware('can:import')->group(function () {
         Route::get('import', [ExcelController::class, 'create'])->name('admin.import');
-        Route::post('import', [ExcelController::class, 'preview'])->middleware('throttle:20,1')->name('admin.import.preview');
-        Route::post('import/{token}/pruefen', [ExcelController::class, 'check'])->whereUuid('token')->middleware('throttle:30,1')->name('admin.import.check');
+        Route::post('import', [ExcelController::class, 'preview'])->middleware('throttle:20,1,admin.import.preview')->name('admin.import.preview');
+        Route::post('import/{token}/pruefen', [ExcelController::class, 'check'])->whereUuid('token')->middleware('throttle:30,1,admin.import.check')->name('admin.import.check');
         Route::post('import/{token}', [ExcelController::class, 'apply'])->whereUuid('token')->name('admin.import.apply');
     });
 });
