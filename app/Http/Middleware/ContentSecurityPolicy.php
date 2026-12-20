@@ -34,9 +34,10 @@ class ContentSecurityPolicy
 
     /**
      * Zugelassene Trusted-Types-Regeln (#512): «glossary-sw» für die Registrierung des Service Workers, «dompurify» für
-     * DOMPurify (auch in Mermaid gebündelt, darum doppelt erlaubt). Weitere Regeln mit der Freigabe von Trusted Types.
+     * DOMPurify (auch in Mermaid gebündelt, darum doppelt erlaubt), «default» nur für Titel und Ladebalken von Inertia
+     * (#761, resources/js/lib/trusted-types.ts). Weitere Regeln mit der Freigabe von Trusted Types.
      */
-    public const TRUSTED_TYPES = "trusted-types glossary-sw dompurify 'allow-duplicates'";
+    public const TRUSTED_TYPES = "trusted-types glossary-sw dompurify default 'allow-duplicates'";
 
     /** Interne Kopfzeile: Richtlinie zum Erzwingen, bis die Kopfzeilen aus eduksx/core gesetzt sind. */
     public const PENDING = 'X-Glossary-Csp';

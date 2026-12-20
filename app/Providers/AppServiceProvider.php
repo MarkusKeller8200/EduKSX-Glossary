@@ -25,6 +25,7 @@ use EduKSX\Core\Access\PlatformRoleGranted;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Platform\Metrics;
+use EduKSX\Core\Security\PseudonymousKey;
 use EduKSX\Core\Settings\Settings as CoreSettings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -85,6 +86,13 @@ class AppServiceProvider extends ServiceProvider
             : 'mcp:'.$request->ip()));
         // Organisation melden (RO14 SG6): 5 je Stunde und Konto, eigener Zähler
         RateLimiter::for('organization-report', fn (Request $request) => Limit::perHour(5)->by('org-report:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        // Eigene Zähler (#761): Drosselungen ohne Namen und ohne Präfix teilen sich in Laravel einen Zähler je Adresse
+        // bzw. Konto. So brauchten 24 CSP-Berichte das Limit der Anmeldung auf. Alle übrigen `throttle:n,m` tragen
+        // darum ein Präfix (Routenname), geprüft in DrosselungTest. IP-Adresse nur pseudonym im Cache (Core #309).
+        $ip = fn (Request $request, string $zweck): string => 'ip:'.PseudonymousKey::of($zweck, (string) $request->ip());
+        RateLimiter::for('anmeldung', fn (Request $request) => Limit::perMinute(10)->by($ip($request, 'glossary-anmeldung')));
+        RateLimiter::for('anmeldung-code', fn (Request $request) => Limit::perMinute(10)->by($ip($request, 'glossary-anmeldung-code')));
+        RateLimiter::for('csp-bericht', fn (Request $request) => Limit::perMinute(30)->by($ip($request, 'glossary-csp-bericht')));
 
         // CSP (#397): erst nach den Kopfzeilen von eduksx/core erzwingen bzw. die interne Kopfzeile entfernen
         // Leichte Stufe der Plattformrollen (Core E88, RO13 FP6): Vergabe dem Plattformbetrieb melden

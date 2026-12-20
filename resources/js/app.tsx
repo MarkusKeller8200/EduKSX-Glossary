@@ -4,11 +4,15 @@ import AdminLayout from '@/layouts/admin-layout';
 import PublicLayout from '@/layouts/public-layout';
 import { installationVorbereiten } from '@/lib/install';
 import { serviceWorkerUrl } from '@/lib/sw-url';
+import { cspNonce, trustedTypesVorbereiten } from '@/lib/trusted-types';
 import { navigationZaehlen } from '@/lib/navigation';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Glossary';
 
 const pages = import.meta.glob('./pages/**/*.tsx');
+
+// Trusted Types und Nonce für Titel und Ladebalken von Inertia (#761), vor dem Start der App
+trustedTypesVorbereiten();
 
 void createInertiaApp({
     resolve: async (name: string) => {
@@ -23,6 +27,7 @@ void createInertiaApp({
     title: (title) => (title ? `${title} – ${appName}` : appName),
     layout: (name) => (name.startsWith('admin/') ? AdminLayout : PublicLayout),
     strictMode: true,
+    nonce: cspNonce(),
     progress: {
         color: '#007EBB',
     },
