@@ -1,9 +1,10 @@
 # EduKSX-Glossary – Projektstand
 
-> Stand 2026-12-14: Pilot «Anleitung und Neuigkeiten» (#671, docs/KONZEPT-DOKU.md) Stufe 1 umgesetzt: Reiter
-> «Anleitung» in der Hilfe, Hilfe-Schaltfläche je Seite, Neuigkeiten unter «Versionen», Anleitung auf GitHub Pages mit
-> Suche. Als Nächstes Stufe 2 (Testkonten auf test für Bildschirmfotos mit Anmeldung) und Stufe 3 (KI-Workflow, wartet
-> auf die Verknüpfung der Console).
+> Stand 2026-12-20: Glossary 0.23.0 (beta.3 auf test) auf eduksx/core ^0.9.0. Bausteine aus Core übernommen
+> (TOTP, Logformat, Mail-Protokoll, Passwortregeln, Datenklassen, Servicekonten, Metriken, Drosselung,
+> Sicherheitsprotokoll, Datensicherung und Löschregister, Excel/CSV, Spam-Schutz, Systemseite). Rechte nach dem
+> Rollenmodell aus Core gebaut, Schalter `GLOSSARY_ACCESS_CORE` ab Werk aus. Offen: Einschalten auf test (Auflage 79),
+> Release 0.23.0 nach Freigabe. Einzelheiten in docs/UEBERGABE.md «0.23.0 – Meilenstein 29».
 >
 > Davor: siehe docs/UEBERGABE.md (neueste Einträge oben; ältere gelegentlich nach PROJEKTSTAND-ARCHIV.md verschieben)
 
