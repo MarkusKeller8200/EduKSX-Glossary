@@ -15,6 +15,7 @@ describe('Trusted Types für Inertia (#761)', () => {
             '<title data-inertia="">EduKSX-Glossary</title>',
             '<title data-inertia="server-head-0">EduKSX-Glossary</title>',
             '<title data-inertia>A &amp; B &lt;i&gt; – EduKSX-Glossary</title>',
+            '<title data-inertia>«Zitat» &quot;x&quot; &#39;y&#39;\nzwei Zeilen</title>',
             INERTIA_PROGRESS,
         ]) {
             expect(inertiaHtmlZulassen(html)).toBe(html);

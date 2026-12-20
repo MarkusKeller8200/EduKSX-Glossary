@@ -38,6 +38,7 @@ Route::prefix('v1')->middleware([ApiLocale::class, 'throttle:api', CountUsage::c
 // öffentlichen Doku. Pfad /api/v1/sync nach API-Standard A1; /api/sync bleibt bis 1.0 für Gegenstellen mit Stand bis 0.22.
 $sync = function (string $name): void {
     // Vergleich und Detailansicht pro Datensatz (#503) brauchen mehr Abrufe als Dump und Hochladen
+    // Zähler je Aufgabe (#761), für /api/sync und /api/v1/sync gemeinsam
     Route::get('state', [SyncApiController::class, 'state'])->middleware(['throttle:60,1,sync.state', 'service.token'])->name("{$name}.state");
     Route::post('items', [SyncApiController::class, 'items'])->middleware(['throttle:60,1,sync.items', 'service.token:glossary:sync.read'])->name("{$name}.items");
     Route::get('dump', [SyncApiController::class, 'dump'])->middleware(['throttle:10,1,sync.dump', 'service.token:glossary:sync.read'])->name("{$name}.dump");

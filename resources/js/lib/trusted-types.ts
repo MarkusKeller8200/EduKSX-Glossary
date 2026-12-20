@@ -13,7 +13,7 @@ type TrustedTypesFactory = {
     defaultPolicy?: unknown;
 };
 
-/** Vorlage des Ladebalkens aus @inertiajs/core (Einstellung `progress.template`, unverändert). */
+/** Vorlage des Ladebalkens aus @inertiajs/core (Einstellung `progress.template`, unverändert); bei Updates prüfen. */
 export const INERTIA_PROGRESS =
     '<div class="bar"><div class="peg"></div></div><div class="spinner"><div class="spinner-icon"></div></div>';
 
