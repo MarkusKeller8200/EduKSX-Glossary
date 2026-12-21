@@ -6,6 +6,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
+  Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, `csp-bericht`, übrige mit Präfix; `DrosselungTest` prüft
+  alle eigenen Routen). Trusted-Types-Regel `default` nur für Titel und Ladebalken von Inertia, Nonce an Inertia.
+  Offen: Testliste #761 auf dev/test; #763 (`triage`, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
+  Core zur Zugriffsverwaltung ohne Präfix).
+
 - **0.23.0 – Meilenstein 29 (18.–20.12.2026, Status: Im Test):** Auf Core `^0.9.0` umgestellt. Gemergt:
   PR 742 (#696–#699, #697 Servicekonten, Grundrechte und Selbstgründung RO12–RO14), PR 743 (#736 Sicherheitsprotokoll
   aus Core), PR 744 (#741 Datensicherung über Core, Löschregister), PR 746 (Version 0.23.0-beta.3), PR 748 (#747
