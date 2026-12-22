@@ -19,11 +19,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Basis-Images fest (#775):** Das Image baut auf genau festgelegten Basis-Images (Digest) auf. Dependabot schlägt neue
   Stände wöchentlich als Pull Request vor.
+- **Core 0.10.0:** Das Glossary verlangt `eduksx/core` ^0.10.0. Zwei Migrationen ergänzen leere Spalten im
+  Sicherheitsprotokoll und bei den Versionen der Rechte.
 - **Core-Updates über Dependabot (#783):** Neue Versionen von `eduksx/core` schlägt Dependabot als eigenen Pull Request ohne
   Wartezeit vor. Renovate entfällt.
 
 ### Behoben
 
+- **Sicherheitsupdate `league/commonmark` 2.11.1:** Schliesst die am 22.12.2026 gemeldete Lücke der Bibliothek.
 - **Sicherheitsupdate `phpseclib` 4.0.5:** Schliesst die am 21.12.2026 gemeldeten Lücken der Bibliothek.
 - **Geplante Aufräumaufgaben der Plattform (#760):** Befristetes Debug läuft wieder von selbst ab. Mehrere Aufgaben aus
   `eduksx/core` brachen im Zeitplan mit einem Fehler ab, darunter das Aufräumen von Mail-Protokoll, Protokollpaketen und
