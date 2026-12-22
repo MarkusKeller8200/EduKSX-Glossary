@@ -25,7 +25,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Basis-Images fest (#775):** Das Image baut auf genau festgelegten Basis-Images (Digest) auf. Dependabot schlägt neue
   Stände wöchentlich als Pull Request vor.
-- **Core 0.11.0-beta.1 (#778):** Das Glossary verlangt `eduksx/core` ^0.11.0-beta.1. Vier Migrationen ergänzen leere
+- **Core 0.11.0-beta.2 (#778):** Das Glossary verlangt `eduksx/core` ^0.11.0-beta.2. Vier Migrationen ergänzen leere
   Spalten im Sicherheitsprotokoll und bei den Versionen der Rechte. Nach dem Löschen eines Kontos lässt sich sein Prüfwert
   in neuen Einträgen des Sicherheitsprotokolls nicht mehr nachrechnen. Die geplanten Aufräumläufe stammen wieder
   unverändert aus dem Core und entfernen beim ersten Lauf alles Fällige.
