@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentLogin;
+use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\PlatformEventReceived;
 use EduKSX\Core\Federation\Federation;
@@ -26,6 +27,10 @@ final class IdentEvents
     public static function register(): void
     {
         Federation::accountsUsing(new FederatedAccounts);
+        // Eine Bestätigung bei Ident zählt nie als eigener zweiter Faktor (Auflage 119, Core #427): Das Glossary verlangt
+        // ihn immer selbst, auch wenn das Konto noch keinen eingerichtet hat.
+        config(['eduksx.step_up.own_factor' => true]);
+        StepUp::ownFactorUsing(fn (): bool => true);
         Federation::completeUsing(fn (Request $request, Identity $identity) => IdentLogin::complete($request, $identity));
         Event::listen('eduksx:'.IdentAccountEvents::USER_DISABLED, self::refuseWhileOff(...));
         Event::listen('eduksx:'.IdentAccountEvents::USER_DELETED, self::refuseWhileOff(...));

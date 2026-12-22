@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Access\Sso\IdentLogin;
 use App\Http\Controllers\Admin\UserController;
 use App\Models\Organization;
 use App\Models\User;
@@ -64,6 +65,12 @@ final class History
         }
 
         return self::sorted($entries);
+    }
+
+    /** Können im eigenen Verlauf Einträge fehlen, weil zu diesem Konto keine Verknüpfung mit Ident besteht (Core #434)? */
+    public static function mayMissIdentEntries(User $user): bool
+    {
+        return IdentLogin::references($user)['unlinked'];
     }
 
     /**
@@ -173,11 +180,13 @@ final class History
     private static function security(User $user): array
     {
         $id = strtolower((string) $user->id);
-        $sets = [SecurityLogReader::platformSubject($id)['entries']];
+        // Mit Ident nennen Einträge das Konto oder die Kennung aus Ident (Core #434)
+        $subjects = IdentLogin::references($user)['subjects'];
+        $sets = [SecurityLogReader::platformSubject($id, $subjects)['entries']];
         $organizations = DB::table('security_events')->whereNotNull('organization_id')
-            ->where('target_type', 'account')->where('target_id', $id)->distinct()->limit(self::LIMIT)->pluck('organization_id');
+            ->where('target_type', 'account')->whereIn('target_id', [$id, ...$subjects])->distinct()->limit(self::LIMIT)->pluck('organization_id');
         foreach ($organizations as $organization) {
-            $sets[] = SecurityLogReader::subject((string) $organization, $id)['entries'];
+            $sets[] = SecurityLogReader::subject((string) $organization, $id, $subjects)['entries'];
         }
         $out = [];
         foreach (array_slice(array_merge(...$sets), 0, self::LIMIT * 2) as $e) {

@@ -12,6 +12,7 @@ use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\FederationFailed;
+use EduKSX\Core\Federation\IdentAccounts;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Http\Controllers\FederationController;
@@ -65,6 +66,21 @@ final class IdentLogin
     public static function trial(): bool
     {
         return self::enabled() && Federation::provider(self::PROVIDER)?->isIdent() === true;
+    }
+
+    /**
+     * Kennungen aus Ident zu diesem Konto (Core #434), nur aus dessen eigenen Verknüpfungen: Deutet der Core die Konto-ID als
+     * Kennung eines anderen Kontos, zählt das nicht.
+     *
+     * @return array{subjects: list<string>, unlinked: bool} `unlinked`: Ident ist eingeschaltet, eine Verknüpfung fehlt
+     */
+    public static function references(User $user): array
+    {
+        $id = strtolower((string) $user->id);
+        $found = IdentAccounts::of($id);
+        $own = $found['linked'] === true && $found['account'] === $id;
+
+        return ['subjects' => $own ? $found['subjects'] : [], 'unlinked' => $found['linked'] !== null && ! $own];
     }
 
     /**

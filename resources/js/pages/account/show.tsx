@@ -58,6 +58,7 @@ export default function AccountShow({
     ident,
     emailAenderbar,
     verlauf,
+    verlaufOhneIdent,
     moderation,
     hinweise,
 }: {
@@ -68,6 +69,7 @@ export default function AccountShow({
     ident: IdentProps;
     emailAenderbar: boolean;
     verlauf: VerlaufEintrag[];
+    verlaufOhneIdent: boolean;
     moderation: Moderation;
     hinweise: KontoHinweise;
 }) {
@@ -154,7 +156,14 @@ export default function AccountShow({
                 passwortGesetzt={konto.passwort_gesetzt}
                 zweiterFaktor={konto.zweiter_faktor}
             />
-            <HistoryPanel eintraege={verlauf} />
+            <HistoryPanel
+                eintraege={verlauf}
+                hinweis={
+                    verlaufOhneIdent
+                        ? 'Ihr Konto ist nicht mit EduKSX-Ident verknüpft. Einträge aus einer früheren, gelösten Verknüpfung können hier fehlen.'
+                        : undefined
+                }
+            />
         </>
     );
 }

@@ -33,7 +33,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - **#776 (🟢 Erledigt):** KI-Funktionen nach KW6 und KW10 bis KW13, Abgleich in
       `docs/pruefung/KI-REGELN-ABGLEICH-2026-12.md`. Offen in #791 (`triage`): erster Lauf von `doku-vorbereiten` mit Schlüssel,
       Auflage 95 (Anbieter) vor dem Einschalten der KI-Recherche.
-    - **Umstieg auf Core 0.11.0 (#778, Status: Im Test):** auf `^0.11.0-beta.2`. Migrationen `2026_12_22_000500` (Salz der
+    - **Umstieg auf Core 0.11.0 (#778, Status: Im Test):** auf `^0.11.0-beta.3`. Migrationen `2026_12_22_000500` (Salz der
       Referenzen) und `2026_12_22_000600` (Lücken, im Glossary ohne Wirkung), Umgehung beim Honeypot und Brücke im Zeitplan
       entfernt. `2026_12_21_000100` (Zugang ohne Konto) entfällt, das Glossary hat diese Tabellen nicht. Auf test damit
       EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 gibt es den Schalter
