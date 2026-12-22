@@ -187,7 +187,7 @@ Versuche (3 Versuche, Abstand 1 bzw. 5 Minuten). Fehlgeschlagene Aufträge zeigt
 
 ### Alle Sitzungen beenden (Notfall, #774)
 
-Status: Im Test (Übung auf test offen).
+Status: Erledigt (Übung auf test am 22.12.2026 mit 0.24.0-beta.1: 123 Sitzungen beendet, neue Anmeldung möglich).
 
 Nötig, wenn Sitzungs-Cookies in fremde Hände gelangt sein können: Pflicht nach jeder Umleitung über einen externen
 Schutzdienst (MarKusSX-Operation, `docs/BETRIEB.md` «Umschalten bei Angriff», Schritt 9), sonst nach Entscheid im
