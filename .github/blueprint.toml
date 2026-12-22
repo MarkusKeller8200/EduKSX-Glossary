@@ -182,7 +182,7 @@ audit = true
 audit_schwelle = "high"           # low, moderate, high oder critical
 
 [dependabot]
-oekosysteme = ["github-actions", "composer", "npm"]  # z. B. ["github-actions", "composer", "npm", "pip", "docker"]
+oekosysteme = ["github-actions", "composer", "npm", "docker"]  # z. B. ["github-actions", "composer", "npm", "pip", "docker"]
 intervall = "weekly"
 # Neue Paketversionen erst nach so vielen Tagen vorschlagen (Schutz vor frisch veröffentlichten, kompromittierten
 # Paketen); Sicherheits-Updates kommen trotzdem sofort. 0 = aus

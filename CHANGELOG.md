@@ -6,7 +6,26 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
+  einmal ab. Der Befehl zeigt zuerst nur die Anzahl und schreibt weder Namen noch Adressen in Ausgabe oder Protokoll.
+  Ablauf in `DEPLOY.md`.
+- **Sitemap (#771):** Die Seite «Sitemap» in der Fusszeile zeigt alle Seiten, die eine Person mit ihren Rechten öffnen
+  kann, auch jene ohne eigenen Menüpunkt mit dem Weg dorthin.
+
+### Geändert
+
+- **Basis-Images fest (#775):** Das Image baut auf genau festgelegten Basis-Images (Digest) auf. Dependabot schlägt neue
+  Stände wöchentlich als Pull Request vor.
+
 ### Behoben
+
+- **Geplante Aufräumaufgaben der Plattform (#760):** Befristetes Debug läuft wieder von selbst ab. Mehrere Aufgaben aus
+  `eduksx/core` brachen im Zeitplan mit einem Fehler ab, darunter das Aufräumen von Mail-Protokoll, Protokollpaketen und
+  Sicherungen; neu laufen sie.
+- **Menü ohne Administration (#771):** Wer nur Grundrechte hat (z. B. Exportieren), sieht keinen Link zur Administration
+  mehr, den die Person ohnehin nicht öffnen konnte.
 
 - **Anmeldung nicht mehr durch CSP-Berichte gebremst (#761):** Jede Abrufbremse zählt neu für sich. Bisher teilten sich
   Bremsen ohne eigenen Namen einen Zähler je Adresse, sodass einige Berichte zur Sicherheitsrichtlinie die Anmeldung

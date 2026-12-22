@@ -161,6 +161,7 @@ Versuche (3 Versuche, Abstand 1 bzw. 5 Minuten). Fehlgeschlagene Aufträge zeigt
 | Sicherungen ansehen  | `docker compose exec app ls storage/app/backups`                                       |
 | Vollständiger Dump   | `docker compose exec app php artisan glossary:dump --passwort`                         |
 | Dump einspielen      | `docker compose exec app php artisan glossary:wiederherstellen DATEI.zip` (#353)       |
+| Alle abmelden        | `docker compose exec app php artisan glossary:sitzungen-beenden` (#774, siehe unten)   |
 
 - **Logs (#60):** Die Dienste `app`, `worker` und `scheduler` schreiben nach stderr; Docker rotiert je Dienst nach
   Grösse (höchstens 3 Dateien à 10 MB, `x-logging` in `compose.prod.yaml`). Damit die Frist von 14 Tagen sicher
@@ -183,6 +184,28 @@ Versuche (3 Versuche, Abstand 1 bzw. 5 Minuten). Fehlgeschlagene Aufträge zeigt
 - **Daten auf eine andere Instanz übernehmen** (z. B. von dev nach prod): Dump auf der Quelle, `glossary:wiederherstellen`
   auf dem Ziel, zuerst mit `--trocken`. Ablauf und Schutzmassnahmen: docs/KONZEPT-DEPLOYMENT.md «Daten auf eine
   andere Instanz übernehmen».
+
+### Alle Sitzungen beenden (Notfall, #774)
+
+Status: Im Test (Übung auf test offen).
+
+Nötig, wenn Sitzungs-Cookies in fremde Hände gelangt sein können: Pflicht nach jeder Umleitung über einen externen
+Schutzdienst (MarKusSX-Operation, `docs/BETRIEB.md` «Umschalten bei Angriff», Schritt 9), sonst nach Entscheid im
+Vorfall. Alle Personen werden abgemeldet; nicht gespeicherte Eingaben gehen verloren. Konten, Passwörter und zweiter
+Faktor bleiben.
+
+| Nr. | Schritt                                                                                                                                                                                                               | Wer                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1   | Entscheid: auf test der Betrieb (auch zum Üben), auf prod Projektverantwortliche:r                                                                                                                                    | Betrieb bzw. Projektverantwortliche:r |
+| 2   | Nach einer Umleitung zuerst den Rückweg abschliessen (`angriff.py aus …`, danach 5 Minuten warten). Vorher laufen auch die neuen Cookies über den Schutzdienst                                                        | Betrieb                               |
+| 3   | Vorschau auf dem Server: `sudo docker compose -f /opt/markussx/stacks/eduksx-<test oder prod>/glossary/compose.yaml exec app php artisan glossary:sitzungen-beenden`. Sie zeigt nur die Anzahl Sitzungen              | Betrieb                               |
+| 4   | Ausführen: derselbe Befehl mit `--ausfuehren --grund="Vorfall <Nummer>"`. Im Grund keine Namen oder Adressen                                                                                                          | Betrieb                               |
+| 5   | Prüfen: ein vorher angemeldeter Browser landet auf `/anmelden`, die neue Anmeldung mit zweitem Faktor geht. Die Vorschau zeigt nur noch neue Sitzungen (auch Gäste erhalten eine)                                     | Betrieb                               |
+| 6   | Der Befehl beendet nur Sitzungen. Liefen Anmeldungen oder Abrufe mit Token über den Schutzdienst, zusätzlich entscheiden: Token der Servicekonten ersetzen (Administration › Servicekonten), Passwörter neu verlangen | Projektverantwortliche:r              |
+
+Protokoll: `system.sessions_ended` im Sicherheitsprotokoll mit Anzahl und Grund, ohne Konten und Adressen. Der Befehl
+setzt Sitzungen in der Datenbank voraus (`SESSION_DRIVER=database`, Vorgabe im Image); sonst bricht er ab und beendet
+nichts.
 
 ## Umgebungen und Freigabe (DEC-035, #304)
 
