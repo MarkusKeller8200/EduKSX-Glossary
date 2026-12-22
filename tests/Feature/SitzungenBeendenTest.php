@@ -18,7 +18,7 @@ final class SitzungenBeendenTest extends TestCase
         config(['session.driver' => 'database']);
     }
 
-    private function session(?string $userId): void
+    private function sitzungAnlegen(?string $userId): void
     {
         DB::table('sessions')->insert([
             'id' => Str::random(40), 'user_id' => $userId, 'ip_address' => '192.0.2.1', 'user_agent' => 'Test',
@@ -28,8 +28,8 @@ final class SitzungenBeendenTest extends TestCase
 
     public function test_vorschau_und_fehlender_grund_aendern_nichts(): void
     {
-        $this->session((string) $this->admin()->id);
-        $this->session(null);
+        $this->sitzungAnlegen((string) $this->admin()->id);
+        $this->sitzungAnlegen(null);
 
         $this->assertSame(0, Artisan::call('glossary:sitzungen-beenden'));
         $this->assertStringContainsString('2 Sitzungen, davon 1 angemeldet', Artisan::output());
@@ -41,13 +41,15 @@ final class SitzungenBeendenTest extends TestCase
     public function test_beendet_alle_sitzungen_ohne_personendaten(): void
     {
         $admin = $this->admin();
-        $this->session((string) $admin->id);
-        $this->session(null);
+        $this->sitzungAnlegen((string) $admin->id);
+        $this->sitzungAnlegen(null);
+        DB::table('password_reset_tokens')->insert(['email' => $admin->email, 'token' => 'x', 'created_at' => now()]);
 
         $this->assertSame(0, Artisan::call('glossary:sitzungen-beenden', ['--ausfuehren' => true, '--grund' => 'Vorfall 2026-01']));
         $output = Artisan::output();
         $this->assertStringContainsString('2 Sitzungen beendet', $output);
         $this->assertSame(0, DB::table('sessions')->count());
+        $this->assertSame(0, DB::table('password_reset_tokens')->count());
 
         $events = $this->securityEvents('system.sessions_ended');
         $this->assertCount(1, $events);

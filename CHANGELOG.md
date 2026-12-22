@@ -9,7 +9,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Neu
 
 - **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
-  einmal ab. Der Befehl zeigt zuerst nur die Anzahl und schreibt weder Namen noch Adressen in Ausgabe oder Protokoll.
+  einmal ab und macht offene Links zum Zurücksetzen des Passworts ungültig. Der Befehl zeigt zuerst nur die Anzahl und
+  schreibt weder Namen noch Adressen in Ausgabe oder Protokoll.
   Ablauf in `DEPLOY.md`.
 - **Sitemap (#771):** Die Seite «Sitemap» in der Fusszeile zeigt alle Seiten, die eine Person mit ihren Rechten öffnen
   kann, auch jene ohne eigenen Menüpunkt mit dem Weg dorthin.
@@ -21,6 +22,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Sicherheitsupdate `phpseclib` 4.0.5:** Schliesst die am 21.12.2026 gemeldeten Lücken der Bibliothek.
 - **Geplante Aufräumaufgaben der Plattform (#760):** Befristetes Debug läuft wieder von selbst ab. Mehrere Aufgaben aus
   `eduksx/core` brachen im Zeitplan mit einem Fehler ab, darunter das Aufräumen von Mail-Protokoll, Protokollpaketen und
   Sicherungen; neu laufen sie.

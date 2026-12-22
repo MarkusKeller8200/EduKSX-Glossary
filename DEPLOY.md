@@ -194,14 +194,26 @@ Schutzdienst (MarKusSX-Operation, `docs/BETRIEB.md` «Umschalten bei Angriff», 
 Vorfall. Alle Personen werden abgemeldet; nicht gespeicherte Eingaben gehen verloren. Konten, Passwörter und zweiter
 Faktor bleiben.
 
-| Nr. | Schritt                                                                                                                                                                                                               | Wer                                   |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1   | Entscheid: auf test der Betrieb (auch zum Üben), auf prod Projektverantwortliche:r                                                                                                                                    | Betrieb bzw. Projektverantwortliche:r |
-| 2   | Nach einer Umleitung zuerst den Rückweg abschliessen (`angriff.py aus …`, danach 5 Minuten warten). Vorher laufen auch die neuen Cookies über den Schutzdienst                                                        | Betrieb                               |
-| 3   | Vorschau auf dem Server: `sudo docker compose -f /opt/markussx/stacks/eduksx-<test oder prod>/glossary/compose.yaml exec app php artisan glossary:sitzungen-beenden`. Sie zeigt nur die Anzahl Sitzungen              | Betrieb                               |
-| 4   | Ausführen: derselbe Befehl mit `--ausfuehren --grund="Vorfall <Nummer>"`. Im Grund keine Namen oder Adressen                                                                                                          | Betrieb                               |
-| 5   | Prüfen: ein vorher angemeldeter Browser landet auf `/anmelden`, die neue Anmeldung mit zweitem Faktor geht. Die Vorschau zeigt nur noch neue Sitzungen (auch Gäste erhalten eine)                                     | Betrieb                               |
-| 6   | Der Befehl beendet nur Sitzungen. Liefen Anmeldungen oder Abrufe mit Token über den Schutzdienst, zusätzlich entscheiden: Token der Servicekonten ersetzen (Administration › Servicekonten), Passwörter neu verlangen | Projektverantwortliche:r              |
+| Nr. | Schritt                                                                                                                                                                                                  | Wer                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1   | Entscheid: auf test der Betrieb (auch zum Üben), auf prod Projektverantwortliche:r                                                                                                                       | Betrieb bzw. Projektverantwortliche:r |
+| 2   | Nach einer Umleitung zuerst den Rückweg abschliessen (`angriff.py aus …`, danach 5 Minuten warten). Vorher laufen auch die neuen Cookies über den Schutzdienst                                           | Betrieb                               |
+| 3   | Vorschau auf dem Server: `sudo docker compose -f /opt/markussx/stacks/eduksx-<test oder prod>/glossary/compose.yaml exec app php artisan glossary:sitzungen-beenden`. Sie zeigt nur die Anzahl Sitzungen | Betrieb                               |
+| 4   | Ausführen: derselbe Befehl mit `--ausfuehren --grund="Vorfall <Nummer>"`. Im Grund keine Namen oder Adressen                                                                                             | Betrieb                               |
+| 5   | Prüfen: ein vorher angemeldeter Browser landet auf `/anmelden`, die neue Anmeldung mit zweitem Faktor geht. Die Vorschau zeigt nur noch neue Sitzungen (auch Gäste erhalten eine)                        | Betrieb                               |
+| 6   | Übrige Zugangsdaten nach der Liste unten ersetzen; Ausnahmen im Vorfall begründen                                                                                                                        | Projektverantwortliche:r              |
+
+Der Befehl macht auch offene Links zum Setzen des Passworts ungültig; wer einen braucht, fordert ihn neu an. Andere
+Links aus Mails (Registrierung, E-Mail-Adresse, Kontolöschung, zweiter Faktor) laufen nach 60 Minuten von selbst ab.
+
+Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
+
+- **Token der Servicekonten**, die in dieser Zeit genutzt wurden (Administration › Servicekonten), auch jene, die bei
+  Gegenstellen für den Entwicklungs-Sync hinterlegt sind.
+- **Token für `/metrics`** (Einstellung «metrics.token») und für die Testkonten der Anleitung
+  (`GLOSSARY_DOKU_LOGIN_TOKEN`), falls gesetzt.
+- **Passwörter** aller Konten, die sich in dieser Zeit angemeldet oder das Passwort geändert haben: neu verlangen.
+- **Zweite Faktoren**, die in dieser Zeit eingerichtet wurden, samt Wiederherstellungscodes: zurücksetzen.
 
 Protokoll: `system.sessions_ended` im Sicherheitsprotokoll mit Anzahl und Grund, ohne Konten und Adressen. Der Befehl
 setzt Sitzungen in der Datenbank voraus (`SESSION_DRIVER=database`, Vorgabe im Image); sonst bricht er ab und beendet

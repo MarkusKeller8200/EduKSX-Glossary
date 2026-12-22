@@ -49,8 +49,10 @@ class EndAllSessions extends Command
         // protokollieren: Scheitert das Protokoll, sind die Sitzungen trotzdem weg.
         $ended = $this->sessions()->delete();
         User::query()->whereNotNull('remember_token')->toBase()->update(['remember_token' => null]);
+        // offene Passwort-Links ebenso: Ein mitgelesener Link gäbe sonst bis zu 60 Minuten lang Zugang (Auflage 88)
+        DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))->delete();
         SecurityEvents::record(null, null, 'system.sessions_ended', ['count' => $ended], 'ok', RoleManager::SERVER.': '.mb_substr($reason, 0, 100));
-        $this->info("{$ended} Sitzungen beendet. Alle müssen sich neu anmelden.");
+        $this->info("{$ended} Sitzungen beendet, offene Passwort-Links ungültig. Alle müssen sich neu anmelden.");
 
         return self::SUCCESS;
     }

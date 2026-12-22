@@ -8,12 +8,13 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, Status: In Arbeit):** Ein gemeinsamer PR.
     - **#774:** Befehl `glossary:sitzungen-beenden`, Ablauf in `DEPLOY.md` «Alle Sitzungen beenden». Offen: Übung auf
-      test; danach in MarKusSX-Operation `docs/BETRIEB.md` Schritt 9 den Vermerk «Offen» durch den Verweis ersetzen.
+      test, danach MarKusSX-Operation #291 (`triage`): Verweis in `docs/BETRIEB.md`. Auflagen 88 bis 91.
     - **#775:** Basis-Images per Digest, Dependabot «docker». Offen: erster Dependabot-PR, Image auf test, Image-Scan.
     - **#760:** Ursache im Core (EduKSX-Core #401, `triage`): Schalter im Zeitplan mit Wert. Brücke am Ende von
       `routes/console.php`, entfernen, sobald der Core korrigiert ist; `ZeitplanTest` bleibt.
     - **#771:** `codeql-erweitert.yml` wie im Blueprint 0.15.0; Seite `/sitemap` mit `SitemapTest`. Neue Seiten in
       `resources/js/lib/sitemap.ts` eintragen. Ab @eduksx/ui 0.14.0 auf den Baustein `Sitemap` umstellen.
+    - **Umstieg auf Core 0.11.0:** #778 (`triage`): Migration des Sicherheitsprotokolls, Honeypot, Brücke entfernen.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
   Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, `csp-bericht`, übrige mit Präfix; `DrosselungTest` prüft
