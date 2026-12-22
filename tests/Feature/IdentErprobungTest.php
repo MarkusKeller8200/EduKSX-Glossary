@@ -83,7 +83,7 @@ final class IdentErprobungTest extends TestCase
     public function test_gesperrtes_konto_verliert_auch_das_refresh_token(): void
     {
         $user = $this->anmelden(true);
-        $user->forceFill(['status' => 'locked'])->save();
+        $user->forceFill(['status' => 'blocked'])->save();
 
         $this->get('/konto')->assertRedirect('/anmelden');
         $this->assertGuest();

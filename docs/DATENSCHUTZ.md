@@ -29,6 +29,10 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   und Rollen werden nicht abgerufen. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
   technischen Angaben des Browsers (z. B. IP-Adresse). Vor der Bestätigung einer Verknüpfung liegt die Kennung höchstens
   10 Minuten verschlüsselt in der Sitzung. Beim Verknüpfen und Lösen geht ein Hinweis per E-Mail an das Konto.
+- **Erprobung auf test (EduKSX-Core #402, #405), Status: Im Test:** Mit `EDUKSX_IDENT_ERPROBUNG` hält das Glossary
+  zusätzlich die Angaben des ID-Tokens (ohne Namen) und ein Refresh-Token von Ident verschlüsselt im Cache, höchstens bis zum
+  Ende der Sitzung; beim Beenden im Glossary wird das Token widerrufen. Wirkt nur mit dem Anmeldedienst von test, nur mit
+  erfundenen Personen.
 
 ## 2. Aufbewahrung und Löschung
 
