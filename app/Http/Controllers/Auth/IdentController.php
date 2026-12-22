@@ -51,7 +51,8 @@ class IdentController extends Controller
     /** Erprobung auf test (Core #402, #405): zweiten Faktor bei Ident frisch bestätigen. */
     public function confirmAtIdent(Request $request): Response
     {
-        abort_unless((IdentLogin::trialState($request)['moeglich'] ?? false) === true, 404);
+        abort_unless((IdentLogin::trialState($request, $this->currentUser($request))['moeglich'] ?? false) === true, 404);
+        IdentLogin::dropLink($request);
         $request->session()->put(IdentLogin::SESSION_CONFIRMING, true);
 
         return Inertia::location(route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]));
@@ -69,6 +70,7 @@ class IdentController extends Controller
         }
         $this->confirm($user, (string) $data['password'], null);
         $own->delete();
+        IdentLogin::dropClaims($request);
         Audit::log($user, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER]);
         SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED);
 

@@ -71,7 +71,7 @@ final class IdentLogin
      *
      * @return array{faktor: bool, bestaetigt: ?string, moeglich: bool}|null
      */
-    public static function trialState(Request $request): ?array
+    public static function trialState(Request $request, User $user): ?array
     {
         $provider = self::trial() && self::session($request) ? Federation::provider(self::PROVIDER) : null;
         if ($provider === null) {
@@ -82,7 +82,7 @@ final class IdentLogin
         return [
             'faktor' => Federation::providerFactor($request),
             'bestaetigt' => is_int($at) ? CarbonImmutable::createFromTimestamp($at, (string) config('app.timezone'))->format('H:i:s') : null,
-            'moeglich' => IdentClaims::active($request, $provider),
+            'moeglich' => ! $user->hasTwoFactor() && IdentClaims::active($request, $provider),
         ];
     }
 
@@ -182,6 +182,16 @@ final class IdentLogin
     {
         IdentClaims::forget($request);
         $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
+    }
+
+    /**
+     * Angaben und Refresh-Token von Ident verwerfen, die Anmeldung bleibt (P23): nach dem Lösen der Verknüpfung und nach
+     * dem Einrichten des eigenen zweiten Faktors. Der Anbieter der Sitzung bleibt, damit das Abmelden zu Ident führt.
+     */
+    public static function dropClaims(Request $request): void
+    {
+        IdentClaims::forget($request);
+        $request->session()->forget([self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 
     /** Offene Verknüpfungen verwerfen, die laufende Anmeldung bleibt. */

@@ -89,20 +89,27 @@ Aus der Datenschutzprüfung des Plans (P20, [Register](../DATENSCHUTZ-AUFLAGEN.m
 
 ## 7. Erprobung auf test: zweiter Faktor und Refresh-Token (Core #402, #405)
 
-Entscheid 22.12.2026: Schalter nur für test. `EDUKSX_IDENT_ERPROBUNG=true` wirkt nur, wenn `EDUKSX_IDENT_ISSUER` der
-Anmeldedienst von test ist (`https://login-test.eduksx.ch`); sonst bleibt die Anbindung sparsam wie in Etappe 1, und die
-Systemseite meldet den Schalter als Fehler. Rollen aus dem Token wertet das Glossary auch in der Erprobung nicht aus, und
-der eigene zweite Faktor bleibt verlangt, wo er eingerichtet ist.
+Entscheid 22.12.2026: Schalter nur für test. `EDUKSX_IDENT_ERPROBUNG=true` wirkt nur mit dem Anmeldedienst von test
+(`EDUKSX_IDENT_ISSUER=https://login-test.eduksx.ch`) und `GLOSSARY_SYNC_ROLE=test`; sonst bleibt die Anbindung sparsam wie
+in Etappe 1, und die Systemseite meldet den Schalter als Fehler. Rollen aus dem Token wertet das Glossary auch in der
+Erprobung nicht aus. Der eigene zweite Faktor bleibt verlangt; eine Bestätigung bei Ident ersetzt ihn nie.
 
-In Zitadel braucht die Anwendung «Glossary» zusätzlich die Berechtigung für Refresh-Tokens. Nur erfundene Personen, mit
-einem Konto **ohne** eigenen zweiten Faktor im Glossary: Mit eigenem Faktor schliesst der Core die Anmeldung erst nach der
-Code-Abfrage ab und behält kein Token von Ident.
+Vorbereitung:
 
-| Nr. | Schritt                                                    | Erwartet                                                     | Prüft           | Status |
-| --- | ---------------------------------------------------------- | ------------------------------------------------------------ | --------------- | ------ |
-| E1  | Mit Ident und zweitem Faktor anmelden, «Mein Konto» öffnen | «Zweiter Faktor von EduKSX-Ident: belegt»                    | Core #402       | Offen  |
-| E2  | Mit Ident nur mit Passwort anmelden                        | «nicht belegt»                                               | Core #402       | Offen  |
-| E3  | «Bei EduKSX-Ident bestätigen», mit zweitem Faktor          | Meldung «bestätigt» mit Uhrzeit                              | Core #402       | Offen  |
-| E4  | «Bei EduKSX-Ident bestätigen», nur mit Passwort            | Hinweis «keinen frischen zweiten Faktor», die Sitzung bleibt | Core #402, #405 | Offen  |
-| E5  | Nach E4 in Zitadel die Ereignisse der Person ansehen       | Das neue Refresh-Token ist widerrufen, das frühere nicht     | Core #405       | Offen  |
-| E6  | Nach der Erprobung den Schalter entfernen                  | Systemseite ohne Eintrag «Erprobung»                         | –               | Offen  |
+- In Zitadel erhält die Anwendung «Glossary» zusätzlich die Berechtigung für Refresh-Tokens, mit kurzer Lebensdauer.
+- Nur erfundene Personen, mit einem Konto **ohne** eigenen zweiten Faktor im Glossary. Mit eigenem Faktor schliesst der Core
+  die Anmeldung erst nach der Code-Abfrage ab und behält kein Token von Ident.
+- Konto zuerst mit Ident verknüpfen, abmelden und neu anmelden: Beim ersten Verknüpfen behält der Core keine Angaben.
+
+| Nr. | Schritt                                                                                     | Erwartet                                                             | Prüft           | Status |
+| --- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------- | ------ |
+| E1  | Mit Ident und zweitem Faktor anmelden, «Mein Konto» öffnen                                  | «Zweiter Faktor von EduKSX-Ident: belegt»                            | Core #402       | Offen  |
+| E2  | Mit Ident nur mit Passwort anmelden                                                         | «nicht belegt»                                                       | Core #402       | Offen  |
+| E3  | «Bei EduKSX-Ident bestätigen», mit zweitem Faktor                                           | Meldung «bestätigt» mit Uhrzeit                                      | Core #402       | Offen  |
+| E4  | «Bei EduKSX-Ident bestätigen», nur mit Passwort                                             | Hinweis, dass die Bestätigung nicht geklappt hat; die Sitzung bleibt | Core #402, #405 | Offen  |
+| E5  | Nach E4 in Zitadel die Ereignisse der Person ansehen                                        | Das neue Refresh-Token ist widerrufen, das frühere nicht             | Core #405       | Offen  |
+| E6  | Abmelden, danach die Ereignisse in Zitadel ansehen                                          | Auch das frühere Refresh-Token ist widerrufen                        | Core #405       | Offen  |
+| E7  | Alle Testpersonen abmelden, Schalter entfernen, in Zitadel übrige Refresh-Tokens widerrufen | Systemseite ohne Eintrag «Erprobung»                                 | –               | Offen  |
+
+Vor der regulären Art `ident` (Etappe 2, #186): Endet eine Sitzung durch die Verwaltung, einen Passwortwechsel oder den
+Notfall-Befehl, bleibt das Refresh-Token bei Ident bis zum Ablauf gültig (P23, Auflage 121).

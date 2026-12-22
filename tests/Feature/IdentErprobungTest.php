@@ -5,9 +5,12 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\GlossarySystemChecks;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Support\Env;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -17,6 +20,8 @@ use Tests\WithIdent;
 final class IdentErprobungTest extends TestCase
 {
     use WithIdent;
+
+    private const PASSWORD = 'ein-langes-Test-Passwort-1';
 
     /** @return array<string, string> */
     protected function identEnvironment(): array
@@ -80,10 +85,50 @@ final class IdentErprobungTest extends TestCase
         $this->assertCount(1, $this->ident->revoked);
     }
 
+    /** Auflage 119: auch beim direkten Aufruf der Adresse des Core */
+    public function test_bestaetigung_bei_ident_ersetzt_nie_den_eigenen_zweiten_faktor(): void
+    {
+        $this->anmelden(true);
+        foreach ([null, now()->subHour()->getTimestamp()] as $own) {
+            $this->withSession([StepUp::SESSION => $own]);
+            $this->viaIdent('/anmelden/extern/ident/bestaetigen')->assertSessionHas('status', __('eduksx::auth.step_up_confirmed'));
+            $this->assertSame($own, session(StepUp::SESSION));
+        }
+    }
+
+    public function test_loesen_verwirft_das_refresh_token(): void
+    {
+        $this->anmelden(true);
+        $this->delete('/konto/anmeldedienste/ident/'.DB::table(Federation::TABLE)->value('id'), ['password' => self::PASSWORD])->assertSessionHasNoErrors();
+
+        $this->assertCount(1, $this->ident->revoked);
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.erprobung.moeglich', false));
+        $this->post('/konto/anmeldedienste/ident/bestaetigen')->assertNotFound();
+    }
+
+    public function test_eigener_zweiter_faktor_verwirft_das_refresh_token(): void
+    {
+        $this->anmelden(true)->forceFill(['two_factor_secret' => self::TOTP_SECRET])->save();
+        $this->app['auth']->forgetGuards();
+        $this->post(route('account.two-factor.confirm'), ['code' => Totp::code(self::TOTP_SECRET)])->assertSessionHasNoErrors();
+
+        $this->assertCount(1, $this->ident->revoked);
+    }
+
+    public function test_abmelden_widerruft_das_refresh_token(): void
+    {
+        $this->anmelden(true);
+        $this->post('/abmelden');
+
+        $this->assertGuest();
+        $this->assertCount(1, $this->ident->revoked);
+    }
+
     public function test_gesperrtes_konto_verliert_auch_das_refresh_token(): void
     {
         $user = $this->anmelden(true);
         $user->forceFill(['status' => 'blocked'])->save();
+        $this->app['auth']->forgetGuards();   // wie bei einer neuen Anfrage
 
         $this->get('/konto')->assertRedirect('/anmelden');
         $this->assertGuest();
@@ -100,13 +145,18 @@ final class IdentErprobungTest extends TestCase
     /** Mit einem anderen Anmeldedienst (prod) bleibt es bei der sparsamen Anbindung. */
     public function test_ohne_wirkung_mit_einem_anderen_anmeldedienst(): void
     {
-        foreach (['https://login.eduksx.ch' => ['generic', false], 'https://login-test.eduksx.ch.example.org' => ['generic', false],
-            'https://login-test.eduksx.ch/' => ['ident', true], FakeIdent::ISSUER => ['ident', true]] as $issuer => $expected) {
+        $off = ['generic', false];
+        $on = ['ident', true];
+        foreach ([['https://login.eduksx.ch', 'test', $off], ['https://login-test.eduksx.ch.example.org', 'test', $off], ['https://login-test.eduksx.ch', 'master', $off],
+            ['https://login-test.eduksx.ch', '', $off], ['https://login-test.eduksx.ch/', 'test', $on], [FakeIdent::ISSUER, 'master', $on]] as [$issuer, $role, $expected]) {
             $_ENV['EDUKSX_IDENT_ISSUER'] = $_SERVER['EDUKSX_IDENT_ISSUER'] = $issuer;
+            $_ENV['GLOSSARY_SYNC_ROLE'] = $_SERVER['GLOSSARY_SYNC_ROLE'] = $role;
             Env::enablePutenv();
             $provider = (require config_path('eduksx.php'))['federation']['providers']['ident'];
-            $this->assertSame($expected, [$provider['kind'], $provider['second_factor']], $issuer);
+            $this->assertSame($expected, [$provider['kind'], $provider['second_factor']], $issuer.' '.$role);
         }
+        unset($_ENV['GLOSSARY_SYNC_ROLE'], $_SERVER['GLOSSARY_SYNC_ROLE']);
+        Env::enablePutenv();
         config(['eduksx.federation.providers.ident' => [...$provider, 'kind' => 'generic', 'second_factor' => false]]);
 
         $user = $this->anmelden(true);

@@ -30,9 +30,12 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   technischen Angaben des Browsers (z. B. IP-Adresse). Vor der Bestätigung einer Verknüpfung liegt die Kennung höchstens
   10 Minuten verschlüsselt in der Sitzung. Beim Verknüpfen und Lösen geht ein Hinweis per E-Mail an das Konto.
 - **Erprobung auf test (EduKSX-Core #402, #405), Status: Im Test:** Mit `EDUKSX_IDENT_ERPROBUNG` hält das Glossary
-  zusätzlich die Angaben des ID-Tokens (ohne Namen) und ein Refresh-Token von Ident verschlüsselt im Cache, höchstens bis zum
-  Ende der Sitzung; beim Beenden im Glossary wird das Token widerrufen. Wirkt nur mit dem Anmeldedienst von test, nur mit
-  erfundenen Personen.
+  zusätzlich Kennung, Zeitangaben, das Ergebnis des zweiten Faktors (nicht die Mittel), allfällige Rollenangaben aus Ident
+  (nicht ausgewertet) und ein Refresh-Token verschlüsselt im Cache, höchstens für die eingestellte Sitzungsdauer. Beim
+  Abmelden, beim Lösen der Verknüpfung, beim Einrichten des eigenen zweiten Faktors und beim Löschen des eigenen Kontos
+  widerruft das Glossary das Token bei Ident, soweit der Eintrag noch besteht. Beendet eine andere Stelle die Sitzung
+  (Verwaltung, Passwortwechsel, Notfall), wird der Eintrag unlesbar und läuft ab; das Token gilt bei Ident bis zu dessen
+  Ablauf. Nur auf test und nur mit erfundenen Personen.
 
 ## 2. Aufbewahrung und Löschung
 

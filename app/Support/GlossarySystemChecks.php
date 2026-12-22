@@ -143,7 +143,7 @@ final class GlossarySystemChecks
         if (config('glossary.ident.trial')) {
             $checks[] = IdentLogin::trial()
                 ? SystemCheck::warning('Dienste', 'Erprobung mit EduKSX-Ident', 'Eingeschaltet: Ident belegt den zweiten Faktor und gibt ein Refresh-Token aus. Nur auf test und nur mit erfundenen Personen.')
-                : SystemCheck::error('Dienste', 'Erprobung mit EduKSX-Ident', 'EDUKSX_IDENT_ERPROBUNG ist gesetzt, wirkt aber nur mit dem Anmeldedienst von test. Bitte entfernen.');
+                : SystemCheck::error('Dienste', 'Erprobung mit EduKSX-Ident', 'EDUKSX_IDENT_ERPROBUNG ist gesetzt, wirkt aber nur auf test (Anmeldedienst von test und GLOSSARY_SYNC_ROLE=test). Bitte entfernen.');
         }
         $held = count(IdentHeld::open());
         if ($held > 0) {

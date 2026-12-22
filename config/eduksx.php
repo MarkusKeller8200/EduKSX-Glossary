@@ -8,9 +8,13 @@ use App\Http\Middleware\RequireTwoFactor;
 // Anmeldung mit EduKSX-Ident (#185): ein, sobald Aussteller und Client-ID gesetzt sind
 $ident = (string) env('EDUKSX_IDENT_ISSUER', '') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID', '') !== '';
 // Erprobung auf test (Core #402, #405): zweiter Faktor und Refresh-Token von Ident. Wirkt nur mit dem Anmeldedienst von
-// test (bzw. dem nachgestellten in Tests), nie mit jenem von prod.
+// test UND der Rolle «test» der Instanz (prod: «master»), in Tests nur mit dem nachgestellten Anmeldedienst.
 $identTrial = $ident && filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_VALIDATE_BOOL)
-    && in_array(rtrim(trim((string) env('EDUKSX_IDENT_ISSUER', '')), '/'), ['https://login-test.eduksx.ch', 'https://ident.eduksx.invalid'], true);
+    && match (rtrim(trim((string) env('EDUKSX_IDENT_ISSUER', '')), '/')) {
+        'https://login-test.eduksx.ch' => env('GLOSSARY_SYNC_ROLE') === 'test',
+        'https://ident.eduksx.invalid' => env('APP_ENV') === 'testing',
+        default => false,
+    };
 
 return [
     /*

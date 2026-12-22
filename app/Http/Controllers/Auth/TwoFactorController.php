@@ -120,6 +120,7 @@ class TwoFactorController extends Controller
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht. Uhrzeit des Handys prüfen und den aktuellen Code eingeben.']);
         }
 
+        IdentLogin::dropClaims($request);   // ab jetzt gilt nur der eigene zweite Faktor (P23)
         Audit::log($user, $user, 'mfa.enabled');
         // Hinweis per Mail (#351, ASVS 2.2.3)
         SecurityNotice::sendTo($user, SecurityNotice::TWO_FACTOR_ENABLED);
