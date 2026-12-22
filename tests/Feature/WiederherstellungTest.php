@@ -9,6 +9,7 @@ use App\Support\DatabaseDump;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -81,6 +82,7 @@ final class WiederherstellungTest extends TestCase
         $this->userWithRoles([Role::USER], 'neu@schule.example');
         DB::table('users')->where('id', $lea->id)->update(['email' => 'geaendert@schule.example']);
         DB::table('sessions')->insert(['id' => 'sitzung-1', 'user_id' => null, 'ip_address' => null, 'user_agent' => null, 'payload' => 'x', 'last_activity' => time()]);
+        DB::table('federation_logout_marks')->insert(['id' => (string) Str::uuid(), 'kind' => 'sid', 'key_hash' => str_repeat('a', 64), 'logged_out_at' => now(), 'expires_at' => now()->addDay()]);
 
         $this->production();
         $this->artisan('glossary:wiederherstellen', ['datei' => $file, '--ja' => true])
@@ -91,6 +93,7 @@ final class WiederherstellungTest extends TestCase
         $this->assertSame(1, DB::table('users')->where('email', 'lea.muster@schule.example')->count());
         $this->assertSame(0, DB::table('users')->where('email', 'neu@schule.example')->count());
         $this->assertSame(0, DB::table('sessions')->count());
+        $this->assertSame(0, DB::table('federation_logout_marks')->count());
         $this->assertSame('GEHEIMNIS123', User::query()->findOrFail($lea->id)->two_factor_secret);
         $this->assertSame(1, DB::table('security_events')->where('action', 'system.restore')->count());
         $this->assertCount(1, glob(storage_path('app/backups/vor-wiederherstellung-*.zip')) ?: []);

@@ -150,7 +150,8 @@ final class DumpRestore
             throw new RuntimeException('Tabellen im Dump, die es hier nicht gibt: '.implode(', ', $unknown));
         }
         if (! $this->dump->anonymized()) {
-            $missing = array_diff($local, $inDump, DataClasses::FRAMEWORK, $this->keep);
+            // Flüchtige Tabellen stehen nie im Dump (gemeldete Abmeldungen, #342); beim Einspielen werden sie geleert
+            $missing = array_diff($local, $inDump, DataClasses::FRAMEWORK, DatabaseDump::VOLATILE, $this->keep);
             if ($missing !== []) {
                 throw new RuntimeException('Tabellen fehlen im Dump: '.implode(', ', $missing));
             }
