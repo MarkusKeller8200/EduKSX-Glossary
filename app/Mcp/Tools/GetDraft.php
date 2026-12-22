@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Glossary\GlossaryService;
 use App\Mcp\ServiceScope;
+use App\Mcp\Untrusted;
 use App\Models\Term;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -13,7 +14,9 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /**
@@ -25,6 +28,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description('Aktueller Arbeitsstand eines Begriffs mit allen Feldern, auch für Entwürfe und interne Notiz – nach ID oder Slug. Zum Vervollständigen über glossary_propose_term_change.')]
 #[IsReadOnly]
 #[IsIdempotent]
+#[IsDestructive(false)]
+#[IsOpenWorld(false)]
 class GetDraft extends Tool
 {
     public const SCOPE = 'glossary:term-drafts.read';   // bis 0.22 «glossary:terms.drafts», gilt bis 1.0 weiter (#725)
@@ -49,8 +54,8 @@ class GetDraft extends Tool
         $snapshot = $glossary->snapshot($term);
         $state = $term->published_revision_id === null ? 'Entwurf' : 'veröffentlicht, Revision '.$term->revision;
 
-        return Response::make(Response::text("«{$term->title()}» ({$state}), ID {$term->id}."))
-            ->withStructuredContent(['term' => $snapshot, 'published' => $term->published_revision_id !== null, 'research_basis' => $term->research_basis]);
+        return Response::make(Response::text(Untrusted::text("«{$term->title()}» ({$state}), ID {$term->id}.")))
+            ->withStructuredContent(Untrusted::mark(['term' => $snapshot, 'published' => $term->published_revision_id !== null, 'research_basis' => $term->research_basis], ['term']));
     }
 
     /** @return array<string, mixed> */

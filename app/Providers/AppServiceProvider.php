@@ -83,7 +83,9 @@ class AppServiceProvider extends ServiceProvider
         // MCP (#491): mit Token eines Servicekontos je Token, sonst je IP-Adresse
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->attributes->get('service_token') instanceof ServiceAccountToken
             ? 'mcp-token:'.$request->attributes->get('service_token')->id
-            : 'mcp:'.$request->ip()));
+            : 'mcp:'.PseudonymousKey::of('glossary-mcp', (string) $request->ip())));
+        // #776 (KW10 e): je Herkunft über alle Tokens, auch ungültige
+        RateLimiter::for('mcp-herkunft', fn (Request $request) => Limit::perMinute(300)->by('mcp-herkunft:'.PseudonymousKey::of('glossary-mcp-herkunft', (string) $request->ip())));
         // Organisation melden (RO14 SG6): 5 je Stunde und Konto, eigener Zähler
         RateLimiter::for('organization-report', fn (Request $request) => Limit::perHour(5)->by('org-report:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         // Eigene Zähler (#761): Drosselungen ohne Namen und ohne Präfix teilen sich in Laravel einen Zähler je Adresse

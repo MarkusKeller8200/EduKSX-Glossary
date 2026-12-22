@@ -11,7 +11,9 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('glossary_explain_text')]
@@ -19,6 +21,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description('Findet die Abkürzungen (genaue Schreibweise, an Wortgrenzen) und optional die ausgeschriebenen Begriffe des Glossary in einem Text, z. B. einem Elternbrief, mit Erklärung und Permalink. Nennt zusätzlich Kürzel, die im Glossary fehlen. Der Text wird nicht gespeichert und nicht protokolliert (höchstens 20 000 Zeichen).')]
 #[IsReadOnly]
 #[IsIdempotent]
+#[IsDestructive(false)]
+#[IsOpenWorld(false)]
 class ExplainText extends Tool
 {
     public function handle(Request $request, PublicLookup $lookup): ResponseFactory
