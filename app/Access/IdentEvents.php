@@ -2,73 +2,41 @@
 
 namespace App\Access;
 
-use App\Models\User;
-use App\Models\UserIdentity;
+use App\Access\Sso\FederatedAccounts;
+use App\Access\Sso\IdentLogin;
+use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\PlatformEventReceived;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Problem\ProblemException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Ereignisse von EduKSX-Ident verarbeiten (#187, Plattform S4). Empfang, Signatur und Idempotenz übernimmt
- * eduksx/core; hier nur die Wirkung im Glossary – dieselbe wie bei der Verwaltung (AccountManager, Akteur «Server»):
+ * Anbindung an EduKSX-Ident (#185, #187, Plattform S3 und S4): Anmeldung, Sperre und Löschung laufen über eduksx/core
+ * (Federation, IdentAccountEvents), die Wirkung im Glossary steht in {@see FederatedAccounts}.
  *
- * - `ident.user.deleted`: Konto löschen wie heute (Sitzungen enden, Beiträge pseudonymisiert).
- * - `ident.user.disabled`: Konto sperren, Sitzungen enden.
- *
- * Zuordnung über die Anmeldung mit Ident (user_identities, provider «ident», `sub` = data.subject). Unbekannte Personen
- * und Schutzregeln (letztes Developer-Konto) gelten als verarbeitet – sonst stellte Ident endlos erneut zu; sie stehen
- * im Protokoll bzw. im Audit.
+ * Ist die Anmeldung mit Ident ausgeschaltet, kennt Core den Aussteller nicht und nähme Sperren und Löschungen ohne
+ * Wirkung an. Solange Verknüpfungen bestehen, weist das Glossary sie darum mit einem Fehler ab: Ident wiederholt.
  */
 final class IdentEvents
 {
-    public const PROVIDER = 'ident';
-
-    public function __construct(private readonly AccountManager $accounts) {}
-
     public static function register(): void
     {
-        Event::listen('eduksx:ident.user.deleted', fn (PlatformEventReceived $e) => app(self::class)->userDeleted($e));
-        Event::listen('eduksx:ident.user.disabled', fn (PlatformEventReceived $e) => app(self::class)->userDisabled($e));
+        Federation::accountsUsing(new FederatedAccounts);
+        Federation::completeUsing(fn (Request $request, Identity $identity) => IdentLogin::complete($request, $identity));
+        Event::listen('eduksx:'.IdentAccountEvents::USER_DISABLED, self::refuseWhileOff(...));
+        Event::listen('eduksx:'.IdentAccountEvents::USER_DELETED, self::refuseWhileOff(...));
     }
 
-    public function userDeleted(PlatformEventReceived $event): void
+    public static function refuseWhileOff(PlatformEventReceived $event): void
     {
-        $user = $this->user($event);
-        if ($user === null) {
-            return;
-        }
-        try {
-            $this->accounts->delete(null, $user, 'source');
-        } catch (AccessDenied $e) {
-            Log::warning('glossary.ident.user_deleted_denied', ['event' => $event->id, 'reason' => $e->getMessage()]);
-        }
-    }
+        if (! IdentAccountEvents::enabled() && DB::table(Federation::TABLE)->exists()) {
+            Log::error('glossary.ident.events_while_off', ['type' => $event->type]);
 
-    public function userDisabled(PlatformEventReceived $event): void
-    {
-        $user = $this->user($event);
-        if ($user === null || $user->status === 'blocked') {
-            return;
+            throw ProblemException::common(500, 'event_failed', 'Die Anbindung an Ident ist ausgeschaltet.');
         }
-        try {
-            $this->accounts->block(null, $user);
-        } catch (AccessDenied $e) {
-            Log::warning('glossary.ident.user_disabled_denied', ['event' => $event->id, 'reason' => $e->getMessage()]);
-        }
-    }
-
-    private function user(PlatformEventReceived $event): ?User
-    {
-        $subject = $event->data['subject'] ?? null;
-        $identity = is_string($subject)
-            ? UserIdentity::query()->where('provider', self::PROVIDER)->where('subject', $subject)->first()
-            : null;
-        if ($identity === null) {
-            Log::info('glossary.ident.unknown_user', ['event' => $event->id, 'type' => $event->type]);
-
-            return null;
-        }
-
-        return User::query()->find($identity->user_id);
     }
 }

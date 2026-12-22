@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\Audit;
 use App\Access\RoleManager;
+use App\Access\Sso\IdentLogin;
 use App\Access\Sso\MicrosoftLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -133,6 +134,7 @@ class SsoController extends Controller
         if (! $user->isActive()) {
             return redirect('/anmelden')->withErrors(['email' => 'Anmeldung nicht möglich. Bitte an die Administration wenden.']);
         }
+        IdentLogin::forget($request);   // Reste einer angefangenen Anmeldung mit Ident (#185)
         $identity->forceFill(['last_used_at' => now()])->save();
         $this->organizations->inviteByTenant($user, $identity->entra_tenant_id);
 
@@ -166,6 +168,7 @@ class SsoController extends Controller
             return redirect('/anmelden')->withErrors(['email' => 'Für diese E-Mail gibt es schon ein Konto. Bitte zuerst wie gewohnt anmelden und unter «Mein Konto» Microsoft verknüpfen.']);
         }
 
+        IdentLogin::forget($request);
         [$first, $last] = $this->names($claims);
         $user = DB::transaction(function () use ($claims, $email, $first, $last): User {
             $user = new User(['first_name' => $first, 'last_name' => $last, 'email' => $email]);

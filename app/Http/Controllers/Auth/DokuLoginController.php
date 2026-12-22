@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Access\DokuZugang;
+use App\Access\Sso\IdentLogin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,6 +21,7 @@ class DokuLoginController extends Controller
         $user = DokuZugang::account((string) $request->input('rolle'));
         abort_if($user === null, 404);
 
+        IdentLogin::forget($request);
         Auth::login($user);
         $request->session()->regenerate();
 

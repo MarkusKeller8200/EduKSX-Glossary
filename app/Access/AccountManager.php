@@ -26,16 +26,37 @@ final class AccountManager
             if ($actor !== null && $actor->id === $target->id) {
                 throw new AccessDenied('Das eigene Konto kann nicht gesperrt werden.');
             }
-            if ($target->isDeveloper() && ! $this->othersActive(fn (User $u): bool => $u->isDeveloper(), $target)) {
-                throw new AccessDenied('Das letzte aktive Developer-Konto kann nicht gesperrt werden.');
-            }
-            if ($target->hasPermission('manage-users') && ! $this->othersActive(fn (User $u): bool => $u->hasPermission('manage-users'), $target)) {
-                throw new AccessDenied('Das letzte aktive Konto mit «Benutzer und Rollen verwalten» kann nicht gesperrt werden.');
-            }
+            $this->assertNotLast($target, 'gesperrt');
         });
 
         $target->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
         $this->endSessions($target);
+    }
+
+    /**
+     * Von Ident gemeldete Sperre (#185): gilt auch bei eingeschränkter Bearbeitung, sonst bliebe der Zugang offen. Nur das
+     * letzte Konto der Verwaltung ist geschützt. Ein schon gesperrtes Konto bleibt, wie es ist.
+     */
+    public function blockByIdent(User $target): void
+    {
+        if ($target->status !== 'blocked') {
+            $this->assertNotLast($target, 'gesperrt');
+            Audit::log(null, $target, 'account.blocked');
+            $target->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
+        }
+        $this->endSessions($target);
+    }
+
+    /** Dürfte das Konto nur von Hand gelöscht werden (letztes Konto der Verwaltung, eingeschränkte Bearbeitung)? */
+    public function isProtected(User $target): bool
+    {
+        try {
+            $this->assertNotLast($target, 'gelöscht');
+        } catch (AccessDenied) {
+            return true;
+        }
+
+        return $target->is_processing_restricted;
     }
 
     public function unblock(?User $actor, User $target): void
@@ -91,12 +112,7 @@ final class AccountManager
     {
         $self = $actor !== null && $actor->id === $target->id;
         $rules = function () use ($target): void {
-            if ($target->isDeveloper() && ! $this->othersActive(fn (User $u): bool => $u->isDeveloper(), $target)) {
-                throw new AccessDenied('Das letzte aktive Developer-Konto kann nicht gelöscht werden.');
-            }
-            if ($target->hasPermission('manage-users') && ! $this->othersActive(fn (User $u): bool => $u->hasPermission('manage-users'), $target)) {
-                throw new AccessDenied('Das letzte aktive Konto mit «Benutzer und Rollen verwalten» kann nicht gelöscht werden.');
-            }
+            $this->assertNotLast($target, 'gelöscht');
         };
         if ($self) {
             try {
@@ -131,12 +147,7 @@ final class AccountManager
             if ($target->deletion_scheduled_at !== null) {
                 throw new AccessDenied('Das Konto ist bereits zum Löschen vorgemerkt.');
             }
-            if ($target->isDeveloper() && ! $this->othersActive(fn (User $u): bool => $u->isDeveloper(), $target)) {
-                throw new AccessDenied('Das letzte aktive Developer-Konto kann nicht gelöscht werden.');
-            }
-            if ($target->hasPermission('manage-users') && ! $this->othersActive(fn (User $u): bool => $u->hasPermission('manage-users'), $target)) {
-                throw new AccessDenied('Das letzte aktive Konto mit «Benutzer und Rollen verwalten» kann nicht gelöscht werden.');
-            }
+            $this->assertNotLast($target, 'gelöscht');
         });
 
         $target->forceFill([
@@ -231,6 +242,17 @@ final class AccountManager
             throw $e;
         }
         Audit::log($actor, $target, $action);
+    }
+
+    /** Schutzregel: Es bleibt immer ein anderes aktives Konto, das verwalten kann. */
+    private function assertNotLast(User $target, string $verb): void
+    {
+        if ($target->isDeveloper() && ! $this->othersActive(fn (User $u): bool => $u->isDeveloper(), $target)) {
+            throw new AccessDenied("Das letzte aktive Developer-Konto kann nicht {$verb} werden.");
+        }
+        if ($target->hasPermission('manage-users') && ! $this->othersActive(fn (User $u): bool => $u->hasPermission('manage-users'), $target)) {
+            throw new AccessDenied("Das letzte aktive Konto mit «Benutzer und Rollen verwalten» kann nicht {$verb} werden.");
+        }
     }
 
     /** @param  callable(User): bool  $match */

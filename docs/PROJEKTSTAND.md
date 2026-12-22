@@ -6,6 +6,9 @@
 > Rollenmodell aus Core gebaut, Schalter `GLOSSARY_ACCESS_CORE` ab Werk aus. Offen: Einschalten auf test (Auflage 79),
 > Release 0.23.0 nach Freigabe. Einzelheiten in docs/UEBERGABE.md «0.23.0 – Meilenstein 29».
 >
+> 2026-12-22: Anmeldung mit EduKSX-Ident für bestehende Konten gebaut (#185, #202), ab Werk aus, im Test. Neue Konten,
+> Rollen, Back-Channel-Logout und Zugriffstoken warten auf Core und Ident, siehe docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md.
+>
 > Davor: siehe docs/UEBERGABE.md (neueste Einträge oben; ältere gelegentlich nach PROJEKTSTAND-ARCHIV.md verschieben)
 
 ## Umgesetzt

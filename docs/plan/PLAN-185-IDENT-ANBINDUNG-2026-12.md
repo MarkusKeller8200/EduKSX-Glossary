@@ -1,0 +1,88 @@
+# Plan: Glossary an EduKSX-Ident anbinden (#185, #186, #188, #202, #342)
+
+**Stand:** 22.12.2026. Grundlage sind im Architektur-Repository
+[KONZEPT-ANMELDUNG](https://github.com/MarkusKeller8200/EduKSX-Architektur/blob/main/docs/KONZEPT-ANMELDUNG.md) §2 und §4
+(AN2, AN4, AN6), KONZEPT-PLATTFORM S1, S2 und S4, KONZEPT-ROLLEN (R18, R38) und im Core
+[PLAN-OIDC-CLIENT-2026-12](https://github.com/MarkusKeller8200/EduKSX-Core/blob/main/docs/PLAN-OIDC-CLIENT-2026-12.md).
+Der Plan ändert keine beschlossene Regel. Wo ein Issue älter ist als das Konzept, gilt das Konzept (Abschnitt 4).
+
+**Status je Punkt:** Offen, In Arbeit, Im Test, 🟢 Erledigt.
+
+## 1. Was heute besteht
+
+| Baustein                                                                      | Wo                  | Nutzbar                                                                  |
+| ----------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| Anmeldung über OIDC mit PKCE, Prüfung des ID-Tokens, Verknüpfung mit Passwort | Core 0.10.0         | ja                                                                       |
+| Abmelden beim Anbieter (RP-initiated)                                         | Core 0.10.0         | ja                                                                       |
+| Sperre und Löschung aus Ident (`AccountLifecycle`)                            | Core 0.10.0         | ja                                                                       |
+| Moduswechsel `local`, `mixed`, `federated` mit Probeanmeldung                 | Core 0.10.0         | erst mit zwei Notfallkonten (Core #352, offen)                           |
+| Zweiter Faktor von Ident über `amr`                                           | Core 0.11.0         | noch nicht veröffentlicht                                                |
+| Rollen aus dem Token (`IdentClaims`, `ResolveIdentClaims`)                    | Core 0.10.0, 0.11.0 | nur mit eingeschaltetem Rollenmodell (#682) und Zuweisungen in Ident #36 |
+| Profilangaben (E-Mail, Name) beim Anlegen eines Kontos                        | –                   | fehlt im Core (Abschnitt 5, C1)                                          |
+| Annahme von Logout-Tokens (Back-Channel-Logout)                               | –                   | fehlt im Core (C2)                                                       |
+| Prüfung von Zugriffstoken für Dienste (Client Credentials)                    | –                   | fehlt im Core (C3)                                                       |
+
+## 2. Etappen
+
+| Nr. | Inhalt                                                                                                            | Issue      | Voraussetzung                                      | Status  |
+| --- | ----------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------- | ------- |
+| 1   | Anmelden, Verknüpfen, Lösen und Abmelden über Ident für bestehende Konten; Schalter, Systemseite, Sperre/Löschung | #185, #202 | Core 0.10.0                                        | Im Test |
+| 2   | Neue Konten, Rollen und Organisation aus dem Token, zweiter Faktor von Ident                                      | #185, #186 | Core 0.11.0, C1, Rollenmodell eingeschaltet (#682) | Offen   |
+| 3   | Back-Channel-Logout                                                                                               | #342       | C2, Etappe 1                                       | Offen   |
+| 4   | Zugriffstoken von Ident für die API, zusätzlich zu den Servicekonten                                              | #188       | C3                                                 | Offen   |
+| 5   | Lokale Anmeldung für normale Konten sperren (`federated`, `mixed`)                                                | #202       | Core #352 (Notfallkonten), Probeanmeldung auf test | Offen   |
+
+## 3. Etappe 1 im Einzelnen
+
+| Nr. | Punkt              | Umsetzung                                                                                                                                                                                                                                                                            | Status  |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| I1  | Schalter           | Ein, sobald `EDUKSX_IDENT_ISSUER` und `EDUKSX_IDENT_CLIENT_ID` gesetzt sind; Geheimnis in `EDUKSX_FEDERATION_IDENT_SECRET`. Sonst keine Route, kein Knopf, keine Verbindung nach aussen                                                                                              | Im Test |
+| I2  | Anbieterart        | `generic` mit `ident_provider` = `ident`: kein Refresh-Token, keine Claims im Cache. Die Art `ident` folgt mit Etappe 2, weil erst dann Rollen gelesen werden. Erprobbar auch mit Keycloak                                                                                           | Im Test |
+| I3  | Daten vom Anbieter | Scope nur `openid`. Gespeichert werden in `identity_links` Aussteller, Subjekt, Konto-ID und Zeitpunkt der Verknüpfung; keine E-Mail-Adresse, kein Name, kein Token, kein Zeitpunkt der letzten Anmeldung                                                                            | Im Test |
+| I4  | Verknüpfen         | Nur mit bisherigem Passwort, bei privilegierten Rechten zusätzlich mit dem zweiten Faktor (AN6). Eine gleiche E-Mail-Adresse verknüpft nie. Von der Anmeldeseite und aus «Mein Konto»                                                                                                | Im Test |
+| I5  | Neue Konten        | Keine. Wer noch kein Konto hat, sieht nach der Anmeldung bei Ident die Bestätigungsseite und legt kein Konto an                                                                                                                                                                      | Im Test |
+| I6  | Zweiter Faktor     | Der eigene Faktor des Glossary gilt weiter: Ist er eingerichtet, folgt nach Ident die Code-Abfrage. `second_factor` bleibt aus                                                                                                                                                       | Im Test |
+| I7  | Lösen              | In «Mein Konto» mit Passwort; nur mit eigenem Passwort (letzte Anmeldemethode bleibt)                                                                                                                                                                                                | Im Test |
+| I8  | Abmelden           | Sitzung im Glossary endet zuerst, danach Weiterleitung zum Abmelden bei Ident (AN6). Wer lokal angemeldet ist, wird nicht zu Ident geleitet                                                                                                                                          | Im Test |
+| I9  | Ident nicht da     | Laufende Sitzungen bleiben, weil das Glossary Ident nur beim An- und Abmelden aufruft. Neue Anmeldungen führen auf die Anmeldeseite mit Hinweis auf den Weg mit E-Mail und Passwort                                                                                                  | Im Test |
+| I10 | Sperre, Löschung   | `ident.user.disabled` und `ident.user.deleted` über `AccountLifecycle` statt der eigenen Zuordnung in `user_identities`. Schützt eine Regel das letzte Verwaltungskonto, antwortet das Glossary mit 500: Ident wiederholt und meldet es dem Betrieb, statt dass es still unterbleibt | Im Test |
+| I11 | Zugehörigkeit      | `ident.membership.removed` und `ident.organization.deleted` sind nicht abonniert, solange das Glossary die Organisationen selbst führt (Etappe 2)                                                                                                                                    | Im Test |
+| I12 | Kontolöschung      | Jeder Weg der Kontolöschung entfernt die Verknüpfung; das Löschregister findet Konten nach einer Wiederherstellung auch über das Subjekt                                                                                                                                             | Im Test |
+| I13 | Systemseite        | Zeigt je Anbindung (Anmeldung, Ereignisse) «eingeschaltet», «aus» oder was fehlt, ohne Werte von Geheimnissen                                                                                                                                                                        | Im Test |
+| I14 | Protokoll          | Ereignisse des Core mit fester Feldliste (`login.succeeded`, `login.failed`, `identity.linked`, `identity.unlinked`, `identity.link_refused`, `logout.succeeded`), 1 Jahr                                                                                                            | Im Test |
+
+Aus der Datenschutzprüfung des Plans (P20, [Register](../DATENSCHUTZ-AUFLAGEN.md)) kamen dazu:
+
+| Nr. | Punkt                       | Umsetzung                                                                                                                                                                                 | Status  |
+| --- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| I15 | Verknüpfen aus «Mein Konto» | Gilt nur für das angemeldete Konto, 10 Minuten und einmal. Eine angemeldete Sitzung wechselt nie das Konto                                                                                | Im Test |
+| I16 | Schutzregeln                | Eine Sperre aus Ident gilt auch bei eingeschränkter Bearbeitung. Das letzte Konto der Verwaltung bleibt; zurückgehaltene Meldungen stehen im Protokoll und als Fehler auf der Systemseite | Im Test |
+| I17 | Anbindung ausgeschaltet     | Solange Verknüpfungen bestehen, weist das Glossary Sperren und Löschungen mit 500 ab, statt sie ohne Wirkung anzunehmen                                                                   | Im Test |
+| I18 | Wiederherstellung           | Geschützte Konten bleiben und werden zur Prüfung genannt; seit der Sicherung gelöste Verknüpfungen werden wieder entfernt                                                                 | Im Test |
+| I19 | Zweiter Faktor im Protokoll | Core schreibt `login.succeeded` nach der Antwort von Ident. Den Abschluss mit dem eigenen Code zeigt `login.second_factor` (`ok`; `failed` nur bei «Abbrechen»)                           | Im Test |
+| I20 | Server-Log                  | Der Webserver protokolliert die Rückkehr vom Anmeldedienst ohne Abfrage (Code der Anmeldung)                                                                                              | Im Test |
+
+## 4. Abweichungen der Issues vom Konzept
+
+| Issue | Im Issue                                              | Gilt nach Konzept                                                                                                                                                 | Status |
+| ----- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| #202  | `GLOSSARY_ANMELDUNG=lokal, oidc, beides` als Schalter | Mit Ident-Zugang gilt «beides». «Nur Ident» schaltet eine Admin im Glossary um, erst nach einer Probeanmeldung (§2); eine Umgebungsvariable umginge diesen Schutz | Offen  |
+| #185  | Neues Konto als «Benutzer»                            | Ohne Zuweisung in Ident entsteht kein Datensatz (§4); neue Konten darum mit Etappe 2                                                                              | Offen  |
+| #185  | Verknüpfung über `sub` und verifizierte E-Mail        | Schlüssel ist Aussteller und Subjekt; eine E-Mail-Adresse verknüpft nie (§4)                                                                                      | Offen  |
+
+## 5. Was im Core fehlt
+
+| Nr. | Baustein                                                                                          | Für                   | Issue                                                                   | Status |
+| --- | ------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------- | ------ |
+| C1  | `AccountResolver::provision()` erhält die freigegebenen Profilangaben und die Zuweisung           | Etappe 2              | [Core #414](https://github.com/MarkusKeller8200/EduKSX-Core/issues/414) | Offen  |
+| C2  | Endpunkt für Logout-Tokens (Signatur, `iss`, `aud`, `events`, `sid`/`sub`) und Ende der Sitzungen | Etappe 3              | [Core #415](https://github.com/MarkusKeller8200/EduKSX-Core/issues/415) | Offen  |
+| C3  | Prüfung von Zugriffstoken aus Client Credentials (JWKS, `aud`, Scopes) neben den Servicekonten    | Etappe 4              | [Core #417](https://github.com/MarkusKeller8200/EduKSX-Core/issues/417) | Offen  |
+| C4  | Neue Anmeldung bei Ident vor dem Verknüpfen aus «Mein Konto» (`prompt=login`)                     | Etappe 1, Auflage 113 | [Core #419](https://github.com/MarkusKeller8200/EduKSX-Core/issues/419) | Offen  |
+
+## 6. Vor dem Einschalten
+
+| Umgebung | Punkt                                                                                                                                                                                      | Status |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| test     | Anwendung «Glossary» in Zitadel anlegen, Rücksprung `/anmelden/extern/ident/rueck`, nach dem Abmelden die Adresse der Instanz ohne Schrägstrich am Ende; Ident als Absender der Ereignisse | Offen  |
+| test     | Anmelden, Verknüpfen, Abmelden, Ausfall von Ident und Sperre durchspielen                                                                                                                  | Offen  |
+| prod     | Zitadel und Brücke auf prod (MarKusSX-Operation #226); Datenschutzerklärung ergänzt und freigegeben                                                                                        | Offen  |

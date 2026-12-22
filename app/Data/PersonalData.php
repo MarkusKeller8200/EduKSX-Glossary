@@ -73,6 +73,8 @@ final class PersonalData
             $tables[$table] = $this->rows($table, $rows, $user, $columns);
         }
         $tables['security_events'] = $this->securityEvents($user);
+        // Verknüpfungen mit EduKSX-Ident (#185): Core nennt den Verweis `account_id`
+        $tables['identity_links'] = $this->rows('identity_links', DB::table('identity_links')->where('account_id', (string) $user->id)->get()->all(), $user);
         $tables = array_filter($tables, fn (array $t): bool => $t['rows'] !== []);
         ksort($tables);
 

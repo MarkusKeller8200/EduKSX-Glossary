@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Access\Sso;
+
+use App\Access\AccessDenied;
+use App\Access\AccountManager;
+use App\Glossary\TwoFactor;
+use App\Mail\SecurityNotice;
+use App\Models\User;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Federation\AccountLifecycle;
+use EduKSX\Core\Federation\AccountResolver;
+use EduKSX\Core\Federation\Identity;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use LogicException;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Konten des Glossary für die Anmeldung über eduksx/core (#185) und für Sperren und Löschungen aus Ident (#187).
+ * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
+ */
+final class FederatedAccounts implements AccountLifecycle, AccountResolver
+{
+    public function find(string $accountId): ?User
+    {
+        return Str::isUuid($accountId) ? User::query()->find($accountId) : null;
+    }
+
+    public function findByLogin(string $login): ?User
+    {
+        return User::query()->where('email', Str::lower(trim($login)))->first();
+    }
+
+    public function isLocked(Authenticatable $account): bool
+    {
+        return ! self::user($account)->isActive();
+    }
+
+    /** Zweiter Faktor zum Verknüpfen: mit Verwaltungsrechten immer, sonst wenn die Person einen eingerichtet hat. */
+    public function isPrivileged(Authenticatable $account): bool
+    {
+        $user = self::user($account);
+
+        return $user->needsTwoFactor() || $user->hasTwoFactor();
+    }
+
+    public function verifyPassword(Authenticatable $account, #[\SensitiveParameter] string $password): bool
+    {
+        $user = self::user($account);
+
+        // während einer Einschränkung der Bearbeitung entsteht keine neue Verknüpfung (gleiche Rechenzeit, gleicher Text)
+        return Hash::check($password, $user->password) && $user->has_password && ! $user->is_processing_restricted;
+    }
+
+    public function verifySecondFactor(Authenticatable $account, #[\SensitiveParameter] string $code): bool
+    {
+        $user = self::user($account);
+
+        return $user->hasTwoFactor() && app(TwoFactor::class)->check($user, $code);
+    }
+
+    /** Kein neues Konto: Ohne Zuweisung in Ident entsteht kein Datensatz (KONZEPT-ANMELDUNG §4). */
+    public function provision(Identity $identity): ?Authenticatable
+    {
+        return null;
+    }
+
+    public function login(Request $request, Authenticatable $account, Identity $identity): Response
+    {
+        $user = self::user($account);
+        // eben mit Passwort und, falls eingerichtet, zweitem Faktor verknüpft: der Code wird nicht nochmals verlangt
+        $confirmed = $request->routeIs('eduksx.federation.link.confirm');
+        if ($confirmed) {
+            SecurityNotice::sendTo($user, SecurityNotice::IDENT_LINKED);
+        }
+        if ($user->hasTwoFactor() && ! $confirmed) {
+            $request->session()->put('login.id', $user->id);
+            IdentLogin::awaitSecondFactor($request);
+
+            return redirect('/anmelden/code');
+        }
+        Auth::login($user);
+        if ($user->hasTwoFactor()) {
+            StepUp::confirmed($request);
+        }
+        $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
+
+        return redirect()->intended($user->needsTwoFactor() ? '/admin' : '/');
+    }
+
+    public function lock(string $accountId): void
+    {
+        $user = $this->find($accountId);
+        if ($user === null) {
+            return;
+        }
+        try {
+            app(AccountManager::class)->blockByIdent($user);
+        } catch (AccessDenied) {
+            $this->hold($user, IdentHeld::LOCK);
+        }
+    }
+
+    public function delete(string $accountId): void
+    {
+        $user = $this->find($accountId);
+        if ($user === null) {
+            return;
+        }
+        try {
+            app(AccountManager::class)->delete(null, $user, 'source');
+        } catch (AccessDenied) {
+            $this->hold($user, IdentHeld::DELETE);
+        }
+    }
+
+    /** Nicht abonniert, solange das Glossary die Organisationen selbst führt (#186). */
+    public function removeMembership(string $accountId, string $organizationId): void
+    {
+        throw new LogicException('Zugehörigkeiten aus Ident sind noch nicht angebunden.');
+    }
+
+    /** Nicht abonniert, siehe {@see removeMembership()}. */
+    public function removeOrganization(string $organizationId): void
+    {
+        throw new LogicException('Organisationen aus Ident sind noch nicht angebunden.');
+    }
+
+    /**
+     * Eine Schutzregel hält die Meldung zurück. Der Fehler sorgt dafür, dass Ident es erneut versucht; er rollt die
+     * Transaktion des Empfangs zurück, darum folgt der Vermerk erst nach der Antwort.
+     */
+    private function hold(User $user, string $kind): never
+    {
+        $id = (string) $user->id;
+        app()->terminating(fn () => IdentHeld::report($id, $kind));
+
+        throw new RuntimeException('Schutzregel hält die Meldung von Ident zurück.');
+    }
+
+    private static function user(Authenticatable $account): User
+    {
+        return $account instanceof User ? $account : throw new LogicException('Kein Konto des Glossary.');
+    }
+}

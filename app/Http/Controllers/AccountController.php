@@ -7,6 +7,7 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\PasswordPolicy;
 use App\Access\RoleRequests;
+use App\Access\Sso\IdentLogin;
 use App\Access\Sso\MicrosoftLogin;
 use App\Data\PersonalData;
 use App\Enums\InstitutionKind;
@@ -68,6 +69,8 @@ class AccountController extends Controller
             // Schularten mit dem Merkmal «Einheitsgemeinde» (#415)
             'schularten' => array_values(array_map(fn (InstitutionKind $k): string => $k->value, array_filter(InstitutionKind::cases(), fn (InstitutionKind $k): bool => $k->isSchool()))),
             'microsoft' => $microsoft->enabled(),
+            // Anmeldung mit EduKSX-Ident (#185): eigene Liste, die Verknüpfungen führt eduksx/core
+            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user)],
             // E-Mail-Adresse ändern nur mit Mailversand (#416)
             'emailAenderbar' => MailConnections::configured(),
             // Verlauf des eigenen Kontos (#417), unten aufklappbar

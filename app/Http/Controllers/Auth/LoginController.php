@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Access\PasswordPolicy;
+use App\Access\Sso\IdentLogin;
 use App\Access\Sso\MicrosoftLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Registration;
 use EduKSX\Core\Auth\LoginThrottle;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Anmeldung der lokalen Konten (DEC-014): E-Mail und Passwort, höchstens 5 Versuche pro Minute je E-Mail und
@@ -25,13 +28,15 @@ use Inertia\Response;
  */
 class LoginController extends Controller
 {
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('auth/login', [
             'registrierung' => Registration::open(),
             // «Passwort vergessen» braucht nur den Mailversand, nicht die offene Registrierung (#402)
             'passwortVergessen' => MailConnections::configured(),
             'microsoft' => app(MicrosoftLogin::class)->enabled(),
+            'ident' => IdentLogin::enabled(),
+            'identFehler' => $request->session()->has(Federation::FAILURE),
         ]);
     }
 
@@ -68,6 +73,8 @@ class LoginController extends Controller
             throw ValidationException::withMessages(['email' => 'Anmeldung nicht möglich. Bitte an die Administration wenden.']);
         }
 
+        IdentLogin::forget($request);   // Reste einer angefangenen Anmeldung mit Ident gelten nicht für diese Sitzung
+
         // Passwort kürzer als die neue Regel (#585): nur Hinweis, keine Sperre
         $weak = PasswordPolicy::weakNotice($user, (string) $credentials['password']);
 
@@ -93,8 +100,12 @@ class LoginController extends Controller
         return $weak !== null ? $response->with('status', $weak) : $response;
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request): SymfonyResponse
     {
+        // Mit Ident angemeldet (#185): Core beendet zuerst die Sitzung hier (und protokolliert), dann folgt Ident
+        if (IdentLogin::session($request)) {
+            return IdentLogin::logout($request);
+        }
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

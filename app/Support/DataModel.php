@@ -42,6 +42,8 @@ final class DataModel
         'proposal_events' => 'Verlauf eines Vorschlags',
         'users' => 'Persönliche Konten',
         'user_identities' => 'Anmeldedienste (Microsoft)',
+        'identity_links' => 'Verknüpfungen mit EduKSX-Ident (Core): Aussteller, Kennung, Konto, Zeitpunkt',
+        'auth_mode_changes' => 'Wechsel des Anmeldemodus (Core), ohne Personenbezug',
         'user_audit' => 'Protokoll zu Konten, Rollen und Organisationen (bis 2026, nur noch lesen)',
         'security_events' => 'Sicherheitsprotokoll (Core), unveränderlich verkettet',
         'security_holds' => 'Halt auf Einträge des Sicherheitsprotokolls',

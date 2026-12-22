@@ -26,6 +26,7 @@ type Konto = {
     angelegt: string | null;
     /** zum Löschen vorgemerkt (#626): Tag der endgültigen Löschung */
     loeschen_am: string | null;
+    ident_gemeldet: 'sperre' | 'loeschung' | null;
 };
 
 const GRUPPIERT = 'glossary.admin.users.gruppiert';
@@ -266,6 +267,14 @@ export default function Users({ benutzer }: { benutzer: Konto[] }) {
                                     ) : (
                                         <span>aktiv</span>
                                     )}
+                                    {b.ident_gemeldet ? (
+                                        <Badge variant="destructive">
+                                            EduKSX-Ident meldet{' '}
+                                            {b.ident_gemeldet === 'loeschung'
+                                                ? 'Löschung'
+                                                : 'Sperre'}
+                                        </Badge>
+                                    ) : null}
                                     {b.zweiter_faktor ? null : (
                                         <Badge variant="outline">
                                             ohne zweiten Faktor

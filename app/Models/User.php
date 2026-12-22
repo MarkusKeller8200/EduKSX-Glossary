@@ -14,6 +14,7 @@ use App\Proposals\ProposalService;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -150,6 +151,7 @@ class User extends Authenticatable
             ProposalService::forget($user);
             OrganizationService::forget($user);
             Audit::forget($user);   // Protokoll ohne Bezug auf das Konto (#733)
+            IdentityLinks::forgetAccount((string) $user->id);   // Verknüpfung mit Ident (#185, Core-Auflage P5)
             CoreAccess::forgetAccount((string) $user->id);   // Zuweisungen, Plattformrollen, Vorschläge (#682, Auflage 71)
         });
     }

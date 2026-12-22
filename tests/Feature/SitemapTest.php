@@ -30,7 +30,7 @@ final class SitemapTest extends TestCase
         '/hilfe/bilder/{datei}', '/mit-ki-recherchieren.md', '/mit-ki-recherchieren/vorlage.xlsx', '/entwickler/datenmodell.sql',
         '/export', '/konto/meine-daten', '/admin/export', '/admin/listen/{list}/export', '/admin/benutzer/{user}/daten',
         // Weiterleitungen: Permalink, Anmeldung mit Microsoft, Bestätigungen aus Mails
-        '/g/{code}', '/anmelden/microsoft', '/anmelden/microsoft/rueckkehr', '/registrieren/bestaetigen/{user}/{hash}',
+        '/g/{code}', '/anmelden/microsoft', '/anmelden/microsoft/rueckkehr', '/anmelden/ident/abbrechen', '/registrieren/bestaetigen/{user}/{hash}',
         '/konto/email/bestaetigen/{user}/{hash}',
         // JSON für die Erweiterung und eine Seite
         '/erweiterung/ich', '/admin/system/sync/gegenstellen/{peer}/eintrag',
