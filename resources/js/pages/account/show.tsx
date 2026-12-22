@@ -38,12 +38,18 @@ type Identitaet = {
     zuletzt: string | null;
 };
 
+type IdentProps = {
+    moeglich: boolean;
+    verknuepfungen: { id: string; anbieter: string; seit: string }[];
+};
+
 /** Mein Konto (#39): Angaben, Passwort, zweiter Faktor, Konto löschen. */
 export default function AccountShow({
     konto,
     einrichtungen,
     schularten,
     microsoft,
+    ident,
     emailAenderbar,
     verlauf,
     moderation,
@@ -53,6 +59,7 @@ export default function AccountShow({
     einrichtungen: Record<string, string>;
     schularten: string[];
     microsoft: boolean;
+    ident: IdentProps;
     emailAenderbar: boolean;
     verlauf: VerlaufEintrag[];
     moderation: Moderation;
@@ -111,6 +118,7 @@ export default function AccountShow({
                 </Abschnitt>
             )}
             <Anmeldedienste konto={konto} microsoft={microsoft} />
+            <EduksxIdent konto={konto} ident={ident} />
             <Export />
             <MeineVorschlaege />
             <News aktiv={konto.news} seit={konto.news_seit} />
@@ -664,6 +672,102 @@ function Anmeldedienste({
                 </form>
             ) : null}
         </Abschnitt>
+    );
+}
+
+/** EduKSX-Ident verknüpfen und lösen (#185). Alle Verknüpfungen stehen einzeln da, keine bleibt unbemerkt. */
+function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
+    const seitenfehler = (
+        usePage().props.errors as Record<string, string | undefined>
+    ).ident;
+    const verknuepft = ident.verknuepfungen.length > 0;
+    if (!ident.moeglich && !verknuepft) {
+        return null;
+    }
+
+    return (
+        <Abschnitt titel="EduKSX-Ident">
+            <p className="text-sm text-muted-foreground">
+                {verknuepft
+                    ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden.'
+                    : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Auf einem geteilten Gerät: Prüfen Sie zuerst, dass dort niemand anderes bei EduKSX-Ident angemeldet ist.'}
+            </p>
+            {!konto.passwort_gesetzt ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                    Zum Verknüpfen oder Lösen braucht Ihr Konto zuerst ein
+                    eigenes Passwort.
+                </p>
+            ) : verknuepft ? (
+                ident.verknuepfungen.map((v) => (
+                    <IdentFormular key={v.id} loesen={v} mitCode={false} />
+                ))
+            ) : (
+                <IdentFormular mitCode={konto.zweiter_faktor} />
+            )}
+            <InputError className="mt-2" message={seitenfehler} />
+        </Abschnitt>
+    );
+}
+
+function IdentFormular({
+    loesen,
+    mitCode,
+}: {
+    loesen?: IdentProps['verknuepfungen'][number];
+    mitCode: boolean;
+}) {
+    const form = useForm({ password: '', code: '' });
+    const id = `ident_${loesen?.id ?? 'neu'}`;
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        const optionen = { preserveScroll: true, onFinish: () => form.reset() };
+        if (loesen) {
+            form.delete(`/konto/anmeldedienste/ident/${loesen.id}`, optionen);
+        } else {
+            form.post('/konto/anmeldedienste/ident', optionen);
+        }
+    };
+
+    return (
+        <form onSubmit={submit} className="mt-4 grid gap-3">
+            {loesen ? (
+                <p className="text-sm font-medium">
+                    Verknüpft seit {loesen.seit}
+                </p>
+            ) : null}
+            <Feld id={`${id}_password`} label="Passwort bestätigen">
+                <Input
+                    id={`${id}_password`}
+                    type="password"
+                    autoComplete="current-password"
+                    value={form.data.password}
+                    onChange={(e) => form.setData('password', e.target.value)}
+                    required
+                />
+            </Feld>
+            {mitCode ? (
+                <Feld id={`${id}_code`} label="Code des zweiten Faktors">
+                    <Input
+                        id={`${id}_code`}
+                        autoComplete="one-time-code"
+                        value={form.data.code}
+                        onChange={(e) => form.setData('code', e.target.value)}
+                        required
+                    />
+                </Feld>
+            ) : null}
+            <div>
+                <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={form.processing}
+                >
+                    {loesen
+                        ? 'Verknüpfung lösen'
+                        : 'Mit EduKSX-Ident verknüpfen'}
+                </Button>
+            </div>
+        </form>
     );
 }
 

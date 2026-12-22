@@ -3,12 +3,13 @@
 namespace App\Support;
 
 use App\Access\AccountManager;
+use App\Access\Sso\IdentLogin;
 use App\Models\User;
-use App\Models\UserIdentity;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Backup\BackupStore;
 use EduKSX\Core\Erasure\ErasureRegister;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -67,22 +68,43 @@ final class CoreBackup
 
     /**
      * Rückruf des Löschregisters für die Art `account`: registrierte Konten erneut löschen. Die Kennungen sind IDs des
-     * Glossary oder – für Löschungen, die Ident gemeldet hat – das `subject` der Anmeldung mit Ident.
+     * Glossary oder – für Löschungen, die Ident gemeldet hat – das `subject` beim Aussteller Ident (`identity_links`).
+     * Der Core trägt das `subject` schon beim Empfang ein, auch wenn eine Schutzregel die Löschung danach zurückhält.
+     * Solche Konten löscht auch die Wiederherstellung nicht; ihre ID steht zur Prüfung in {@see review()}.
      *
      * @param  list<string>  $ids
      */
     public static function eraseAccounts(array $ids): int
     {
+        self::$held = [];
         $userIds = array_values(array_filter($ids, fn (string $id): bool => Str::isUuid($id)));
-        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
-            $userIds = [...$userIds, ...UserIdentity::query()->where('provider', 'ident')->whereIn('subject', $chunk)
-                ->pluck('user_id')->map(fn ($id): string => (string) $id)->all()];
+        $own = array_fill_keys(array_map(strtolower(...), $userIds), true);
+        $issuer = config('eduksx.federation.providers.'.IdentLogin::PROVIDER.'.issuer');
+        if (is_string($issuer) && $issuer !== '') {
+            foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+                foreach (DB::table(Federation::TABLE)->where('issuer', rtrim(trim($issuer), '/'))->whereIn('subject', $chunk)->get(['account_id', 'linked_at']) as $link) {
+                    // vor der Löschung in Ident gelöst: Die Meldung galt nicht mehr für dieses Konto
+                    if (self::dissolved((string) $link->account_id, (string) $link->linked_at)) {
+                        self::$held[] = (string) $link->account_id;
+                    } else {
+                        $userIds[] = (string) $link->account_id;
+                    }
+                }
+            }
+        } elseif (DB::table(Federation::TABLE)->exists()) {
+            // ohne Aussteller lässt sich keine Meldung von Ident zuordnen: nicht still übergehen
+            Log::error('glossary.restore.ident_issuer_missing');
         }
 
         $count = 0;
         $sessions = (string) config('session.table', 'sessions');
         foreach (array_chunk(array_values(array_unique($userIds)), self::CHUNK) as $chunk) {
             foreach (User::query()->whereIn('id', $chunk)->get() as $user) {
+                if (! isset($own[(string) $user->id]) && app(AccountManager::class)->isProtected($user)) {
+                    self::$held[] = (string) $user->id;
+
+                    continue;
+                }
                 DB::table($sessions)->where('user_id', $user->id)->delete();
                 DB::table('password_reset_tokens')->where('email', $user->email)->delete();
                 $user->delete();   // Hooks wie bei jeder Kontolöschung (User::booted)
@@ -101,6 +123,9 @@ final class CoreBackup
      */
     public static array $review = [];
 
+    /** @var list<string> Konten, deren Löschung eine Schutzregel beim Anwenden des Löschregisters zurückgehalten hat */
+    private static array $held = [];
+
     /** @return list<string> Konten, die die Verwaltung nach der letzten Wiederherstellung prüfen soll */
     public static function review(): array
     {
@@ -117,15 +142,44 @@ final class CoreBackup
     public static function afterRestore(CarbonImmutable $createdAt): void
     {
         $state = self::reconcileAccountState($createdAt);
-        self::$review = $state['review'];
+        self::$review = array_values(array_unique([...self::$held, ...$state['review']]));
+        self::$held = [];
+        $links = self::dropDissolvedLinks();
         $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
         Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
         Log::warning('glossary.restore.after', [
             'konten_abgeglichen' => $state['changed'],
             'hinweise_zurueckgesetzt' => $notices,
-            'konten_zu_pruefen' => count($state['review']),
+            'konten_zu_pruefen' => count(self::$review),
+            'verknuepfungen_geloest' => $links,
             'sicherung_vom' => $createdAt->toIso8601ZuluString(),
         ]);
+    }
+
+    /**
+     * Verknüpfungen mit Ident, die nach der Sicherung gelöst wurden, wieder entfernen (#185): Sonst meldete die gelöste
+     * Identität sich nach einer Wiederherstellung erneut an.
+     */
+    public static function dropDissolvedLinks(): int
+    {
+        $ids = DB::table(Federation::TABLE)->get(['id', 'account_id', 'linked_at'])
+            ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, (string) $link->linked_at))->pluck('id')->all();
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            DB::table(Federation::TABLE)->whereIn('id', $chunk)->delete();
+        }
+
+        return count($ids);
+    }
+
+    /**
+     * Wurde diese Verknüpfung laut Sicherheitsprotokoll gelöst (`identity.unlinked` nach dem Verknüpfen)? Das Protokoll
+     * bleibt beim Zurückspielen auf dem laufenden Stand, die Verknüpfungen kommen aus der Sicherung.
+     */
+    private static function dissolved(string $accountId, string $linkedAt): bool
+    {
+        return DB::table('security_events')->where('action', 'identity.unlinked')->where('result', 'ok')->where('target_id', $accountId)
+            ->where('occurred_at', '>=', CarbonImmutable::parse($linkedAt, 'UTC')->toDateTimeString())->pluck('details')
+            ->contains(fn ($details): bool => str_contains((string) $details, '"'.IdentLogin::PROVIDER.'"'));
     }
 
     /** @return int Anzahl angepasster Konten ({@see reconcileAccountState()}) */

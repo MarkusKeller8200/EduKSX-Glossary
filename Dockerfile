@@ -44,12 +44,16 @@ FROM php:8.5-apache@sha256:5a8f5ee1cf2a7d60ea67723cc8447ac7932e894d3c36457e4df77
 # Apache-Konfiguration «zz-glossary.conf»: nach security.conf von Debian laden, sonst gilt dort «ServerTokens OS»
 # (#396). Kopfzeilen, die auch eduksx/core setzt, genau einmal: die Kopie aus PHP entfernen und für alle Antworten
 # (auch statische Dateien und Fehler) setzen. HSTS nur über HTTPS (hinter dem Proxy: X-Forwarded-Proto), #542.
+# Rückkehr von einem Anmeldedienst (#185): ohne Abfrage protokollieren, sie enthält den Code der Anmeldung.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpq-dev sqlite3 \
     && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-install zip pdo_pgsql \
     && a2enmod rewrite headers \
-    && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
+    && sed -ri -e 's!/var/www/html!/var/www/html/public!g' \
+        -e 's!^(\s*CustomLog \S+ )combined$!\1combined env=\!rueckkehr\n\1rueckkehr env=rueckkehr!' \
+        /etc/apache2/sites-available/000-default.conf \
+    && grep -q 'env=rueckkehr' /etc/apache2/sites-available/000-default.conf \
     && printf '%s\n' \
         'ServerName localhost' \
         'ServerTokens Prod' \
@@ -65,6 +69,8 @@ RUN apt-get update \
         'Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"' \
         'Header onsuccess unset Strict-Transport-Security' \
         'Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{req:X-Forwarded-Proto} =~ /^https$/ || %{HTTPS} =~ /^on$/"' \
+        'SetEnvIf Request_URI "^/anmelden/(extern/[a-z0-9]+/rueck|microsoft/rueckkehr)" rueckkehr' \
+        'LogFormat "%h %l %u %t \"%m %U %H\" %>s %O \"-\" \"%{User-Agent}i\"" rueckkehr' \
         > /etc/apache2/conf-enabled/zz-glossary.conf \
     && apache2ctl -t \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \

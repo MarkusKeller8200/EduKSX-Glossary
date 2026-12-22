@@ -23,6 +23,13 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - Wo werden sie gespeichert (Server, Region, Anbieter) und wohin fliessen sie (Schnittstellen, Exporte, E-Mail)?
 - Skizze oder Tabelle: Quelle → Verarbeitung → Ablage → Empfänger.
 
+- **Anmeldung über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Gespeichert werden Aussteller, Kennung,
+  Konto-ID und Zeitpunkt der Verknüpfung, bis zum Lösen oder zur Kontolöschung. An- und Abmeldungen stehen 1 Jahr im
+  Sicherheitsprotokoll, nur zur Informationssicherheit, nicht zur Kontrolle des Verhaltens. Name, E-Mail-Adresse
+  und Rollen werden nicht abgerufen. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
+  technischen Angaben des Browsers (z. B. IP-Adresse). Vor der Bestätigung einer Verknüpfung liegt die Kennung höchstens
+  10 Minuten verschlüsselt in der Sitzung. Beim Verknüpfen und Lösen geht ein Hinweis per E-Mail an das Konto.
+
 ## 2. Aufbewahrung und Löschung
 
 **Status: OFFEN**

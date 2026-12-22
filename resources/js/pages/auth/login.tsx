@@ -14,10 +14,14 @@ export default function Login({
     registrierung,
     passwortVergessen,
     microsoft,
+    ident,
+    identFehler,
 }: {
     registrierung: boolean;
     passwortVergessen: boolean;
     microsoft: boolean;
+    ident: boolean;
+    identFehler: boolean;
 }) {
     const form = useForm({ email: '', password: '' });
     const { flash } = usePage().props;
@@ -41,6 +45,15 @@ export default function Login({
                 {flash.status ? (
                     <Alert className="mt-4" role="status">
                         <AlertDescription>{flash.status}</AlertDescription>
+                    </Alert>
+                ) : null}
+                {identFehler ? (
+                    <Alert className="mt-4" variant="destructive" role="alert">
+                        <AlertDescription>
+                            Die Anmeldung mit EduKSX-Ident hat nicht geklappt.
+                            Bitte nochmals versuchen oder mit E-Mail und
+                            Passwort anmelden.
+                        </AlertDescription>
                     </Alert>
                 ) : null}
                 <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
@@ -104,19 +117,38 @@ export default function Login({
                         </div>
                     ) : null}
                 </form>
-                {microsoft ? (
+                {ident || microsoft ? (
                     <div className="mt-4">
                         <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
                             <span className="h-px flex-1 bg-border" />
                             oder
                             <span className="h-px flex-1 bg-border" />
                         </div>
-                        <Button asChild variant="outline" className="w-full">
-                            {/* volle Seitennavigation: Weiterleitung zu Microsoft */}
-                            <a href="/anmelden/microsoft">
-                                Mit Microsoft anmelden
-                            </a>
-                        </Button>
+                        <div className="grid gap-2">
+                            {/* volle Seitennavigation: Weiterleitung zum Anmeldedienst */}
+                            {ident ? (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="w-full"
+                                >
+                                    <a href="/anmelden/extern/ident">
+                                        Mit EduKSX-Ident anmelden
+                                    </a>
+                                </Button>
+                            ) : null}
+                            {microsoft ? (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="w-full"
+                                >
+                                    <a href="/anmelden/microsoft">
+                                        Mit Microsoft anmelden
+                                    </a>
+                                </Button>
+                            ) : null}
+                        </div>
                     </div>
                 ) : null}
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Access\Audit;
+use App\Access\Sso\IdentLogin;
 use App\Glossary\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Mail\RecoveryCodesRenewed;
@@ -46,6 +47,7 @@ class TwoFactorController extends Controller
     /** Schritt 2 abbrechen und mit einem anderen Konto anmelden (#440). */
     public function cancel(Request $request): RedirectResponse
     {
+        IdentLogin::aborted($request);
         $request->session()->forget(['login.id', 'login.remember']);
 
         return redirect('/anmelden');
@@ -80,6 +82,7 @@ class TwoFactorController extends Controller
         $request->session()->regenerate();
         // Anmeldung mit zweitem Faktor zählt als erste Bestätigung (Step-up des Core; Claim der Rechte, #682 Auflage 74)
         StepUp::confirmed($request);
+        IdentLogin::completed($request, $user);
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
         $response = $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect('/');

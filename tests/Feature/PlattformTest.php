@@ -2,16 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Access\IdentEvents;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserIdentity;
 use EduKSX\Core\Spec\Schemas;
 use EduKSX\Core\Testing\SendsPlatformEvents;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Plattform: Steckbrief und /health (#189), Ereignisse von Ident (#187). */
+/** Plattform: Steckbrief und /health (#189), Empfang der Ereignisse von Ident (#187; Wirkung: IdentEreignisseTest). */
 final class PlattformTest extends TestCase
 {
     use SendsPlatformEvents;
@@ -52,37 +50,6 @@ final class PlattformTest extends TestCase
         $this->get('/health')->assertStatus(503)->assertJsonPath('checks.migrations.status', 'fail');
     }
 
-    private function identUser(string $email, string $subject): User
-    {
-        $user = $this->userWithRoles([Role::USER], $email);
-        UserIdentity::query()->create([
-            'user_id' => $user->id, 'provider' => IdentEvents::PROVIDER, 'issuer' => 'https://ident.eduksx.example', 'subject' => $subject,
-        ]);
-
-        return $user;
-    }
-
-    public function test_konto_geloescht_bei_ident_loescht_das_konto(): void
-    {
-        $this->admin();   // Schutzregel: es bleibt eine Verwaltung
-        $user = $this->identUser('lea@schule.example', '312845729384756201');
-
-        $this->postPlatformEvent('ident.user.deleted', ['user_id' => self::PLATTFORM_ID, 'subject' => '312845729384756201'])->assertNoContent();
-
-        $this->assertNull(User::query()->find($user->id));
-        $this->assertDatabaseMissing('user_identities', ['subject' => '312845729384756201']);
-    }
-
-    public function test_konto_gesperrt_bei_ident_sperrt_das_konto(): void
-    {
-        $this->admin();
-        $user = $this->identUser('remo@schule.example', '4711');
-
-        $this->postPlatformEvent('ident.user.disabled', ['user_id' => self::PLATTFORM_ID, 'subject' => '4711'])->assertNoContent();
-
-        $this->assertSame('blocked', $user->fresh()?->status);
-    }
-
     public function test_unbekannte_person_gilt_als_verarbeitet(): void
     {
         $this->postPlatformEvent('ident.user.deleted', ['user_id' => self::PLATTFORM_ID, 'subject' => 'unbekannt'])->assertNoContent();
@@ -92,7 +59,7 @@ final class PlattformTest extends TestCase
 
     public function test_unsignierte_und_veraltete_ereignisse_werden_abgewiesen(): void
     {
-        $user = $this->identUser('lea@schule.example', '99');
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example');
         $data = ['user_id' => self::PLATTFORM_ID, 'subject' => '99'];
 
         $this->postRawPlatformEvent('{"specversion":"1.0"}', key: '')->assertStatus(401)->assertHeader('Content-Type', 'application/problem+json');
@@ -105,7 +72,7 @@ final class PlattformTest extends TestCase
     /** #717: Absender ausserhalb von EDUKSX_EVENTS_SOURCES werden abgewiesen (Core 0.8.0 und ab 0.9.0). */
     public function test_fremder_absender_wird_abgewiesen(): void
     {
-        $user = $this->identUser('lea@schule.example', '77');
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example');
         config(['eduksx.events.sources' => ['https://ident.eduksx.ch']]);
 
         $this->postPlatformEvent('ident.user.deleted', ['user_id' => self::PLATTFORM_ID, 'subject' => '77'])->assertForbidden();

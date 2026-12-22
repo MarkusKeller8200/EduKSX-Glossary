@@ -779,6 +779,22 @@ final class DataClasses
             'result' => DataClass::Internal,
             'created_at' => DataClass::Internal,
         ],
+        'auth_mode_changes' => [
+            'id' => DataClass::Internal,
+            'mode' => DataClass::Internal,
+            'provider' => DataClass::Internal,
+            'reason' => DataClass::Internal,
+            'changed_at' => DataClass::Internal,
+        ],
+        'identity_links' => [
+            'id' => DataClass::Internal,
+            'issuer' => DataClass::Internal,
+            'subject' => DataClass::Personal,      // pseudonyme Kennung der Person bei Ident
+            'account_id' => DataClass::Internal,
+            'tenant_id' => DataClass::Internal,
+            'object_id' => DataClass::Personal,
+            'linked_at' => DataClass::Internal,
+        ],
         'user_identities' => [
             'id' => DataClass::Internal,
             'user_id' => DataClass::Internal,

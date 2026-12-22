@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Middleware\IdentLinkFailure;
 use App\Http\Middleware\RequireTwoFactor;
 
 // Konfiguration von eduksx/core (#334), aus vendor/eduksx/core/config/eduksx.php; Modulschlüssel fest «glossary».
+
+// Anmeldung mit EduKSX-Ident (#185): ein, sobald Aussteller und Client-ID gesetzt sind
+$ident = (string) env('EDUKSX_IDENT_ISSUER', '') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID', '') !== '';
 
 return [
     /*
@@ -81,6 +85,39 @@ return [
         'max_bytes' => 262144,
         'rate_limit' => 600,
         'retention_days' => 30,
+    ],
+
+    /*
+    | Anmeldung mit EduKSX-Ident (#185, #202, docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md). Ohne EDUKSX_IDENT_ISSUER und
+    | EDUKSX_IDENT_CLIENT_ID keine Route, kein Knopf, keine Verbindung nach aussen. Das Geheimnis steht nie hier, sondern
+    | in EDUKSX_FEDERATION_IDENT_SECRET. Art `generic`: nur `openid`, kein Refresh-Token, keine Profilangaben, keine Rollen;
+    | die Art `ident` folgt mit den Rollen aus dem Token (#186). Der eigene zweite Faktor gilt weiter (`second_factor` aus).
+    | Ganzer Abschnitt, weil die Konfiguration des Core nur auf oberster Ebene zusammengeführt wird.
+    */
+    'federation' => [
+        'routes' => $ident,
+        'prefix' => 'anmelden/extern',
+        'middleware' => ['web', IdentLinkFailure::class],
+        'discovery_ttl' => 3600,
+        'jwks_ttl' => 3600,
+        'jwks_refresh_seconds' => 60,
+        'leeway' => 60,
+        'after_logout' => '/',
+        'guard' => null,
+        'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
+        'profile_claims' => [],
+        'link_view' => 'auth.ident-link',
+        'ident_provider' => $ident ? 'ident' : null,
+        'providers' => $ident ? [
+            'ident' => [
+                'kind' => 'generic',
+                'issuer' => env('EDUKSX_IDENT_ISSUER'),
+                'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
+                'scopes' => ['openid'],
+                'second_factor' => false,
+                'label' => 'EduKSX-Ident',
+            ],
+        ] : [],
     ],
 
     /*
@@ -193,6 +230,9 @@ return [
             ['EDUKSX_SPAM_PROVIDER', 'Anmeldung', false, 'Spam-Schutz der Registrierung: honeypot, turnstile oder none'],
             ['TURNSTILE_SITE_KEY', 'Anmeldung', false, 'Turnstile: öffentlicher Schlüssel (nur nach Freigabe)'],
             ['TURNSTILE_SECRET_KEY', 'Anmeldung', true, 'Turnstile: geheimer Schlüssel'],
+            ['EDUKSX_IDENT_ISSUER', 'Anmeldung', false, 'Anmeldung mit EduKSX-Ident: Adresse des Ausstellers'],
+            ['EDUKSX_IDENT_CLIENT_ID', 'Anmeldung', false, 'Client-ID des Glossary bei Ident'],
+            ['EDUKSX_FEDERATION_IDENT_SECRET', 'Anmeldung', true, 'Geheimnis des Glossary bei Ident'],
             ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
             ['MICROSOFT_CLIENT_SECRET', 'Anmeldung', true, 'Geheimnis der Anmeldung mit Microsoft'],
         ],
@@ -272,7 +312,7 @@ return [
             'TwoFactorResetLink' => 'Zweiten Faktor zurücksetzen',
             'TwoFactorRemoved' => 'Hinweis: zweiter Faktor entfernt',
             'RecoveryCodesRenewed' => 'Hinweis: neue Wiederherstellungscodes',
-            'SecurityNotice' => 'Hinweis: Passwort bzw. zweiter Faktor geändert',
+            'SecurityNotice' => 'Hinweis: Passwort, zweiter Faktor oder Anmeldedienst geändert',
             'ConfirmAccountDeletion' => 'Konto löschen bestätigen',
             'InvitationAccepted' => 'Hinweis: Einladung angenommen (nicht mehr verwendet)',
             'DomainMembersJoined' => 'Hinweis: Konten der Domain beigetreten (nicht mehr verwendet)',

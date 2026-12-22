@@ -46,6 +46,10 @@ final class SecurityEvents
         'mfa.reset' => 'account',
         'identity.linked' => 'account',
         'identity.unlinked' => 'account',
+        // Ident (#185): Abschluss der Anmeldung mit dem eigenen zweiten Faktor (Core schreibt `login.succeeded` schon nach
+        // der Antwort von Ident); von Ident gemeldete Sperre oder Löschung, die eine Schutzregel zurückhält
+        'login.second_factor' => 'account',
+        'account.ident_held' => 'account',
         // Rollen
         'role.assigned' => 'account',
         'role.revoked' => 'account',

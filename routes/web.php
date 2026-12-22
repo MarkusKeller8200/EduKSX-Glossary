@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\TermController;
 use App\Http\Controllers\Admin\TrashController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\DokuLoginController;
+use App\Http\Controllers\Auth\IdentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -191,6 +192,8 @@ Route::post('doku/anmelden', [DokuLoginController::class, 'store'])
     ->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:10,1,doku.login')->name('doku.login');
 Route::post('abmelden', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 // Anmeldung mit Microsoft (#45): auch für angemeldete Konten (Verknüpfen nach Passwortbestätigung)
+// Verknüpfen mit Ident abbrechen und dort abmelden (#185)
+Route::get('anmelden/ident/abbrechen', [IdentController::class, 'abort'])->middleware('throttle:20,1,ident.abort')->name('ident.abort');
 Route::get('anmelden/microsoft', [SsoController::class, 'redirect'])->middleware('throttle:20,1,sso.microsoft')->name('sso.microsoft');
 Route::get('anmelden/microsoft/rueckkehr', [SsoController::class, 'callback'])->middleware('throttle:20,1,sso.microsoft.callback')->name('sso.microsoft.callback');
 
@@ -223,6 +226,9 @@ Route::middleware('auth')->prefix('konto')->group(function () {
     Route::post('email', [EmailChangeController::class, 'request'])->middleware('throttle:5,1,account.email')->name('account.email');
     Route::post('loeschen', [AccountController::class, 'destroy'])->middleware('throttle:5,1,account.destroy')->name('account.destroy');
     Route::post('anmeldedienste/microsoft', [SsoController::class, 'startLink'])->middleware('throttle:5,1,account.identities.microsoft')->name('account.identities.microsoft');
+    // EduKSX-Ident (#185): die Rückkehr läuft über die Routen von eduksx/core (/anmelden/extern/…)
+    Route::post('anmeldedienste/ident', [IdentController::class, 'startLink'])->middleware('throttle:5,1,account.identities.ident')->name('account.identities.ident');
+    Route::delete('anmeldedienste/ident/{link}', [IdentController::class, 'unlink'])->whereUuid('link')->middleware('throttle:5,1,account.identities.ident.destroy')->name('account.identities.ident.destroy');
     Route::delete('anmeldedienste/{identity}', [SsoController::class, 'unlink'])->whereNumber('identity')->middleware('throttle:5,1,account.identities.destroy')->name('account.identities.destroy');
 
     // Zweiter Faktor (#11, #37): Pflicht für privilegierte Rechte, sonst freiwillig

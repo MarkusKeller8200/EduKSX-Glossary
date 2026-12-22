@@ -7,6 +7,8 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
 use App\Access\RoleManager;
+use App\Access\Sso\IdentHeld;
+use App\Access\Sso\IdentLogin;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Controller;
@@ -68,6 +70,11 @@ class UserController extends Controller
         'privacy.acknowledged' => 'Datenschutzerklärung zur Kenntnis genommen',
         'identity.linked' => 'Anmeldedienst verknüpft',
         'identity.unlinked' => 'Anmeldedienst gelöst',
+        'login.succeeded' => 'Von EduKSX-Ident bestätigt',
+        'login.second_factor' => 'Anmeldung mit EduKSX-Ident: zweiter Faktor',
+        'logout.succeeded' => 'Abgemeldet (EduKSX-Ident)',
+        'account.locked_by_ident' => 'Von EduKSX-Ident gesperrt',
+        'account.ident_held' => 'Meldung von EduKSX-Ident zurückgehalten',
         'account.processing_restricted' => 'Bearbeitung eingeschränkt',
         'account.processing_unrestricted' => 'Einschränkung aufgehoben',
         'account.data_exported' => 'Daten herausgegeben',
@@ -92,12 +99,15 @@ class UserController extends Controller
         // Organisation je Konto (#412): aktive Mitgliedschaft in einer nicht gelöschten Organisation
         $memberships = self::memberships();
 
+        // von Ident gemeldete, zurückgehaltene Sperren und Löschungen (#185)
+        $held = IdentHeld::open();
         $users = User::query()->orderBy('last_name')->orderBy('first_name')->get()->map(fn (User $u): array => $u->is_processing_restricted ? [
             // Bearbeitung eingeschränkt (#312, DB B13): Daten nicht anzeigen
             'id' => $u->id, 'name' => 'Bearbeitung eingeschränkt', 'community_name' => null, 'einrichtung' => '', 'email' => '',
             'rollen' => [], 'status' => $u->status, 'zweiter_faktor' => false,
             'organisation' => null, 'letzte_anmeldung' => null, 'angelegt' => null,
             'loeschen_am' => AccountManager::deletionDue($u)?->toDateString(),
+            'ident_gemeldet' => $held[(string) $u->id] ?? null,
         ] : [
             'id' => $u->id,
             'name' => $u->name,
@@ -112,6 +122,7 @@ class UserController extends Controller
             'angelegt' => $u->created_at?->toDateString(),
             // zum Löschen vorgemerkt (#626): Tag der endgültigen Löschung
             'loeschen_am' => AccountManager::deletionDue($u)?->toDateString(),
+            'ident_gemeldet' => $held[(string) $u->id] ?? null,
         ])->all();
 
         return Inertia::render('admin/users', ['benutzer' => $users]);
@@ -228,11 +239,15 @@ class UserController extends Controller
                     'organisation' => self::memberships($user->id)[$user->id] ?? null,
                     'passwort_gesetzt' => $user->has_password,
                     'zweiter_faktor_seit' => $user->two_factor_confirmed_at?->toIso8601String(),
-                    'anmeldedienste' => $user->identities()->orderBy('created_at')->get()->map(fn (UserIdentity $i): array => [
-                        'anbieter' => UserIdentity::PROVIDERS[$i->provider] ?? $i->provider,
-                        'seit' => $i->created_at?->toDateString(),
-                        'zuletzt' => $i->last_used_at?->toDateString(),
-                    ])->all(),
+                    'anmeldedienste' => [
+                        ...$user->identities()->orderBy('created_at')->get()->map(fn (UserIdentity $i): array => [
+                            'anbieter' => UserIdentity::PROVIDERS[$i->provider] ?? $i->provider,
+                            'seit' => $i->created_at?->toDateString(),
+                            'zuletzt' => $i->last_used_at?->toDateString(),
+                        ])->all(),
+                        // Ident: der Zeitpunkt der letzten Anmeldung wird nicht gespeichert (#185)
+                        ...array_map(fn (array $l): array => ['anbieter' => $l['anbieter'], 'seit' => $l['seit'], 'zuletzt' => null], IdentLogin::links($user)),
+                    ],
                     'datenschutz_version' => $user->privacy_notice_version,
                     'datenschutz_am' => $user->privacy_notice_acknowledged_at?->toIso8601String(),
                     'news' => $user->has_news_opt_in,

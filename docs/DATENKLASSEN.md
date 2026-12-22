@@ -921,6 +921,28 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `result` | intern |
 | `created_at` | intern |
 
+## `auth_mode_changes`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `mode` | intern |
+| `provider` | intern |
+| `reason` | intern |
+| `changed_at` | intern |
+
+## `identity_links`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `issuer` | intern |
+| `subject` | personenbezogen |
+| `account_id` | intern |
+| `tenant_id` | intern |
+| `object_id` | personenbezogen |
+| `linked_at` | intern |
+
 ## `user_identities`
 
 | Spalte | Klasse |

@@ -125,4 +125,10 @@ return [
     'sync_role' => (string) env('GLOSSARY_SYNC_ROLE', 'instance'),
     // Metriken für Prometheus unter /metrics (#192); leer = aus
     'metrics_token' => env('GLOSSARY_METRICS_TOKEN', ''),
+
+    // Anmeldung mit EduKSX-Ident (#185): Werte nur für die Systemprüfung; eingerichtet wird sie in config/eduksx.php
+    'ident' => [
+        'issuer' => env('EDUKSX_IDENT_ISSUER'),
+        'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
+    ],
 ];

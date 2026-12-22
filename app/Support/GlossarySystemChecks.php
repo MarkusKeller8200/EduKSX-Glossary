@@ -3,8 +3,14 @@
 namespace App\Support;
 
 use App\Access\CoreAccess;
+use App\Access\Sso\IdentHeld;
+use App\Access\Sso\IdentLogin;
+use EduKSX\Core\Events\IdentAccountEvents;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\System\SystemCheck;
 use EduKSX\Core\System\SystemChecks;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Prüfungen nur des Glossary für die Systemseite und `glossary:pruefen` (#740). Die gemeinsamen Prüfungen (Schlüssel,
@@ -71,6 +77,8 @@ final class GlossarySystemChecks
                 : SystemCheck::warning('Dienste', $label, 'Nur einer der beiden Werte ist gesetzt – der Dienst bleibt aus.');
         }
 
+        array_push($checks, ...self::ident());
+
         // Testkonten der Anleitung (#671): nur auf test, nie auf dem Master (prod)
         $token = (string) config('glossary.doku_login_token');
         $name = 'Testkonten Anleitung (GLOSSARY_DOKU_LOGIN_TOKEN)';
@@ -88,6 +96,53 @@ final class GlossarySystemChecks
                 'warnung' => SystemCheck::warning('Rechte', $check['pruefung'], $check['hinweis']),
                 default => SystemCheck::ok('Rechte', $check['pruefung'], $check['hinweis']),
             };
+        }
+
+        return $checks;
+    }
+
+    /**
+     * Anbindung an EduKSX-Ident (#185, #202): Anmeldung, Ereignisse und zurückgehaltene Meldungen, ohne Werte.
+     *
+     * @return list<SystemCheck>
+     */
+    private static function ident(): array
+    {
+        $login = 'Anmeldung mit EduKSX-Ident';
+        $events = 'Sperren und Löschungen aus EduKSX-Ident';
+        $on = Federation::enabled();
+        $missing = [];
+        foreach (['EDUKSX_IDENT_ISSUER' => config('glossary.ident.issuer'), 'EDUKSX_IDENT_CLIENT_ID' => config('glossary.ident.client_id')] as $name => $value) {
+            if ((string) $value === '') {
+                $missing[] = $name;
+            }
+        }
+        if ($on && (string) app(Settings::class)->get('federation.'.IdentLogin::PROVIDER.'.client_secret') === '') {
+            $missing[] = 'EDUKSX_FEDERATION_IDENT_SECRET';
+        }
+        $wrong = $on ? IdentAccountEvents::misconfiguration() : null;
+        $checks = [match (true) {
+            ! $on && count($missing) === 2 => SystemCheck::ok('Dienste', $login, 'aus'),
+            $missing !== [] => SystemCheck::warning('Dienste', $login, 'Es fehlt: '.implode(', ', $missing).'.'),
+            $wrong !== null => SystemCheck::error('Dienste', $login, 'Ungültig eingerichtet: Aussteller (https-Adresse) und Client-ID prüfen.'),
+            default => SystemCheck::ok('Dienste', $login, 'eingeschaltet'),
+        }];
+
+        $links = DB::table(Federation::TABLE)->exists();
+        $receiving = config('eduksx.events.keys', []) !== [] && config('eduksx.events.sources', []) !== [];
+        $checks[] = match (true) {
+            ! $on && $links => SystemCheck::error('Dienste', $events, 'Es bestehen Verknüpfungen, aber die Anmeldung mit EduKSX-Ident ist aus: Sperren und Löschungen werden abgewiesen.'),
+            ! $on => SystemCheck::ok('Dienste', $events, 'aus'),
+            ! $receiving => SystemCheck::warning('Dienste', $events, 'Kommen nicht an: EDUKSX_EVENTS_KEYS und EDUKSX_EVENTS_SOURCES setzen.'),
+            default => SystemCheck::ok('Dienste', $events, 'eingeschaltet'),
+        };
+        $issuer = rtrim(trim((string) config('glossary.ident.issuer')), '/');
+        if ($on && DB::table(Federation::TABLE)->where('issuer', '!=', $issuer)->exists()) {
+            $checks[] = SystemCheck::error('Dienste', 'Verknüpfungen mit EduKSX-Ident', 'Es bestehen Verknüpfungen mit einem anderen Aussteller: Für diese Konten wirken Sperren und Löschungen nicht. EDUKSX_IDENT_ISSUER prüfen.');
+        }
+        $held = count(IdentHeld::open());
+        if ($held > 0) {
+            $checks[] = SystemCheck::error('Dienste', 'Zurückgehaltene Meldungen aus EduKSX-Ident', $held.' Konto bzw. Konten: Eine Schutzregel verhindert die Sperre oder Löschung. Die Konten sind unter «Benutzer» gekennzeichnet.');
         }
 
         return $checks;

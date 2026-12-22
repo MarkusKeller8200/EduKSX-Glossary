@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Hinweis an das Konto nach einer sicherheitsrelevanten Änderung (#351, ASVS 2.2.3): Passwort geändert oder
- * zurückgesetzt, zweiter Faktor eingerichtet. Wer das nicht selbst veranlasst hat, soll sofort reagieren.
+ * zurückgesetzt, zweiter Faktor eingerichtet, EduKSX-Ident verknüpft oder gelöst (#185). Wer das nicht selbst veranlasst hat, soll sofort reagieren.
  */
 class SecurityNotice extends Mailable implements ShouldQueue
 {
@@ -26,10 +26,16 @@ class SecurityNotice extends Mailable implements ShouldQueue
 
     public const TWO_FACTOR_ENABLED = 'two_factor_enabled';
 
+    public const IDENT_LINKED = 'ident_linked';
+
+    public const IDENT_UNLINKED = 'ident_unlinked';
+
     private const TEXTS = [
         self::PASSWORD_CHANGED => ['Passwort geändert', 'Das Passwort Ihres Kontos wurde geändert. Andere Sitzungen wurden abgemeldet.'],
         self::PASSWORD_RESET => ['Passwort zurückgesetzt', 'Das Passwort Ihres Kontos wurde über den Link per Mail neu gesetzt. Alle Sitzungen wurden abgemeldet.'],
         self::TWO_FACTOR_ENABLED => ['Zweiter Faktor eingerichtet', 'Für Ihr Konto wurde ein zweiter Faktor (Authenticator-App) eingerichtet.'],
+        self::IDENT_LINKED => ['EduKSX-Ident verknüpft', 'Ihr Konto wurde mit einem Konto bei EduKSX-Ident verknüpft. Die Anmeldung ist damit auch über EduKSX-Ident möglich.'],
+        self::IDENT_UNLINKED => ['Verknüpfung mit EduKSX-Ident gelöst', 'Die Verknüpfung Ihres Kontos mit EduKSX-Ident wurde gelöst. Die Anmeldung ist nur noch mit den übrigen Methoden möglich.'],
     ];
 
     public int $tries = 3;

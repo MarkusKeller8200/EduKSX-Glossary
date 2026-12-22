@@ -6,7 +6,6 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\UserIdentity;
 use App\Support\CoreBackup;
 use App\Support\DatabaseDump;
 use App\Support\Settings;
@@ -24,10 +23,15 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use ReflectionProperty;
 use Tests\TestCase;
+use Tests\WithIdent;
 
 /** Datensicherung über den Core (#741): Alias, altes Format, Löschregister, Schritt nach der Wiederherstellung. */
 final class DatensicherungCoreTest extends TestCase
 {
+    use WithIdent {
+        tearDown as identTearDown;
+    }
+
     private string $dir = '';
 
     /** @var list<string> */
@@ -44,7 +48,7 @@ final class DatensicherungCoreTest extends TestCase
             }
             @rmdir($this->dir);
         }
-        parent::tearDown();
+        $this->identTearDown();
     }
 
     /** Löschregister mit Testschlüssel in einem eigenen Ordner, wie in den Tests des Core. */
@@ -204,7 +208,7 @@ final class DatensicherungCoreTest extends TestCase
         $offen = $this->userWithRoles([Role::USER], 'offen@schule.example');
         $offen->forceFill(['status' => 'pending', 'created_at' => now()->subDays(8)])->save();
         $ident = $this->userWithRoles([Role::USER], 'ident@schule.example');
-        UserIdentity::query()->forceCreate(['user_id' => $ident->id, 'provider' => 'ident', 'issuer' => 'https://ident.example', 'subject' => 'ident-sub-4711']);
+        $this->linkIdent($ident, 'ident-sub-4711');
 
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $event = new PlatformEventReceived((string) Str::uuid7(), 'ident.user.deleted', 'https://ident.example', now()->utc()->toIso8601ZuluString(), null, ['subject' => 'ident-sub-4711']);
@@ -240,7 +244,7 @@ final class DatensicherungCoreTest extends TestCase
     {
         $lea = $this->userWithRoles([Role::USER], 'lea.muster@schule.example');
         $ident = $this->userWithRoles([Role::USER], 'ident@schule.example');
-        UserIdentity::query()->forceCreate(['user_id' => $ident->id, 'provider' => 'ident', 'issuer' => 'https://ident.example', 'subject' => 'ident-sub-4711']);
+        $this->linkIdent($ident, 'ident-sub-4711');
         $bleibt = $this->userWithRoles([Role::USER], 'bleibt@schule.example');
 
         $count = CoreBackup::eraseAccounts([(string) $lea->id, 'ident-sub-4711', 'keine-kennung', (string) Str::uuid7()]);

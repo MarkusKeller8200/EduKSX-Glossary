@@ -1,7 +1,7 @@
 ---
 titel: Konto anlegen und anmelden
 gruppe: konto
-routen: login, login.*, register, register.*, password.*, sso.*, two-factor.*
+routen: login, login.*, register, register.*, password.*, sso.*, ident.*, two-factor.*
 ---
 
 Zum Lesen brauchen Sie kein Konto. Mit einem Konto können Sie Begriffe vorschlagen, exportieren und die Darstellung
@@ -13,7 +13,8 @@ eines Begriffs für sich anpassen.
 2. Name, E-Mail und ein Passwort mit mindestens 15 Zeichen eingeben, die Datenschutzerklärung zur Kenntnis nehmen.
 3. Den Link in der Bestätigungs-E-Mail öffnen.
 
-Statt mit Passwort können Sie sich auch mit einem Microsoft-Konto anmelden. Passwort vergessen? Unter «Anmelden» führt
+Statt mit Passwort können Sie sich auch mit einem Microsoft-Konto anmelden. Zeigt die Seite «Mit EduKSX-Ident anmelden»,
+verknüpfen Sie beim ersten Mal Ihr bestehendes Konto mit E-Mail und Passwort. Passwort vergessen? Unter «Anmelden» führt
 «Passwort vergessen» zu einem Link per E-Mail.
 
 ![Anmelden](bilder/anmelden.png)
