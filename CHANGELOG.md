@@ -24,9 +24,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Core-Updates über Dependabot (#783):** Neue Versionen von `eduksx/core` schlägt Dependabot als eigenen Pull Request ohne
   Wartezeit vor. Renovate entfällt.
 
+- **KI-Funktionen besser geschützt (#776):** Antworten des MCP-Servers kennzeichnen ungeprüften Text von Dritten, und die
+  Zahl der Anfragen ist zusätzlich je Herkunft begrenzt. Die KI-Recherche übernimmt nur noch Angaben mit wörtlichem Beleg
+  und sendet keine Fundstellen mit erkennbaren Personenangaben. Die Prompts in «Mit KI recherchieren» warnen vor
+  versteckten Anweisungen auf Webseiten.
+
 ### Behoben
 
 - **Sicherheitsupdate `league/commonmark` 2.11.1:** Schliesst die am 22.12.2026 gemeldete Lücke der Bibliothek.
+- **Anleitung «Mit KI recherchieren» (#776):** Der Name des Suchwerkzeugs im Prompt für geplante Aufgaben stimmt wieder.
 - **Sicherheitsupdate `phpseclib` 4.0.5:** Schliesst die am 21.12.2026 gemeldeten Lücken der Bibliothek.
 - **Geplante Aufräumaufgaben der Plattform (#760):** Befristetes Debug läuft wieder von selbst ab. Mehrere Aufgaben aus
   `eduksx/core` brachen im Zeitplan mit einem Fehler ab, darunter das Aufräumen von Mail-Protokoll, Protokollpaketen und

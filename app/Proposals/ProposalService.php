@@ -77,10 +77,11 @@ final class ProposalService
      * Vorschlag einreichen. $term null = neuer Begriff. $values: Felder aus FIELDS (Listen als Array oder «a; b»).
      *
      * @param  array<string, mixed>  $values
+     * @param  string|null  $source  Weg des Servicekontos für die Historie, z. B. «mcp» (API-Guideline D5)
      *
      * @throws InvalidArgumentException bei ungültigen oder fehlenden Angaben
      */
-    public function submit(?Term $term, array $values, ?string $reason, ?User $user, ?ServiceAccount $service = null): Proposal
+    public function submit(?Term $term, array $values, ?string $reason, ?User $user, ?ServiceAccount $service = null, ?string $source = null): Proposal
     {
         if ($user === null && $service === null) {
             throw new InvalidArgumentException('Vorschläge brauchen ein Konto oder ein Servicekonto.');
@@ -124,7 +125,7 @@ final class ProposalService
         $member = $member !== null && $member->isActive() ? $member : null;
         $status = $member !== null && ! $member->isAdmin() ? Proposal::ORG_REVIEW : 'submitted';
 
-        return DB::transaction(function () use ($term, $values, $reason, $user, $service, $base, $label, $member, $status): Proposal {
+        return DB::transaction(function () use ($term, $values, $reason, $user, $service, $source, $base, $label, $member, $status): Proposal {
             $proposal = Proposal::query()->create([
                 'proposal_type' => $term === null ? 'new' : 'change',
                 'term_id' => $term?->id,
@@ -137,7 +138,7 @@ final class ProposalService
                 'service_account_id' => $service?->id,
                 'author_label' => $label,
             ]);
-            $this->event($proposal, 'submitted', $user, true, null, $service !== null ? ['service_account' => $service->id] : null, $label);
+            $this->event($proposal, 'submitted', $user, true, null, $service !== null ? ['service_account' => $service->id, ...($source !== null ? ['source' => $source] : [])] : null, $label);
 
             return $proposal;
         });

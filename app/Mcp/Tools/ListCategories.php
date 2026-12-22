@@ -11,7 +11,9 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('glossary_list_categories')]
@@ -19,6 +21,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description('Listet die Kategorien (Themen) und die Herkunft (herausgebende Stellen) des Glossary mit Schlüssel, Label, Bezeichnung, Beschreibung und Adresse – für Filter in glossary_search_terms.')]
 #[IsReadOnly]
 #[IsIdempotent]
+#[IsDestructive(false)]
+#[IsOpenWorld(false)]
 class ListCategories extends Tool
 {
     public function handle(Request $request, PublicLookup $lookup): ResponseFactory

@@ -11,7 +11,9 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('glossary_search_terms')]
@@ -19,6 +21,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description('Sucht veröffentlichte Begriffe im EduKSX-Glossary nach Text (Abkürzung, Bezeichnung, Aliase, Kurzbeschreibung), optional gefiltert nach Kategorie bzw. Herkunft (Schlüssel oder Label aus glossary_list_categories). Liefert eine Kurzform je Begriff mit Code und Permalink.')]
 #[IsReadOnly]
 #[IsIdempotent]
+#[IsDestructive(false)]
+#[IsOpenWorld(false)]
 class SearchTerms extends Tool
 {
     public function handle(Request $request, PublicLookup $lookup): ResponseFactory

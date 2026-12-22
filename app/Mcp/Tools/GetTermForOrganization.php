@@ -6,6 +6,7 @@ use App\Access\Service\ServiceAccountManager;
 use App\Glossary\ApiPresenter;
 use App\Glossary\PublicGlossary;
 use App\Mcp\ServiceScope;
+use App\Mcp\Untrusted;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -14,7 +15,9 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /** Begriff in der Darstellung der eigenen Organisation (#491): nur mit Scope «glossary:terms.read». */
@@ -23,6 +26,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description('Veröffentlichter Begriff mit den Anpassungen der Organisation dieses Servicekontos (eigene Abkürzung, Bezeichnung, Beschreibung, Aliase), wie /api/v1/org/terms/{id}.')]
 #[IsReadOnly]
 #[IsIdempotent]
+#[IsDestructive(false)]
+#[IsOpenWorld(false)]
 class GetTermForOrganization extends Tool
 {
     public function shouldRegister(): bool
@@ -56,8 +61,8 @@ class GetTermForOrganization extends Tool
             'aliases' => $o->aliases_override ?? [],
         ];
 
-        return Response::make(Response::text(Format::detail($term).($display === null ? '' : "\n\nAnpassung der Organisation «{$organization->name}»: ".(string) json_encode(array_filter($display), JSON_UNESCAPED_UNICODE))))
-            ->withStructuredContent(['organization' => ['id' => $organization->id, 'name' => $organization->name], 'term' => $term, 'organization_display' => $display]);
+        return Response::make(Response::text($display === null ? Format::detail($term) : Untrusted::text(Format::detail($term)."\n\nAnpassung der Organisation «{$organization->name}»: ".(string) json_encode(array_filter($display), JSON_UNESCAPED_UNICODE))))
+            ->withStructuredContent(Untrusted::mark(['organization' => ['id' => $organization->id, 'name' => $organization->name], 'term' => $term, 'organization_display' => $display], ['organization.name', 'organization_display']));
     }
 
     /** @return array<string, mixed> */

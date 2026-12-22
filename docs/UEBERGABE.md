@@ -19,6 +19,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - **Core 0.10.0 (Im Test):** Migrationen `2026_12_22_000100` (Sicherheitsprotokoll) und `2026_12_22_000200`
       (`superseded_at`) aus Core. Die Tabelle `processing_restriction_watch` braucht das Glossary nicht, es führt keine
       eingeschränkte Bearbeitung.
+    - **#776 (Im Test):** KI-Funktionen nach KW6 und KW10 bis KW13, Abgleich in
+      `docs/pruefung/KI-REGELN-ABGLEICH-2026-12.md`. Offen: Testliste, erster Lauf von `doku-vorbereiten` mit Schlüssel,
+      Auflage 95 (Anbieter) vor dem Einschalten der KI-Recherche.
     - **Umstieg auf Core 0.11.0:** #778 (freigegeben, nach dem Release): Migration des Sicherheitsprotokolls, Honeypot, Brücke entfernen.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
