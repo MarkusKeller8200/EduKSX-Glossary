@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\FederatedSessions;
+use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 use Tests\WithIdent;
@@ -89,6 +90,19 @@ final class IdentAbmeldungTest extends TestCase
         $this->melden()->assertOk();
 
         $this->get('/konto')->assertRedirect('/anmelden');
+    }
+
+    /** Auflage 123: Das Verknüpfen öffnet eine Sitzung bei Ident, Abmelden beendet auch sie. */
+    public function test_nach_dem_verknuepfen_fuehrt_abmelden_zu_ident(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', twoFactor: false);
+        $this->post('/anmelden', ['email' => $user->email, 'password' => self::PASSWORD]);
+        $start = $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]);
+        $this->get($this->ident->authorize((string) $start->headers->get('Location')))->assertRedirect('/konto')->assertSessionHasNoErrors();
+        $this->get('/konto')->assertOk();
+
+        $this->post('/abmelden')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        $this->assertGuest();
     }
 
     public function test_ungueltige_oder_fremde_tokens(): void

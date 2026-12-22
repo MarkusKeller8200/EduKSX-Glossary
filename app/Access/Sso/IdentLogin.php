@@ -132,7 +132,7 @@ final class IdentLogin
         if ($user instanceof User) {
             $valid = is_array($allowed) && ($allowed['user'] ?? null) === (string) $user->id && (int) ($allowed['until'] ?? 0) >= now()->getTimestamp() && $identity->freshFactor;
 
-            return $valid ? self::link($user, $identity) : redirect('/konto');
+            return $valid ? self::link($request, $user, $identity) : redirect('/konto');
         }
         if (! $identity->freshFactor && IdentityLinks::accountFor($identity) === null) {
             return Federation::start($request, self::PROVIDER, freshLogin: true);
@@ -141,8 +141,16 @@ final class IdentLogin
         return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'));
     }
 
-    private static function link(User $user, Identity $identity): Response
+    private static function link(Request $request, User $user, Identity $identity): Response
     {
+        // Bei Ident ist jetzt eine Sitzung offen: Abmelden muss auch sie beenden, sonst bliebe sie auf einem geteilten Gerät
+        // zurück (P24, Auflage 123). Umgekehrt beendet das Abmelden bei Ident diese Sitzung.
+        if (self::session($request)) {
+            FederatedSessions::extend($request, $identity);
+        } else {
+            $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
+            FederatedSessions::begin($request, $identity);
+        }
         $accountId = IdentityLinks::accountFor($identity);
         if ($accountId === (string) $user->id) {
             return redirect('/konto')->with('status', self::LABEL.' ist schon verknüpft.');
