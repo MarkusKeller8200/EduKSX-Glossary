@@ -5,6 +5,7 @@ namespace Tests;
 use App\Models\User;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Testing\FakeIdent;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -18,6 +19,7 @@ trait WithIdent
     private const IDENT_ENVIRONMENT = [
         'EDUKSX_IDENT_ISSUER' => FakeIdent::ISSUER,
         'EDUKSX_IDENT_CLIENT_ID' => 'fake-client-1',
+        'EDUKSX_FEDERATION_IDENT_SECRET' => 'fake-secret-0001',
     ];
 
     protected FakeIdent $ident;
@@ -27,6 +29,8 @@ trait WithIdent
         foreach (self::IDENT_ENVIRONMENT as $name => $value) {
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
+        // Laravel merkt sich, was ein früherer Test aus `.env` geladen hat, und überschriebe die Werte sonst damit
+        Env::enablePutenv();
         parent::setUp();
 
         $provider = config('eduksx.federation.providers.ident');
@@ -40,6 +44,7 @@ trait WithIdent
         foreach (array_keys(self::IDENT_ENVIRONMENT) as $name) {
             unset($_ENV[$name], $_SERVER[$name]);
         }
+        Env::enablePutenv();
         putenv('EDUKSX_FEDERATION_IDENT_SECRET');
     }
 
