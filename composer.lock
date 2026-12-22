@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "77d7108febf3333da0fe949360af0b15",
+    "content-hash": "3160d90464515511855b5d504265e5c6",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.9.0",
+            "version": "v0.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "c14cd397e4e89c40b74975dce50964f9db29775b"
+                "reference": "5401576c91adab76e1a6e9ca8c275c3a7119fabe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/c14cd397e4e89c40b74975dce50964f9db29775b",
-                "reference": "c14cd397e4e89c40b74975dce50964f9db29775b",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/5401576c91adab76e1a6e9ca8c275c3a7119fabe",
+                "reference": "5401576c91adab76e1a6e9ca8c275c3a7119fabe",
                 "shasum": ""
             },
             "require": {
@@ -517,7 +517,7 @@
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
             "support": {
                 "issues": "https://github.com/MarkusKeller8200/EduKSX-Core/issues",
-                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.9.0"
+                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.10.0"
             },
             "funding": [
                 {
@@ -529,7 +529,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-18T17:32:33+00:00"
+            "time": "2026-12-19T09:50:35+00:00"
         },
         {
             "name": "egulias/email-validator",
@@ -1932,16 +1932,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.14",
+            "version": "2.11.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39"
+                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
-                "reference": "c71371e7c54f5b3c2b935d729ed0f61f3a74ea39",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/8e4f42619bc20a38add5d6b901420d5fea19b98d",
+                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d",
                 "shasum": ""
             },
             "require": {
@@ -1978,7 +1978,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.11-dev"
+                    "dev-main": "2.12-dev"
                 }
             },
             "autoload": {
@@ -2031,7 +2031,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-17T13:36:52+00:00"
+            "time": "2026-12-22T01:44:06+00:00"
         },
         {
             "name": "league/config",

@@ -88,6 +88,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `approved_by_id` | personenbezogen |
 | `approved_at` | intern |
 | `published_at` | intern |
+| `superseded_at` | intern |
 | `created_at` | intern |
 | `created_by_id` | personenbezogen |
 | `updated_at` | intern |
@@ -107,6 +108,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `decided_by_id` | personenbezogen |
 | `decided_at` | intern |
 | `reference` | intern |
+| `superseded_at` | intern |
 | `created_at` | intern |
 | `created_by_id` | personenbezogen |
 | `updated_at` | intern |
@@ -605,6 +607,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `result` | intern |
 | `hash_version` | intern |
 | `erased_at` | intern |
+| `erasable_value` | personenbezogen |
+| `erasable_salt` | intern |
 
 ## `security_holds`
 
@@ -629,6 +633,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `security_hold_id` | intern |
 | `security_event_id` | intern |
 | `forget_mode` | intern |
+| `clear_erasable` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
 
