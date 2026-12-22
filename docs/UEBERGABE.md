@@ -10,8 +10,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md`. Etappen 1 (Anmelden, Verknüpfen, Lösen, Abmelden, Sperren) und 3
   (Abmelden bei Ident, #342) sind gebaut und ab Werk aus; Auflagen 96 bis 126. Offen:
     - Einrichten und Erproben auf test (Plan Abschnitte 6 und 7), vor prod Auflagen 107 bis 109.
-    - Etappe 2 (neue Konten, Rollen, #185, #186): der Core ist bereit; wartet auf das eingeschaltete Rollenmodell (#682,
-      davor EduKSX-Core #379) und Zuweisungen in Ident (EduKSX-Ident #36).
+    - Etappe 2 (neue Konten, Rollen, #185, #186): Vorschlag in `docs/plan/PLAN-185-ETAPPE-2-2026-12.md`, Freigabe offen; davor
+      Rollenmodell auf test einschalten (#682, mit der nächsten Core-Version).
     - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen) und EduKSX-Ident #132. Etappe 5: EduKSX-Core #352.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues
