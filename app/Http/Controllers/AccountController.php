@@ -75,6 +75,7 @@ class AccountController extends Controller
             'emailAenderbar' => MailConnections::configured(),
             // Verlauf des eigenen Kontos (#417), unten aufklappbar
             'verlauf' => History::forUser($user, selfService: true),
+            'verlaufOhneIdent' => History::mayMissIdentEntries($user),
             // Als Moderator/in bewerben (#460)
             'moderation' => $this->moderation($user),
             // ausgeblendete Hinweise wieder anzeigen (#469)

@@ -25,10 +25,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Basis-Images fest (#775):** Das Image baut auf genau festgelegten Basis-Images (Digest) auf. Dependabot schlägt neue
   Stände wöchentlich als Pull Request vor.
-- **Core 0.11.0-beta.2 (#778):** Das Glossary verlangt `eduksx/core` ^0.11.0-beta.2. Vier Migrationen ergänzen leere
+- **Core 0.11.0-beta.3 (#778):** Das Glossary verlangt `eduksx/core` ^0.11.0-beta.3. Vier Migrationen ergänzen leere
   Spalten im Sicherheitsprotokoll und bei den Versionen der Rechte. Nach dem Löschen eines Kontos lässt sich sein Prüfwert
   in neuen Einträgen des Sicherheitsprotokolls nicht mehr nachrechnen. Die geplanten Aufräumläufe stammen wieder
   unverändert aus dem Core und entfernen beim ersten Lauf alles Fällige.
+- **Verlauf im eigenen Konto (#185):** Der Verlauf unter «Mein Konto» und die Datenherausgabe enthalten auch
+  Einträge, die nur die Kennung aus EduKSX-Ident nennen. Ohne Verknüpfung steht dort ein Hinweis, dass Einträge fehlen
+  können.
 - **Core-Updates über Dependabot (#783):** Neue Versionen von `eduksx/core` schlägt Dependabot als eigenen Pull Request ohne
   Wartezeit vor. Renovate entfällt.
 

@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Data\PersonalData;
 use App\Mail\SecurityNotice;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\GlossarySystemChecks;
+use App\Support\History;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
@@ -379,5 +382,24 @@ final class IdentAnmeldungTest extends TestCase
         $this->assertStringContainsString('EDUKSX_IDENT_CLIENT_ID', $status()['Anmeldung mit EduKSX-Ident'][1]);
         $this->linkIdent($this->person());
         $this->assertStringContainsString('abgewiesen', $status()['Sperren und Löschungen aus EduKSX-Ident'][1]);
+    }
+
+    /** Core #434: Einträge mit der Kennung aus Ident gehören zum Verlauf, fremde nie. */
+    public function test_eigener_verlauf_findet_eintraege_mit_der_kennung_aus_ident(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $this->assertTrue(History::mayMissIdentEntries($user));
+        $this->linkIdent($user);
+        SecurityLog::step('account.blocked', ['type' => 'account', 'id' => 'fake-sub-0001'], 'ok');
+        SecurityLog::step('account.blocked', ['type' => 'account', 'id' => 'fake-sub-0002'], 'ok');
+
+        $this->assertFalse(History::mayMissIdentEntries($user));
+        $this->assertCount(1, array_filter(History::forUser($user, selfService: true), fn (array $e): bool => $e['was'] === 'Konto gesperrt'));
+
+        // Datenherausgabe: gleicher Umfang, die eigene Kennung bleibt lesbar
+        $export = app(PersonalData::class)->export($user);
+        $ziele = array_column($export['tables']['security_events']['rows'], 'target_id');
+        $this->assertSame(['fake-sub-0001'], $ziele);
+        $this->assertStringNotContainsString('Verknüpfung', $export['note']);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Data;
 
+use App\Access\Sso\IdentLogin;
 use App\Models\User;
 use EduKSX\Core\Data\DataClass;
 use EduKSX\Core\Data\DataClasses as CoreDataClasses;
@@ -83,7 +84,8 @@ final class PersonalData
             'created_at' => now()->utc()->toIso8601ZuluString(),
             'module' => 'glossary',
             'subject' => ['id' => $user->id, 'email' => $user->email],
-            'note' => 'Alle Daten des Kontos im Glossary (Auskunft und Datenherausgabe). Verweise auf andere Personen sind ersetzt.',
+            'note' => 'Alle Daten des Kontos im Glossary (Auskunft und Datenherausgabe). Verweise auf andere Personen sind ersetzt.'
+                .(IdentLogin::references($user)['unlinked'] ? ' Einträge des Sicherheitsprotokolls aus einer früheren, gelösten Verknüpfung mit EduKSX-Ident können fehlen.' : ''),
             'tables' => $tables,
         ];
     }
@@ -97,8 +99,11 @@ final class PersonalData
     private function securityEvents(User $user): array
     {
         $id = strtolower((string) $user->id);
+        // Mit Ident nennen Einträge das Konto oder die Kennung aus Ident, handelnd in den Angaben (`by`) (Core #434)
+        $subjects = IdentLogin::references($user)['subjects'];
         $rows = DB::table('security_events')
-            ->where(fn ($q) => $q->where('actor_id', $id)->orWhere(fn ($t) => $t->where('target_type', 'account')->where('target_id', $id)))
+            ->where(fn ($q) => $q->where('actor_id', $id)->orWhereIn('details->by', $subjects)
+                ->orWhere(fn ($t) => $t->where('target_type', 'account')->whereIn('target_id', [$id, ...$subjects])))
             ->orderBy('id')->get()->all();
         foreach ($rows as $row) {
             unset($row->actor_salt, $row->target_salt);   // nur technisch, sagt der Person nichts (Auflage 118)
@@ -106,7 +111,7 @@ final class PersonalData
                 $row->actor_id = self::OTHER;
                 $row->actor_ref = null;
             }
-            if (($row->target_type ?? null) === 'account' && $row->target_id !== null && $row->target_id !== $id) {
+            if (($row->target_type ?? null) === 'account' && $row->target_id !== null && ! in_array($row->target_id, [$id, ...$subjects], true)) {
                 $row->target_id = self::OTHER;
                 $row->target_ref = null;
             }

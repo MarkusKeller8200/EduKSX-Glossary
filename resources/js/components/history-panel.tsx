@@ -22,8 +22,10 @@ function datum(utc: string): string {
  */
 export default function HistoryPanel({
     eintraege,
+    hinweis,
 }: {
     eintraege: VerlaufEintrag[];
+    hinweis?: string;
 }) {
     return (
         <details className="group mt-10 rounded-lg border border-border">
@@ -34,6 +36,11 @@ export default function HistoryPanel({
                 </span>
             </summary>
             <div className="border-t border-border px-4 py-3">
+                {hinweis ? (
+                    <p className="mb-3 text-sm text-muted-foreground">
+                        {hinweis}
+                    </p>
+                ) : null}
                 {eintraege.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         Noch keine Einträge.

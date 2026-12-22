@@ -91,7 +91,7 @@ final class IdentErprobungTest extends TestCase
         $this->anmelden(true);
         foreach ([null, now()->subHour()->getTimestamp()] as $own) {
             $this->withSession([StepUp::SESSION => $own]);
-            $this->viaIdent('/anmelden/extern/ident/bestaetigen')->assertSessionHas('status', __('eduksx::auth.step_up_confirmed'));
+            $this->viaIdent('/anmelden/extern/ident/bestaetigen')->assertSessionHas('status', __('eduksx::auth.step_up_required'));
             $this->assertSame($own, session(StepUp::SESSION));
         }
     }
