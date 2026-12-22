@@ -39,7 +39,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 gibt es den Schalter
       `EDUKSX_IDENT_ERPROBUNG`, nur für test; E1 bis E6 am 23.12.2026 bestanden, Schalter auf test wieder entfernt
       (Plan #185, Abschnitt 7). Offen: #808 (freigegeben, wartet auf EduKSX-Core #455); als `triage`: #796 (zurückgehaltene
-      Meldung aus Ident abhaken) und #810 (Meldungen geplanter Befehle fehlen im Protokoll).
+      Meldung aus Ident abhaken).
+    - **#810 (Status: Im Test):** Meldungen geplanter Befehle im Protokoll des Planers, über `GLOSSARY_ROLE=scheduler` ohne
+      Änderung in MarKusSX-Operation. Datenbankfehler überall ohne SQL und Werte. Auf test mit der nächsten Beta prüfen.
       Auflagen 115 bis 118. Mit der fertigen 0.11.0 die Angabe in `composer.json` auf `^0.11.0` setzen.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen

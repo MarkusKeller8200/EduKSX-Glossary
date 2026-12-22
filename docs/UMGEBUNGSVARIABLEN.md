@@ -160,18 +160,18 @@ erfolgreichen Testmail (#646); SMTP-Server mit interner Adresse nur mit `EDUKSX_
 
 ## 8. Server und Docker Compose
 
-| Variable                                   | Standard                   | Bedeutung                                           |
-| ------------------------------------------ | -------------------------- | --------------------------------------------------- |
-| ★ `GLOSSARY_HOST`                          | – (Pflicht)                | Adresse ohne `https://`                             |
-| ★ `GLOSSARY_IMAGE`                         | `…/eduksx-glossary:latest` | Image und Tag                                       |
-| `GLOSSARY_PORT`                            | `8080` auf `127.0.0.1`     | Port ohne Reverse-Proxy                             |
-| `GLOSSARY_INSTANZ`                         | `glossary`                 | Name des Traefik-Routers bei mehreren Instanzen     |
-| `GLOSSARY_ALIAS`                           | `glossary`                 | Netzwerkname für Caddy (`reverse_proxy <alias>:80`) |
-| `GLOSSARY_ROLE`                            | –                          | `worker` oder `scheduler` für Zusatzdienste         |
-| `COMPOSE_FILE`                             | –                          | compose-Dateien, die zusammen gelten                |
-| `GLOSSARY_CA_DIR`                          | `./ca`                     | eigene CA-Zertifikate (Schulnetz)                   |
-| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`  | –                          | Proxy (Schulnetz)                                   |
-| `GLOSSARY_TARGET` / `GLOSSARY_PROXY_DATEI` | –                          | nur im Deploy-Skript von dev                        |
+| Variable                                   | Standard                   | Bedeutung                                                                                                            |
+| ------------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| ★ `GLOSSARY_HOST`                          | – (Pflicht)                | Adresse ohne `https://`                                                                                              |
+| ★ `GLOSSARY_IMAGE`                         | `…/eduksx-glossary:latest` | Image und Tag                                                                                                        |
+| `GLOSSARY_PORT`                            | `8080` auf `127.0.0.1`     | Port ohne Reverse-Proxy                                                                                              |
+| `GLOSSARY_INSTANZ`                         | `glossary`                 | Name des Traefik-Routers bei mehreren Instanzen                                                                      |
+| `GLOSSARY_ALIAS`                           | `glossary`                 | Netzwerkname für Caddy (`reverse_proxy <alias>:80`)                                                                  |
+| `GLOSSARY_ROLE`                            | –                          | `worker` oder `scheduler` für Zusatzdienste; `scheduler` bringt die Meldungen geplanter Befehle ins Protokoll (#810) |
+| `COMPOSE_FILE`                             | –                          | compose-Dateien, die zusammen gelten                                                                                 |
+| `GLOSSARY_CA_DIR`                          | `./ca`                     | eigene CA-Zertifikate (Schulnetz)                                                                                    |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`  | –                          | Proxy (Schulnetz)                                                                                                    |
+| `GLOSSARY_TARGET` / `GLOSSARY_PROXY_DATEI` | –                          | nur im Deploy-Skript von dev                                                                                         |
 
 ## 9. Sicherung und Updater
 
