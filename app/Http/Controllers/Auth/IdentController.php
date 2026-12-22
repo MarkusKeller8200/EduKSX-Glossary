@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationFailed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,10 +43,12 @@ class IdentController extends Controller
             throw ValidationException::withMessages(['ident' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);
         }
         $this->confirm($user, (string) $data['password'], $user->hasTwoFactor() ? (string) ($data['code'] ?? '') : null);
-        IdentLogin::allowLink($request, $user);
-
-        // volle Seitennavigation: Die nächste Adresse leitet zu Ident weiter
-        return Inertia::location(route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]));
+        try {
+            // volle Seitennavigation: die Adresse liegt bei Ident
+            return Inertia::location(IdentLogin::startLink($request, $user));
+        } catch (FederationFailed) {
+            throw ValidationException::withMessages(['ident' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);
+        }
     }
 
     /** Erprobung auf test (Core #402, #405): zweiten Faktor bei Ident frisch bestätigen. */

@@ -30,7 +30,7 @@ use RuntimeException;
 final class DumpRestore
 {
     /** Tabellen, die bei «Konten behalten» unverändert bleiben */
-    public const ACCOUNT_TABLES = ['users', 'user_identities', 'identity_links', 'auth_mode_changes', 'user_roles', 'roles', 'role_permissions', 'sessions', 'password_reset_tokens'];
+    public const ACCOUNT_TABLES = ['users', 'user_identities', 'identity_links', 'auth_mode_changes', 'federation_logout_marks', 'user_roles', 'roles', 'role_permissions', 'sessions', 'password_reset_tokens'];
 
     /** Spalten mit Werten, die mit APP_KEY verschlüsselt sind */
     private const ENCRYPTED = ['users' => ['two_factor_secret', 'two_factor_recovery_codes'], 'sync_peers' => ['token'], 'mail_connections' => ['credentials']];
@@ -150,7 +150,8 @@ final class DumpRestore
             throw new RuntimeException('Tabellen im Dump, die es hier nicht gibt: '.implode(', ', $unknown));
         }
         if (! $this->dump->anonymized()) {
-            $missing = array_diff($local, $inDump, DataClasses::FRAMEWORK, $this->keep);
+            // Flüchtige Tabellen stehen nie im Dump (gemeldete Abmeldungen, #342); beim Einspielen werden sie geleert
+            $missing = array_diff($local, $inDump, DataClasses::FRAMEWORK, DatabaseDump::VOLATILE, $this->keep);
             if ($missing !== []) {
                 throw new RuntimeException('Tabellen fehlen im Dump: '.implode(', ', $missing));
             }

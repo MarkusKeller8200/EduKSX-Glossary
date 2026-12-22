@@ -933,6 +933,16 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `reason` | intern |
 | `changed_at` | intern |
 
+## `federation_logout_marks`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `kind` | intern |
+| `key_hash` | personenbezogen |
+| `logged_out_at` | personenbezogen |
+| `expires_at` | intern |
+
 ## `identity_links`
 
 | Spalte | Klasse |

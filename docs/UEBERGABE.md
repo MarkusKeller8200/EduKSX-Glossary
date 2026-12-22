@@ -7,11 +7,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 ## Zuerst klären
 
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
-  `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md`. Etappe 1 (Anmelden, Verknüpfen, Lösen, Abmelden, Sperren) ist gebaut
-  und ab Werk aus; Auflagen 96 bis 114. Offen:
-    - Einrichten und Erproben auf test (Plan Abschnitt 6), vor test EduKSX-Core #419 (Auflage 113), vor prod Auflagen 107 bis 109.
-    - Etappe 2 (neue Konten, Rollen): wartet auf Core 0.11.0, EduKSX-Core #414, das Rollenmodell (#682) und EduKSX-Ident #36.
-    - Etappe 3 (#342): wartet auf EduKSX-Core #415. Etappe 4 (#188): wartet auf EduKSX-Core #417. Etappe 5: EduKSX-Core #352.
+  `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md`. Etappen 1 (Anmelden, Verknüpfen, Lösen, Abmelden, Sperren) und 3
+  (Abmelden bei Ident, #342) sind gebaut und ab Werk aus; Auflagen 96 bis 126. Offen:
+    - Einrichten und Erproben auf test (Plan Abschnitte 6 und 7), vor prod Auflagen 107 bis 109.
+    - Etappe 2 (neue Konten, Rollen, #185, #186): der Core ist bereit; wartet auf das eingeschaltete Rollenmodell (#682,
+      davor EduKSX-Core #379) und Zuweisungen in Ident (EduKSX-Ident #36).
+    - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen) und EduKSX-Ident #132. Etappe 5: EduKSX-Core #352.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues
   geschlossen. Core 0.10.0 und #776 sind auf dev und kommen mit der nächsten Beta auf test. Offen: #791; #778 im Test.
@@ -31,7 +32,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - **#776 (🟢 Erledigt):** KI-Funktionen nach KW6 und KW10 bis KW13, Abgleich in
       `docs/pruefung/KI-REGELN-ABGLEICH-2026-12.md`. Offen in #791 (`triage`): erster Lauf von `doku-vorbereiten` mit Schlüssel,
       Auflage 95 (Anbieter) vor dem Einschalten der KI-Recherche.
-    - **Umstieg auf Core 0.11.0 (#778, Status: Im Test):** auf `^0.11.0-beta.1`. Migrationen `2026_12_22_000500` (Salz der
+    - **Umstieg auf Core 0.11.0 (#778, Status: Im Test):** auf `^0.11.0-beta.2`. Migrationen `2026_12_22_000500` (Salz der
       Referenzen) und `2026_12_22_000600` (Lücken, im Glossary ohne Wirkung), Umgehung beim Honeypot und Brücke im Zeitplan
       entfernt. `2026_12_21_000100` (Zugang ohne Konto) entfällt, das Glossary hat diese Tabellen nicht. Auf test damit
       EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 gibt es den Schalter

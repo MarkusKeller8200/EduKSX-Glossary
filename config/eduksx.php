@@ -112,6 +112,8 @@ return [
         'jwks_refresh_seconds' => 60,
         'leeway' => 60,
         'after_logout' => '/',
+        // Abmelden bei Ident beendet die Sitzung hier (#342); bei Ident einzutragen: {APP_URL}/anmelden/extern/ident/abmeldung
+        'backchannel_logout' => $ident,
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
         'profile_claims' => [],
@@ -181,7 +183,8 @@ return [
         'environments' => ['dev', 'test', 'staging', 'prod'],
         // Tabellen von Litestream (prod) nie sichern (#747); nicht in keep_tables, sonst wiese ein Umzug sie als
         // «nicht leer» ab. Sicherungen mit diesen Tabellen gibt es nur auf test (0.23.0-beta.3).
-        'skip_tables' => ['sessions', 'cache', 'cache_locks', '_litestream_lock', '_litestream_seq'],
+        // Abmeldungen von Ident gehören zu den Sitzungen (#342): beide bleiben beim Zurückspielen stehen.
+        'skip_tables' => ['sessions', 'federation_logout_marks', 'cache', 'cache_locks', '_litestream_lock', '_litestream_seq'],
         'keep_tables' => [],
         'download_middleware' => null,
         'download_limit' => 2,
