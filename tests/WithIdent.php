@@ -24,9 +24,15 @@ trait WithIdent
 
     protected FakeIdent $ident;
 
+    /** @return array<string, string> */
+    protected function identEnvironment(): array
+    {
+        return self::IDENT_ENVIRONMENT;
+    }
+
     protected function setUp(): void
     {
-        foreach (self::IDENT_ENVIRONMENT as $name => $value) {
+        foreach ($this->identEnvironment() as $name => $value) {
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
         // Laravel merkt sich, was ein früherer Test aus `.env` geladen hat, und überschriebe die Werte sonst damit
@@ -41,7 +47,7 @@ trait WithIdent
     protected function tearDown(): void
     {
         parent::tearDown();
-        foreach (array_keys(self::IDENT_ENVIRONMENT) as $name) {
+        foreach (array_keys($this->identEnvironment()) as $name) {
             unset($_ENV[$name], $_SERVER[$name]);
         }
         Env::enablePutenv();

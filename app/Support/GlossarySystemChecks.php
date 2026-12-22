@@ -140,6 +140,11 @@ final class GlossarySystemChecks
         if ($on && DB::table(Federation::TABLE)->where('issuer', '!=', $issuer)->exists()) {
             $checks[] = SystemCheck::error('Dienste', 'Verknüpfungen mit EduKSX-Ident', 'Es bestehen Verknüpfungen mit einem anderen Aussteller: Für diese Konten wirken Sperren und Löschungen nicht. EDUKSX_IDENT_ISSUER prüfen.');
         }
+        if (config('glossary.ident.trial')) {
+            $checks[] = IdentLogin::trial()
+                ? SystemCheck::warning('Dienste', 'Erprobung mit EduKSX-Ident', 'Eingeschaltet: Ident belegt den zweiten Faktor und gibt ein Refresh-Token aus. Nur auf test und nur mit erfundenen Personen.')
+                : SystemCheck::error('Dienste', 'Erprobung mit EduKSX-Ident', 'EDUKSX_IDENT_ERPROBUNG ist gesetzt, wirkt aber nur mit dem Anmeldedienst von test. Bitte entfernen.');
+        }
         $held = count(IdentHeld::open());
         if ($held > 0) {
             $checks[] = SystemCheck::error('Dienste', 'Zurückgehaltene Meldungen aus EduKSX-Ident', $held.' Konto bzw. Konten: Eine Schutzregel verhindert die Sperre oder Löschung. Die Konten sind unter «Benutzer» gekennzeichnet.');

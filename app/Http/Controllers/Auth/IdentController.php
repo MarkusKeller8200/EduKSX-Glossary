@@ -48,6 +48,15 @@ class IdentController extends Controller
         return Inertia::location(route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]));
     }
 
+    /** Erprobung auf test (Core #402, #405): zweiten Faktor bei Ident frisch bestätigen. */
+    public function confirmAtIdent(Request $request): Response
+    {
+        abort_unless((IdentLogin::trialState($request)['moeglich'] ?? false) === true, 404);
+        $request->session()->put(IdentLogin::SESSION_CONFIRMING, true);
+
+        return Inertia::location(route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]));
+    }
+
     /** Verknüpfung lösen: nur die eigene, mit Passwort und solange das Passwort als Anmeldung bleibt. */
     public function unlink(Request $request, string $link): RedirectResponse
     {

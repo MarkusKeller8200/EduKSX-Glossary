@@ -6,6 +6,7 @@ use App\Access\Audit;
 use App\Mail\SecurityNotice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\IdentClaims;
 use EduKSX\Core\Federation\Discovery;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
@@ -40,6 +41,12 @@ final class IdentLogin
     /** Anmeldung mit Ident wartet auf den eigenen zweiten Faktor */
     private const SESSION_PENDING = 'ident.pending';
 
+    /** Erprobung auf test: Bestätigung bei Ident läuft */
+    public const SESSION_CONFIRMING = 'ident.confirming';
+
+    /** Erprobung auf test: Zeitpunkt der letzten Bestätigung bei Ident */
+    public const SESSION_CONFIRMED = 'ident.confirmed';
+
     /** Eingeschaltet und gültig eingerichtet? Eine ungültige Einrichtung blendet den Weg aus (Systemseite nennt den Grund). */
     public static function enabled(): bool
     {
@@ -51,6 +58,32 @@ final class IdentLogin
         } catch (InvalidArgumentException) {
             return false;
         }
+    }
+
+    /** Erprobung auf test (Core #402, #405): Ident belegt den zweiten Faktor und gibt ein Refresh-Token aus. */
+    public static function trial(): bool
+    {
+        return self::enabled() && Federation::provider(self::PROVIDER)?->isIdent() === true;
+    }
+
+    /**
+     * Stand der Erprobung für «Mein Konto», nur Ergebnisse, keine Werte aus dem Token.
+     *
+     * @return array{faktor: bool, bestaetigt: ?string, moeglich: bool}|null
+     */
+    public static function trialState(Request $request): ?array
+    {
+        $provider = self::trial() && self::session($request) ? Federation::provider(self::PROVIDER) : null;
+        if ($provider === null) {
+            return null;
+        }
+        $at = $request->session()->get(self::SESSION_CONFIRMED);
+
+        return [
+            'faktor' => Federation::providerFactor($request),
+            'bestaetigt' => is_int($at) ? CarbonImmutable::createFromTimestamp($at, (string) config('app.timezone'))->format('H:i:s') : null,
+            'moeglich' => IdentClaims::active($request, $provider),
+        ];
     }
 
     /**
@@ -71,6 +104,7 @@ final class IdentLogin
     /** Verknüpfen aus «Mein Konto» erlauben, nachdem die Person ihr Konto bestätigt hat; gilt nur für dieses Konto. */
     public static function allowLink(Request $request, User $user): void
     {
+        $request->session()->forget(self::SESSION_CONFIRMING);
         $request->session()->put(self::SESSION_LINK, ['user' => (string) $user->id, 'until' => now()->addMinutes(self::LINK_MINUTES)->getTimestamp()]);
     }
 
@@ -141,11 +175,13 @@ final class IdentLogin
 
     /**
      * Zustand einer Anmeldung mit Ident aus der Sitzung nehmen: vor jeder anderen Anmeldung, damit das Abmelden nicht zu
-     * Ident führt und eine offene Verknüpfung nicht im nächsten Konto landet.
+     * Ident führt und eine offene Verknüpfung nicht im nächsten Konto landet. Vor jedem Ende der Sitzung ohne die
+     * Abmeldung des Core ebenso: Ein Refresh-Token (Erprobung auf test) wird dabei widerrufen.
      */
     public static function forget(Request $request): void
     {
-        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_PENDING]);
+        IdentClaims::forget($request);
+        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 
     /** Offene Verknüpfungen verwerfen, die laufende Anmeldung bleibt. */

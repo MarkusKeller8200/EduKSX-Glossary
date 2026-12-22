@@ -70,7 +70,7 @@ class AccountController extends Controller
             'schularten' => array_values(array_map(fn (InstitutionKind $k): string => $k->value, array_filter(InstitutionKind::cases(), fn (InstitutionKind $k): bool => $k->isSchool()))),
             'microsoft' => $microsoft->enabled(),
             // Anmeldung mit EduKSX-Ident (#185): eigene Liste, die Verknüpfungen führt eduksx/core
-            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user)],
+            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user), 'erprobung' => IdentLogin::trialState($request)],
             // E-Mail-Adresse ändern nur mit Mailversand (#416)
             'emailAenderbar' => MailConnections::configured(),
             // Verlauf des eigenen Kontos (#417), unten aufklappbar
@@ -300,6 +300,7 @@ class AccountController extends Controller
             throw ValidationException::withMessages(['password' => $e->getMessage()]);
         }
 
+        IdentLogin::forget($request);
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

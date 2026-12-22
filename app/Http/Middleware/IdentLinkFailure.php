@@ -7,6 +7,7 @@ use App\Models\User;
 use Closure;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -26,7 +27,19 @@ final class IdentLinkFailure
 
             return redirect('/konto');
         }
+        $confirming = IdentLogin::trial() && $request->user() instanceof User && $request->routeIs('eduksx.federation.callback')
+            ? $request->session()->pull(IdentLogin::SESSION_CONFIRMING) : null;
         $response = $next($request);
+        if ($confirming === true && Auth::check()) {
+            // Erprobung auf test (Core #402, #405): Ergebnis immer in «Mein Konto» zeigen
+            if ($request->session()->get('status') === __('eduksx::auth.step_up_confirmed')) {
+                $request->session()->put(IdentLogin::SESSION_CONFIRMED, now()->getTimestamp());
+
+                return redirect('/konto')->with('status', 'Bei EduKSX-Ident mit zweitem Faktor bestätigt.');
+            }
+
+            return redirect('/konto')->withErrors(['ident' => 'EduKSX-Ident hat keinen frischen zweiten Faktor belegt. Die Sitzung läuft unverändert weiter.']);
+        }
         if ($request->user() instanceof User && $request->attributes->has(Federation::FAILURE)) {
             IdentLogin::dropLink($request);   // die Bestätigung gilt nur für einen Versuch
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Access\Sso\IdentLogin;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ final class EnsureAccountActive
     {
         $user = $request->user();
         if ($user instanceof User && ! $user->isActive()) {
+            IdentLogin::forget($request);
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

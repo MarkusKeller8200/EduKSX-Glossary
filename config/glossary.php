@@ -130,5 +130,6 @@ return [
     'ident' => [
         'issuer' => env('EDUKSX_IDENT_ISSUER'),
         'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
+        'trial' => filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_VALIDATE_BOOL),
     ],
 ];

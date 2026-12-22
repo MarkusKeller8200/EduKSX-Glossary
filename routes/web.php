@@ -228,6 +228,7 @@ Route::middleware('auth')->prefix('konto')->group(function () {
     Route::post('anmeldedienste/microsoft', [SsoController::class, 'startLink'])->middleware('throttle:5,1,account.identities.microsoft')->name('account.identities.microsoft');
     // EduKSX-Ident (#185): die Rückkehr läuft über die Routen von eduksx/core (/anmelden/extern/…)
     Route::post('anmeldedienste/ident', [IdentController::class, 'startLink'])->middleware('throttle:5,1,account.identities.ident')->name('account.identities.ident');
+    Route::post('anmeldedienste/ident/bestaetigen', [IdentController::class, 'confirmAtIdent'])->middleware('throttle:10,1,account.identities.ident.confirm')->name('account.identities.ident.confirm');
     Route::delete('anmeldedienste/ident/{link}', [IdentController::class, 'unlink'])->whereUuid('link')->middleware('throttle:5,1,account.identities.ident.destroy')->name('account.identities.ident.destroy');
     Route::delete('anmeldedienste/{identity}', [SsoController::class, 'unlink'])->whereNumber('identity')->middleware('throttle:5,1,account.identities.destroy')->name('account.identities.destroy');
 
