@@ -152,7 +152,7 @@ final class IdentAnmeldungTest extends TestCase
         $this->viaIdent()->assertRedirect('/anmelden/extern/verknuepfen');
         $this->assertGuest();
         $this->assertDatabaseEmpty(Federation::TABLE);
-        $this->get('/anmelden/extern/verknuepfen')->assertOk()->assertSee('Konto verknüpfen')->assertSee('Abbrechen und bei EduKSX-Ident abmelden');
+        $this->get('/anmelden/extern/verknuepfen')->assertOk()->assertSee('Konto verknüpfen')->assertSee('Passwort vom Glossary')->assertSee('Abbrechen und bei EduKSX-Ident abmelden');
 
         $this->post('/anmelden/extern/verknuepfen', ['login' => 'lea@schule.example', 'password' => 'falsch'])->assertSessionHasErrors('login');
         $this->assertDatabaseEmpty(Federation::TABLE);

@@ -42,6 +42,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Verknüpfen mit EduKSX-Ident (#185):** Die Seite «Konto verknüpfen» und «Mein Konto» sagen jetzt, dass das Passwort vom
+  Glossary gemeint ist und nicht jenes von EduKSX-Ident.
 - **Sicherheitsupdate `league/commonmark` 2.11.1:** Schliesst die am 22.12.2026 gemeldete Lücke der Bibliothek.
 - **Anleitung «Mit KI recherchieren» (#776):** Der Name des Suchwerkzeugs im Prompt für geplante Aufgaben stimmt wieder.
 - **Sicherheitsupdate `phpseclib` 4.0.5:** Schliesst die am 21.12.2026 gemeldeten Lücken der Bibliothek.

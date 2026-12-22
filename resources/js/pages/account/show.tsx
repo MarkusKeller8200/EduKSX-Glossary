@@ -793,7 +793,10 @@ function IdentFormular({
                     Verknüpft seit {loesen.seit}
                 </p>
             ) : null}
-            <Feld id={`${id}_password`} label="Passwort bestätigen">
+            <Feld
+                id={`${id}_password`}
+                label="Passwort vom Glossary bestätigen"
+            >
                 <Input
                     id={`${id}_password`}
                     type="password"
