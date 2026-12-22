@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentClaims;
 use EduKSX\Core\Federation\Discovery;
 use EduKSX\Core\Federation\FederatedLogin;
+use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
@@ -102,25 +103,39 @@ final class IdentLogin
     }
 
     /** Verknüpfen aus «Mein Konto» erlauben, nachdem die Person ihr Konto bestätigt hat; gilt nur für dieses Konto. */
-    public static function allowLink(Request $request, User $user): void
+    private static function allowLink(Request $request, User $user): void
     {
         $request->session()->forget(self::SESSION_CONFIRMING);
         $request->session()->put(self::SESSION_LINK, ['user' => (string) $user->id, 'until' => now()->addMinutes(self::LINK_MINUTES)->getTimestamp()]);
     }
 
+    /** Zu Ident zum Verknüpfen, immer mit neuer Anmeldung dort. Wirft FederationFailed, wenn Ident nicht antwortet. */
+    public static function startLink(Request $request, User $user): string
+    {
+        $location = (string) Federation::start($request, self::PROVIDER, freshLogin: true)->headers->get('Location');
+        self::allowLink($request, $user);
+
+        return $location;
+    }
+
     /**
      * Abschluss nach geprüfter Identität (Federation::completeUsing). In einer angemeldeten Sitzung wird nie das Konto
      * gewechselt: Mit einer Bestätigung aus «Mein Konto» entsteht die Verknüpfung mit genau diesem Konto, sonst
-     * geschieht nichts. Ohne Anmeldung gilt der Ablauf des Core.
+     * geschieht nichts. Ohne Anmeldung gilt der Ablauf des Core; ist die Identität noch nicht verknüpft, verlangt das
+     * Glossary zuerst eine neue Anmeldung bei Ident (geteiltes Gerät).
      */
     public static function complete(Request $request, Identity $identity): Response
     {
         $allowed = $request->session()->pull(self::SESSION_LINK);
+        // Verknüpft wird nur nach einer neuen Anmeldung bei Ident, nie mit einer dort noch offenen Sitzung (Auflage 113)
         $user = $request->user();
         if ($user instanceof User) {
-            $valid = is_array($allowed) && ($allowed['user'] ?? null) === (string) $user->id && (int) ($allowed['until'] ?? 0) >= now()->getTimestamp();
+            $valid = is_array($allowed) && ($allowed['user'] ?? null) === (string) $user->id && (int) ($allowed['until'] ?? 0) >= now()->getTimestamp() && $identity->freshFactor;
 
             return $valid ? self::link($user, $identity) : redirect('/konto');
+        }
+        if (! $identity->freshFactor && IdentityLinks::accountFor($identity) === null) {
+            return Federation::start($request, self::PROVIDER, freshLogin: true);
         }
 
         return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'));
@@ -181,7 +196,7 @@ final class IdentLogin
     public static function forget(Request $request): void
     {
         IdentClaims::forget($request);
-        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
+        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 
     /**

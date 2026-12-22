@@ -112,6 +112,8 @@ return [
         'jwks_refresh_seconds' => 60,
         'leeway' => 60,
         'after_logout' => '/',
+        // Abmelden bei Ident beendet die Sitzung hier (#342); bei Ident einzutragen: {APP_URL}/anmelden/extern/ident/abmeldung
+        'backchannel_logout' => $ident,
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
         'profile_claims' => [],

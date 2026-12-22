@@ -8,10 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
-- **Anmeldung mit EduKSX-Ident (#185, #202):** Bestehende Konten lassen sich mit EduKSX-Ident verknüpfen, auf der
+- **Anmeldung mit EduKSX-Ident (#185, #202, #342):** Bestehende Konten lassen sich mit EduKSX-Ident verknüpfen, auf der
   Anmeldeseite oder unter «Mein Konto», immer mit dem bisherigen Passwort und dem eingerichteten zweiten Faktor. Abmelden
-  beendet auch die Sitzung bei EduKSX-Ident. Sperren und Löschungen aus EduKSX-Ident gelten für verknüpfte Konten. Ab Werk
-  aus; Einrichtung in `docs/UMGEBUNGSVARIABLEN.md`. Zwei Migrationen legen neue, leere Tabellen an. Auf test lässt sich mit
+  beendet auch die Sitzung bei EduKSX-Ident, und Abmelden dort beendet die Sitzung hier. Zum Verknüpfen ist immer eine
+  neue Anmeldung bei EduKSX-Ident nötig. Sperren und Löschungen aus EduKSX-Ident gelten für verknüpfte Konten. Ab Werk
+  aus; Einrichtung in `docs/UMGEBUNGSVARIABLEN.md`. Drei Migrationen legen neue, leere Tabellen an. Auf test lässt sich mit
   einem Schalter zusätzlich der zweite Faktor von EduKSX-Ident erproben; mit anderen Anmeldediensten wirkt er nicht.
 - **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
   einmal ab und macht offene Links zum Zurücksetzen des Passworts ungültig. Der Befehl zeigt zuerst nur die Anzahl und

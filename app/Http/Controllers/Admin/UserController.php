@@ -73,6 +73,7 @@ class UserController extends Controller
         'login.succeeded' => 'Von EduKSX-Ident bestätigt',
         'login.second_factor' => 'Anmeldung mit EduKSX-Ident: zweiter Faktor',
         'logout.succeeded' => 'Abgemeldet (EduKSX-Ident)',
+        'logout.by_provider' => 'Von EduKSX-Ident abgemeldet',
         'account.locked_by_ident' => 'Von EduKSX-Ident gesperrt',
         'account.ident_held' => 'Meldung von EduKSX-Ident zurückgehalten',
         'account.processing_restricted' => 'Bearbeitung eingeschränkt',
