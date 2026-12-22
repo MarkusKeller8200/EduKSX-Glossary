@@ -792,7 +792,7 @@ final class DataClasses
             'id' => DataClass::Internal,
             'kind' => DataClass::Internal,
             'key_hash' => DataClass::Personal,      // Prüfwert der Kennung bzw. Sitzung bei Ident, höchstens 24 Stunden
-            'logged_out_at' => DataClass::Internal,
+            'logged_out_at' => DataClass::Personal,
             'expires_at' => DataClass::Internal,
         ],
         'identity_links' => [

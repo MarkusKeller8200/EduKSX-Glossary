@@ -940,7 +940,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `id` | intern |
 | `kind` | intern |
 | `key_hash` | personenbezogen |
-| `logged_out_at` | intern |
+| `logged_out_at` | personenbezogen |
 | `expires_at` | intern |
 
 ## `identity_links`

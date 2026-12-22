@@ -24,7 +24,7 @@ use ZipArchive;
 final class DatabaseDump
 {
     /** Flüchtige Tabellen: werden neu aufgebaut, enthalten Sitzungsdaten; nur in der SQLite-Kopie. */
-    public const VOLATILE = ['sessions', 'cache', 'cache_locks'];
+    public const VOLATILE = ['sessions', 'federation_logout_marks', 'cache', 'cache_locks'];
 
     /**
      * Vollständigen Abzug in der Oberfläche herunterladen (#734, Register Nr. 17, Architektur #133): nur in der
