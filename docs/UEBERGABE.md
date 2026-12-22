@@ -6,10 +6,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
-- **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, Status: Im Test):** PR 777 gemergt.
+- **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues
+  geschlossen. Core 0.10.0 und #776 sind auf dev und kommen mit der nächsten Beta auf test. Offen: #778, #791.
     - **#774:** Befehl `glossary:sitzungen-beenden`, Ablauf in `DEPLOY.md` «Alle Sitzungen beenden». Übung auf test gelungen
       (22.12.2026, 🟢 Erledigt). Offen: MarKusSX-Operation #291 (`triage`): Verweis in `docs/BETRIEB.md`. Auflagen 88 bis 91.
-    - **#775:** Basis-Images per Digest, Dependabot «docker». Offen: erster Dependabot-PR, Image auf test, Image-Scan.
+    - **#775 (🟢 Erledigt):** Basis-Images per Digest, Dependabot «docker» prüft Composer, Node und PHP (22.12.2026 ohne
+      Update). Image 0.24.0-beta.1 auf test vom Image-Scan geprüft; Befunde baut MarKusSX-Operation #299 ab.
     - **#760 (🟢 Erledigt):** Auf test bestätigt (22.12.2026). Ursache im Core (EduKSX-Core #401, kommt mit 0.11.0):
       Schalter im Zeitplan mit Wert. Brücke am Ende von `routes/console.php` mit #778 entfernen; `ZeitplanTest` bleibt.
     - **#771 (Erledigt):** `codeql-erweitert.yml` wie im Blueprint 0.15.0, aber mit CodeQL-Action 4.39.7
