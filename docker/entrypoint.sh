@@ -45,6 +45,13 @@ fi
 ROLE="${GLOSSARY_ROLE:-web}"
 if [ "$ROLE" != "web" ]; then
     php artisan optimize --no-ansi
+    # Planer (#810): Laravel verwirft die Ausgabe geplanter Befehle. Ihre Protokollmeldungen gehen darum über einen eigenen,
+    # vererbten Kanal (Dateideskriptor 9) ins Protokoll des Containers. Erst nach «optimize»: Der Kanal darf nicht in den
+    # Zwischenspeicher der Einstellungen, Befehle über «docker exec» haben ihn nicht.
+    if [ "$ROLE" = "scheduler" ]; then
+        exec 9>&2
+        export LOG_STDERR_STREAM=php://fd/9
+    fi
     exec "$@"
 fi
 

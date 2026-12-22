@@ -21,6 +21,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -73,6 +74,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Meldungen von Datenbankfehlern enthalten SQL mit den Werten (Name, E-Mail): nur Klasse, SQLSTATE und Stelle im
+        // Glossary ins Protokoll (#810)
+        $exceptions->report(function (PDOException $e): false {
+            $frame = array_values(array_filter($e->getTrace(), fn (array $f): bool => str_starts_with($f['file'] ?? '', app_path().DIRECTORY_SEPARATOR)))[0] ?? null;
+            Log::error('glossary.database_error', array_filter([
+                'exception' => $e::class,
+                'sqlstate' => (string) $e->getCode(),
+                'at' => $frame !== null ? str_replace(base_path().DIRECTORY_SEPARATOR, '', $frame['file']).':'.($frame['line'] ?? 0) : null,
+            ]));
+
+            return false;
+        });
 
         // Abgelaufener oder veränderter Bestätigungslink (#41): freundlich zur Anmeldung
         $exceptions->render(function (InvalidSignatureException $e, Request $request) {

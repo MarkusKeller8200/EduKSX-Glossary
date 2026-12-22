@@ -42,6 +42,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Meldungen geplanter Befehle (#810):** Was geplante Befehle protokollieren, steht jetzt im Protokoll des Containers.
+  Bisher ging es verloren. Datenbankfehler nennen dort nur noch Art, Code und Stelle, nie die Abfrage oder ihre Werte.
 - **Verknüpfen mit EduKSX-Ident (#185):** Die Seite «Konto verknüpfen» und «Mein Konto» sagen jetzt, dass das Passwort vom
   Glossary gemeint ist und nicht jenes von EduKSX-Ident.
 - **Sicherheitsupdate `league/commonmark` 2.11.1:** Schliesst die am 22.12.2026 gemeldete Lücke der Bibliothek.

@@ -46,6 +46,12 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Planer im Container (#810): Meldungen geplanter Befehle über den Kanal aus docker/entrypoint.sh. Zur Laufzeit gelesen,
+        // nicht aus dem Zwischenspeicher der Einstellungen; ohne den Kanal bleibt es bei stderr
+        $stream = getenv('LOG_STDERR_STREAM');
+        if (is_string($stream) && preg_match('#^php://fd/[3-9]$#', $stream) === 1) {
+            config(['logging.channels.stderr.handler_with.stream' => $stream]);
+        }
         // je Anfrage eine Instanz: Schlüssel des Zwischenspeichers nur einmal berechnen (#137)
         $this->app->scoped(PublicCache::class);
         // Einstellungen über den Baustein von eduksx/core (#523): Definitionen des Glossary anmelden
