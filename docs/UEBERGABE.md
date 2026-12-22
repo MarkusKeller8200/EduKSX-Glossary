@@ -15,12 +15,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - **#771 (Erledigt):** `codeql-erweitert.yml` wie im Blueprint 0.15.0, aber mit CodeQL-Action 4.39.7
       (Sicherheitsupdate) und darum in `eigene_dateien`; zurücknehmen, sobald der Blueprint 4.39.7 führt. Seite `/sitemap` mit `SitemapTest`. Neue Seiten in
       `resources/js/lib/sitemap.ts` eintragen. Ab @eduksx/ui 0.14.0 auf den Baustein `Sitemap` umstellen.
-    - **#783 (Im Test):** Dependabot statt Renovate für `eduksx/core`, eigener PR ohne Wartezeit.
+    - **#783 (🟢 Erledigt):** Dependabot statt Renovate für `eduksx/core`, eigener PR ohne Wartezeit.
     - **Core 0.10.0 (Im Test):** Migrationen `2026_12_22_000100` (Sicherheitsprotokoll) und `2026_12_22_000200`
       (`superseded_at`) aus Core. Die Tabelle `processing_restriction_watch` braucht das Glossary nicht, es führt keine
       eingeschränkte Bearbeitung.
-    - **#776 (Im Test):** KI-Funktionen nach KW6 und KW10 bis KW13, Abgleich in
-      `docs/pruefung/KI-REGELN-ABGLEICH-2026-12.md`. Offen: Testliste, erster Lauf von `doku-vorbereiten` mit Schlüssel,
+    - **#776 (🟢 Erledigt):** KI-Funktionen nach KW6 und KW10 bis KW13, Abgleich in
+      `docs/pruefung/KI-REGELN-ABGLEICH-2026-12.md`. Offen in #791 (`triage`): erster Lauf von `doku-vorbereiten` mit Schlüssel,
       Auflage 95 (Anbieter) vor dem Einschalten der KI-Recherche.
     - **Umstieg auf Core 0.11.0:** #778 (freigegeben, nach dem Release): Migration des Sicherheitsprotokolls, Honeypot, Brücke entfernen.
 
