@@ -6,13 +6,14 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
-- **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, Status: In Arbeit):** Ein gemeinsamer PR.
+- **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, Status: Im Test):** PR 777 gemergt.
     - **#774:** Befehl `glossary:sitzungen-beenden`, Ablauf in `DEPLOY.md` «Alle Sitzungen beenden». Offen: Übung auf
       test, danach MarKusSX-Operation #291 (`triage`): Verweis in `docs/BETRIEB.md`. Auflagen 88 bis 91.
     - **#775:** Basis-Images per Digest, Dependabot «docker». Offen: erster Dependabot-PR, Image auf test, Image-Scan.
     - **#760:** Ursache im Core (EduKSX-Core #401, `triage`): Schalter im Zeitplan mit Wert. Brücke am Ende von
       `routes/console.php`, entfernen, sobald der Core korrigiert ist; `ZeitplanTest` bleibt.
-    - **#771:** `codeql-erweitert.yml` wie im Blueprint 0.15.0; Seite `/sitemap` mit `SitemapTest`. Neue Seiten in
+    - **#771 (Erledigt):** `codeql-erweitert.yml` wie im Blueprint 0.15.0, aber mit CodeQL-Action 4.39.7
+      (Sicherheitsupdate) und darum in `eigene_dateien`; zurücknehmen, sobald der Blueprint 4.39.7 führt. Seite `/sitemap` mit `SitemapTest`. Neue Seiten in
       `resources/js/lib/sitemap.ts` eintragen. Ab @eduksx/ui 0.14.0 auf den Baustein `Sitemap` umstellen.
     - **Umstieg auf Core 0.11.0:** #778 (`triage`): Migration des Sicherheitsprotokolls, Honeypot, Brücke entfernen.
 
