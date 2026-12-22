@@ -26,16 +26,17 @@
 <main>
     <h1>Konto verknüpfen</h1>
     <p>Sie sind bei EduKSX-Ident angemeldet, aber noch mit keinem Konto im Glossary verknüpft. Bestätigen Sie einmal Ihr
-        bestehendes Konto. Danach genügt die Anmeldung bei EduKSX-Ident.</p>
+        bestehendes Konto mit der E-Mail-Adresse und dem Passwort vom Glossary. Danach genügt die Anmeldung bei EduKSX-Ident.</p>
     <form method="post" action="{{ $action }}">
         @csrf
         @if($errors->any())
             <p id="login-error" class="error" role="alert">{{ $errors->first() }}</p>
         @endif
-        <label for="login">E-Mail</label>
+        <label for="login">E-Mail im Glossary</label>
         <input id="login" name="login" type="email" autocomplete="username" maxlength="255" required autofocus value="{{ old('login') }}" @if($errors->any()) aria-invalid="true" aria-describedby="login-error" @endif>
-        <label for="password">Passwort</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1000" required>
+        <label for="password">Passwort vom Glossary</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1000" required aria-describedby="password-hint">
+        <p id="password-hint" class="hint">Nicht das Passwort von EduKSX-Ident.</p>
         <label for="code">Code des zweiten Faktors</label>
         <input id="code" name="code" type="text" autocomplete="one-time-code" maxlength="20" aria-describedby="code-hint">
         <p id="code-hint" class="hint">Nur nötig, wenn für Ihr Konto ein zweiter Faktor eingerichtet ist. Mit
