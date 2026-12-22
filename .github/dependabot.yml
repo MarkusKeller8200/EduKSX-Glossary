@@ -20,11 +20,13 @@ updates:
       - "abhaengigkeiten"
     cooldown:
       default-days: 5
+      exclude: ["eduksx/core"] # eigenes Paket: ohne Wartezeit (#783)
     groups:
+      # eduksx/core kommt als eigener Pull Request (#783): vor dem Merge Brüche in den Versionshinweisen prüfen
+      # (https://markuskeller8200.github.io/EduKSX-Core/versionen.html), nie automatisch mergen
       composer:
         patterns: ["*"]
-    ignore:
-      - dependency-name: "eduksx/core"
+        exclude-patterns: ["eduksx/core"]
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -37,7 +39,6 @@ updates:
       npm:
         patterns: ["*"]
     ignore:
-      - dependency-name: "eduksx/core"
       - dependency-name: "@eduksx/ui"
   - package-ecosystem: "docker"
     directory: "/"
