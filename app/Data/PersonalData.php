@@ -101,6 +101,7 @@ final class PersonalData
             ->where(fn ($q) => $q->where('actor_id', $id)->orWhere(fn ($t) => $t->where('target_type', 'account')->where('target_id', $id)))
             ->orderBy('id')->get()->all();
         foreach ($rows as $row) {
+            unset($row->actor_salt, $row->target_salt);   // nur technisch, sagt der Person nichts (Auflage 118)
             if ($row->actor_id !== null && $row->actor_id !== $id) {
                 $row->actor_id = self::OTHER;
                 $row->actor_ref = null;

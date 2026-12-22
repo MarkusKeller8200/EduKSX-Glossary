@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -49,6 +51,28 @@ final class KontoLoeschenVerwaltungTest extends TestCase
         // Löschung: das Konto steht danach weder als Ziel noch als Akteur im Sicherheitsprotokoll
         $this->assertDatabaseMissing('security_events', ['target_id' => $user->id]);
         $this->assertDatabaseMissing('security_events', ['actor_id' => $user->id]);
+        // und lässt sich aus der Referenz nicht nachrechnen: ohne Kennung kein Salz (#778); die Kette bleibt gültig
+        $this->assertSame(0, DB::table('security_events')->whereNull('target_id')->whereNotNull('target_salt')->count());
+        $this->assertSame(0, DB::table('security_events')->whereNull('actor_id')->whereNotNull('actor_salt')->count());
+        $this->assertNotNull(DB::table('security_events')->whereNotNull('actor_id')->value('actor_salt'));
+        $this->assertTrue(SecurityLog::verify()['valid']);
+    }
+
+    /** Einträge von vor dem Umstieg haben kein Salz: Beim Löschen des Kontos bleibt nur die leere Hülle (#778). */
+    public function test_aeltere_eintraege_ohne_salz_werden_beim_loeschen_geleert(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'konto@example.org');
+        $id = SecurityLog::step('account.blocked', target: ['type' => 'account', 'id' => (string) $user->id], result: 'ok');
+        $row = DB::table('security_events')->where('event_id', $id)->first();
+        $this->assertNotNull($row);
+        DB::table('security_events')->where('event_id', $id)->update(['target_salt' => null, 'target_ref' => hash('sha256', $id.'|'.$user->id)]);
+
+        $user->delete();
+
+        $after = DB::table('security_events')->where('id', $row->id)->first();
+        $this->assertNotNull($after?->erased_at);
+        $this->assertNull($after->target_ref);
+        $this->assertNull($after->action);
     }
 
     public function test_wiederherstellen_nur_durch_super_admins(): void

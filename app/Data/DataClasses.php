@@ -518,6 +518,8 @@ final class DataClasses
             'erased_at' => DataClass::Internal,
             'erasable_value' => DataClass::Personal,
             'erasable_salt' => DataClass::Internal,
+            'actor_salt' => DataClass::Internal,
+            'target_salt' => DataClass::Internal,
         ],
         'security_holds' => [
             'id' => DataClass::Internal,

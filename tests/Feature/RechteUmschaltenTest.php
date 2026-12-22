@@ -383,8 +383,10 @@ class RechteUmschaltenTest extends TestCase
 
         $user->delete();
 
-        $this->assertSame(0, DB::table('access_platform_assignments')->where('subject', $user->id)->count());
-        $this->assertSame(0, DB::table('access_role_proposals')->where('subject', $user->id)->count());
+        // ganze Tabellen: Der Core ersetzt die Kennung beim Vergessen, eine Suche danach fände stehen gebliebene Zeilen nicht
+        foreach (['access_assignments', 'access_platform_assignments', 'access_role_proposals', 'access_emergency_grants'] as $table) {
+            $this->assertDatabaseEmpty($table);
+        }
         $this->assertContains('access_platform_assignments.subject', config('eduksx.erasure.targets.account'));
         $this->assertContains('access_role_proposals.subject', config('eduksx.erasure.targets.account'));
     }

@@ -132,6 +132,28 @@ final class CoreBackup
         return self::$review;
     }
 
+    /** Seit der Sicherung geleerte Einträge des Sicherheitsprotokolls, die sich nicht abgleichen lassen (Auflage 116) */
+    private static int $emptied = 0;
+
+    public static function emptied(): int
+    {
+        return self::$emptied;
+    }
+
+    /**
+     * Einträge seit der Sicherung, von denen nur die leere Hülle bleibt: Der Core leert beim Löschen eines Kontos seine
+     * Einträge aus der Zeit vor Core 0.11 ganz, auch jene zu anderen Konten. Ältere Hüllen (Ablauf der Frist) zählen nicht.
+     */
+    private static function emptiedSince(CarbonImmutable $since): int
+    {
+        if (! Schema::hasColumn('security_events', 'erased_at')) {
+            return 0;
+        }
+        $last = (int) DB::table('security_events')->where('occurred_at', '<', $since->utc()->toDateTimeString())->max('id');
+
+        return DB::table('security_events')->where('id', '>', $last)->where('erased_at', '>=', $since->utc()->toDateTimeString())->count();
+    }
+
     /**
      * Schritt nach dem Zurückspielen (nach dem Löschregister, vor der ersten Anfrage): Sperrstand abgleichen, alle
      * laufenden Inaktivitätshinweise zurücksetzen, dann Löschfristen anwenden – ohne den Teil zu inaktiven Konten
@@ -144,6 +166,7 @@ final class CoreBackup
         $state = self::reconcileAccountState($createdAt);
         self::$review = array_values(array_unique([...self::$held, ...$state['review']]));
         self::$held = [];
+        self::$emptied = self::emptiedSince($createdAt);
         $links = self::dropDissolvedLinks();
         $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
         Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
@@ -151,6 +174,7 @@ final class CoreBackup
             'konten_abgeglichen' => $state['changed'],
             'hinweise_zurueckgesetzt' => $notices,
             'konten_zu_pruefen' => count(self::$review),
+            'eintraege_geleert' => self::$emptied,
             'verknuepfungen_geloest' => $links,
             'sicherung_vom' => $createdAt->toIso8601ZuluString(),
         ]);

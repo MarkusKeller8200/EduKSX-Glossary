@@ -23,13 +23,3 @@ Schedule::command('glossary:quellen-beobachten')->dailyAt('04:40')->withoutOverl
 Schedule::command('glossary:paten-hinweis')->monthlyOn(1, '07:10')->withoutOverlapping();
 // KI-Recherche für Kandidaten (#605): wöchentlich, nur wenn eingerichtet
 Schedule::command('glossary:ki-recherche')->weeklyOn(1, '03:50')->withoutOverlapping();
-
-// Brücke (#760): eduksx/core übergibt Schalter als `['--expire' => true]`. Laravel macht daraus `--expire='1'`, und der
-// Befehl bricht ab, weil der Schalter keinen Wert annimmt. Betroffen sind alle Aufräumbefehle des Core im Zeitplan. Ein
-// Wert '1' in Anführungszeichen entsteht nur aus `true` (Zahlen stehen ohne), darum hier wieder der blosse Schalter.
-// Entfällt mit EduKSX-Core #401, sobald eduksx/core die Schalter ohne Wert übergibt; ZeitplanTest prüft alle Aufrufe.
-foreach (Schedule::events() as $event) {
-    if (is_string($event->command) && str_contains($event->command, ' eduksx:')) {
-        $event->command = (string) preg_replace('/(\s--[a-z][a-z-]*)=(["\'])1\2(?=\s|$)/', '$1', $event->command);
-    }
-}

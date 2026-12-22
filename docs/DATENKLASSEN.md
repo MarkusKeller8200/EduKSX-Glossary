@@ -609,6 +609,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `erased_at` | intern |
 | `erasable_value` | personenbezogen |
 | `erasable_salt` | intern |
+| `actor_salt` | intern |
+| `target_salt` | intern |
 
 ## `security_holds`
 

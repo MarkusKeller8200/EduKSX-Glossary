@@ -95,6 +95,9 @@ class RestoreDump extends Command
                 $this->line('  '.$userId);
             }
         }
+        if (CoreBackup::emptied() > 0) {
+            $this->warn(CoreBackup::emptied().' Einträge des Sicherheitsprotokolls seit der Sicherung sind geleert. Bitte Sperren, Löschvormerkungen, Einschränkungen und gelöste Verknüpfungen mit EduKSX-Ident von Hand prüfen (Benutzerverwaltung).');
+        }
 
         return $result;
     }
