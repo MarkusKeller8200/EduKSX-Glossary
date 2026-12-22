@@ -34,7 +34,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - **Umstieg auf Core 0.11.0 (#778, Status: Im Test):** auf `^0.11.0-beta.1`. Migrationen `2026_12_22_000500` (Salz der
       Referenzen) und `2026_12_22_000600` (Lücken, im Glossary ohne Wirkung), Umgehung beim Honeypot und Brücke im Zeitplan
       entfernt. `2026_12_21_000100` (Zugang ohne Konto) entfällt, das Glossary hat diese Tabellen nicht. Auf test damit
-      EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 folgt ein Schalter nur für test (Entscheid 22.12.2026).
+      EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 gibt es den Schalter
+      `EDUKSX_IDENT_ERPROBUNG`, nur für test (Entscheid 22.12.2026; Schritte E1 bis E7 im Plan #185, Abschnitt 7). Offen als `triage`: #796 (zurückgehaltene Meldung aus Ident abhaken).
       Auflagen 115 bis 118. Mit der fertigen 0.11.0 die Angabe in `composer.json` auf `^0.11.0` setzen.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen

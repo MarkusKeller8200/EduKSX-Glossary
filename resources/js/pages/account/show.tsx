@@ -41,6 +41,12 @@ type Identitaet = {
 type IdentProps = {
     moeglich: boolean;
     verknuepfungen: { id: string; anbieter: string; seit: string }[];
+    /** nur auf test: Erprobung des zweiten Faktors von Ident */
+    erprobung: {
+        faktor: boolean;
+        bestaetigt: string | null;
+        moeglich: boolean;
+    } | null;
 };
 
 /** Mein Konto (#39): Angaben, Passwort, zweiter Faktor, Konto löschen. */
@@ -705,7 +711,50 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
                 <IdentFormular mitCode={konto.zweiter_faktor} />
             )}
             <InputError className="mt-2" message={seitenfehler} />
+            {ident.erprobung ? (
+                <IdentErprobung stand={ident.erprobung} />
+            ) : null}
         </Abschnitt>
+    );
+}
+
+/** Nur auf test: zeigt, was EduKSX-Ident belegt, und löst eine frische Bestätigung aus. */
+function IdentErprobung({
+    stand,
+}: {
+    stand: NonNullable<IdentProps['erprobung']>;
+}) {
+    const form = useForm({});
+
+    return (
+        <div className="mt-6 grid gap-3 border-t pt-4">
+            <h3 className="text-sm font-semibold">Erprobung (nur auf test)</h3>
+            <p className="text-sm">
+                Zweiter Faktor von EduKSX-Ident bei der Anmeldung:{' '}
+                <strong>{stand.faktor ? 'belegt' : 'nicht belegt'}</strong>
+            </p>
+            {stand.bestaetigt ? (
+                <p className="text-sm">
+                    Zuletzt bestätigt um {stand.bestaetigt} Uhr
+                </p>
+            ) : null}
+            {stand.moeglich ? (
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post('/konto/anmeldedienste/ident/bestaetigen');
+                    }}
+                >
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={form.processing}
+                    >
+                        Bei EduKSX-Ident bestätigen
+                    </Button>
+                </form>
+            ) : null}
+        </div>
     );
 }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Sso\IdentLogin;
 use App\Mail\ConfirmAccountDeletion;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -58,6 +59,7 @@ class AccountDeletionController extends Controller
             return redirect('/')->with('status', $e->getMessage());
         }
         if ($request->user()?->getAuthIdentifier() === $user->id) {
+            IdentLogin::forget($request);
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

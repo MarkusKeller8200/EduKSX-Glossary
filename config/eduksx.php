@@ -7,6 +7,14 @@ use App\Http\Middleware\RequireTwoFactor;
 
 // Anmeldung mit EduKSX-Ident (#185): ein, sobald Aussteller und Client-ID gesetzt sind
 $ident = (string) env('EDUKSX_IDENT_ISSUER', '') !== '' && (string) env('EDUKSX_IDENT_CLIENT_ID', '') !== '';
+// Erprobung auf test (Core #402, #405): zweiter Faktor und Refresh-Token von Ident. Wirkt nur mit dem Anmeldedienst von
+// test UND der Rolle «test» der Instanz (prod: «master»), in Tests nur mit dem nachgestellten Anmeldedienst.
+$identTrial = $ident && filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_VALIDATE_BOOL)
+    && match (rtrim(trim((string) env('EDUKSX_IDENT_ISSUER', '')), '/')) {
+        'https://login-test.eduksx.ch' => env('GLOSSARY_SYNC_ROLE') === 'test',
+        'https://ident.eduksx.invalid' => env('APP_ENV') === 'testing',
+        default => false,
+    };
 
 return [
     /*
@@ -92,6 +100,7 @@ return [
     | EDUKSX_IDENT_CLIENT_ID keine Route, kein Knopf, keine Verbindung nach aussen. Das Geheimnis steht nie hier, sondern
     | in EDUKSX_FEDERATION_IDENT_SECRET. Art `generic`: nur `openid`, kein Refresh-Token, keine Profilangaben, keine Rollen;
     | die Art `ident` folgt mit den Rollen aus dem Token (#186). Der eigene zweite Faktor gilt weiter (`second_factor` aus).
+    | Ausnahme: EDUKSX_IDENT_ERPROBUNG auf test, siehe docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md Abschnitt 7.
     | Ganzer Abschnitt, weil die Konfiguration des Core nur auf oberster Ebene zusammengeführt wird.
     */
     'federation' => [
@@ -110,11 +119,11 @@ return [
         'ident_provider' => $ident ? 'ident' : null,
         'providers' => $ident ? [
             'ident' => [
-                'kind' => 'generic',
+                'kind' => $identTrial ? 'ident' : 'generic',
                 'issuer' => env('EDUKSX_IDENT_ISSUER'),
                 'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
                 'scopes' => ['openid'],
-                'second_factor' => false,
+                'second_factor' => $identTrial,
                 'label' => 'EduKSX-Ident',
             ],
         ] : [],
@@ -233,6 +242,7 @@ return [
             ['EDUKSX_IDENT_ISSUER', 'Anmeldung', false, 'Anmeldung mit EduKSX-Ident: Adresse des Ausstellers'],
             ['EDUKSX_IDENT_CLIENT_ID', 'Anmeldung', false, 'Client-ID des Glossary bei Ident'],
             ['EDUKSX_FEDERATION_IDENT_SECRET', 'Anmeldung', true, 'Geheimnis des Glossary bei Ident'],
+            ['EDUKSX_IDENT_ERPROBUNG', 'Anmeldung', false, 'Nur test: zweiten Faktor und Refresh-Token von Ident erproben'],
             ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
             ['MICROSOFT_CLIENT_SECRET', 'Anmeldung', true, 'Geheimnis der Anmeldung mit Microsoft'],
         ],

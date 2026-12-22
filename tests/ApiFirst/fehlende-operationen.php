@@ -67,6 +67,7 @@ return [
     'account.identities.microsoft' => 'ausnahme',   // Anmeldung (Weiterleitung zu Microsoft)
     'account.identities.destroy' => 'operation',
     'account.identities.ident' => 'ausnahme',   // Anmeldung (Weiterleitung zu EduKSX-Ident)
+    'account.identities.ident.confirm' => 'ausnahme',   // Anmeldung (Weiterleitung zu EduKSX-Ident, nur Erprobung auf test)
     'account.identities.ident.destroy' => 'operation',
     'account.two-factor.confirm' => 'operation',
     'account.two-factor.codes' => 'operation',
