@@ -103,11 +103,11 @@ final class PersonalData
         foreach ($rows as $row) {
             if ($row->actor_id !== null && $row->actor_id !== $id) {
                 $row->actor_id = self::OTHER;
-                $row->actor_ref = null;
+                $row->actor_ref = $row->actor_salt = null;
             }
             if (($row->target_type ?? null) === 'account' && $row->target_id !== null && $row->target_id !== $id) {
                 $row->target_id = self::OTHER;
-                $row->target_ref = null;
+                $row->target_ref = $row->target_salt = null;
             }
         }
 
