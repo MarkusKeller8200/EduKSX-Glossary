@@ -23,7 +23,7 @@ final class Audit
      * Kontolöschung (#733, DATENSCHUTZ-VERZEICHNIS): Bezug auf das Konto als Akteur und als Ziel leeren, auch im
      * Protokoll der Servicekonten. Aktion, Zeit und Ergebnis bleiben; als Akteur steht «Gelöschtes Konto».
      *
-     * Ausnahme: Der Eintrag «account.deleted» behält die ID als Ziel (nur die ID, LOESCHKONZEPT): Nach einer
+     * Ausnahme in `user_audit` (Altbestand): Der Eintrag «account.deleted» behält die ID als Ziel (nur die ID, LOESCHKONZEPT): Nach einer
      * Wiederherstellung aus einer Sicherung werden damit die seither gelöschten Konten erneut gelöscht (Löschkette).
      */
     public const KEEP_TARGET = ['account.deleted'];

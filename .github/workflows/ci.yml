@@ -204,6 +204,6 @@ jobs:
           gesperrt=$(php -r '$l = json_decode(file_get_contents("composer.lock"), true); foreach ($l["packages"] ?? [] as $p) { if ($p["name"] === "eduksx/core") { echo ltrim($p["version"], "v"); } }')
           neueste=$(git ls-remote --tags --refs https://github.com/MarkusKeller8200/EduKSX-Core 'v*' | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
           echo "eduksx/core gesperrt: ${gesperrt:-unbekannt}, neueste: ${neueste:-unbekannt}"
-          if [ -n "$gesperrt" ] && [ -n "$neueste" ] && [ "$gesperrt" != "$neueste" ] && [ "$(printf '%s\n%s\n' "$gesperrt" "$neueste" | sort -V | tail -1)" = "$neueste" ]; then
+          if [ -n "$gesperrt" ] && [ -n "$neueste" ] && [ "$(php -r 'echo (int) version_compare($argv[1], $argv[2], "<");' "$gesperrt" "$neueste")" = 1 ]; then
             echo "::warning title=Core veraltet::eduksx/core $gesperrt ist gesperrt, neueste Version ist $neueste. Das Update kommt als Pull Request von Dependabot."
           fi

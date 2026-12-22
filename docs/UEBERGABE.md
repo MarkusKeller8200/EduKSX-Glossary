@@ -35,7 +35,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Referenzen) und `2026_12_22_000600` (Lücken, im Glossary ohne Wirkung), Umgehung beim Honeypot und Brücke im Zeitplan
       entfernt. `2026_12_21_000100` (Zugang ohne Konto) entfällt, das Glossary hat diese Tabellen nicht. Auf test damit
       EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 folgt ein Schalter nur für test (Entscheid 22.12.2026).
-      Mit der fertigen 0.11.0 die Angabe in `composer.json` auf `^0.11.0` setzen.
+      Auflagen 115 bis 118. Mit der fertigen 0.11.0 die Angabe in `composer.json` auf `^0.11.0` setzen.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
   Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, `csp-bericht`, übrige mit Präfix; `DrosselungTest` prüft

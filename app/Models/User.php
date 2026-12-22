@@ -150,9 +150,10 @@ class User extends Authenticatable
             DataChanges::forget($user->id);
             ProposalService::forget($user);
             OrganizationService::forget($user);
+            // vor Audit::forget(): Dort ersetzt der Core die Kennung in den Rechte-Tabellen, danach fänden sich die Zeilen nicht mehr
+            CoreAccess::forgetAccount((string) $user->id);   // Zuweisungen, Plattformrollen, Vorschläge (#682, Auflagen 71, 115)
             Audit::forget($user);   // Protokoll ohne Bezug auf das Konto (#733)
             IdentityLinks::forgetAccount((string) $user->id);   // Verknüpfung mit Ident (#185, Core-Auflage P5)
-            CoreAccess::forgetAccount((string) $user->id);   // Zuweisungen, Plattformrollen, Vorschläge (#682, Auflage 71)
         });
     }
 

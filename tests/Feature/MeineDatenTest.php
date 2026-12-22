@@ -95,8 +95,8 @@ final class MeineDatenTest extends TestCase
         $this->assertSame([$lea->id, PersonalData::OTHER], [$security[1]['target_id'], $security[1]['actor_id']]);
         $this->assertNull($security[0]['target_ref']);
         $this->assertNull($security[1]['actor_ref']);
-        $this->assertNull($security[0]['target_salt']);
-        $this->assertNull($security[1]['actor_salt']);
+        $this->assertArrayNotHasKey('target_salt', $security[0]);
+        $this->assertArrayNotHasKey('actor_salt', $security[0]);
 
         // Aufruf im Sicherheitsprotokoll
         $this->assertDatabaseHas('security_events', ['action' => 'account.data_exported', 'actor_id' => $lea->id, 'target_id' => $lea->id, 'result' => 'ok']);

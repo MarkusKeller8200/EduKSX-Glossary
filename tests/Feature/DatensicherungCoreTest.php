@@ -18,6 +18,7 @@ use EduKSX\Core\Events\PlatformEventReceived;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -327,6 +328,26 @@ final class DatensicherungCoreTest extends TestCase
         $this->travel(Settings::int('retention.notice_days') + 1)->days();
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $this->assertNull(User::query()->find($hinweis->id));
+    }
+
+    /** Einträge ohne Salz (vor Core 0.11) leert der Core beim Löschen der handelnden Person ganz: Abgleich unvollständig. */
+    public function test_geleerte_eintraege_seit_der_sicherung_werden_gezaehlt(): void
+    {
+        $alt = $this->userWithRoles([Role::USER], 'alt@schule.example');
+        $admin = $this->admin();
+        Audit::log($admin, $alt, 'account.blocked');
+        DB::table('security_events')->update(['occurred_at' => now()->utc()->subDays(400)->toDateTimeString(), 'erased_at' => now()->utc()->toDateTimeString()]);
+        CoreBackup::afterRestore(CarbonImmutable::now()->subMinute());
+        $this->assertSame(0, CoreBackup::emptied(), 'Hüllen aus der Zeit vor der Sicherung zählen nicht');
+
+        $gesperrt = $this->userWithRoles([Role::USER], 'gesperrt@schule.example');
+        $loeschend = $this->userWithRoles([Role::ADMIN], 'geht@schule.example');
+        Audit::log($loeschend, $gesperrt, 'account.blocked');
+        DB::table('security_events')->where('action', 'account.blocked')->where('actor_id', $loeschend->id)->update(['actor_salt' => null, 'target_salt' => null]);
+        $loeschend->delete();
+
+        CoreBackup::afterRestore(CarbonImmutable::now()->subMinute());
+        $this->assertSame(1, CoreBackup::emptied());
     }
 
     public function test_aufgehobene_sperren_werden_nur_mit_id_zur_pruefung_gemeldet(): void
