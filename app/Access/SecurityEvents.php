@@ -86,6 +86,7 @@ final class SecurityEvents
         'system.backup' => null,
         'system.backup.deleted' => null,
         'system.update.requested' => null,
+        'system.sessions_ended' => null,   // Notfall: glossary:sitzungen-beenden (#774)
         'audit.cleaned' => null,
         // Umschalten der Rechte auf das Rollenmodell des Core (#682, Auflage 70): System als Akteur
         'access.core_enabled' => null,

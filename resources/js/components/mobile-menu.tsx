@@ -3,13 +3,8 @@ import { Link, router, usePage } from '@inertiajs/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import {
-    BookOpenText,
-    CodeXml,
     Download,
     Globe,
-    RotateCcwClock,
-    LifeBuoy,
-    ScanText,
     LogIn,
     LogOut,
     Menu,
@@ -33,15 +28,7 @@ import {
     useInstallierbar,
 } from '@/lib/install';
 import { cn } from '@/lib/utils';
-
-/** Menüpunkte der Website im Flyout-Menü. */
-const WEBSITE: { href: string; label: string; icon: LucideIcon }[] = [
-    { href: '/', label: 'Begriffe', icon: BookOpenText },
-    { href: '/text-pruefen', label: 'Text prüfen', icon: ScanText },
-    { href: '/hilfe', label: 'Hilfe', icon: LifeBuoy },
-    { href: '/entwickler', label: 'Entwickler', icon: CodeXml },
-    { href: '/versionen', label: 'Versionen', icon: RotateCcwClock },
-];
+import { WEBSITE_NAV } from '@/lib/website-nav';
 
 /**
  * Flyout-Menü links für das Handy, hoch und quer (#259): angemeldete Person mit Ab-/Anmelden, Wechsel zwischen
@@ -220,7 +207,7 @@ export default function MobileMenu({
                                       path === i.href,
                                   ),
                               )
-                            : WEBSITE.map((i) =>
+                            : WEBSITE_NAV.map((i) =>
                                   eintrag(
                                       i.href,
                                       i.label,

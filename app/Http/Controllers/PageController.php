@@ -214,6 +214,12 @@ class PageController extends Controller
         return Inertia::render('legals');
     }
 
+    /** Sitemap für Menschen (#771): alle Seiten nach Rechten, Daten in resources/js/lib/sitemap.ts. */
+    public function siteMap(): Response
+    {
+        return Inertia::render('sitemap');
+    }
+
     /** Impressum (#411): Angaben je Instanz aus den Einstellungen (Administration › Einstellungen › Impressum). */
     public function imprint(): Response
     {

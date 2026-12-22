@@ -7,7 +7,15 @@ export function can(auth: Auth, permission: string): boolean {
     return auth.can[permission] === true;
 }
 
-/** Zugang zur Administration: irgendein Recht ausser «Vorschläge einreichen». */
+/** Grundrechte (App\Access\Permission::BASIC): geben keinen Zugang zur Administration. */
+const GRUNDRECHTE = [
+    'propose',
+    'export',
+    'personal-display',
+    'create-organization',
+];
+
+/** Zugang zur Administration: irgendein Recht ausser den Grundrechten (wie `administration.access` auf dem Server). */
 export function hasAdminArea(auth: Auth): boolean {
-    return Object.keys(auth.can).some((p) => p !== 'propose');
+    return Object.keys(auth.can).some((p) => !GRUNDRECHTE.includes(p));
 }

@@ -113,6 +113,13 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                         Impressum
                     </Link>
                     {' · '}
+                    <Link
+                        href="/sitemap"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Sitemap
+                    </Link>
+                    {' · '}
                     <a
                         href={links.quellcode}
                         className="text-link underline-offset-4 hover:underline"

@@ -39,14 +39,14 @@ Später auf ASVS 5.0 umstellen (neue Nummerierung). Die Abschnitte lassen sich w
 
 ## V3 Sitzungen
 
-| Abschnitt                                 | Status  | Nachweis                                                                                                                                                                                 |
-| ----------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 3.2 Bindung                               | erfüllt | Neue Sitzungs-ID bei Anmeldung, 2FA und SSO (`LoginController`, `TwoFactorController`, `SsoController`); `PentestMatrixTest::test_pt08_…`                                                |
-| 3.3 Beenden                               | erfüllt | Abmelden macht die Sitzung ungültig (`test_pt08`), andere Sitzungen beenden im Konto (`AccountController`), gesperrte Konten verlieren den Zugang (`SecurityTest`)                       |
-| 3.3.2 Ablauf                              | erfüllt | `SESSION_LIFETIME` 120 Minuten ohne Anfrage; `SessionTimeout` aus eduksx/core: Administration 30 Minuten, absolut 12 Stunden, kein «Angemeldet bleiben» (#699)                           |
-| 3.4 Cookies                               | erfüllt | `Secure` (im Betrieb, `__Host-`-Präfix), `HttpOnly`, `SameSite=Lax` (`config/session.php`, `ConfigCheck`)                                                                                |
-| 3.5 Token-basierte Sitzungen              | erfüllt | Servicekonto-Token wie V2.10                                                                                                                                                             |
-| 3.7 Erneute Anmeldung für heikle Aktionen | erfüllt | Kontolöschung und Verknüpfen nur mit Bestätigung (`KontoLoeschenOhnePasswortTest`, `SsoTest::test_verknuepfen_nur_nach_passwortbestaetigung`), neue Wiederherstellungscodes nur mit Code |
+| Abschnitt                                 | Status  | Nachweis                                                                                                                                                                                                                                             |
+| ----------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3.2 Bindung                               | erfüllt | Neue Sitzungs-ID bei Anmeldung, 2FA und SSO (`LoginController`, `TwoFactorController`, `SsoController`); `PentestMatrixTest::test_pt08_…`                                                                                                            |
+| 3.3 Beenden                               | erfüllt | Abmelden macht die Sitzung ungültig (`test_pt08`), andere Sitzungen beenden im Konto (`AccountController`), gesperrte Konten verlieren den Zugang (`SecurityTest`), im Notfall alle Sitzungen (`glossary:sitzungen-beenden`, `SitzungenBeendenTest`) |
+| 3.3.2 Ablauf                              | erfüllt | `SESSION_LIFETIME` 120 Minuten ohne Anfrage; `SessionTimeout` aus eduksx/core: Administration 30 Minuten, absolut 12 Stunden, kein «Angemeldet bleiben» (#699)                                                                                       |
+| 3.4 Cookies                               | erfüllt | `Secure` (im Betrieb, `__Host-`-Präfix), `HttpOnly`, `SameSite=Lax` (`config/session.php`, `ConfigCheck`)                                                                                                                                            |
+| 3.5 Token-basierte Sitzungen              | erfüllt | Servicekonto-Token wie V2.10                                                                                                                                                                                                                         |
+| 3.7 Erneute Anmeldung für heikle Aktionen | erfüllt | Kontolöschung und Verknüpfen nur mit Bestätigung (`KontoLoeschenOhnePasswortTest`, `SsoTest::test_verknuepfen_nur_nach_passwortbestaetigung`), neue Wiederherstellungscodes nur mit Code                                                             |
 
 ## V4 Zugriffskontrolle
 

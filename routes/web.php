@@ -61,6 +61,8 @@ Route::get('sitemap.xml', [SearchEngineController::class, 'sitemap'])->name('sit
 Route::post('suche/ohne-treffer', [SearchMissController::class, 'store'])->middleware('throttle:20,1,search-miss')->name('search-miss');
 Route::get('versionen', [PageController::class, 'versions'])->name('versions');
 Route::get('legals', [PageController::class, 'legals'])->name('legals');
+// Sitemap für Menschen (#771, KONZEPT-MODULVORLAGE §4.5): Inhalt entsteht im Browser aus den Menüdaten, je nach Rechten
+Route::get('sitemap', [PageController::class, 'siteMap'])->name('site-map');
 Route::get('impressum', [PageController::class, 'imprint'])->name('imprint');
 Route::get('hilfe', [PageController::class, 'help'])->name('help');
 // Anleitung (#671): eigener Reiter der Hilfe, Kapitel als Sprungmarke (#<kapitel>); Bilder aus hilfe/bilder
