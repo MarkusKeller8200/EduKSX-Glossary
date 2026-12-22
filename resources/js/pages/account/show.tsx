@@ -696,7 +696,7 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
             <p className="text-sm text-muted-foreground">
                 {verknuepft
                     ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden.'
-                    : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Auf einem geteilten Gerät: Prüfen Sie zuerst, dass dort niemand anderes bei EduKSX-Ident angemeldet ist.'}
+                    : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
             </p>
             {!konto.passwort_gesetzt ? (
                 <p className="mt-2 text-sm text-muted-foreground">

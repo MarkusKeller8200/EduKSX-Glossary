@@ -31,13 +31,24 @@ final class IdentAnmeldungTest extends TestCase
         return $this->userWithRoles([Role::USER], $email, $twoFactor);
     }
 
-    /** Zu Ident und zurück, wie im Browser. */
-    private function viaIdent(): TestResponse
+    /**
+     * Zu Ident und zurück, wie im Browser. Ist die Identität noch nicht verknüpft, verlangt das Glossary ohne Anmeldung
+     * eine zweite, neue Anmeldung bei Ident.
+     */
+    private function viaIdent(?TestResponse $start = null): TestResponse
     {
-        $response = $this->get('/anmelden/extern/ident');
+        $response = $start ?? $this->get('/anmelden/extern/ident');
         $response->assertRedirectContains(FakeIdent::ISSUER);
+        $response = $this->get($this->ident->authorize((string) $response->headers->get('Location')));
+        $location = (string) $response->headers->get('Location');
 
-        return $this->get($this->ident->authorize((string) $response->headers->get('Location')));
+        return str_starts_with($location, FakeIdent::ISSUER.'/oauth/') ? $this->get($this->ident->authorize($location)) : $response;
+    }
+
+    /** Verknüpfen aus «Mein Konto». */
+    private function startLink(array $data = []): TestResponse
+    {
+        return $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD, ...$data]);
     }
 
     private function code(): string
@@ -196,8 +207,7 @@ final class IdentAnmeldungTest extends TestCase
         config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
         $this->post('/konto/anmeldedienste/ident', ['password' => 'falsch', 'code' => $this->code()])->assertSessionHasErrors('ident');
         $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD])->assertSessionHasErrors('ident');
-        $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD, 'code' => $this->code()])->assertRedirect('/anmelden/extern/ident');
-        $this->viaIdent()->assertRedirect('/konto')->assertSessionHas('status');
+        $this->viaIdent($this->startLink(['code' => $this->code()]))->assertRedirect('/konto')->assertSessionHas('status');
 
         $this->assertAuthenticatedAs($user);
         $id = (string) DB::table(Federation::TABLE)->where('account_id', $user->id)->value('id');
@@ -209,6 +219,31 @@ final class IdentAnmeldungTest extends TestCase
         $this->assertCount(1, $this->securityEvents('identity.unlinked'));
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_LINKED);
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED);
+    }
+
+    /** Auflage 113: Die offene Sitzung einer anderen Person bei Ident wird nie verknüpft. */
+    public function test_verknuepfen_nur_nach_neuer_anmeldung_bei_ident(): void
+    {
+        $this->ident->freshLogin = false;
+        $this->ident->authTime = now()->subHour()->getTimestamp();
+        $this->actingAs($this->person());
+
+        $this->viaIdent($this->startLink())->assertRedirect('/konto')->assertSessionHasErrors('ident');
+        $this->assertSame('login', $this->ident->authorizations[0]['prompt']);
+
+        // Bestätigung in «Mein Konto», danach eine Anmeldung ohne verlangte neue Anmeldung
+        $this->startLink();
+        $this->viaIdent()->assertRedirect('/konto');
+        $this->assertDatabaseEmpty(Federation::TABLE);
+    }
+
+    public function test_verknuepfen_von_der_anmeldeseite_nur_nach_neuer_anmeldung_bei_ident(): void
+    {
+        $this->ident->freshLogin = false;
+        $this->ident->authTime = now()->subHour()->getTimestamp();
+
+        $this->viaIdent()->assertRedirect('/anmelden')->assertSessionMissing(FederatedLogin::SESSION);
+        $this->assertCount(2, $this->ident->authorizations);
     }
 
     public function test_angemeldete_sitzung_wechselt_nie_das_konto(): void
@@ -223,8 +258,7 @@ final class IdentAnmeldungTest extends TestCase
         $this->assertAuthenticatedAs($lea);
 
         // mit Bestätigung: Die Identität gehört schon Remo
-        $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]);
-        $this->viaIdent()->assertRedirect('/konto')->assertSessionHasErrors('ident');
+        $this->viaIdent($this->startLink())->assertRedirect('/konto')->assertSessionHasErrors('ident');
         $this->assertAuthenticatedAs($lea);
         $this->assertDatabaseMissing(Federation::TABLE, ['account_id' => $lea->id]);
     }
@@ -233,10 +267,10 @@ final class IdentAnmeldungTest extends TestCase
     {
         $lea = $this->person();
         $remo = $this->person('remo@schule.example');
-        $this->actingAs($lea)->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]);
+        $start = $this->actingAs($lea)->startLink();
 
         $this->actingAs($remo);
-        $this->viaIdent()->assertRedirect('/konto');
+        $this->viaIdent($start)->assertRedirect('/konto');
         $this->actingAs($lea);
         $this->viaIdent()->assertRedirect('/konto');
 

@@ -29,6 +29,9 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   und Rollen werden nicht abgerufen. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
   technischen Angaben des Browsers (z. B. IP-Adresse). Vor der Bestätigung einer Verknüpfung liegt die Kennung höchstens
   10 Minuten verschlüsselt in der Sitzung. Beim Verknüpfen und Lösen geht ein Hinweis per E-Mail an das Konto.
+  Meldet sich jemand bei Ident ab, erfährt es das Glossary und beendet die Sitzung (#342). Dafür stehen Prüfwerte der
+  Kennung und der Sitzung bei Ident in der Sitzung und höchstens 24 Stunden in `federation_logout_marks`, nie die Werte
+  selbst; die Meldung steht im Sicherheitsprotokoll.
 - **Erprobung auf test (EduKSX-Core #402, #405), Status: Im Test:** Mit `EDUKSX_IDENT_ERPROBUNG` hält das Glossary
   zusätzlich Kennung, Zeitangaben, das Ergebnis des zweiten Faktors (nicht die Mittel), allfällige Rollenangaben aus Ident
   (nicht ausgewertet) und ein Refresh-Token verschlüsselt im Cache, höchstens für die eingestellte Sitzungsdauer. Beim

@@ -44,7 +44,7 @@ final class Purposes
             'subjects' => 'registrierte Personen (Lehrpersonen, Schulverwaltung, Gemeinden, Fachpersonen)',
             'recipients' => 'Verwaltung des Glossary; Mail-Versand (Bestätigung, Hinweise)',
             'retention' => 'unbestätigt 7 Tage; inaktiv ohne Rolle 24 Monate (Hinweis 30 Tage vorher); auf Wunsch endgültig nach 30 Tagen; Bewerbungen 24 Monate nach dem Entscheid; Verknüpfung mit EduKSX-Ident bis zum Lösen oder zur Kontolöschung',
-            'tables' => ['users', 'user_identities', 'identity_links', 'auth_mode_changes', 'roles', 'user_roles', 'role_permissions', 'role_requests'],
+            'tables' => ['users', 'user_identities', 'identity_links', 'auth_mode_changes', 'federation_logout_marks', 'roles', 'user_roles', 'role_permissions', 'role_requests'],
             'operations' => [],
         ],
         'security_log' => [
