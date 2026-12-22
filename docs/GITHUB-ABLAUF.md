@@ -182,9 +182,9 @@ https://github.com/<owner>/<repo>/issues/new?template=feature_request.yml&title=
 - Deploy-Keys gelten nur für dieses Repository und sind, wo möglich, nur lesend. Der private Teil liegt nur dort, wo
   er gebraucht wird, z. B. auf dem Server.
 - KI-Agenten (Claude, Copilot) halten sich an `AGENTS.md` bzw. `.github/copilot-instructions.md`.
-- Abhängigkeiten: Dependabot für Composer, npm und Actions. Interne Pakete aus eigenen Repositorys (`eduksx/core`)
-  aktualisiert Renovate (`[renovate]` in `.github/blueprint.toml`, `renovate.json`, wöchentlich, Label
-  `abhaengigkeiten`, kein Automerge); Dependabot nimmt sie aus. Die Renovate-App wird von Hand installiert.
+- Abhängigkeiten: Dependabot für Composer, npm und Actions. `eduksx/core` kommt von
+  Packagist und erscheint als eigener Pull Request ohne Wartezeit, nie mit Automerge (#783). Renovate wird in diesem
+  Projekt nicht genutzt.
 - Workflows, die Pull Requests anlegen («Blueprint aktualisieren», «Pakete aus Releases»), brauchen das Secret
   `BLUEPRINT_ADMIN_TOKEN`; ohne Secret melden sie nur einen Hinweis.
 

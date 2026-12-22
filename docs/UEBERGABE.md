@@ -15,6 +15,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - **#771 (Erledigt):** `codeql-erweitert.yml` wie im Blueprint 0.15.0, aber mit CodeQL-Action 4.39.7
       (Sicherheitsupdate) und darum in `eigene_dateien`; zurücknehmen, sobald der Blueprint 4.39.7 führt. Seite `/sitemap` mit `SitemapTest`. Neue Seiten in
       `resources/js/lib/sitemap.ts` eintragen. Ab @eduksx/ui 0.14.0 auf den Baustein `Sitemap` umstellen.
+    - **#783 (Im Test):** Dependabot statt Renovate für `eduksx/core`, eigener PR ohne Wartezeit.
     - **Umstieg auf Core 0.11.0:** #778 (`triage`): Migration des Sicherheitsprotokolls, Honeypot, Brücke entfernen.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen

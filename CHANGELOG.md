@@ -19,6 +19,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Basis-Images fest (#775):** Das Image baut auf genau festgelegten Basis-Images (Digest) auf. Dependabot schlägt neue
   Stände wöchentlich als Pull Request vor.
+- **Core-Updates über Dependabot (#783):** Neue Versionen von `eduksx/core` schlägt Dependabot als eigenen Pull Request ohne
+  Wartezeit vor. Renovate entfällt.
 
 ### Behoben
 
