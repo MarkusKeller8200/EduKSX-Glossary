@@ -32,6 +32,8 @@ Der Plan ändert keine beschlossene Regel. Wo ein Issue älter ist als das Konze
 | 4   | Zugriffstoken von Ident für die API, zusätzlich zu den Servicekonten                                              | #188       | Etappe 2 (Organisationen zuordnen), Ident #132     | Offen   |
 | 5   | Lokale Anmeldung für normale Konten sperren (`federated`, `mixed`)                                                | #202       | Core #352 (Notfallkonten), Probeanmeldung auf test | Offen   |
 
+Einzelheiten zu Etappe 2: [PLAN-185-ETAPPE-2-2026-12.md](PLAN-185-ETAPPE-2-2026-12.md) (freigegeben).
+
 ## 3. Etappe 1 im Einzelnen
 
 | Nr. | Punkt              | Umsetzung                                                                                                                                                                                                                                                                            | Status  |
