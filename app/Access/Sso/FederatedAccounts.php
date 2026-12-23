@@ -164,7 +164,7 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
     /**
      * Die Person gehört nicht mehr zu dieser Schule (R5, GR8): überall abmelden; ein Konto aus Ident ruht. Welche Schule das Konto
      * bisher nutzte, weiss das Glossary nicht. Arbeitet die Person an einer anderen, holt die nächste Anmeldung das Konto
-     * zurück. Bei einer Schule, die das Glossary nicht (mehr) führt, enden wie ohne Rollen aus Ident nur die Sitzungen.
+     * zurück. Eine Meldung zu einer Schule, die das Glossary nicht führt, bewirkt nichts.
      *
      * Ohne Rollen aus Ident enden nur die Sitzungen: Keine Anmeldung nennt dann eine Zuweisung, die Frist liesse sich nicht aufheben.
      */
@@ -174,10 +174,10 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         if ($user === null) {
             return;
         }
-        if (IdentRoles::enabled() && Organization::query()->where('platform_id', strtolower($organizationId))->exists()) {
-            RestingAccounts::end($user);
-        } else {
+        if (! IdentRoles::enabled()) {
             app(AccountManager::class)->endSessions($user);
+        } elseif (Organization::query()->where('platform_id', strtolower($organizationId))->exists()) {
+            RestingAccounts::end($user);
         }
     }
 

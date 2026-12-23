@@ -268,13 +268,13 @@ final class IdentRuhendesKontoTest extends TestCase
         Mail::assertQueued(AccountResting::class, 1);   // gesperrt: kein Angebot, das nicht gilt
     }
 
-    /** Eine Schule, die das Glossary nicht führt, lässt kein Konto ruhen; dann und ohne Rollen aus Ident enden nur die Sitzungen. */
+    /** Eine Schule, die das Glossary nicht führt, bewirkt nichts; ohne Rollen aus Ident enden nur die Sitzungen. */
     public function test_fremde_schule_und_ohne_rollen(): void
     {
         $user = $this->fromIdent();
         DB::table('sessions')->insert(['id' => 's0', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
         $this->removed((string) Str::uuid7());
-        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+        $this->assertDatabaseHas('sessions', ['user_id' => $user->id]);
         $this->assertSame(['active', null], [$user->fresh()->status, $user->fresh()->ident_ended_at]);
 
         config(['eduksx.access_state.local_with_ident' => false]);
