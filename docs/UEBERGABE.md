@@ -27,6 +27,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Auf test braucht der Weg «neues Konto» den Mailversand. An VK4 e bis h angepasst (#858, EduKSX-Architektur #407). Offen: Ausweg ohne zweite Person (Auflage 207) und die Angabe aus dem Core, wer den Bestandsabgleich bestätigt hat (EduKSX-Core #517).
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
       Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) ist nicht übernommen.
+    - Vorgemerkte Konten mit eingeschränkter Bearbeitung löscht die Frist nicht mehr (#860): Im Test.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).

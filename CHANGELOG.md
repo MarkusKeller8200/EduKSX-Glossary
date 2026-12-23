@@ -25,8 +25,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
   Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
   Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
-- **Löschfrist bei eingeschränkter Bearbeitung (#836):** Ein zum Löschen vorgemerktes Konto, dessen Bearbeitung eingeschränkt ist, wird
-  erst gelöscht, wenn die Einschränkung endet.
 - **Sperren und Fristen von Konten aus EduKSX-Ident (#185, #186):** Eine Sperre aus EduKSX-Ident steht getrennt von einer
   Sperre der Verwaltung und endet, sobald sich die Person dort wieder anmelden kann. Ein in EduKSX-Ident gelöschtes Konto lässt
   sich nicht mehr übernehmen, nur noch löschen. Endet eine eingeschränkte Bearbeitung, beginnt die Frist eines ruhenden Kontos
@@ -90,6 +88,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Löschfrist bei eingeschränkter Bearbeitung (#860):** Ein zum Löschen vorgemerktes Konto, dessen Bearbeitung eingeschränkt ist, wird
+  erst gelöscht, wenn die Einschränkung endet.
 - **Meldungen geplanter Befehle (#810):** Was geplante Befehle protokollieren, steht jetzt im Protokoll des Containers.
   Bisher ging es verloren. Datenbankfehler nennen dort nur noch Art, Code und Stelle, nie die Abfrage oder ihre Werte.
 - **Verknüpfen mit EduKSX-Ident (#185):** Die Seite «Konto verknüpfen» und «Mein Konto» sagen jetzt, dass das Passwort vom
