@@ -985,6 +985,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 
 | Spalte | Klasse |
 | --- | --- |
+| `confirmed_by_ids` | personenbezogen |
 | `id` | intern |
 | `account_id` | intern |
 | `organization_id` | personenbezogen |
@@ -1048,6 +1049,16 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `triggered_by_ids` | personenbezogen |
 | `unclear_since` | intern |
 
+## `identity_link_block_identities`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `account_id` | intern |
+| `issuer` | intern |
+| `identity_key` | personenbezogen |
+| `expires_at` | intern |
+
 ## `identity_links`
 
 | Spalte | Klasse |
@@ -1106,6 +1117,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `deletion_scheduled_by_id` | intern |
 | `is_from_ident` | intern |
 | `ident_ended_at` | personenbezogen |
+| `ident_last_ended_at` | personenbezogen |
 | `organization_founding_blocked_until` | intern |
 | `community_name` | personenbezogen |
 | `function` | personenbezogen |

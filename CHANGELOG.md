@@ -17,7 +17,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Höchstens eine Verknüpfung mit EduKSX-Ident je Konto (#185):** Ein zweites Verknüpfen wird mit Grund abgewiesen. Lösen
   unter «Mein Konto» verlangt neben dem Passwort auch den eingerichteten zweiten Faktor und beendet die Sitzungen über
   EduKSX-Ident. Die Benutzerverwaltung kann eine Verknüpfung lösen und eine neue für 7 Tage freigeben, bestätigt mit dem
-  eigenen zweiten Faktor; die Person erhält eine E-Mail. **Zwei Migrationen.** Vor dem Ausrollen prüfen, ob Konten mehrere
+  eigenen zweiten Faktor; die Person erhält eine E-Mail. Bis zur Freigabe entsteht für das gelöste Konto von EduKSX-Ident auch
+  kein neues Konto im Glossary (#834). Hat ein Konto kein eigenes Passwort, setzt die Person zuerst eines. **Vier Migrationen.** Vor dem Ausrollen prüfen, ob Konten mehrere
   Verknüpfungen haben, und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`.
 - **Rollen und zweiter Faktor aus EduKSX-Ident (#185, #186):** Wer sich über EduKSX-Ident anmeldet, hat im Glossary die
   dort vergebenen Rollen und bestätigt heikle Schritte auch dort. Mit Passwort angemeldet hat ein verknüpftes Konto nur die
@@ -32,16 +33,17 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Konto von selbst, mit Vorname, Name und bestätigter E-Mail-Adresse von dort. Ein eigenes Passwort braucht es nicht. Vorher nennt eine Seite, was das Glossary übernimmt; erst nach der Bestätigung fragt es
   EduKSX-Ident danach, bei gewöhnlichen Anmeldungen nie (#826). Danach zeigt eine Seite die übernommenen Angaben. Führt die Schule die Person nicht mehr, ruht das Konto 30 Tage und wird dann gelöscht; bis dahin lässt es sich als eigenes übernehmen. Gibt es
   schon ein Konto mit dieser Adresse, wird es nie von selbst übernommen, sondern einmal mit dem bisherigen Passwort bestätigt.
-  Wirkt nur mit `GLOSSARY_IDENT_ROLLEN`, für alle Mitarbeitenden erst mit `GLOSSARY_IDENT_ZUGANGSROLLE`.
+  Nennt EduKSX-Ident keine bestätigte E-Mail-Adresse, entsteht kein Konto, und die Seite sagt, an wen Sie sich wenden.
+  Wirkt nur mit `GLOSSARY_IDENT_ROLLEN`, für alle Mitarbeitenden erst mit `GLOSSARY_IDENT_ZUGANGSROLLE`; diese verlangt EduKSX-Ident ab 0.4.0-beta.10.
 - **Konto von EduKSX-Ident vor dem Verknüpfen zeigen (#808):** Eine Seite zeigt die E-Mail-Adresse des Kontos, mit dem Sie bei
   EduKSX-Ident angemeldet sind. Erst nach der Bestätigung entsteht die Verknüpfung; ein anderes Konto lässt sich dort
   wählen. Das Glossary übernimmt die Adresse nicht ins Konto. Ab Werk aus (`GLOSSARY_IDENT_KONTO_ZEIGEN`), wirkt nur mit
   `GLOSSARY_IDENT_ROLLEN`.
 - **Abgleich mit EduKSX-Ident (#820):** Ein täglicher Lauf findet Austritte und Löschungen, deren Meldung nie ankam. Ein Konto
   aus EduKSX-Ident ruht dann 30 Tage und wird gelöscht, ein eigenes Konto verliert nach der Frist nur die Verknüpfung, und ein
-  Konto, das es dort nicht mehr gibt, ist sofort gesperrt. Zusammen mit dem Ruheregister ist er Voraussetzung, damit lokale
+  Konto, das es dort nicht mehr gibt, ist sofort gesperrt. Bestätigt EduKSX-Ident ein ruhendes Konto wieder, gilt es sofort weiter. Zusammen mit dem Ruheregister ist er Voraussetzung, damit lokale
   Rollen neben EduKSX-Ident im Betrieb gelten. Die Systemseite zeigt den letzten Lauf und was fehlt. Ab Werk aus
-  (`EDUKSX_IDENT_RECONCILIATION`), Ablauf in `DEPLOY.md`. **Zwei Migrationen** (drei leere Tabellen, zwei leere Spalten);
+  (`EDUKSX_IDENT_RECONCILIATION`), Ablauf in `DEPLOY.md`. **Drei Migrationen** (drei leere Tabellen, drei leere Spalten);
   `compose.yaml` bringt das neue Volume `eduksx-ruheregister` mit.
 - **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
   einmal ab und macht offene Links zum Zurücksetzen des Passworts ungültig. Der Befehl zeigt zuerst nur die Anzahl und

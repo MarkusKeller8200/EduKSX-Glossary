@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Access\Schema2\Manifest;
+use App\Access\Sso\NewAccount;
 use App\Data\PersonalData;
 use App\Mail\SecurityNotice;
 use App\Models\User;
+use App\Support\GlossarySystemChecks;
 use EduKSX\Core\Access\IdentClaims;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\System\SystemCheck;
 use EduKSX\Core\Testing\FakeIdent;
 use Firebase\JWT\JWT;
 use Illuminate\Database\Events\TransactionBeginning;
@@ -165,24 +169,18 @@ final class IdentNeuesKontoTest extends TestCase
         $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('eduksx.federation.account'));
     }
 
-    /** Auflage 134: bei vergebener und bei unbestätigter Adresse dieselbe Antwort, und nichts entsteht; ohne Zuweisung keine Anmeldung (OA5). */
-    public function test_gleiche_antwort_ohne_konto(): void
+    /** Auflage 134: Bei vergebener Adresse entsteht nichts, es bleibt das Verknüpfen; ohne Zuweisung keine Anmeldung (OA5). */
+    public function test_vergebene_adresse_ohne_konto(): void
     {
         $existing = $this->person('neu@schule.example');
         $this->schoolRole();
-        $answers = [];
-        foreach (['vergeben' => self::PROFILE, 'unbestätigt' => ['email' => 'frei@schule.example', 'email_verified' => false] + self::PROFILE] as $case => $profile) {
-            $this->flushSession();
-            $this->ident->extraClaims = $profile;
-            $second = $this->firstViaIdent();
-            $this->assertStringContainsString('prompt=login', (string) $second->headers->get('Location'), $case);   // neue Anmeldung vor dem Verknüpfen
-            $this->get(route('eduksx.federation.link'))->assertRedirect('/anmelden');
-            $this->get($this->ident->authorize((string) $second->headers->get('Location')))->assertRedirect(route('eduksx.federation.link'));
-            $this->assertGuest();
-            $page = (string) $this->get(route('eduksx.federation.link'))->assertOk()->getContent();
-            $answers[$case] = preg_replace(['/name="_token" value="[^"]*"/', '/nonce="[^"]*"/'], '', $page);
-        }
-        $this->assertCount(1, array_unique($answers));
+        $this->ident->extraClaims = self::PROFILE;
+        $second = $this->firstViaIdent();
+        $this->assertStringContainsString('prompt=login', (string) $second->headers->get('Location'));   // neue Anmeldung vor dem Verknüpfen
+        $this->get(route('eduksx.federation.link'))->assertRedirect('/anmelden');
+        $this->get($this->ident->authorize((string) $second->headers->get('Location')))->assertRedirect(route('eduksx.federation.link'));
+        $this->assertGuest();
+        $this->get(route('eduksx.federation.link'))->assertOk()->assertDontSee('neu@schule.example');
 
         $this->flushSession();
         $this->ident->extraClaims = ['email' => 'frei@schule.example'] + self::PROFILE;
@@ -193,6 +191,50 @@ final class IdentNeuesKontoTest extends TestCase
         $this->assertSame(1, User::query()->count());
         $this->assertSame(0, DB::table(Federation::TABLE)->count());
         $this->assertSame('neu@schule.example', $existing->fresh()->email);
+    }
+
+    /** Ohne bestätigte Adresse entsteht kein Konto: Die Person sieht, an wen sie sich wendet; gezählt wird ohne Angaben zu ihr (FA8). */
+    public function test_ohne_bestaetigte_adresse(): void
+    {
+        $this->schoolRole();
+        $this->ident->extraClaims = ['email' => 'frei@schule.example', 'email_verified' => false] + self::PROFILE;
+        $this->firstViaIdent()->assertRedirect('/anmelden');
+        $this->assertGuest();
+        $this->assertSame([0, 0], [User::query()->count(), DB::table(Federation::TABLE)->count()]);
+        $stored = json_encode([session()->all(), DB::table('security_events')->get()]);
+        foreach (['frei@schule.example', 'Muster', 'fake-sub-0001'] as $value) {
+            $this->assertStringNotContainsString($value, (string) $stored);
+        }
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFehler', true)->where('identGrund', NewAccount::NO_EMAIL_TEXT));
+
+        $count = fn (): array => array_values(array_filter(GlossarySystemChecks::run(), fn (SystemCheck $c): bool => $c->name === 'Erste Anmeldungen ohne Konto'));
+        $this->assertStringStartsWith('1 in den letzten 30 Tagen', (string) $count()[0]->hint);
+        $this->travel(31)->days();
+        $this->assertSame([], $count());
+    }
+
+    /** Verknüpfung durch die Verwaltung gelöst: bis zur Freigabe auch kein neues Konto für dieselbe Identität (#834, VK4). */
+    public function test_geloeste_identitaet_erhaelt_kein_neues_konto(): void
+    {
+        $user = $this->person();
+        IdentityLinks::block(FakeIdent::ISSUER, (string) $user->id, subject: 'fake-sub-0001');
+        $this->schoolRole();
+        $this->ident->extraClaims = self::PROFILE;
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/anmelden');
+        $this->assertCount(1, $this->ident->authorizations);   // Name und Adresse gar nicht erst angefordert
+        $this->assertSame(1, User::query()->count());
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identGrund', __('eduksx::auth.federation_organization_refused')));
+
+        $export = app(PersonalData::class)->export($user)['tables']['identity_link_block_identities']['rows'];
+        $this->assertSame(['account_id', 'issuer', 'expires_at'], array_keys($export[0]));
+
+        // eine andere Person derselben Schule betrifft das nicht
+        $this->flushSession();
+        $this->ident->subject = 'fake-sub-0002';
+        $this->firstViaIdent()->assertRedirect(route('eduksx.federation.account.created'));
+
+        $user->delete();
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKED_IDENTITIES);
     }
 
     /** Mit einer Rolle bei der Schule genügt die Grundrolle: Konto mit Grundrechten, ohne weitere Rechte. */

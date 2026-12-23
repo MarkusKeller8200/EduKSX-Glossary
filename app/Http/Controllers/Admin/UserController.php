@@ -360,8 +360,12 @@ class UserController extends Controller
             LinkManagement::unlinkFor($request, IdentLogin::current($user) ?? '');
 
             return back()->with('status', 'Verknüpfung mit EduKSX-Ident gelöst, Sitzungen darüber beendet.');
-        } catch (FederationFailed) {
-            throw ValidationException::withMessages(['code' => 'Das ist für dieses Konto nicht möglich.']);
+        } catch (FederationFailed $e) {
+            throw ValidationException::withMessages(['code' => match ($e->reason) {
+                'unlink_no_other_login' => 'Dieses Konto hat kein eigenes Passwort und könnte sich danach nicht mehr anmelden. Die Person setzt zuerst eines über «Passwort vergessen». Sperren können Sie das Konto sofort.',
+                'release_by_other' => 'Diese Freigabe muss eine andere Person der Benutzerverwaltung erteilen.',
+                default => 'Das ist für dieses Konto nicht möglich.',
+            }]);
         }
     }
 

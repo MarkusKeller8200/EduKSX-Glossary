@@ -3,7 +3,6 @@
 namespace App\Access\Sso;
 
 use App\Access\Audit;
-use App\Mail\SecurityNotice;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\User;
@@ -29,12 +28,12 @@ final class IdentLinkEffects
     {
         if (IdentAccounts::isIdentIssuer($event->issuer)) {
             if (! $event->linked) {
-                self::unlinkedByRun($event->accountId);
+                self::assertMayUnlink($event->accountId);
             }
             // Eine neue oder gelöste Verknüpfung erledigt eine offene Meldung. Nach dem Lösen ist das Konto ein eigenes; ein
             // ruhendes bleibt bis zum Löschen oder Übernehmen, wie es ist (GR8).
             User::query()->toBase()->where('id', $event->accountId)->where(fn ($q) => $q->where('is_from_ident', false)->orWhereNull('ident_ended_at'))
-                ->update(['ident_ended_at' => null] + ($event->linked ? [] : ['is_from_ident' => false]));
+                ->update(RestingAccounts::NONE + ($event->linked ? [] : ['is_from_ident' => false]));
         }
         if ($event->linked && IdentRoles::enabled() && IdentAccounts::isIdentIssuer($event->issuer)) {
             self::rest([$event->accountId]);
@@ -42,21 +41,16 @@ final class IdentLinkEffects
     }
 
     /**
-     * Der Abgleich löst nach der Frist die Verknüpfung eines eigenen Kontos (#820, GR8): Die Person erfährt es wie beim Löschlauf des
-     * Glossary. Ist die Bearbeitung eingeschränkt, bleibt die Verknüpfung; der Fehler hält den Schritt zurück.
+     * Der Abgleich löst nach der Frist die Verknüpfung eines eigenen Kontos (#820, GR8); die Nachricht verschickt
+     * {@see FederatedAccounts::linkChanged()}. Ist die Bearbeitung eingeschränkt, bleibt die Verknüpfung; der Fehler hält den Schritt zurück.
      */
-    private static function unlinkedByRun(string $accountId): void
+    private static function assertMayUnlink(string $accountId): void
     {
         $due = IdentReconciliation::enabled() && Auth::id() === null && DB::table(IdentReconciliation::MARKS)->where('account_id', $accountId)->where('organization_id', IdentReconciliation::LINK_SCOPE)
             ->where('first_seen_at', '<=', now('UTC')->subDays(IdentReconciliation::REST_DAYS)->toDateTimeString())->exists();
-        $user = $due ? User::query()->find($accountId) : null;
-        if ($user === null) {
-            return;
-        }
-        if ($user->is_processing_restricted) {
+        if ($due && User::query()->find($accountId)?->is_processing_restricted === true) {
             throw new RuntimeException('Eingeschränkte Bearbeitung: Die Verknüpfung bleibt.');
         }
-        DB::afterCommit(fn () => SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED_ENDED));
     }
 
     /**

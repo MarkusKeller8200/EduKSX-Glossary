@@ -107,6 +107,8 @@ final class IdentVerknuepfungTest extends TestCase
         $this->assertDatabaseEmpty(Federation::TABLE);
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_BY_ADMIN && $m->hasTo('lea@schule.example'));
 
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);
+
         // ohne Freigabe keine neue Verknüpfung
         $this->actingAs($user);
         $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.sperre.freigegeben_bis', null));
@@ -123,6 +125,19 @@ final class IdentVerknuepfungTest extends TestCase
         $this->viaIdent($this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]))->assertSessionHasNoErrors();
         $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $user->id]);
         $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKED_IDENTITIES);
+    }
+
+    /** Ohne eigenes Passwort bliebe keine Anmeldung (VK5): zuerst ein Passwort, dann lösen. */
+    public function test_verwaltung_loest_nicht_ohne_anderen_anmeldeweg(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $user->forceFill(['has_password' => false])->save();
+        $this->linkIdent($user);
+        $this->actingAs($this->verwaltung());
+        $this->post("/admin/benutzer/{$user->id}/ident/loesen", ['code' => $this->code()])->assertSessionHasErrors('code');
+        $this->assertStringContainsString('Passwort vergessen', session('errors')->first('code'));
+        $this->assertDatabaseCount(Federation::TABLE, 1);
     }
 
     public function test_verwaltung_nie_am_eigenen_und_nie_an_einem_hoeheren_konto(): void
@@ -158,16 +173,19 @@ final class IdentVerknuepfungTest extends TestCase
         $this->actingAs($this->verwaltung());
         $this->post("/admin/benutzer/{$user->id}/ident/loesen", ['code' => $this->code()])->assertSessionHasNoErrors();
         DB::table(IdentityLinks::BLOCKS)->delete();
+        DB::table(IdentityLinks::BLOCKED_IDENTITIES)->delete();
         DB::table(Federation::TABLE)->insert(['id' => '019b0000-0000-7000-8000-000000000001', 'issuer' => FakeIdent::ISSUER, 'subject' => 'fake-sub-0001', 'account_id' => (string) $user->id, 'linked_at' => now()->subDay()]);
 
         $this->assertSame(1, CoreBackup::dropDissolvedLinks(CarbonImmutable::now()->subHour()));
         $this->assertDatabaseEmpty(Federation::TABLE);
         $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id, 'released_until' => null]);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);
 
         // die Verknüpfung entstand erst nach der Sicherung und fehlt darin, samt der Sperre (P27 Auflage 139)
         DB::table(IdentityLinks::BLOCKS)->delete();
         $this->assertSame(0, CoreBackup::dropDissolvedLinks(CarbonImmutable::now()->subHour()));
         $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id]);
+        $this->assertContains((string) $user->id, CoreBackup::review());   // ohne Kennung nur die Sperre des Kontos
     }
 
     /** Ein Lösen von vor der Sicherung betrifft die Verknüpfung in der Sicherung nicht mehr. */

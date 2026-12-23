@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Data\Anonymizer;
 use App\Data\DataClasses;
 use EduKSX\Core\Events\IdentReconciliation;
+use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -164,8 +165,8 @@ final class DatabaseDump
         }
         $count = 0;
         try {
-            // Vermerke aus dem Abgleich mit Ident sagen in einer anonymen Kopie nichts aus (#820)
-            $query = $db->table($table)->when($anonymize && $table === IdentReconciliation::MARKS, fn ($q) => $q->whereRaw('1 = 0'));
+            // Vermerke und Sperren zu Verknüpfungen mit Ident sagen in einer anonymen Kopie nichts aus (#820, #834)
+            $query = $db->table($table)->when($anonymize && in_array($table, [IdentReconciliation::MARKS, IdentityLinks::BLOCKS, IdentityLinks::BLOCKED_IDENTITIES], true), fn ($q) => $q->whereRaw('1 = 0'));
             foreach ($query->cursor() as $row) {
                 $row = $anonymize ? Anonymizer::row($table, (array) $row, $count + 1) : (array) $row;
                 $values = array_map(

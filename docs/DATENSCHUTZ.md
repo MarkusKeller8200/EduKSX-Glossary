@@ -37,7 +37,16 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Ein Konto ist mit höchstens einem Konto bei Ident verknüpft (EduKSX-Core #453); die Datenbank erzwingt das. Lösen beendet die
   Sitzungen über Ident. Löst die Benutzerverwaltung, bestätigt sie das mit ihrem zweiten Faktor, die Person erhält eine
   E-Mail, und eine neue Verknüpfung braucht deren Freigabe (7 Tage gültig). Bis zur neuen Verknüpfung, zur Klärung oder zur
-  Kontolöschung stehen in `identity_link_blocks` Konto-ID, Aussteller und Zeitpunkte. Lösen, Freigabe und abgewiesene
+  Kontolöschung stehen in `identity_link_blocks` Konto-ID, Aussteller und Zeitpunkte. Bis zur Freigabe entsteht für die gelöste
+  Kennung auch kein neues Konto (#834, Status: Im Test). Dafür speichert `identity_link_block_identities` nur einen Prüfwert, der
+  sich ohne den Schlüssel der Anwendung nicht zurückrechnen lässt, bis zur neuen Verknüpfung oder Kontolöschung, höchstens 12 Monate
+  (Frist ZU PRÜFEN, EduKSX-Architektur VK4). Er steht in keinem Protokoll; die Auskunft nennt Zeitraum und Aussteller. Dasselbe gilt,
+  wenn die Verknüpfung nach dem Austritt endet. Bestätigt eine Person des Betriebs einen gehaltenen
+  Lauf des Abgleichs, steht ihre Konto-ID beim Vermerk (`ident_reconciliation_marks.confirmed_by_ids`), nach dem Lösen bei der Sperre
+  (`identity_link_blocks.triggered_by_ids`), allein damit sie die neue Verknüpfung nicht selbst freigibt. Die Angabe entfällt mit
+  Vermerk, Sperre oder dem Konto dieser Person; die Auskunft an die betroffene Person ersetzt sie. **Grenze, Status: Offen:** Entstand
+  eine Verknüpfung erst nach der zurückgespielten Sicherung und wurde seither gelöst, gilt danach nur die Sperre des Kontos, und das
+  Konto kommt zur Prüfung. Nach einem Wechsel von `APP_KEY` ohne `APP_PREVIOUS_KEYS` wirken die Prüfwerte nicht mehr. Lösen, Freigabe und abgewiesene
   Versuche stehen 1 Jahr im Sicherheitsprotokoll, ohne Kennung aus Ident. War ein Konto je mit mehreren Konten bei Ident
   verknüpft, sagt das die Datenherausgabe, ohne Angaben zur anderen Person.
 - **Konto von Ident vor dem Verknüpfen zeigen (#808, KONZEPT-ANMELDUNG VK13), Status: Im Test, vor prod ZU PRÜFEN:** Mit
@@ -74,12 +83,12 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   gewöhnliche Anmeldung fordert sie nie an. Zuerst nennt eine Seite die Arten der Angaben und den Zweck; erst nach der Bestätigung
   holt eine zweite Anfrage die Werte, höchstens 10 Minuten später, für dieselbe Person und Schule (KONZEPT-ANMELDUNG FA8, #826).
   Ihr Token wird sofort verworfen. Abbrechen oder Ablauf der Frist legt nichts an. Bis zum Entscheid liegen Kennung, Schule, Rollen, Zeitangaben, Ergebnis des zweiten Faktors sowie Refresh- und ID-Token ohne Name und Adresse verschlüsselt im Cache, höchstens 10 Minuten. Abbrechen widerruft das Refresh-Token; läuft nur die Frist ab, bleibt es bei Ident bis zu seinem Ablauf gültig. Die offene Frage zur laufenden Replikation gilt auch für diese Einträge. Nach dem Anlegen zeigt eine Seite die übernommenen Werte und wo man sie
-  berichtigt; spätere Änderungen in Ident überschreiben nichts. **Abweichung, Status: Offen:** Ohne bestätigte Adresse entsteht kein Konto statt eines ohne Adresse, weil sie der Anmeldename ist (FA8, Nachtrag beantragt mit EduKSX-Architektur #377). Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
+  berichtigt; spätere Änderungen in Ident überschreiben nichts. **Strengere Regel nach FA8 (Entscheid 23.12.2026), Status: Im Test:** Ohne bestätigte Adresse entsteht kein Konto, weil sie der Anmeldename ist. Die gelieferten Angaben werden sofort verworfen, aus keiner anderen Quelle ergänzt, und die Person sieht, an wen sie sich wendet. Die Systemseite zählt solche Abbrüche zusammen mit seltenen anderen Gründen; im Sicherheitsprotokoll steht dazu nur ein fester Grund mit Zeitpunkt, ohne Angaben zur Person. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
   löscht und in Ident zugewiesen bleibt, erhält bei der nächsten Anmeldung ein neues, leeres Konto. Soll jemand keinen
   Zugang mehr haben, entzieht die Schule zusätzlich die Zuweisung in Ident; eine Sperre im Glossary gilt nur für das
   bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte
   (`member`) erhalten nur Mitarbeitende der Schule, nie Lernende, Eltern oder Externe. Ohne
-  Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts, und die Antwort ist immer dieselbe. Führt die Schule die Person nicht mehr, enden die Sitzungen und das Konto ruht. Eine E-Mail nennt die Frist von 30 Tagen, die Übernahme als eigenes Konto und die sofortige Löschung. Meldet sich die Person innert der Frist mit einer Rolle einer anderen Schule an, gilt das Konto weiter, sonst wird es gelöscht. Ohne Anmeldung löscht der tägliche Lauf Konten aus Ident nach 12 Monaten, mit Ankündigung. Ein eigenes Konto verliert nur die Verknüpfung.
+  Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts. Bei einer vergebenen Adresse bleibt das Verknüpfen des bestehenden Kontos. Führt die Schule die Person nicht mehr, enden die Sitzungen und das Konto ruht. Eine E-Mail nennt die Frist von 30 Tagen, die Übernahme als eigenes Konto und die sofortige Löschung. Meldet sich die Person innert der Frist mit einer Rolle einer anderen Schule an, gilt das Konto weiter, sonst wird es gelöscht. Ohne Anmeldung löscht der tägliche Lauf Konten aus Ident nach 12 Monaten, mit Ankündigung. Ein eigenes Konto verliert nur die Verknüpfung.
 - **Schule aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Hat der Betrieb eine Organisation von Hand einer
   Schule in Ident zugeordnet, gelten in der Sitzung mit einer Rolle dieser Schule deren Darstellung und Rollen. Das Glossary
   liest die Schule nur aus dem geprüften Token und speichert sie weder beim Konto noch bei Vorschlägen. Der
@@ -94,8 +103,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   verliert nach der Frist nur die Verknüpfung. Fehlt ein Konto in Ident, wird es gesperrt, bis es geklärt ist. Festgehalten
   werden Konto-ID, Status und Zeitpunkt, nie eine Schule; die Vermerke stehen in der Auskunft und entfallen mit der Klärung,
   der Übernahme oder dem Konto. Weichen auffällig viele Konten ab, löscht der Lauf nichts, bis der Betrieb entscheidet.
-  Bestätigt Ident ein ruhendes Konto wieder als aktiv, endet das Ruhen spätestens mit dem nächsten Löschlauf, auch nach einer
-  Meldung. Ist die Bearbeitung eingeschränkt, wartet die Löschung; das Konto wird dadurch nicht zusätzlich gesperrt.
+  Bestätigt Ident ein ruhendes Konto wieder als aktiv, endet das Ruhen mit diesem Lauf, auch nach einer Meldung. Damit eine
+  neuere Meldung nicht untergeht, hält das Glossary zusätzlich den Zeitpunkt der letzten Meldung fest, bis das Ruhen endet. Ist die Bearbeitung eingeschränkt, wartet die Löschung; das Konto wird dadurch nicht zusätzlich gesperrt.
 - **Ruheregister (#820), Status: Offen:** Ausserhalb der Datenbank hält das Glossary verschlüsselt fest, welche Rollen ruhen,
   welche Konten mit EduKSX-Ident verknüpft sind oder waren und welche Organisationen Ident führt (nur Art, ID, Zeitpunkt). So
   weckt eine zurückgespielte Sicherung keine ruhenden Rechte. Einträge bleiben auch nach der Kontolöschung; das Verfahren

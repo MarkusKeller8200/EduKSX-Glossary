@@ -828,6 +828,7 @@ final class DataClasses
             'expires_at' => DataClass::Internal,
         ],
         'ident_reconciliation_marks' => [
+            'confirmed_by_ids' => DataClass::Personal,   // wer gehaltene Läufe freigegeben hat, gibt das neue Verknüpfen nicht selbst frei
             'id' => DataClass::Internal,
             'account_id' => DataClass::Internal,
             'organization_id' => DataClass::Personal,   // sagt, zu welcher Schule die Person nicht mehr gehört
@@ -882,6 +883,13 @@ final class DataClasses
             'triggered_by_ids' => DataClass::Personal,
             'unclear_since' => DataClass::Internal,
         ],
+        'identity_link_block_identities' => [
+            'id' => DataClass::Internal,
+            'account_id' => DataClass::Internal,
+            'issuer' => DataClass::Internal,
+            'identity_key' => DataClass::Personal,   // Prüfwert (HMAC), nie die Kennung selbst
+            'expires_at' => DataClass::Internal,
+        ],
         'identity_links' => [
             'id' => DataClass::Internal,
             'issuer' => DataClass::Internal,
@@ -928,6 +936,7 @@ final class DataClasses
             'deletion_scheduled_by_id' => DataClass::Internal,
             'is_from_ident' => DataClass::Internal,
             'ident_ended_at' => DataClass::Personal,   // Ende der Zugehörigkeit laut EduKSX-Ident, höchstens 30 Tage
+            'ident_last_ended_at' => DataClass::Personal,   // letzte Meldung dazu, gleiche Frist
             'organization_founding_blocked_until' => DataClass::Internal,
             'community_name' => DataClass::Personal,
             'function' => DataClass::Personal,
