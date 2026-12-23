@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Access\Sso\IdentLogin;
 use Closure;
 use EduKSX\Core\Spam\SpamGuard;
 use Illuminate\Http\Request;
@@ -57,6 +58,14 @@ class ContentSecurityPolicy
         $response->headers->set('Content-Security-Policy', implode('; ', array_filter([$core, $pending])));
     }
 
+    /** Adresse von EduKSX-Ident ohne Pfad; leer, solange die Anmeldung damit aus ist. */
+    private static function identOrigin(): string
+    {
+        $url = IdentLogin::enabled() ? parse_url((string) config('eduksx.federation.providers.ident.issuer')) : null;
+
+        return is_array($url) && isset($url['scheme'], $url['host']) ? $url['scheme'].'://'.$url['host'].(isset($url['port']) ? ':'.$url['port'] : '') : '';
+    }
+
     /** @return list<string> */
     public static function policy(string $nonce): array
     {
@@ -74,7 +83,7 @@ class ContentSecurityPolicy
             trim("connect-src 'self' {$turnstile}"),
             "worker-src 'self'",
             "manifest-src 'self'",
-            "form-action 'self' https://login.microsoftonline.com",
+            trim("form-action 'self' https://login.microsoftonline.com ".self::identOrigin()),   // Formulare, die zu Ident weiterleiten (#185, #808)
         ];
     }
 }

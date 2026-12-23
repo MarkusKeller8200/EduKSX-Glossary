@@ -18,13 +18,17 @@
         input{width:100%;font:inherit;padding:.6rem .75rem;border:1px solid #6b7785;border-radius:.375rem;color:inherit;background:transparent}
         button{width:100%;min-height:2.75rem;margin-top:1.5rem;font:inherit;font-weight:600;border:0;border-radius:.375rem;color:#fff;background:#0272ad;cursor:pointer}
         a{color:#0272ad}:focus-visible{outline:3px solid #0272ad;outline-offset:2px}
-        .hint{font-size:.9rem}.error{padding:.6rem .75rem;border-left:4px solid #b42318;color:#b42318}.other{margin-top:2rem}
+        .hint{font-size:.9rem}.error{padding:.6rem .75rem;border-left:4px solid #b42318;color:#b42318}.other{margin-top:2rem}.account{overflow-wrap:anywhere}
         @media (prefers-color-scheme:dark){body{color:#f2f5f8;background:#151b24}a{color:#32b8f2}:focus-visible{outline-color:#32b8f2}.error{color:#ffb4ab;border-color:#ffb4ab}}
     </style>
 </head>
 <body>
 <main>
     <h1>Konto verknüpfen</h1>
+    @if(($label = \EduKSX\Core\Federation\FederatedLogin::pendingLabel(request())) !== null)
+        <p class="account">Bei EduKSX-Ident angemeldet als <strong>{{ $label }}</strong>. Nicht Ihr Konto? Dann <a href="{{ route('ident.abort') }}">brechen Sie ab</a>
+            und melden sich mit dem richtigen an.</p>
+    @endif
     <p>Sie sind bei EduKSX-Ident angemeldet, aber noch mit keinem Konto im Glossary verknüpft. Bestätigen Sie einmal Ihr
         bestehendes Konto mit der E-Mail-Adresse und dem Passwort vom Glossary. Danach genügt die Anmeldung bei EduKSX-Ident.</p>
     @if(\App\Access\Sso\IdentRoles::enabled())

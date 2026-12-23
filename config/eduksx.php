@@ -123,6 +123,8 @@ return [
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
         // nur mit Rollen aus Ident und nur beim Anlegen eines Kontos (#185, Auflage 134); Zweck je Feld in docs/DATENSCHUTZ.md
         'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
+        // vor dem Verknüpfen die bestätigte E-Mail-Adresse des Ident-Kontos zeigen (#808, VK13), nie ins Konto übernommen
+        'link_label' => $identRoles && filter_var(env('GLOSSARY_IDENT_KONTO_ZEIGEN', false), FILTER_VALIDATE_BOOL) ? 'email' : null,
         'link_view' => 'auth.ident-link',
         'logout_view' => 'auth.ident-logout',
         'ident_provider' => $ident ? 'ident' : null,
@@ -268,6 +270,7 @@ return [
             ['EDUKSX_IDENT_CLIENT_ID', 'Anmeldung', false, 'Client-ID des Glossary bei Ident'],
             ['EDUKSX_FEDERATION_IDENT_SECRET', 'Anmeldung', true, 'Geheimnis des Glossary bei Ident'],
             ['GLOSSARY_IDENT_ROLLEN', 'Anmeldung', false, 'Rollen und zweiter Faktor aus Ident für Sitzungen über Ident'],
+            ['GLOSSARY_IDENT_KONTO_ZEIGEN', 'Anmeldung', false, 'E-Mail-Adresse des Ident-Kontos vor dem Verknüpfen zeigen'],
             ['GLOSSARY_IDENT_ZUGANGSROLLE', 'Anmeldung', false, 'Zugangsrolle für alle Mitarbeitenden einer Schule im Manifest'],
             ['EDUKSX_IDENT_URL', 'Anmeldung', false, 'Adresse von Ident für Sperren und Entzüge'],
             ['EDUKSX_IDENT_TOKEN', 'Anmeldung', true, 'Dienst-Token des Glossary bei Ident'],

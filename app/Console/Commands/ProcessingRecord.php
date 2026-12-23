@@ -93,7 +93,7 @@ class ProcessingRecord extends Command
             '| Hosting (Infomaniak bzw. eigener Server) | Betrieb | alle | Schweiz | Auftragsbearbeitung |',
             '| Mail-Versand | Bestätigung, Hinweise | E-Mail-Adresse, Name | Schweiz (Infomaniak); nur wenn als Verbindung eingerichtet: Microsoft 365 bzw. Google Workspace gemäss Vertrag des Betreibers | Auftragsbearbeitung |',
             '| Microsoft Entra ID | Anmeldung (nur nach Verknüpfung) | Kennung, Mandant | gemäss Vertrag der Schule | Einwilligung bei der Verknüpfung |',
-            '| EduKSX-Ident (sobald angeschlossen) | Anmeldung, Ereignisse | Kennung; mit `GLOSSARY_IDENT_ROLLEN` zusätzlich Rollen sowie Vorname, Name und E-Mail-Adresse zum Anlegen des Kontos | Schweiz | Plattform S1, S4 |',
+            '| EduKSX-Ident (sobald angeschlossen) | Anmeldung, Ereignisse | Kennung; mit `GLOSSARY_IDENT_ROLLEN` zusätzlich Rollen sowie Vorname, Name und E-Mail-Adresse zum Anlegen des Kontos und zur Kontrolle vor dem Verknüpfen | Schweiz | Plattform S1, S4 |',
             '',
             '## 4. Technische und organisatorische Massnahmen',
             '',

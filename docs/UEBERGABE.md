@@ -42,7 +42,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       entfernt. `2026_12_21_000100` (Zugang ohne Konto) entfällt, das Glossary hat diese Tabellen nicht. Auf test damit
       EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 gibt es den Schalter
       `EDUKSX_IDENT_ERPROBUNG`, nur für test; E1 bis E6 am 23.12.2026 bestanden, Schalter auf test wieder entfernt
-      (Plan #185, Abschnitt 7). Offen: #808 (freigegeben, wartet auf EduKSX-Core #455); als `triage`: #796 (zurückgehaltene
+      (Plan #185, Abschnitt 7). #808 (Ident-Konto vor dem Verknüpfen zeigen, `GLOSSARY_IDENT_KONTO_ZEIGEN`): Im Test; als `triage`: #796 (zurückgehaltene
       Meldung aus Ident abhaken).
     - **Core 0.11.0 (#778, Status: Im Test):** höchstens eine Verknüpfung mit Ident je Konto (EduKSX-Core #453), Lösen in
       «Mein Konto» und durch die Benutzerverwaltung, Abmelden bei Ident ohne Auswahlseite (EduKSX-Core #456). Migrationen

@@ -31,6 +31,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Konto von selbst, mit Vorname, Name und bestätigter E-Mail-Adresse von dort. Ein eigenes Passwort braucht es nicht. Vorher zeigt eine Seite, was das Glossary übernimmt. Führt die Schule die Person nicht mehr, ruht das Konto 30 Tage und wird dann gelöscht; bis dahin lässt es sich als eigenes übernehmen. Gibt es
   schon ein Konto mit dieser Adresse, wird es nie von selbst übernommen, sondern einmal mit dem bisherigen Passwort bestätigt.
   Wirkt nur mit `GLOSSARY_IDENT_ROLLEN`, für alle Mitarbeitenden erst mit `GLOSSARY_IDENT_ZUGANGSROLLE`.
+- **Konto von EduKSX-Ident vor dem Verknüpfen zeigen (#808):** Eine Seite zeigt die E-Mail-Adresse des Kontos, mit dem Sie bei
+  EduKSX-Ident angemeldet sind. Erst nach der Bestätigung entsteht die Verknüpfung; ein anderes Konto lässt sich dort
+  wählen. Das Glossary übernimmt die Adresse nicht ins Konto. Ab Werk aus (`GLOSSARY_IDENT_KONTO_ZEIGEN`), wirkt nur mit
+  `GLOSSARY_IDENT_ROLLEN`.
 - **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
   einmal ab und macht offene Links zum Zurücksetzen des Passworts ungültig. Der Befehl zeigt zuerst nur die Anzahl und
   schreibt weder Namen noch Adressen in Ausgabe oder Protokoll.

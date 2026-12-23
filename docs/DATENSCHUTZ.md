@@ -26,7 +26,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Anmeldung über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Gespeichert werden Aussteller, Kennung,
   Konto-ID und Zeitpunkt der Verknüpfung, bis zum Lösen oder zur Kontolöschung. An- und Abmeldungen stehen 1 Jahr im
   Sicherheitsprotokoll, nur zur Informationssicherheit, nicht zur Kontrolle des Verhaltens. Name, E-Mail-Adresse
-  und Rollen werden ohne den Schalter `GLOSSARY_IDENT_ROLLEN` nicht abgerufen; mit ihm gelten die zwei folgenden Punkte. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
+  und Rollen werden ohne den Schalter `GLOSSARY_IDENT_ROLLEN` nicht abgerufen; mit ihm gelten zusätzlich die Punkte zu Rollen, neuem Konto, Schule und zur Anzeige vor dem Verknüpfen. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
   technischen Angaben des Browsers (z. B. IP-Adresse). Vor der Bestätigung einer Verknüpfung liegt die Kennung höchstens
   10 Minuten verschlüsselt in der Sitzung. Beim Verknüpfen und Lösen geht ein Hinweis per E-Mail an das Konto.
   Meldet sich jemand bei Ident ab, endet die Sitzung im Glossary mit der nächsten Anfrage (#342); eine offene Seite bleibt
@@ -40,6 +40,13 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Kontolöschung stehen in `identity_link_blocks` Konto-ID, Aussteller und Zeitpunkte. Lösen, Freigabe und abgewiesene
   Versuche stehen 1 Jahr im Sicherheitsprotokoll, ohne Kennung aus Ident. War ein Konto je mit mehreren Konten bei Ident
   verknüpft, sagt das die Datenherausgabe, ohne Angaben zur anderen Person.
+- **Konto von Ident vor dem Verknüpfen zeigen (#808, KONZEPT-ANMELDUNG VK13), Status: Im Test, vor prod ZU PRÜFEN:** Mit
+  `GLOSSARY_IDENT_KONTO_ZEIGEN` zeigt das Glossary der Person vor dem Verknüpfen die bestätigte E-Mail-Adresse des eben
+  angemeldeten Kontos bei Ident, damit sie nicht das falsche Konto verknüpft. Die Adresse liegt dafür höchstens 10 Minuten
+  lesbar und verschlüsselt in der Sitzung (Tabelle `sessions`; der verschlüsselte Eintrag verschwindet beim nächsten Zugriff oder
+  mit der Sitzung) und ist nach Bestätigen, Abbrechen und Abmelden weg, auch nach dem Abmelden bei Ident. Sie kommt nicht
+  ins Konto und nicht ins Protokoll, und das Glossary gleicht damit keine Konten ab. Das ID-Token der Sitzung nennt sie
+  ebenfalls; dafür gilt der Punkt zum neuen Konto. Eine bestehende Verknüpfung zeigt weiterhin nur ihr Datum.
 - **Erprobung auf test (EduKSX-Core #402, #405), Status: Im Test:** Mit `EDUKSX_IDENT_ERPROBUNG` hält das Glossary
   zusätzlich Kennung, Zeitangaben, das Ergebnis des zweiten Faktors (nicht die Mittel), allfällige Rollenangaben aus Ident
   (nicht ausgewertet) und ein Refresh-Token verschlüsselt im Cache, höchstens für die eingestellte Sitzungsdauer. Dazu kommt

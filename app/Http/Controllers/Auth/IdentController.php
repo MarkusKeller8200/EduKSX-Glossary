@@ -6,10 +6,12 @@ use App\Access\AccountManager;
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\LinkCheck;
 use App\Access\Sso\NewAccount;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
+use Closure;
 use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Data\Actor;
@@ -60,6 +62,48 @@ class IdentController extends Controller
             return Inertia::location(IdentLogin::startLink($request, $user));
         } catch (FederationFailed) {
             throw ValidationException::withMessages(['ident' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);
+        }
+    }
+
+    /** Vor dem Verknüpfen: mit welchem Konto von Ident (#808)? */
+    public function linkCheck(Request $request): Response
+    {
+        $label = LinkCheck::label($request);
+
+        return $label !== null
+            ? response()->view('auth.ident-link-check', ['label' => $label])->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'no-store, private')
+            : redirect('/konto');
+    }
+
+    public function confirmLinkCheck(Request $request): Response
+    {
+        return $this->continueAtIdent($request, fn (): string => LinkCheck::confirm($request));
+    }
+
+    /** Anderes Konto von Ident verwenden: neue Anmeldung dort, keine Verknüpfung. */
+    public function otherLinkCheck(Request $request): Response
+    {
+        return $this->continueAtIdent($request, fn (): string => IdentLogin::linkOther($request, $this->currentUser($request)));
+    }
+
+    public function cancelLinkCheck(Request $request): Response
+    {
+        LinkCheck::forget($request);
+
+        return redirect('/konto')->with('status', 'Nicht verknüpft. Beim Abmelden im Glossary werden Sie auch bei EduKSX-Ident abgemeldet.');
+    }
+
+    /** @param  Closure(): string  $location */
+    private function continueAtIdent(Request $request, Closure $location): Response
+    {
+        if (LinkCheck::label($request) === null) {
+            return redirect('/konto')->withErrors(['ident' => 'Die Bestätigung ist abgelaufen. Bitte das Verknüpfen neu starten.']);
+        }
+        abort_if($this->currentUser($request)->is_processing_restricted, 423, 'Die Bearbeitung dieses Kontos ist eingeschränkt.');
+        try {
+            return redirect()->away($location());
+        } catch (FederationFailed) {
+            return redirect()->route('ident.link-check')->withErrors(['ident' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);
         }
     }
 
