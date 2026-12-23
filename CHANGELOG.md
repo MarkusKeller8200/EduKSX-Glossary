@@ -58,6 +58,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Ablauf in `DEPLOY.md`.
 - **Sitemap (#771):** Die Seite «Sitemap» in der Fusszeile zeigt alle Seiten, die eine Person mit ihren Rechten öffnen
   kann, auch jene ohne eigenen Menüpunkt mit dem Weg dorthin.
+- **Paket lokal in Docker testen (#864):** `docker-lokal.bat` (Windows) bzw. `docker/lokal.sh` holt den gewünschten Stand,
+  baut das Image und ersetzt den Container «eduksx-glossary». Die Daten bleiben erhalten. Nur für den eigenen Rechner.
 
 ### Geändert
 
