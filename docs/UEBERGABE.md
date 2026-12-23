@@ -25,6 +25,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Benutzerverwaltung nach dem Lösen (`identity_link_requests`) schaltet #836 ein (nächster Punkt); eine Migration.
     - Zugang nach dem Lösen über die Benutzerverwaltung (#836, Plan `docs/plan/PLAN-836-ZUGANG-NACH-DEM-LOESEN-2026-12.md`): Im Test, für 0.25.0.
       Auf test braucht der Weg «neues Konto» den Mailversand. Offen: Auslegungen im Konzept (EduKSX-Architektur #407, Auflagen 201, 203, 207).
+    - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
+      Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) ist nicht übernommen.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
