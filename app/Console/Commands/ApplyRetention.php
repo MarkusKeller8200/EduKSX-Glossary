@@ -22,6 +22,7 @@ use App\Statistics\Usage;
 use App\Support\CoreBackup;
 use App\Support\Settings;
 use DateTimeInterface;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\MailLog;
 use Illuminate\Console\Command;
@@ -189,7 +190,9 @@ class ApplyRetention extends Command
                 $q->where('last_login_on', '<', $since->format('Y-m-d'))
                     ->orWhere(fn ($q) => $q->whereNull('last_login_on')->where('created_at', '<', $since));
             })
-            ->get();
+            ->get()
+            // ungeklärt, wem das Konto gehört: nicht löschen, bis die Verknüpfung mit Ident geklärt ist (Core #453, VK8)
+            ->reject(fn (User $user): bool => IdentityLinks::ambiguousAnywhere((string) $user->id));
     }
 
     private function notify(User $user, string $deleteOn): void

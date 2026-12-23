@@ -943,6 +943,17 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `logged_out_at` | personenbezogen |
 | `expires_at` | intern |
 
+## `identity_link_blocks`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `account_id` | intern |
+| `issuer` | intern |
+| `blocked_at` | intern |
+| `released_until` | intern |
+| `unclear_since` | intern |
+
 ## `identity_links`
 
 | Spalte | Klasse |

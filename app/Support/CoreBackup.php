@@ -10,6 +10,9 @@ use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Backup\BackupStore;
 use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentAccounts;
+use EduKSX\Core\Federation\IdentityLinks;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -167,7 +170,7 @@ final class CoreBackup
         self::$review = array_values(array_unique([...self::$held, ...$state['review']]));
         self::$held = [];
         self::$emptied = self::emptiedSince($createdAt);
-        $links = self::dropDissolvedLinks();
+        $links = self::dropDissolvedLinks($createdAt);
         $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
         Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
         Log::warning('glossary.restore.after', [
@@ -182,27 +185,45 @@ final class CoreBackup
 
     /**
      * Verknüpfungen mit Ident, die nach der Sicherung gelöst wurden, wieder entfernen (#185): Sonst meldete die gelöste
-     * Identität sich nach einer Wiederherstellung erneut an.
+     * Identität sich nach einer Wiederherstellung erneut an. Hat die Benutzerverwaltung gelöst, braucht eine neue Verknüpfung
+     * auch danach ihre Freigabe (Core #453, VK4), selbst wenn die Verknüpfung jünger ist als die Sicherung (P27 Auflage 139).
+     * Wurde nur eine von mehreren gelöst, sagt das Protokoll nicht welche: Das Konto kommt zur Prüfung.
      */
-    public static function dropDissolvedLinks(): int
+    public static function dropDissolvedLinks(CarbonImmutable $since): int
     {
-        $ids = DB::table(Federation::TABLE)->get(['id', 'account_id', 'linked_at'])
-            ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, (string) $link->linked_at))->pluck('id')->all();
-        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
-            DB::table(Federation::TABLE)->whereIn('id', $chunk)->delete();
+        $ambiguous = self::linkEvents($since)->where('action', 'identity.ambiguous')->pluck('target_id')->map(strval(...))->unique()->all();
+        self::$review = array_values(array_unique([...self::$review, ...$ambiguous]));
+
+        $links = DB::table(Federation::TABLE)->whereNotIn('account_id', $ambiguous)->get(['id', 'account_id', 'linked_at'])
+            ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, max((string) $link->linked_at, $since->utc()->toDateTimeString())));
+        foreach ($links as $link) {
+            DB::table(Federation::TABLE)->where('id', $link->id)->delete();
         }
 
-        return count($ids);
+        $issuer = IdentAccounts::issuer();
+        $byManagement = self::linkEvents($since)->where('action', 'identity.unlinked')->whereNotIn('target_id', $ambiguous)->get(['target_id', 'details'])
+            ->filter(fn (object $e): bool => preg_match('/"by":\s*"(management|operator)"/', (string) $e->details) === 1)->pluck('target_id')->unique();
+        foreach ($issuer !== null ? $byManagement : [] as $accountId) {
+            if (User::query()->whereKey($accountId)->exists()) {
+                IdentityLinks::block($issuer, (string) $accountId);
+            }
+        }
+
+        return $links->count();
+    }
+
+    private static function linkEvents(CarbonImmutable $since): Builder
+    {
+        return DB::table('security_events')->where('result', 'ok')->whereNotNull('target_id')->where('occurred_at', '>=', $since->utc()->toDateTimeString());
     }
 
     /**
      * Wurde diese Verknüpfung laut Sicherheitsprotokoll gelöst (`identity.unlinked` nach dem Verknüpfen)? Das Protokoll
      * bleibt beim Zurückspielen auf dem laufenden Stand, die Verknüpfungen kommen aus der Sicherung.
      */
-    private static function dissolved(string $accountId, string $linkedAt): bool
+    private static function dissolved(string $accountId, string $since): bool
     {
-        return DB::table('security_events')->where('action', 'identity.unlinked')->where('result', 'ok')->where('target_id', $accountId)
-            ->where('occurred_at', '>=', CarbonImmutable::parse($linkedAt, 'UTC')->toDateTimeString())->pluck('details')
+        return self::linkEvents(CarbonImmutable::parse($since, 'UTC'))->where('action', 'identity.unlinked')->where('target_id', $accountId)->pluck('details')
             ->contains(fn ($details): bool => str_contains((string) $details, '"'.IdentLogin::PROVIDER.'"'));
     }
 

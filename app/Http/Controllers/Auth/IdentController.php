@@ -2,16 +2,20 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Access\Audit;
+use App\Access\AccountManager;
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentLogin;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
+use EduKSX\Core\Access\LinkManagement;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationAudit;
 use EduKSX\Core\Federation\FederationFailed;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +43,9 @@ class IdentController extends Controller
         if ($user->needsTwoFactor() && ! $user->hasTwoFactor()) {
             throw ValidationException::withMessages(['ident' => 'Zum Verknüpfen zuerst den zweiten Faktor einrichten.']);
         }
+        if (IdentLogin::current($user) !== null) {
+            throw ValidationException::withMessages(['ident' => 'Ihr Konto ist schon mit EduKSX-Ident verknüpft. Lösen Sie zuerst die bisherige Verknüpfung.']);
+        }
         if (! IdentLogin::reachable()) {
             throw ValidationException::withMessages(['ident' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);
         }
@@ -61,23 +68,68 @@ class IdentController extends Controller
         return Inertia::location(route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]));
     }
 
-    /** Verknüpfung lösen: nur die eigene, mit Passwort und solange das Passwort als Anmeldung bleibt. */
-    public function unlink(Request $request, string $link): RedirectResponse
+    /**
+     * Verknüpfung lösen (Core #453): nur die eigene, mit Passwort und eingerichtetem zweitem Faktor und solange das Passwort
+     * als Anmeldung bleibt. Sitzungen über Ident enden, auch die laufende.
+     */
+    public function unlink(Request $request, string $link): Response
     {
         $user = $this->currentUser($request);
         $own = DB::table(Federation::TABLE)->where('id', $link)->where('account_id', (string) $user->id);
         abort_unless($own->exists(), 404);
-        $data = $request->validate(['password' => ['required', 'string', 'max:1000']]);
+        $data = $request->validate(['password' => ['required', 'string', 'max:1000'], 'code' => ['nullable', 'string', 'max:20']]);
         if (! $user->has_password) {
             throw ValidationException::withMessages(['ident' => 'Das ist die letzte Anmeldemethode. Zuerst ein Passwort setzen («Passwort vergessen»).']);
         }
-        $this->confirm($user, (string) $data['password'], null);
-        $own->delete();
-        IdentLogin::dropClaims($request);
-        Audit::log($user, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER]);
+        if ($user->needsTwoFactor() && ! $user->hasTwoFactor()) {
+            throw ValidationException::withMessages(['ident' => 'Zum Lösen zuerst den zweiten Faktor einrichten.']);
+        }
+        $this->confirm($user, (string) $data['password'], $user->hasTwoFactor() ? (string) ($data['code'] ?? '') : null);
+        if ($link !== IdentLogin::current($user)) {
+            return $this->unlinkFormer($request, $user, $link);
+        }
+        if ($user->hasTwoFactor()) {
+            StepUp::confirmed($request);   // eben bestätigt; der Core nähme denselben Code nicht ein zweites Mal
+        }
+        try {
+            LinkManagement::unlinkOwn($request, IdentLogin::PROVIDER, (string) $data['password']);
+        } catch (FederationFailed $e) {
+            throw ValidationException::withMessages(['ident' => $e->reason === 'unlink_by_management'
+                ? 'Diese Verknüpfung löst nur die Benutzerverwaltung. Bitte wenden Sie sich dorthin.'
+                : 'Die Verknüpfung liess sich nicht lösen. Bitte später nochmals versuchen.']);
+        }
         SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED);
+        if (IdentLogin::session($request)) {
+            return IdentLogin::logout($request);   // diese Sitzung stammt aus der Verknüpfung; auch bei Ident abmelden
+        }
 
         return back()->with('status', 'Verknüpfung mit '.IdentLogin::LABEL.' gelöst.');
+    }
+
+    /**
+     * Verknüpfung mit einem früheren Aussteller oder bei ausgeschalteter Anbindung lösen: Dafür kennt der Core keinen
+     * Anbieter mehr (P27 Auflagen 141, 143). Woher eine Sitzung stammt, ist dann nicht sicher; alle des Kontos enden.
+     */
+    private function unlinkFormer(Request $request, User $user, string $link): Response
+    {
+        DB::transaction(function () use ($user, $link): void {
+            DB::table(Federation::TABLE)->where('id', $link)->where('account_id', (string) $user->id)->delete();
+            FederationAudit::link('identity.unlinked', IdentLogin::PROVIDER, (string) $user->id, new Actor('user', (string) $user->id), 'self');
+            app(AccountManager::class)->endSessions($user);
+        });
+        SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED);
+        IdentLogin::forget($request);
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/anmelden')->with('status', 'Verknüpfung mit '.IdentLogin::LABEL.' gelöst. Bitte neu anmelden.');
+    }
+
+    /** Nach dem Abmelden: Hinweis, dass die Sitzung bei Ident noch offen sein kann (Core #456). */
+    public function signedOut(Request $request): Response
+    {
+        return IdentLogin::signedOut($request);
     }
 
     /** Auf der Bestätigungsseite abbrechen: nichts verknüpfen und bei Ident abmelden (geteiltes Gerät). */

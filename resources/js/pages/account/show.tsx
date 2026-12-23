@@ -40,7 +40,15 @@ type Identitaet = {
 
 type IdentProps = {
     moeglich: boolean;
-    verknuepfungen: { id: string; anbieter: string; seit: string }[];
+    verknuepfungen: {
+        id: string;
+        anbieter: string;
+        seit: string;
+        /** false: frühere Verknüpfung, lässt sich nur noch lösen */
+        aktuell: boolean;
+    }[];
+    /** Benutzerverwaltung hat gelöst: Eine neue Verknüpfung braucht ihre Freigabe */
+    sperre: { freigegeben_bis: string | null } | null;
     /** nur auf test: Erprobung des zweiten Faktors von Ident */
     erprobung: {
         faktor: boolean;
@@ -696,6 +704,7 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
         usePage().props.errors as Record<string, string | undefined>
     ).ident;
     const verknuepft = ident.verknuepfungen.length > 0;
+    const aktuell = ident.verknuepfungen.some((v) => v.aktuell);
     if (!ident.moeglich && !verknuepft) {
         return null;
     }
@@ -703,19 +712,35 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
     return (
         <Abschnitt titel="EduKSX-Ident">
             <p className="text-sm text-muted-foreground">
-                {verknuepft
-                    ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden.'
-                    : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
+                {!ident.moeglich
+                    ? 'Die Anmeldung mit EduKSX-Ident ist ausgeschaltet. Sie können die bestehende Verknüpfung lösen; danach melden Sie sich neu an.'
+                    : aktuell
+                      ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden. Ein Konto ist mit höchstens einem Konto bei EduKSX-Ident verknüpft. Nach dem Lösen enden Ihre Sitzungen über EduKSX-Ident.'
+                      : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
             </p>
             {!konto.passwort_gesetzt ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     Zum Verknüpfen oder Lösen braucht Ihr Konto zuerst ein
                     eigenes Passwort.
                 </p>
-            ) : verknuepft ? (
+            ) : (
                 ident.verknuepfungen.map((v) => (
-                    <IdentFormular key={v.id} loesen={v} mitCode={false} />
+                    <IdentFormular
+                        key={v.id}
+                        loesen={v}
+                        mitCode={konto.zweiter_faktor}
+                    />
                 ))
+            )}
+            {!konto.passwort_gesetzt ||
+            aktuell ||
+            !ident.moeglich ? null : ident.sperre &&
+              !ident.sperre.freigegeben_bis ? (
+                <p className="mt-2 text-sm">
+                    Die Benutzerverwaltung hat die bisherige Verknüpfung gelöst.
+                    Bitte lassen Sie dort zuerst eine neue Verknüpfung
+                    freigeben.
+                </p>
             ) : (
                 <IdentFormular mitCode={konto.zweiter_faktor} />
             )}
@@ -790,7 +815,8 @@ function IdentFormular({
         <form onSubmit={submit} className="mt-4 grid gap-3">
             {loesen ? (
                 <p className="text-sm font-medium">
-                    Verknüpft seit {loesen.seit}
+                    {loesen.aktuell ? 'Verknüpft' : 'Frühere Verknüpfung'} seit{' '}
+                    {loesen.seit}
                 </p>
             ) : null}
             <Feld

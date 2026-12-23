@@ -1,0 +1,205 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Data\PersonalData;
+use App\Mail\SecurityNotice;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\CoreBackup;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Auth\Totp;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Federation\FederatedSessions;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationAudit;
+use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Testing\FakeIdent;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+use Tests\WithIdent;
+
+/** Höchstens eine Verknüpfung je Konto, lösen und freigeben (Core #453, KONZEPT-ANMELDUNG §4a). */
+final class IdentVerknuepfungTest extends TestCase
+{
+    use WithIdent {
+        setUp as private setUpIdent;
+    }
+
+    private const PASSWORD = 'ein-langes-Test-Passwort-1';
+
+    protected function setUp(): void
+    {
+        $this->setUpIdent();
+        Mail::fake();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
+    }
+
+    private function viaIdent(TestResponse $start): TestResponse
+    {
+        $response = $this->get($this->ident->authorize((string) $start->headers->get('Location')));
+        $location = (string) $response->headers->get('Location');
+
+        return str_starts_with($location, FakeIdent::ISSUER.'/oauth/') ? $this->get($this->ident->authorize($location)) : $response;
+    }
+
+    private function verwaltung(): User
+    {
+        return $this->userWithRoles([Role::DEVELOPER], 'admin@eduksx.ch', true);
+    }
+
+    /** Jeder Code gilt nur einmal; für den nächsten im selben Test beginnt die Zählung neu. */
+    private function code(): string
+    {
+        User::query()->toBase()->update(['two_factor_last_step' => null]);
+        auth()->user()?->refresh();
+
+        return Totp::code(self::TOTP_SECRET);
+    }
+
+    public function test_zweite_verknuepfung_wird_abgewiesen_und_die_erste_bleibt(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $this->actingAs($user);
+        $start = $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]);
+        $this->linkIdent($user, 'fake-sub-0002');   // zweiter Tab war schneller
+
+        $this->viaIdent($start)->assertRedirect('/konto')->assertSessionHasErrors(['ident' => 'Ihr Konto ist schon mit einem anderen Konto bei EduKSX-Ident verknüpft. Lösen Sie zuerst die bisherige Verknüpfung.']);
+        $this->assertSame(['fake-sub-0002'], DB::table(Federation::TABLE)->pluck('subject')->all());
+        $this->assertStringNotContainsString('fake-sub', (string) json_encode($this->securityEvents('identity.linked')));
+
+        $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD])->assertSessionHasErrors('ident');
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->linkIdent($user, 'fake-sub-0003');
+    }
+
+    public function test_loesen_verlangt_den_zweiten_faktor_und_beendet_die_sitzung_ueber_ident(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
+        $id = $this->linkIdent($user);
+        $this->viaIdent($this->get('/anmelden/extern/ident'))->assertRedirect('/anmelden/code');
+        $this->post('/anmelden/code', ['code' => $this->code()]);
+        $this->assertAuthenticatedAs($user);
+
+        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => self::PASSWORD])->assertSessionHasErrors('ident');
+        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => self::PASSWORD, 'code' => $this->code()])->assertRedirectContains(FakeIdent::ISSUER);
+
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertDatabaseHas(FederatedSessions::TABLE, ['kind' => 'subject']);   // beendet auch die Sitzungen auf anderen Geräten
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);   // selbst gelöst: ohne Freigabe wieder verknüpfbar
+    }
+
+    public function test_verwaltung_loest_und_gibt_wieder_frei(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $this->linkIdent($user);
+        $this->actingAs($this->verwaltung());
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('ident_verknuepfung.verknuepft', true)->where('ident_verknuepfung.moeglich', true));
+
+        $this->post("/admin/benutzer/{$user->id}/ident/loesen", ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        $this->post("/admin/benutzer/{$user->id}/ident/loesen", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_BY_ADMIN && $m->hasTo('lea@schule.example'));
+
+        // ohne Freigabe keine neue Verknüpfung
+        $this->actingAs($user);
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.sperre.freigegeben_bis', null));
+        $this->viaIdent($this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]))->assertSessionHasErrors('ident');
+        $this->assertDatabaseEmpty(Federation::TABLE);
+
+        $this->flushSession();
+        $this->actingAs(User::query()->where('email', 'admin@eduksx.ch')->firstOrFail());
+        $this->post("/admin/benutzer/{$user->id}/ident/freigeben", ['code' => $this->code()])->assertSessionHasNoErrors();
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_RELEASED);
+
+        $this->flushSession();
+        $this->actingAs($user);
+        $this->viaIdent($this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $user->id]);
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+    }
+
+    public function test_verwaltung_nie_am_eigenen_und_nie_an_einem_hoeheren_konto(): void
+    {
+        $admin = $this->verwaltung();
+        $this->linkIdent($admin);
+        $this->actingAs($admin);
+        $this->get("/admin/benutzer/{$admin->id}")->assertInertia(fn (Assert $p) => $p->where('ident_verknuepfung.moeglich', false));
+        $this->post("/admin/benutzer/{$admin->id}/ident/loesen", ['code' => $this->code()])->assertSessionHasErrors('code');
+
+        $verwaltung = $this->userWithRoles([Role::ADMIN], 'verwaltung@eduksx.ch', true);
+        $this->flushSession();
+        $this->actingAs($verwaltung);
+        $this->post("/admin/benutzer/{$admin->id}/ident/loesen", ['code' => $this->code()])->assertSessionHasErrors('code');
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+    }
+
+    public function test_auskunft_und_kontoloeschung_umfassen_die_sperre(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        IdentityLinks::block(FakeIdent::ISSUER, (string) $user->id);
+
+        $this->assertArrayHasKey('identity_link_blocks', app(PersonalData::class)->export($user)['tables']);
+        $user->delete();
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+    }
+
+    /** Sicherung von vor dem Lösen: Die Verknüpfung kehrt nicht zurück, und die Freigabe bleibt nötig. */
+    public function test_wiederherstellung_behaelt_das_loesen_durch_die_verwaltung(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $this->linkIdent($user);
+        $this->actingAs($this->verwaltung());
+        $this->post("/admin/benutzer/{$user->id}/ident/loesen", ['code' => $this->code()])->assertSessionHasNoErrors();
+        DB::table(IdentityLinks::BLOCKS)->delete();
+        DB::table(Federation::TABLE)->insert(['id' => '019b0000-0000-7000-8000-000000000001', 'issuer' => FakeIdent::ISSUER, 'subject' => 'fake-sub-0001', 'account_id' => (string) $user->id, 'linked_at' => now()->subDay()]);
+
+        $this->assertSame(1, CoreBackup::dropDissolvedLinks(CarbonImmutable::now()->subHour()));
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id, 'released_until' => null]);
+
+        // die Verknüpfung entstand erst nach der Sicherung und fehlt darin, samt der Sperre (P27 Auflage 139)
+        DB::table(IdentityLinks::BLOCKS)->delete();
+        $this->assertSame(0, CoreBackup::dropDissolvedLinks(CarbonImmutable::now()->subHour()));
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id]);
+    }
+
+    /** Ein Lösen von vor der Sicherung betrifft die Verknüpfung in der Sicherung nicht mehr. */
+    public function test_wiederherstellung_laesst_die_geltende_verknuepfung(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $this->linkIdent($user);
+        FederationAudit::link('identity.unlinked', 'ident', (string) $user->id, Actor::console(), 'operator');
+        $this->travel(1)->hours();
+        $this->assertSame(0, CoreBackup::dropDissolvedLinks(CarbonImmutable::now()->subMinute()));
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+
+        // eine von mehreren gelöst: nicht raten, sondern zur Prüfung melden
+        FederationAudit::link('identity.unlinked', 'ident', (string) $user->id, Actor::console(), 'operator');
+        FederationAudit::link('identity.ambiguous', 'ident', (string) $user->id, Actor::system(), null);
+        $this->assertSame(0, CoreBackup::dropDissolvedLinks(CarbonImmutable::now()->subMinute()));
+        $this->assertContains((string) $user->id, CoreBackup::review());
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        CoreBackup::$review = [];
+    }
+
+    /** P27 Auflage 143: Nach einem Wechsel des Ausstellers steckt niemand fest. */
+    public function test_verknuepfung_mit_frueherem_aussteller_blockiert_keine_neue(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $former = $this->linkIdent($user, 'alt-1', 'https://frueher.eduksx.invalid');
+        $this->actingAs($user);
+        $this->viaIdent($this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]))->assertSessionHasNoErrors();
+        $this->assertDatabaseCount(Federation::TABLE, 2);
+
+        $this->delete("/konto/anmeldedienste/ident/{$former}", ['password' => self::PASSWORD])->assertRedirect('/anmelden');
+        $this->assertGuest();
+        $this->assertSame([FakeIdent::ISSUER], DB::table(Federation::TABLE)->pluck('issuer')->all());
+    }
+}

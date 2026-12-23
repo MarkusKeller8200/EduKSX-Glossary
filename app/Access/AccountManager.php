@@ -217,6 +217,31 @@ final class AccountManager
         }
     }
 
+    /** Darf diese Person das andere Konto verwalten? Dieselben Regeln wie für jede Aktion, ohne Eintrag im Protokoll. */
+    public static function mayManage(User $actor, User $target): bool
+    {
+        try {
+            self::assertMayManage($actor, $target);
+        } catch (AccessDenied) {
+            return false;
+        }
+
+        return $actor->id !== $target->id && ! $target->is_processing_restricted;
+    }
+
+    private static function assertMayManage(User $actor, User $target): void
+    {
+        if (! $actor->hasPermission('manage-users')) {
+            throw new AccessDenied('Dafür fehlt das Recht «Benutzer und Rollen verwalten».');
+        }
+        if ($target->isDeveloper() && ! $actor->isDeveloper()) {
+            throw new AccessDenied('Developer-Konten verwaltet nur ein Developer oder der Serverbefehl.');
+        }
+        if (array_diff($target->permissions(), $actor->permissions()) !== []) {
+            throw new AccessDenied('Das Konto hat Rechte ausserhalb der eigenen Befugnis.');
+        }
+    }
+
     private function authorize(?User $actor, User $target, string $action, callable $rules): void
     {
         try {
@@ -224,16 +249,7 @@ final class AccountManager
                 throw new AccessDenied('Die Bearbeitung dieses Kontos ist eingeschränkt.');
             }
             if ($actor !== null) {
-                if (! $actor->hasPermission('manage-users')) {
-                    throw new AccessDenied('Dafür fehlt das Recht «Benutzer und Rollen verwalten».');
-                }
-                if ($target->isDeveloper() && ! $actor->isDeveloper()) {
-                    throw new AccessDenied('Developer-Konten verwaltet nur ein Developer oder der Serverbefehl.');
-                }
-                $beyond = array_diff($target->permissions(), $actor->permissions());
-                if ($beyond !== []) {
-                    throw new AccessDenied('Das Konto hat Rechte ausserhalb der eigenen Befugnis.');
-                }
+                self::assertMayManage($actor, $target);
             }
             $rules();
         } catch (AccessDenied $e) {

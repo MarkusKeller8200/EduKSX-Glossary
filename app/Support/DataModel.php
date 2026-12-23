@@ -43,6 +43,7 @@ final class DataModel
         'users' => 'Persönliche Konten',
         'user_identities' => 'Anmeldedienste (Microsoft)',
         'identity_links' => 'Verknüpfungen mit EduKSX-Ident (Core): Aussteller, Kennung, Konto, Zeitpunkt',
+        'identity_link_blocks' => 'Verknüpfungen mit EduKSX-Ident, die eine Freigabe oder Klärung brauchen (Core): Konto, Aussteller, Zeitpunkte',
         'federation_logout_marks' => 'Abmeldungen, die EduKSX-Ident gemeldet hat (Core): Prüfwert und Zeitpunkt, höchstens 24 Stunden',
         'auth_mode_changes' => 'Wechsel des Anmeldemodus (Core), ohne Personenbezug',
         'user_audit' => 'Protokoll zu Konten, Rollen und Organisationen (bis 2026, nur noch lesen)',

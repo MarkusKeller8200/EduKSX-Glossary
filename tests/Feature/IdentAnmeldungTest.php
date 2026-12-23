@@ -216,8 +216,9 @@ final class IdentAnmeldungTest extends TestCase
         $id = (string) DB::table(Federation::TABLE)->where('account_id', $user->id)->value('id');
         $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.verknuepfungen.0.id', $id)->missing('ident.verknuepfungen.0.subject'));
 
-        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => 'falsch'])->assertSessionHasErrors('ident');
-        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => self::PASSWORD])->assertSessionHasNoErrors();
+        auth()->user()?->forceFill(['two_factor_last_step' => null])->save();   // derselbe Code nochmals
+        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => 'falsch', 'code' => $this->code()])->assertSessionHasErrors('ident');
+        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => self::PASSWORD, 'code' => $this->code()])->assertSessionHasNoErrors();
         $this->assertDatabaseEmpty(Federation::TABLE);
         $this->assertCount(1, $this->securityEvents('identity.unlinked'));
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_LINKED);

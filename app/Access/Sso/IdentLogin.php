@@ -17,7 +17,9 @@ use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Http\Controllers\FederationController;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as IlluminateResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 use Inertia\Inertia;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +51,17 @@ final class IdentLogin
     /** Erprobung auf test: Zeitpunkt der letzten Bestätigung bei Ident */
     public const SESSION_CONFIRMED = 'ident.confirmed';
 
+    /** Adresse zum Abmelden bei Ident für die Hinweisseite, nur bis zu deren Aufruf */
+    private const SESSION_SIGN_OUT = 'ident.sign_out';
+
+    /** Abgewiesene Verknüpfung (Core #453): Grund im Protokoll und Meldung, nie mit Angaben zur anderen Identität oder zum anderen Konto */
+    private const REFUSED = [
+        'already_linked' => ['gehört zu einem anderen Konto', 'Dieses Konto bei EduKSX-Ident ist schon mit einem anderen Konto verknüpft.'],
+        'account_linked' => ['Konto ist schon verknüpft', 'Ihr Konto ist schon mit einem anderen Konto bei EduKSX-Ident verknüpft. Lösen Sie zuerst die bisherige Verknüpfung.'],
+        'relink_not_released' => ['nicht freigegeben', 'Die Benutzerverwaltung hat die bisherige Verknüpfung gelöst. Bitte lassen Sie dort zuerst eine neue Verknüpfung freigeben.'],
+        'link_ambiguous' => ['Verknüpfung ungeklärt', 'Es ist noch nicht geklärt, welche Verknüpfung mit EduKSX-Ident gilt. Bitte wenden Sie sich an die Benutzerverwaltung.'],
+    ];
+
     /** Eingeschaltet und gültig eingerichtet? Eine ungültige Einrichtung blendet den Weg aus (Systemseite nennt den Grund). */
     public static function enabled(): bool
     {
@@ -72,7 +85,8 @@ final class IdentLogin
      * Kennungen aus Ident zu diesem Konto (Core #434), nur aus dessen eigenen Verknüpfungen: Deutet der Core die Konto-ID als
      * Kennung eines anderen Kontos, zählt das nicht.
      *
-     * @return array{subjects: list<string>, unlinked: bool} `unlinked`: Ident ist eingeschaltet, eine Verknüpfung fehlt
+     * @return array{subjects: list<string>, unlinked: bool, ambiguous: bool} `unlinked`: Ident ist eingeschaltet, eine
+     *                                                                        Verknüpfung fehlt; `ambiguous`: Das Konto war einmal mit mehreren Identitäten verknüpft (Core #453)
      */
     public static function references(User $user): array
     {
@@ -80,7 +94,7 @@ final class IdentLogin
         $found = IdentAccounts::of($id);
         $own = $found['linked'] === true && $found['account'] === $id;
 
-        return ['subjects' => $own ? $found['subjects'] : [], 'unlinked' => $found['linked'] !== null && ! $own];
+        return ['subjects' => $own ? $found['subjects'] : [], 'unlinked' => $found['linked'] !== null && ! $own, 'ambiguous' => $found['ambiguous']];
     }
 
     /**
@@ -104,18 +118,45 @@ final class IdentLogin
     }
 
     /**
-     * Verknüpfungen eines Kontos für die Anzeige, ohne Kennung.
+     * Verknüpfungen eines Kontos für die Anzeige, ohne Kennung. `aktuell`: beim eingerichteten Aussteller; andere stammen von
+     * einem früheren oder von der ausgeschalteten Anbindung und lassen sich nur noch lösen (P27 Auflagen 141, 143).
      *
-     * @return list<array{id: string, anbieter: string, seit: string}>
+     * @return list<array{id: string, anbieter: string, seit: string, aktuell: bool}>
      */
     public static function links(User $user): array
     {
-        return array_values(DB::table(Federation::TABLE)->where('account_id', (string) $user->id)->orderBy('linked_at')->get(['id', 'linked_at'])
+        $issuer = self::enabled() ? Federation::provider(self::PROVIDER)?->issuer : null;
+
+        return array_values(DB::table(Federation::TABLE)->where('account_id', (string) $user->id)->orderBy('linked_at')->get(['id', 'issuer', 'linked_at'])
             ->map(fn (object $row): array => [
                 'id' => (string) $row->id,
                 'anbieter' => self::LABEL,
                 'seit' => CarbonImmutable::parse((string) $row->linked_at)->toDateString(),
+                'aktuell' => $row->issuer === $issuer,
             ])->all());
+    }
+
+    /** ID der geltenden Verknüpfung; null ohne. */
+    public static function current(User $user): ?string
+    {
+        return array_column(array_filter(self::links($user), fn (array $link): bool => $link['aktuell']), 'id')[0] ?? null;
+    }
+
+    /**
+     * Hat die Benutzerverwaltung die Verknüpfung gelöst (Core #453, VK4)? Dann braucht eine neue ihre Freigabe.
+     *
+     * @return array{freigegeben_bis: ?string}|null null: nichts gesperrt
+     */
+    public static function relinkBlock(User $user): ?array
+    {
+        $issuer = self::enabled() ? Federation::provider(self::PROVIDER)?->issuer : null;
+        $row = $issuer !== null ? DB::table(IdentityLinks::BLOCKS)->where('issuer', $issuer)->where('account_id', (string) $user->id)->first(['released_until']) : null;
+        if ($row === null) {
+            return null;
+        }
+        $until = $row->released_until !== null ? CarbonImmutable::parse((string) $row->released_until, 'UTC') : null;
+
+        return ['freigegeben_bis' => $until !== null && $until->isFuture() ? $until->toIso8601String() : null];
     }
 
     /** Verknüpfen aus «Mein Konto» erlauben, nachdem die Person ihr Konto bestätigt hat; gilt nur für dieses Konto. */
@@ -167,19 +208,16 @@ final class IdentLogin
             $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
             FederatedSessions::begin($request, $identity);
         }
-        $accountId = IdentityLinks::accountFor($identity);
-        if ($accountId === (string) $user->id) {
-            return redirect('/konto')->with('status', self::LABEL.' ist schon verknüpft.');
-        }
         try {
-            if ($accountId !== null) {
-                throw FederationFailed::because('already_linked');
+            if (IdentityLinks::accountFor($identity) === (string) $user->id) {
+                return redirect('/konto')->with('status', self::LABEL.' ist schon verknüpft.');
             }
-            IdentityLinks::link($identity, (string) $user->id);
-        } catch (FederationFailed) {
-            Audit::log($user, $user, 'identity.linked', ['provider' => self::PROVIDER, 'reason' => 'gehört zu einem anderen Konto'], 'denied');
+            IdentityLinks::link($identity, (string) $user->id);   // höchstens eine je Konto (Core #453), auch gleichzeitig
+        } catch (FederationFailed $e) {
+            [$reason, $message] = self::REFUSED[$e->reason] ?? ['abgewiesen', 'Die Verknüpfung mit EduKSX-Ident hat nicht geklappt. Bitte später nochmals versuchen.'];
+            Audit::log($user, $user, 'identity.linked', ['provider' => self::PROVIDER, 'reason' => $reason], 'denied');
 
-            return redirect('/konto')->withErrors(['ident' => 'Dieses Konto bei '.self::LABEL.' ist schon mit einem anderen Konto verknüpft.']);
+            return redirect('/konto')->withErrors(['ident' => $message]);
         }
         Audit::log($user, $user, 'identity.linked', ['provider' => self::PROVIDER]);
         SecurityNotice::sendTo($user, SecurityNotice::IDENT_LINKED);
@@ -245,12 +283,36 @@ final class IdentLogin
         return $request->session()->get(Federation::SESSION_PROVIDER) === self::PROVIDER;
     }
 
-    /** Abmelden: Core beendet die Sitzung im Glossary, danach folgt die Abmeldung bei Ident (auch bei Aufrufen von Inertia). */
+    /**
+     * Abmelden: Core beendet die Sitzung im Glossary, danach folgt die Abmeldung bei Ident (auch bei Aufrufen von Inertia).
+     * Kann der Core sie dort nicht selbst beenden, antwortet er mit einer Seite statt einer Weiterleitung (Core #456, AB7);
+     * sie erhält hier eine eigene Adresse, weil Inertia nur Weiterleitungen folgt.
+     */
     public static function logout(Request $request): Response
     {
         $response = app(FederationController::class)->logout($request);
 
-        return $request->header('X-Inertia') !== null ? Inertia::location((string) $response->headers->get('Location')) : $response;
+        if ($request->header('X-Inertia') === null) {
+            return $response;
+        }
+        $page = $response instanceof IlluminateResponse ? $response->getOriginalContent() : null;
+        if ($page instanceof View) {
+            $request->session()->put(self::SESSION_SIGN_OUT, (string) $page->getData()['continue']);
+
+            return Inertia::location(route('ident.signed-out'));
+        }
+
+        return Inertia::location((string) $response->headers->get('Location'));
+    }
+
+    /** Hinweisseite nach dem Abmelden, solange die Sitzung bei Ident offen sein kann; ohne solche Abmeldung zur Startseite. */
+    public static function signedOut(Request $request): Response
+    {
+        $continue = $request->session()->pull(self::SESSION_SIGN_OUT);
+
+        return is_string($continue)
+            ? response()->view('auth.ident-logout', ['continue' => $continue, 'home' => url('/')])->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'no-store, private')
+            : redirect('/');
     }
 
     /** Wartende Verknüpfung verwerfen und bei Ident abmelden; ohne wartende Verknüpfung geschieht nichts. */

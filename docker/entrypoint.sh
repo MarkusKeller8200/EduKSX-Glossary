@@ -80,7 +80,19 @@ else
     # SQLite-Datei anlegen, falls neu; vor dem Umbau eine Sicherung (eine Datei, konsistent über sqlite3 .backup).
     DB="${DB_DATABASE:-storage/app/database/glossary.sqlite}"
     if [ -s "$DB" ]; then
-        sqlite3 "$DB" ".backup 'storage/app/backups/vor-update-$(date -u +%Y%m%dT%H%M%SZ).sqlite'" || echo "[glossary] Sicherung fehlgeschlagen"
+        COPY="storage/app/backups/vor-update-$(date -u +%Y%m%dT%H%M%SZ).sqlite"
+        if sqlite3 "$DB" ".backup '$COPY'"; then
+            # ohne Sitzungen und Cache wie im Dump (P27 Auflage 142): Dort liegen verschlüsselte Token von EduKSX-Ident, die
+            # die Sitzung nie überdauern dürfen. Eine fehlende Tabelle (älterer Stand) ist kein Fehler.
+            for table in cache cache_locks sessions federation_logout_marks; do
+                if [ -n "$(sqlite3 "$COPY" "select 1 from sqlite_master where type = 'table' and name = '$table'")" ]; then
+                    sqlite3 "$COPY" "delete from $table"
+                fi
+            done
+            sqlite3 "$COPY" "vacuum"
+        else
+            echo "[glossary] Sicherung fehlgeschlagen"
+        fi
         # nur die letzten 10 Sicherungen behalten
         ls -1t storage/app/backups/vor-update-*.sqlite 2>/dev/null | tail -n +11 | xargs -r rm -f
     else

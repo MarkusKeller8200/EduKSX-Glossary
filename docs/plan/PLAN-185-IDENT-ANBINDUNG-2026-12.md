@@ -115,16 +115,18 @@ Vorbereitung:
 | E4  | «Bei EduKSX-Ident bestätigen», nur mit Passwort                                             | Hinweis, dass die Bestätigung nicht geklappt hat; die Sitzung bleibt | Core #402, #405 | 🟢 Erledigt |
 | E5  | Nach E4 in Zitadel die Ereignisse der Person ansehen                                        | Das neue Refresh-Token ist widerrufen, das frühere nicht             | Core #405       | 🟢 Erledigt |
 | E6  | Abmelden, danach die Ereignisse in Zitadel ansehen                                          | Auch das frühere Refresh-Token ist widerrufen                        | Core #405       | 🟢 Erledigt |
-| E7  | Alle Testpersonen abmelden, Schalter entfernen, in Zitadel übrige Refresh-Tokens widerrufen | Systemseite ohne Eintrag «Erprobung»                                 | –               | In Arbeit   |
+| E7  | Alle Testpersonen abmelden, Schalter entfernen, in Zitadel übrige Refresh-Tokens widerrufen | Systemseite ohne Eintrag «Erprobung»                                 | –               | 🟢 Erledigt |
 
 Ergebnis vom 23.12.2026 (Glossary 0.24.0-beta.2 mit Core 0.11.0-beta.1, Zitadel 4.22.1), gelesen aus den Ereignissen beider Seiten:
 
 - E1 bis E6 bestanden, der zweite Faktor war ein Passkey. Passwort mit Code aus einer Authenticator-App ist **nicht** geprüft (Offen).
 - Nach einer gelungenen Bestätigung widerruft der Core das frühere Refresh-Token und behält das neue.
-- E7: Schalter auf test entfernt. Offen ist das Aufräumen in Zitadel.
+- E7: Schalter auf test entfernt, das übrige Refresh-Token ist abgelaufen.
 - Befunde: Passwortfelder nannten nicht, welches Passwort gemeint ist (#807, 🟢 Erledigt). Ein Konto liess sich mit zwei
-  Personen aus Ident verknüpfen (EduKSX-Core #453, Offen). Vor dem Verknüpfen ist das Ident-Konto nicht sichtbar (#808,
-  wartet auf EduKSX-Core #455, Offen). Beim Abmelden verlangt Ident noch einen Klick (EduKSX-Core #456, `triage`, Offen).
+  Personen aus Ident verknüpfen (EduKSX-Core #453, übernommen mit
+  0.11.0-beta.5, Im Test). Vor dem Verknüpfen ist das Ident-Konto nicht sichtbar (#808,
+  wartet auf EduKSX-Core #455, Offen). Beim Abmelden verlangt Ident noch einen Klick (EduKSX-Core #456, übernommen mit
+  0.11.0-beta.5, Im Test; wirkt nur mit der Anbieterart `ident`).
 
 Vor der regulären Art `ident` (Etappe 2, #186): Endet eine Sitzung durch die Verwaltung, einen Passwortwechsel oder den
 Notfall-Befehl, bleibt das Refresh-Token bei Ident bis zum Ablauf gültig (P23, Auflage 121).
