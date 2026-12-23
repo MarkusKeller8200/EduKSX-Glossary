@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Sso\IdentRoles;
 use App\Access\Sso\IdentSessions;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
@@ -238,6 +239,10 @@ final class AccountManager
         }
         if ($target->isDeveloper() && ! $actor->isDeveloper()) {
             throw new AccessDenied('Developer-Konten verwaltet nur ein Developer oder der Serverbefehl.');
+        }
+        // Rechte aus Ident sind ohne Sitzung der Person nicht bekannt: Es gilt der strengere Weg (#186, MX14, Auflage 129)
+        if (IdentRoles::linked($target) && ! $actor->isDeveloper()) {
+            throw new AccessDenied('Dieses Konto ist mit EduKSX-Ident verknüpft. Verwalten kann es hier nur, wer auch zum Plattformbetrieb gehört, oder der Serverbefehl.');
         }
         if (array_diff($target->permissions(), $actor->permissions()) !== []) {
             throw new AccessDenied('Das Konto hat Rechte ausserhalb der eigenen Befugnis.');

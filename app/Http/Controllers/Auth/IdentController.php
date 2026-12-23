@@ -103,7 +103,7 @@ class IdentController extends Controller
                 : 'Die Verknüpfung liess sich nicht lösen. Bitte später nochmals versuchen.']);
         }
         SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED);
-        if (IdentLogin::session($request)) {
+        if (IdentLogin::signsOut($request)) {
             return IdentLogin::logout($request);   // diese Sitzung stammt aus der Verknüpfung; auch bei Ident abmelden
         }
 

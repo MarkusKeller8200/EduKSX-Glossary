@@ -19,18 +19,50 @@ use Throwable;
  */
 final class IdentSessions
 {
+    /** So lange darf der Widerruf der Sitzungen eines Kontos höchstens dauern. */
+    private const SECONDS = 20;
+
     public static function end(string $userId, ?string $exceptSession = null): int
     {
-        return self::endWhere(fn (Builder $q): Builder => $q->where('user_id', $userId)->when($exceptSession !== null, fn (Builder $b) => $b->where('id', '!=', $exceptSession)));
+        $result = self::endWhere(fn (Builder $q): Builder => $q->where('user_id', $userId)->when($exceptSession !== null, fn (Builder $b) => $b->where('id', '!=', $exceptSession)));
+        self::revokeAll($result['handles'], self::SECONDS);
+
+        return $result['ended'];
     }
 
-    public static function endAll(): int
+    /**
+     * Notfall: alle Sitzungen beenden. Der Widerruf bei Ident kommt getrennt und zuletzt, weil er je Sitzung einen Aufruf
+     * braucht und Ident gerade nicht antworten könnte.
+     *
+     * @return array{ended: int, handles: list<string>}
+     */
+    public static function endAll(): array
     {
         return self::endWhere(fn (Builder $q): Builder => $q);
     }
 
-    /** @param  callable(Builder): Builder  $only */
-    private static function endWhere(callable $only): int
+    /**
+     * @param  list<string>  $handles
+     * @return int Anzahl, für die die Zeit nicht reichte; diese Token laufen bei Ident von selbst ab
+     */
+    public static function revokeAll(array $handles, int $seconds): int
+    {
+        $until = microtime(true) + $seconds;
+        foreach ($handles as $i => $handle) {
+            if (microtime(true) >= $until) {
+                return count($handles) - $i;
+            }
+            self::revoke($handle);
+        }
+
+        return 0;
+    }
+
+    /**
+     * @param  callable(Builder): Builder  $only
+     * @return array{ended: int, handles: list<string>}
+     */
+    private static function endWhere(callable $only): array
     {
         $sessions = fn (): Builder => $only(DB::connection(config('session.connection'))->table((string) config('session.table', 'sessions')));
         $handles = [];
@@ -42,12 +74,8 @@ final class IdentSessions
                 }
             }
         }
-        $ended = $sessions()->delete();
-        foreach ($handles as $handle) {
-            self::revoke($handle);
-        }
 
-        return $ended;
+        return ['ended' => $sessions()->delete(), 'handles' => $handles];
     }
 
     private static function handle(string $payload): ?string

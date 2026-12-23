@@ -123,7 +123,7 @@ final class ProposalService
         // Organisations-Admins und Servicekonten gehen direkt in die Moderation
         $member = $service === null ? app(OrganizationService::class)->membershipOf($user) : null;
         $member = $member !== null && $member->isActive() ? $member : null;
-        $status = $member !== null && ! $member->isAdmin() ? Proposal::ORG_REVIEW : 'submitted';
+        $status = $member !== null && ! app(OrganizationService::class)->isAdmin($user, $member->organization) ? Proposal::ORG_REVIEW : 'submitted';
 
         return DB::transaction(function () use ($term, $values, $reason, $user, $service, $source, $base, $label, $member, $status): Proposal {
             $proposal = Proposal::query()->create([

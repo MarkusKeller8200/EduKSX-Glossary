@@ -2,6 +2,7 @@
 
 namespace App\Access\Sso;
 
+use App\Access\Audit;
 use App\Models\OrganizationMember;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class IdentLinkEffects
 {
+    /** Die Aufgabe als Organisations-Admin ruht ab jetzt; Ziel ist das Konto, ohne Kennung aus Ident. */
+    public const DORMANT = 'organization.admin_dormant';
+
     public static function handle(IdentityLinkChanged $event): void
     {
         if ($event->linked && IdentRoles::enabled() && IdentAccounts::isIdentIssuer($event->issuer)) {
@@ -36,20 +40,15 @@ final class IdentLinkEffects
     }
 
     /**
-     * Nach dem Zurückspielen: Wer sich seit der Sicherung verknüpft hat, dessen Organisations-Admin ruht wieder, auch wenn
-     * die Verknüpfung inzwischen gelöst ist (Auflage 131). Wurde er seither neu ernannt, bestätigt ihn ein anderer erneut.
+     * Nach dem Zurückspielen: Was seit der Sicherung laut Sicherheitsprotokoll ruht, ruht wieder, auch wenn die Verknüpfung
+     * inzwischen gelöst oder der Schalter aus ist (Auflage 131). Wurde jemand seither neu ernannt, bestätigt ein anderer erneut.
      */
     public static function restSince(CarbonImmutable $since): int
     {
-        if (! IdentRoles::enabled()) {
-            return 0;
-        }
-        $accounts = DB::table('security_events')->where('result', 'ok')->whereIn('action', ['identity.linked', 'identity.unlinked'])->whereNotNull('target_id')
-            ->where('occurred_at', '>=', $since->utc()->toDateTimeString())->get(['target_id', 'details'])
-            ->filter(fn (object $e): bool => str_contains((string) $e->details, '"'.IdentLogin::PROVIDER.'"'))
-            ->map(fn (object $e): string => (string) $e->target_id);
+        $accounts = DB::table('security_events')->where('action', self::DORMANT)->whereNotNull('target_id')
+            ->where('occurred_at', '>=', $since->utc()->toDateTimeString())->distinct()->pluck('target_id')->map(strval(...));
 
-        return self::rest(array_values($accounts->unique()->all()));
+        return self::rest(array_values($accounts->all()));
     }
 
     /**
@@ -75,8 +74,14 @@ final class IdentLinkEffects
     {
         $count = 0;
         foreach (array_chunk($accounts, 500) as $chunk) {
-            $count += OrganizationMember::query()->whereIn('user_id', $chunk)->where('role', OrganizationMember::ADMIN)->whereNull('admin_dormant_at')
-                ->update(['admin_dormant_at' => now()]);
+            $members = OrganizationMember::query()->with('user')->whereIn('user_id', $chunk)->where('role', OrganizationMember::ADMIN)->whereNull('admin_dormant_at')->get();
+            foreach ($members as $member) {
+                DB::transaction(function () use ($member): void {
+                    OrganizationMember::query()->whereKey($member->id)->update(['admin_dormant_at' => now()]);
+                    Audit::log(null, $member->user, self::DORMANT, ['organization_id' => $member->organization_id], 'ok', 'System');   // MX16
+                });
+                $count++;
+            }
         }
 
         return $count;

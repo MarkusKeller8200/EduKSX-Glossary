@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Service\ServiceAccountManager;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentRoles;
 use App\Data\PersonalData;
 use App\Mail\ServiceResponsibleLostNotice;
+use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Organizations\OrganizationService;
 use App\Support\GlossarySystemChecks;
@@ -16,12 +18,15 @@ use EduKSX\Core\Access\AccessSession;
 use EduKSX\Core\Access\IdentClaims;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Access\LocalStanding;
+use EduKSX\Core\Access\ManifestReleases;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Service\ServiceAccountResponsibleLost;
+use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 use Tests\WithIdentRoles;
@@ -260,6 +265,114 @@ final class IdentRollenTest extends TestCase
 
         $this->expectException(AccessDenied::class);
         app(OrganizationService::class)->resetTwoFactor($admin, $member);
+    }
+
+    /** Auflage 129: Rechte aus Ident sind unbekannt; ein verknüpftes Konto verwaltet nur der Plattformbetrieb. */
+    public function test_verknuepftes_konto_verwaltet_nur_der_betrieb(): void
+    {
+        IdentTransitions::connect();
+        $manager = $this->person(twoFactor: true);
+        $this->localPlatformRole($manager, 'user_manager');
+        $operator = $this->person('betrieb@schule.example', true);
+        $this->localPlatformRole($operator, 'operator');
+        $this->localPlatformRole($operator, 'user_manager');
+        $target = $this->person('noe@schule.example', true);
+        $session = [StepUp::SESSION => now()->getTimestamp()];
+        $this->actingAs($manager->fresh())->withSession($session)->get('/konto');
+        $this->assertTrue(AccountManager::mayManage(auth()->user(), $target));
+        $this->linkIdent($target);
+        $this->assertFalse(AccountManager::mayManage(auth()->user(), $target));
+        $this->actingAs($operator->fresh())->withSession($session)->get('/konto');
+        $this->assertTrue(auth()->user()->isDeveloper());
+        $this->assertTrue(AccountManager::mayManage(auth()->user(), $target));
+    }
+
+    /** Ein abgewiesenes Verknüpfen nimmt der lokalen Sitzung nichts; Abmelden beendet auch die Sitzung bei Ident. */
+    public function test_abgewiesenes_verknuepfen_laesst_lokale_rollen(): void
+    {
+        $this->linkIdent($this->person('fremd@schule.example'));
+        $user = $this->person(twoFactor: true);
+        $this->localPlatformRole($user, 'moderator');
+        $this->actingAs($user)->withSession([StepUp::SESSION => now()->getTimestamp()]);
+        $location = (string) $this->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD, 'code' => Totp::code(self::TOTP_SECRET)], ['X-Inertia' => 'true'])->headers->get('X-Inertia-Location');
+        $this->get($this->ident->authorize($location))->assertRedirect('/konto')->assertSessionHasErrors('ident');
+
+        $this->actingAs($user->fresh())->get('/admin/vorschlaege')->assertOk()->assertInertia(fn (Assert $p) => $p->where('identHinweis', null)->where('auth.can.moderate', true));
+        $this->post('/abmelden')->assertOk()->assertSee(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        $this->assertGuest();
+    }
+
+    /** Befund der Prüfung: Eine Organisation bleibt nie ohne Mitglied zurück. */
+    public function test_ruhender_einziger_admin_nimmt_die_organisation_mit(): void
+    {
+        foreach (['austritt', 'loeschung'] as $way) {
+            $user = $this->person($way.'@schule.example');
+            $organization = $this->organization($user, name: 'Schule '.$way);
+            $this->linkIdent($user, 'fake-sub-'.$way);
+            IdentLinkEffects::restAll();
+            $this->assertCount(1, DB::table('security_events')->where('action', 'organization.admin_dormant')->where('target_id', $user->id)->get());
+            $way === 'austritt' ? app(OrganizationService::class)->leave($user) : $user->delete();
+            $this->assertNull(Organization::query()->find($organization->id), $way);
+        }
+    }
+
+    /** Vor dem täglichen Lauf: Ein schon verknüpfter Organisations-Admin hat sofort keine Rechte mehr. */
+    public function test_verknuepfter_admin_ohne_vermerk_hat_keine_rechte(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $other = $this->person('noe@schule.example');
+        $organization = $this->organization($user);
+        $organization->members()->create(['user_id' => $other->id, 'role' => 'member', 'status' => 'active']);
+        $this->linkIdent($user);
+        $this->assertNull(app(ServiceAccountManager::class)->adminOrganization($user));
+        $this->actingAs($user)->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.admin', false)->where('mitglieder.0.email', null)->where('mitglieder.1.email', null));
+    }
+
+    /** MX16: Die Anmeldung mit Passwort steht beim verknüpften Konto im Protokoll, sonst nicht. */
+    public function test_lokale_anmeldung_steht_im_protokoll(): void
+    {
+        $user = $this->person();
+        $this->post('/anmelden', ['email' => $user->email, 'password' => self::PASSWORD]);
+        $this->assertAuthenticatedAs($user);
+        $this->assertCount(0, $this->securityEvents('auth.local_login_linked'));
+        $this->post('/abmelden');
+        $this->linkIdent($user);
+        $this->post('/anmelden', ['email' => $user->email, 'password' => self::PASSWORD]);
+        $this->assertCount(1, $this->securityEvents('auth.local_login_linked'));
+    }
+
+    /** Rollen einer Organisation aus dem Token gelten nur, wenn das Glossary sie führt. */
+    public function test_rollen_der_organisation_aus_dem_token(): void
+    {
+        $user = $this->person();
+        $other = $this->person('noe@schule.example', true);
+        $organization = $this->organization($other, $this->ident->organization);
+        $organization->members()->create(['user_id' => $user->id, 'role' => 'member', 'status' => 'active']);
+        $this->linkIdent($user);
+        $this->ident->roles['glossary'] = [['role' => 'org_service_manager', 'scopes' => ['organization' => $this->ident->organization], 'inherited' => false,
+            'assignment' => (string) Str::uuid7(), 'source_role' => 'org_admin',
+            'valid_until' => now('UTC')->addMonths(3)->format('Y-m-d\TH:i:s\Z')]];
+        ManifestReleases::baseline($this->ident->organization, 'GS-2026-1');   // freigegebener Stand der Rechte
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->freshRequest();
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('auth.can.service-tokens', true)->missing('auth.can.moderate'));
+
+        $organization->forceFill(['platform_id' => null])->save();
+        $this->freshRequest();
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->missing('auth.can.service-tokens'));
+    }
+
+    /** Auflagen 88, 132: Im Notfall zuerst alles beenden, dann widerrufen. */
+    public function test_notfallbefehl_widerruft_zuletzt(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent('/anmelden/extern/ident');
+        DB::table('sessions')->insert(['id' => 'andere-stelle', 'user_id' => $user->id, 'payload' => base64_encode((string) json_encode(session()->all())), 'last_activity' => now()->getTimestamp()]);
+        config(['session.driver' => 'database']);
+        $this->artisan('glossary:sitzungen-beenden', ['--ausfuehren' => true, '--grund' => 'Übung'])->expectsOutputToContain('widerrufen')->assertSuccessful();
+        $this->assertCount(1, $this->ident->revoked);
+        $this->assertSame(0, DB::table('sessions')->count());
     }
 
     /** Auflage 129: Wer nur über Ident verwaltet, zählt nicht als letztes Konto der Verwaltung im Glossary. */

@@ -25,7 +25,7 @@ final class PersonalData
     public const OTHER = 'andere Person';
 
     /** Spaltennamen, die auf ein Konto verweisen. */
-    private const REFERENCE = '/^(user_id|actor_id|author_id|target_user_id|responsible_user_id)$|_by_id$/';
+    private const REFERENCE = '/^(user_id|actor_id|author_id|target_user_id|responsible_user_id|responsible_proposed_id)$|_by_id$/';
 
     /**
      * Tabellen mit eigener Auswahl: Im Sicherheitsprotokoll des Core steht das Ziel als Art und ID (`target_type`,

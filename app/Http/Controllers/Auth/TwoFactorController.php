@@ -81,6 +81,7 @@ class TwoFactorController extends Controller
         $request->session()->forget('login.id');
         Auth::login($user);
         $request->session()->regenerate();
+        IdentRoles::signedInLocally($user);
         // Anmeldung mit zweitem Faktor zählt als erste Bestätigung (Step-up des Core; Claim der Rechte, #682 Auflage 74)
         StepUp::confirmed($request);
         IdentLogin::completed($request, $user);

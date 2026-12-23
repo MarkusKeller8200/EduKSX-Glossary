@@ -48,9 +48,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Auch die Kopie der Datenbank vor jedem Start ist ohne Sitzungen und Cache. Eine laufende Replikation der ganzen Datei
   (Litestream) ist vor Etappe 2 zu klären, **OFFEN**. Beim
   Abmelden, beim Lösen der Verknüpfung, beim Einrichten des eigenen zweiten Faktors und beim Löschen des eigenen Kontos
-  widerruft das Glossary das Token bei Ident, soweit der Eintrag noch besteht. Beendet eine andere Stelle die Sitzung
-  (Verwaltung, Passwortwechsel, Notfall), wird der Eintrag unlesbar und läuft ab; das Token gilt bei Ident bis zu dessen
-  Ablauf. Nur auf test und nur mit erfundenen Personen.
+  widerruft das Glossary das Token bei Ident, soweit der Eintrag noch besteht. Dasselbe gilt, wenn eine andere Stelle die
+  Sitzung beendet (Verwaltung, Passwortwechsel, Notfall). Antwortet Ident nicht, läuft das Token dort von selbst ab. Nur auf test und nur mit erfundenen Personen.
 - **Rollen aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Mit `GLOSSARY_IDENT_ROLLEN` hält das Glossary je
   Sitzung über Ident dieselben Angaben wie in der Erprobung verschlüsselt im Cache, höchstens für die eingestellte
   Sitzungsdauer: Kennung, Zeitangaben, Ergebnis des zweiten Faktors, Rollen für das Glossary mit Kennung der Zuweisung,
@@ -59,7 +58,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   löscht den Eintrag danach. Von Ident holt es den Sperrstand (Kennungen und Zeitpunkte gesperrter Konten und Zuweisungen),
   nie Namen. Ruhende lokale Rollen und der Zeitpunkt, seit dem die Aufgabe als Organisations-Admin ruht, stehen in der
   Datenherausgabe; ruhende Zuweisungen enden nach 12 Monaten. Fehlt einem Servicekonto die verantwortliche Person, geht eine
-  Mail ohne deren Namen an den Plattformbetrieb. Die laufende Replikation der ganzen Datei (Litestream) bleibt vor dem Einschalten
+  Mail ohne deren Namen an den Plattformbetrieb. Beginn des Ruhens und lokale Anmeldung verknüpfter Konten stehen ohne
+  Kennung aus Ident 1 Jahr im Sicherheitsprotokoll. Vor dem Ausschalten enden alle Sitzungen, damit die Token widerrufen sind. Die laufende Replikation der ganzen Datei (Litestream) bleibt vor dem Einschalten
   auf prod zu klären, **OFFEN**.
 
 ## 2. Aufbewahrung und Löschung

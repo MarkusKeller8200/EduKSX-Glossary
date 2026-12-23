@@ -324,11 +324,13 @@ final class CoreAccess
      */
     private static function permissionsFromIdent(): array
     {
+        // nur prüfen, was eine Rolle im Token überhaupt enthält: Jede Prüfung liest den Sperrstand
+        $granted = self::abilitiesInToken();
         $out = [];
-        foreach (Manifest::PERMISSIONS as $permission => $abilities) {
+        foreach ($granted === [] ? [] : Manifest::PERMISSIONS as $permission => $abilities) {
             $abilities = in_array($permission, Manifest::OPERATOR_PERMISSIONS, true) ? [Manifest::OPERATOR_ABILITY] : $abilities;
             foreach ($abilities as $ability) {
-                if (AccessGates::shows($ability)) {
+                if (in_array($ability, $granted, true) && AccessGates::shows($ability)) {
                     $out[] = $permission;
                     break;
                 }
@@ -336,6 +338,22 @@ final class CoreAccess
         }
 
         return $out;
+    }
+
+    /** @return list<string> Rechte aus den Rollen im Token, vor jeder Prüfung */
+    private static function abilitiesInToken(): array
+    {
+        /** @var array<string, list<string>> $roles */
+        $roles = (array) config('eduksx.access.roles', Manifest::ROLES);
+        $out = [];
+        foreach ([AccessGates::ROLE_CLAIM, AccessGates::PLATFORM_CLAIM] as $key) {
+            $claim = request()->attributes->get($key);
+            foreach ($claim instanceof RoleClaim || $claim instanceof PlatformClaim ? $claim->entries : [] as $entry) {
+                array_push($out, ...($roles[$entry->role] ?? []));
+            }
+        }
+
+        return array_values(array_unique($out));
     }
 
     /** Zweiter Faktor vorhanden: in einer Sitzung über Ident der dort belegte, sonst der eigene. */

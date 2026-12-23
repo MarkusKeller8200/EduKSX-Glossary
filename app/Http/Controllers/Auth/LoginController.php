@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\PasswordPolicy;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
 use App\Access\Sso\MicrosoftLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -95,6 +96,7 @@ class LoginController extends Controller
         // ohne «Angemeldet bleiben» (#699): die Sitzung endet nach den Regeln von SessionTimeout (eduksx/core)
         Auth::login($user);
         $request->session()->regenerate();
+        IdentRoles::signedInLocally($user);
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
         $response = $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect()->intended('/');
@@ -105,7 +107,7 @@ class LoginController extends Controller
     public function destroy(Request $request): SymfonyResponse
     {
         // Mit Ident angemeldet (#185): Core beendet zuerst die Sitzung hier (und protokolliert), dann folgt Ident
-        if (IdentLogin::session($request)) {
+        if (IdentLogin::signsOut($request)) {
             return IdentLogin::logout($request);
         }
         Auth::guard('web')->logout();

@@ -6,7 +6,9 @@ use App\Access\CoreAccess;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
+use App\Models\Category;
 use App\Models\Organization;
+use App\Models\User;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Federation\Federation;
@@ -128,9 +130,18 @@ final class GlossarySystemChecks
         $checks = [AccessState::besideRefused()
             ? SystemCheck::error('Dienste', $name, 'Lokale Rollen gelten nicht, solange für den Betrieb etwas fehlt: '.implode('; ', AccessState::besideProblems()).'.')
             : SystemCheck::ok('Dienste', $name, 'eingeschaltet')];
-        $orphaned = Organization::query()->whereHas('members')->whereDoesntHave('members', fn ($q) => $q->effectiveAdmins())->count();
+        $orphaned = Organization::query()->whereDoesntHave('members', fn ($q) => $q->effectiveAdmins())->count();
         if ($orphaned > 0) {
             $checks[] = SystemCheck::warning('Dienste', 'Organisationen ohne Organisations-Admin', $orphaned.': Die Organisations-Admins sind mit EduKSX-Ident verknüpft, ihre Aufgabe im Glossary ruht. Die Organisation lässt sich zurzeit nicht verwalten.');
+        }
+
+        $unknown = Category::query()->whereNotNull('sponsor_id')->distinct()->pluck('sponsor_id')
+            ->filter(fn ($id): bool => ($sponsor = User::query()->find((string) $id)) !== null && IdentRoles::linked($sponsor))->count();
+        if ($unknown > 0) {
+            $checks[] = SystemCheck::warning('Dienste', 'Patenschaften verknüpfter Konten', $unknown.': Ob diese Paten Begriffe bearbeiten dürfen, ist nur in ihrer Sitzung über EduKSX-Ident bekannt. Sie erhalten keine Hinweise auf fällige Prüfungen.');
+        }
+        if (trim((string) config('glossary.operations_email', '')) === '') {
+            $checks[] = SystemCheck::warning('Dienste', 'Postfach des Plattformbetriebs', 'GLOSSARY_BETRIEB_EMAIL fehlt. Meldungen zu Servicekonten ohne verantwortliche Person erreichen sonst nur Konten mit lokaler Betriebsrolle.');
         }
 
         return $checks;

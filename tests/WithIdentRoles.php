@@ -82,9 +82,9 @@ trait WithIdentRoles
         return $this->userWithRoles([Role::USER], $email, $twoFactor);
     }
 
-    protected function organization(User $admin, ?string $platformId = null): Organization
+    protected function organization(User $admin, ?string $platformId = null, string $name = 'Schule Beispiel'): Organization
     {
-        $organization = Organization::query()->create(['name' => 'Schule Beispiel', 'created_by_id' => $admin->id]);
+        $organization = Organization::query()->create(['name' => $name, 'created_by_id' => $admin->id]);
         $organization->forceFill(['platform_id' => $platformId])->save();
         $organization->members()->create(['user_id' => $admin->id, 'role' => 'admin', 'status' => 'active']);
 

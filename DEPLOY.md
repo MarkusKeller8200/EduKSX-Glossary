@@ -219,7 +219,7 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 
 **Rollen aus EduKSX-Ident einschalten** (#186, Status: Offen, zuerst auf test):
 
-1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Manifest des Glossary und Zuweisungen in Ident. Mindestens
+1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Manifest des Glossary und Zuweisungen in Ident. Mindestens
    zwei Personen der Verwaltung haben ihre Rolle dort und sind verknüpft: Lokale Rollen, die nur Ident vergibt, enden 30 Tage
    nach dem Einschalten.
 2. Jeder einzige Organisations-Admin mit verknüpftem Konto ernennt vorher ein anderes Mitglied; seine Aufgabe ruht danach.
@@ -227,7 +227,8 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
    wirken lokale Rollen neben Ident nicht. `php artisan eduksx:zugriffsstand --status` nennt, was fehlt.
 4. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten, Systemseite prüfen, danach alle
    Sitzungen beenden.
-5. Zurück: Schalter auf `false`, neu starten, alle Sitzungen beenden. Ruhende Rollen bleiben ruhend.
+5. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
+   nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend.
 
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 

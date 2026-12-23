@@ -671,7 +671,19 @@ final class OrganizationService
                     : 'Als einziges Mitglied die Organisation löschen statt austreten.');
             }
         }, ['organization_id' => $member->organization_id]);
+        if ($this->leavingDissolves($member)) {
+            Audit::log($user, null, 'organization.deleted', ['organization_id' => $member->organization_id]);
+            $this->dissolve($member->organization);
+
+            return;
+        }
         $this->drop($member);
+    }
+
+    /** Ein ruhender Organisations-Admin ohne weitere Mitglieder nimmt die Organisation mit: Niemand könnte sie mehr löschen (#186). */
+    public function leavingDissolves(OrganizationMember $member): bool
+    {
+        return $member->isDormantAdmin() && ! OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists();
     }
 
     /**
@@ -716,6 +728,11 @@ final class OrganizationService
             return;
         }
         $service = app(self::class);
+        if ($service->leavingDissolves($member)) {
+            $service->dissolve($member->organization);
+
+            return;
+        }
         if ($member->isAdmin() && ! $service->otherAdminRemains($member)) {
             $others = OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->with('user')
                 ->orderByRaw("case when status = 'active' then 0 else 1 end")->orderBy('created_at')->orderBy('id')->get();

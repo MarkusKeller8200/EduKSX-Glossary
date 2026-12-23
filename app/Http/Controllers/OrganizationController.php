@@ -37,7 +37,7 @@ class OrganizationController extends Controller
         $user = $this->currentUser($request);
         $member = $this->organizations->membershipOf($user);
         $organization = $member?->organization;
-        $admin = $member !== null && $member->isAdmin() && $member->isActive();
+        $admin = $member !== null && $this->organizations->isAdmin($user, $member->organization);
 
         $props = [
             'organisation' => null,
@@ -79,6 +79,8 @@ class OrganizationController extends Controller
             'rolle' => $member->roleLabel(),
             'gesperrt' => ! $member->isActive(),
             'admin' => $admin,
+            // ruhender Organisations-Admin ohne weitere Mitglieder: Der Austritt löscht die Organisation (#186)
+            'austritt_loescht' => $this->organizations->leavingDissolves($member),
             'zwei_faktor' => $user->hasTwoFactor(),
             'gegruendet' => $organization->created_at?->toDateString(),
             // RO14 SG6: Kennzeichen und Sperre durch die Plattform

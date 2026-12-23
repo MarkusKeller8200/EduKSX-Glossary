@@ -720,7 +720,9 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
                     ? 'Die Anmeldung mit EduKSX-Ident ist ausgeschaltet. Sie können die bestehende Verknüpfung lösen; danach melden Sie sich neu an.'
                     : aktuell
                       ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden. Ein Konto ist mit höchstens einem Konto bei EduKSX-Ident verknüpft. Nach dem Lösen enden Ihre Sitzungen über EduKSX-Ident.'
-                      : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
+                      : ident.rollen
+                        ? 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden Ihre Kennung bei EduKSX-Ident und der Zeitpunkt, für die Dauer einer Anmeldung zudem verschlüsselt Ihre Rollen, der Nachweis des zweiten Faktors und die Token. Dafür melden Sie sich bei EduKSX-Ident neu an.'
+                        : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
             </p>
             {ident.moeglich && ident.rollen ? (
                 <p className="mt-2 text-sm">

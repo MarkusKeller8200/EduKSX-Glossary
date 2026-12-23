@@ -11,6 +11,7 @@ use EduKSX\Core\Access\IdentClaims;
 use EduKSX\Core\Access\LocalStanding;
 use EduKSX\Core\Access\PlatformClaim;
 use EduKSX\Core\Access\RoleClaim;
+use EduKSX\Core\Federation\AuthMode;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
 
@@ -62,6 +63,14 @@ final class IdentRoles
     public static function linked(User $user): bool
     {
         return self::enabled() && LocalStanding::isLinked((string) $user->id);
+    }
+
+    /** Lokale Anmeldung (Passwort, Microsoft) abgeschlossen: bei einem verknüpften Konto ins Sicherheitsprotokoll (MX16). */
+    public static function signedInLocally(User $user): void
+    {
+        if (self::linked($user) && ! self::session($user)) {
+            AuthMode::localLoginSucceeded($user);
+        }
     }
 
     /** Lässt sich die Bestätigung bei Ident für diese Sitzung verlangen? */

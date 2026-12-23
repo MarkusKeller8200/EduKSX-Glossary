@@ -43,6 +43,9 @@ final class IdentLogin
     /** Bestätigte Verknüpfung aus «Mein Konto»: Konto-ID und Ablauf */
     private const SESSION_LINK = 'ident.link';
 
+    /** Sitzung bei Ident offen, hier aber lokal angemeldet (abgewiesenes Verknüpfen). */
+    private const SESSION_OPEN = 'ident.open';
+
     /** Anmeldung mit Ident wartet auf den eigenen zweiten Faktor */
     private const SESSION_PENDING = 'ident.pending';
 
@@ -203,7 +206,11 @@ final class IdentLogin
                 return redirect('/konto');
             }
             // dieselbe Person meldet sich neu bei Ident an, damit deren Rollen gelten (MX4, MX5)
-            if (IdentityLinks::accountFor($identity) !== (string) $user->id) {
+            $linked = IdentityLinks::accountFor($identity);
+            if ($linked === null) {
+                return redirect('/konto')->withErrors(['ident' => 'Die Bestätigung ist abgelaufen. Bitte das Verknüpfen neu starten.']);
+            }
+            if ($linked !== (string) $user->id) {
                 return redirect('/konto')->withErrors(['ident' => 'Bei EduKSX-Ident ist ein anderes Konto angemeldet. Melden Sie sich zuerst hier und dort ab.']);
             }
         }
@@ -218,7 +225,8 @@ final class IdentLogin
     {
         // Bei Ident ist jetzt eine Sitzung offen: Abmelden muss auch sie beenden, sonst bliebe sie auf einem geteilten Gerät
         // zurück (P24, Auflage 123). Umgekehrt beendet das Abmelden bei Ident diese Sitzung.
-        if (self::session($request)) {
+        $local = ! self::session($request);
+        if (! $local) {
             FederatedSessions::extend($request, $identity);
         } else {
             $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
@@ -232,10 +240,18 @@ final class IdentLogin
 
                 return redirect('/konto')->with('status', self::LABEL.' ist schon verknüpft.');
             }
+            // seit dem Start könnte der zweite Organisations-Admin weggefallen sein
+            $blocked = IdentLinkEffects::blocksLinking($user);
+            if ($blocked !== null) {
+                self::keepLocal($request, $local);
+
+                return redirect('/konto')->withErrors(['ident' => $blocked]);
+            }
             IdentityLinks::link($identity, (string) $user->id);   // höchstens eine je Konto (Core #453), auch gleichzeitig
         } catch (FederationFailed $e) {
             [$reason, $message] = self::REFUSED[$e->reason] ?? ['abgewiesen', 'Die Verknüpfung mit EduKSX-Ident hat nicht geklappt. Bitte später nochmals versuchen.'];
             Audit::log($user, $user, 'identity.linked', ['provider' => self::PROVIDER, 'reason' => $reason], 'denied');
+            self::keepLocal($request, $local);
 
             return redirect('/konto')->withErrors(['ident' => $message]);
         }
@@ -247,6 +263,25 @@ final class IdentLogin
         }
 
         return redirect('/konto')->with('status', self::LABEL.' verknüpft.');
+    }
+
+    /**
+     * Verknüpfen abgewiesen: Die Sitzung bleibt lokal, sonst gälten ihre Rollen nicht mehr (#186). Die offene Sitzung bei
+     * Ident beendet trotzdem erst das Abmelden (Auflage 123), darum bleibt sie vermerkt.
+     */
+    private static function keepLocal(Request $request, bool $local): void
+    {
+        if (! $local || ! IdentRoles::enabled()) {
+            return;
+        }
+        $request->session()->put(self::SESSION_OPEN, $request->session()->pull(FederatedSessions::SESSION));
+        $request->session()->forget(Federation::SESSION_PROVIDER);
+    }
+
+    /** Muss das Abmelden auch zu Ident führen: Sitzung über Ident oder dort noch eine offen? */
+    public static function signsOut(Request $request): bool
+    {
+        return self::session($request) || $request->session()->has(self::SESSION_OPEN);
     }
 
     /** Der eigene zweite Faktor steht noch aus: Core hat `login.succeeded` geschrieben, angemeldet ist noch niemand. */
@@ -282,7 +317,7 @@ final class IdentLogin
     public static function forget(Request $request): void
     {
         IdentClaims::forget($request);
-        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
+        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_OPEN, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 
     /**
@@ -314,6 +349,10 @@ final class IdentLogin
      */
     public static function logout(Request $request): Response
     {
+        if ($request->session()->has(self::SESSION_OPEN)) {
+            $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
+            $request->session()->put(FederatedSessions::SESSION, $request->session()->pull(self::SESSION_OPEN));
+        }
         $response = app(FederationController::class)->logout($request);
 
         if ($request->header('X-Inertia') === null) {

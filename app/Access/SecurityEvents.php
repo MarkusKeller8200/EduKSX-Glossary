@@ -65,6 +65,7 @@ final class SecurityEvents
         // Organisation: Rechte und Zugang
         'organization.admin_granted' => 'account',
         'organization.admin_revoked' => 'account',
+        'organization.admin_dormant' => 'account',
         'organization.member_blocked' => 'account',
         'organization.member_unblocked' => 'account',
         'organization.member_removed' => 'account',
