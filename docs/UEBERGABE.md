@@ -1,6 +1,6 @@
 # Übergabe EduKSX-Glossary
 
-Stand 20.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 23.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
@@ -9,11 +9,13 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
   `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md`. Etappen 1 (Anmelden, Verknüpfen, Lösen, Abmelden, Sperren) und 3
   (Abmelden bei Ident, #342) sind gebaut und ab Werk aus; Auflagen 96 bis 137. Offen:
-    - Einrichten und Erproben auf test (Plan Abschnitte 6 und 7), vor prod Auflagen 107 bis 109.
+    - Einrichten und Erproben auf test (Plan Abschnitte 6 und 7): 🟢 Erledigt am 23.12.2026. Vor prod Auflagen 107 bis 109 (Offen).
+    - Offen auf test: Lösen, neu Verknüpfen und Freigeben von Hand durchspielen (bisher nur Tests); Passwort mit Code aus
+      einer Authenticator-App.
     - Etappe 2 (neue Konten, Rollen, #185, #186): Plan `docs/plan/PLAN-185-ETAPPE-2-2026-12.md` (freigegeben; wartet auf
       EduKSX-Architektur #325 und EduKSX-Core #442, Auflage 127); davor
       Rollenmodell auf test einschalten (#682, mit der nächsten Core-Version).
-    - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen) und EduKSX-Ident #132. Etappe 5: EduKSX-Core #352.
+    - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues
   geschlossen. Core 0.10.0 und #776 sind auf dev und kommen mit der nächsten Beta auf test. Offen: #791; #778 im Test.
@@ -46,8 +48,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Container startet dann nicht. Vor dem Ausrollen prüfen und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`. Das
       Abmelden ohne Auswahlseite gilt nur für die Anbieterart `ident`: heute nur mit `EDUKSX_IDENT_ERPROBUNG`, regulär ab
       Etappe 2 (#186). Bis dahin zeigt Ident beim Abmelden noch die Auswahl.
+      Auf test mit 0.24.0-beta.3 geprüft (23.12.2026): Migrationen, Sitzungen beendet, Abmelden ohne Auswahlseite, Läufe zum
+      Aufräumen um 02:10 und 02:30 ohne Fehler (EduKSX-Core #401). Der Schalter ist auf test wieder entfernt. Prod: Offen.
     - **#810 (Status: Im Test):** Meldungen geplanter Befehle im Protokoll des Planers, über `GLOSSARY_ROLE=scheduler` ohne
-      Änderung in MarKusSX-Operation. Datenbankfehler überall ohne SQL und Werte. Auf test mit der nächsten Beta prüfen.
+      Änderung in MarKusSX-Operation. Datenbankfehler überall ohne SQL und Werte. Seit 0.24.0-beta.3 auf
+      test; dort fiel noch keine solche Meldung an, der Beleg steht aus.
       Auflagen 115 bis 118. Mit der fertigen 0.11.0 die Angabe in `composer.json` auf `^0.11.0` setzen.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
