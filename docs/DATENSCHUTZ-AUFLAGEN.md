@@ -45,7 +45,7 @@ Personendaten.
 | P25     | 22.12.2026 | Plan Etappe 2 #185, #186 Konten, Rollen und Organisation aus EduKSX-Ident                  | mit Auflagen, 127 vor Paket A     | 127 bis 137                                                                                                                                    |
 | P26     | 22.12.2026 | Umstieg auf Core 0.11.0-beta.3 (#778): eigener zweiter Faktor, Auskunft mit Ident          | mit Auflagen, erfüllt             | 138                                                                                                                                            |
 | P27     | 23.12.2026 | Core 0.11.0-beta.5: höchstens eine Verknüpfung mit Ident je Konto, Lösen, Abmelden         | mit Auflagen, erfüllt bis auf 145 | 139 bis 145                                                                                                                                    |
-| P28     | 23.12.2026 | Rollen und zweiter Faktor aus Ident (Etappe 2, Pakete A und D)                             | mit Auflagen 146 bis 150          |
+| P28     | 23.12.2026 | Rollen und zweiter Faktor aus Ident (Etappe 2, Pakete A und D)                             | unbedenklich mit Auflagen         | 146 bis 150                                                                                                                                    |
 
 Die Urteile gelten für die Pläne, nicht für eine Umsetzung.
 
