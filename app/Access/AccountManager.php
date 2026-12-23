@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\IdentSessions;
 use App\Access\Sso\RestingAccounts;
@@ -39,16 +40,16 @@ final class AccountManager
 
     /**
      * Von Ident gemeldete Sperre (#185): gilt auch bei eingeschränkter Bearbeitung, sonst bliebe der Zugang offen. Nur das
-     * letzte Konto der Verwaltung ist geschützt. Ein schon gesperrtes Konto bleibt, wie es ist; ein ruhendes erhält die Sperre
-     * zusätzlich, sonst liesse es sich noch übernehmen (GR8).
+     * letzte Konto der Verwaltung ist geschützt. Sie steht neben einer Sperre der Verwaltung und neben dem Ruhen (MX13, GR8) und
+     * endet mit der nächsten Anmeldung über Ident ({@see RestingAccounts::resume()}): Ident meldet das Aufheben nicht.
      */
     public function blockByIdent(User $target): void
     {
         RestingAccounts::locked($target, function (User $user): bool {
-            if ($user->status !== 'blocked' || (RestingAccounts::rests($user) && $user->blocked_at === null)) {
+            if ($user->ident_blocked_at === null) {
                 $this->assertNotLast($user, 'gesperrt');
-                Audit::log(null, $user, 'account.blocked');
-                $user->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
+                Audit::log(null, $user, 'account.blocked', null, 'ok', IdentLogin::LABEL);
+                $user->forceFill(['status' => 'blocked', 'ident_blocked_at' => now()])->save();
             }
 
             return true;
@@ -76,15 +77,25 @@ final class AccountManager
 
     public function unblock(?User $actor, User $target): void
     {
-        $this->authorize($actor, $target, 'account.unblocked', function () use ($target): void {
+        $this->authorize($actor, $target, 'account.unblocked', function () use ($actor, $target): void {
             if ($target->deletion_scheduled_at !== null) {
                 throw new AccessDenied('Das Konto ist zum Löschen vorgemerkt; zuerst wiederherstellen.');
             }
             if (RestingAccounts::rests($target)) {
                 throw new AccessDenied('Das Konto ruht, weil die Schule die Person in EduKSX-Ident nicht mehr führt. Nur die Person selbst kann es übernehmen oder sich neu anmelden.');
             }
+            // der Serverbefehl bleibt der Ausweg, wenn Ident ausfällt
+            if ($actor !== null && self::blockedByIdent($target)) {
+                throw new AccessDenied('EduKSX-Ident hat das Konto gesperrt. Die Sperre endet, sobald sie dort aufgehoben ist und die Person sich wieder mit EduKSX-Ident anmeldet.');
+            }
         });
-        $target->forceFill(['status' => 'active', 'blocked_at' => null])->save();
+        $target->forceFill(['status' => 'active', 'blocked_at' => null, 'ident_blocked_at' => null])->save();
+    }
+
+    /** Hält eine Sperre aus Ident das Konto? Nach dem Lösen der Verknüpfung entscheidet wieder die Verwaltung. */
+    public static function blockedByIdent(User $user): bool
+    {
+        return $user->ident_blocked_at !== null && IdentRoles::linked($user);
     }
 
     /** Zweiten Faktor zurücksetzen (Handy verloren): danach bei der nächsten Anmeldung neu einrichten. */
@@ -232,6 +243,8 @@ final class AccountManager
         $target->forceFill(['is_processing_restricted' => $restricted])->save();
         if ($restricted) {
             $this->endSessions($target);
+        } else {
+            RestingAccounts::restart($target);
         }
     }
 

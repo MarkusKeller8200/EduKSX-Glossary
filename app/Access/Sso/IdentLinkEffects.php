@@ -65,6 +65,25 @@ final class IdentLinkEffects
         return $issuer === null ? 0 : self::rest(array_values(DB::table('identity_links')->where('issuer', $issuer)->pluck('account_id')->map(strval(...))->all()));
     }
 
+    /**
+     * Eine ruhende Aufgabe endet spätestens nach 12 Monaten, wie eine ruhende Zuweisung im Core (MX6); das Mitglied bleibt.
+     *
+     * @return int Anzahl
+     */
+    public static function endDormant(): int
+    {
+        $members = OrganizationMember::query()->with('user')->where('role', OrganizationMember::ADMIN)
+            ->where('admin_dormant_at', '<=', now()->subMonths(DormantAssignments::MAX_MONTHS))->get();
+        foreach ($members as $member) {
+            DB::transaction(function () use ($member): void {
+                OrganizationMember::query()->whereKey($member->id)->update(['role' => OrganizationMember::MEMBER, 'admin_dormant_at' => null]);
+                Audit::log(null, $member->user, 'organization.admin_revoked', ['organization_id' => $member->organization_id], 'ok', 'Frist');
+            });
+        }
+
+        return $members->count();
+    }
+
     /** Ident führt die Organisation ab jetzt: Die Aufgabe ihrer Organisations-Admins im Glossary ruht sofort (MX9). */
     public static function restOrganization(Organization $organization): int
     {

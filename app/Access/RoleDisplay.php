@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Schema2\Manifest;
 use App\Access\Sso\IdentRoles;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -23,6 +24,9 @@ final class RoleDisplay
         'guest' => 'Gast',
     ];
 
+    /** Zugangsrolle: Konto mit Grundrechten, von der Schule in EduKSX-Ident gegeben (GR9) */
+    private const ACCESS = 'Zugang über die Schule';
+
     /** Modulrollen nach Manifest → Bezeichnung, die höchste zuerst. */
     public const LABELS = [
         'operator' => 'Betrieb',
@@ -32,13 +36,16 @@ final class RoleDisplay
         'service_manager' => 'Servicekonten',
         'org_manager' => 'Organisation verwalten',
         'org_service_manager' => 'Servicekonten der Organisation',
+        Manifest::MEMBER_ROLE => self::ACCESS,
     ];
 
     /** Bezeichnung in der Kopfzeile: die höchste Rolle. */
     public static function highest(User $user): string
     {
         if (CoreAccess::active()) {
-            return self::effective($user)[0]['name'] ?? (array_filter($user->permissions(), Permission::isBasic(...)) !== [] ? 'Benutzer' : 'ohne Rolle');
+            $highest = self::effective($user)[0]['name'] ?? null;
+
+            return $highest !== null && $highest !== self::ACCESS ? $highest : (array_filter($user->permissions(), Permission::isBasic(...)) !== [] ? 'Benutzer' : 'ohne Rolle');
         }
         $keys = $user->roleKeys();
         foreach (self::LEGACY as $key => $label) {

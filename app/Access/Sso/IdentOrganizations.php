@@ -20,9 +20,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class IdentOrganizations
 {
-    /** Einheitliche Meldung (OA8): nennt keine Organisation und keinen Grund. */
-    public const REFUSED = 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Prüfen Sie in EduKSX-Ident, welche Schule für das Glossary gewählt ist, oder wenden Sie sich an Ihre Schule.';
-
     /** Attribut der laufenden Anfrage: gefundene Organisation, damit nicht jede Prüfung neu liest */
     private const SERVED = 'glossary.ident.served';
 
@@ -55,12 +52,18 @@ final class IdentOrganizations
         return IdentRoles::enabled() && $identity->organizationId !== null && self::served($identity->organizationId) === null;
     }
 
+    /** Einheitliche Meldung (OA8), derselbe Text wie im Core: nennt keine Organisation und keinen Grund. */
+    public static function refused(): string
+    {
+        return (string) __('eduksx::auth.federation_organization_refused');
+    }
+
     /** Anmeldung abweisen: immer dieselbe Meldung; im Protokoll ohne Kennung, Token und Organisation (OA8). */
     public static function refuse(Request $request): Response
     {
         FederationAudit::record('login.failed', IdentLogin::PROVIDER, null, 'organization_mismatch');
 
-        return $request->user() !== null ? redirect('/konto')->withErrors(['ident' => self::REFUSED]) : redirect('/anmelden')->withErrors(['email' => self::REFUSED]);
+        return $request->user() !== null ? redirect('/konto')->withErrors(['ident' => self::refused()]) : redirect('/anmelden')->withErrors(['email' => self::refused()]);
     }
 
     /** Kennung der Organisation im geprüften Token der laufenden Sitzung (OA9); null ohne. */

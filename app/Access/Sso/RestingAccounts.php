@@ -65,7 +65,7 @@ final class RestingAccounts
 
                 return false;
             }
-            // `blocked_at` bleibt leer: So bleibt unterscheidbar, ob zusätzlich die Verwaltung oder Ident gesperrt hat
+            // die Sperren bleiben leer: So bleibt unterscheidbar, ob zusätzlich die Verwaltung oder Ident gesperrt hat
             $user->forceFill(['ident_ended_at' => now(), 'ident_last_ended_at' => now()] + ($user->is_from_ident ? ['status' => 'blocked'] : []))->save();
             Audit::log(null, $user, 'account.ident_ended', null, 'ok', IdentLogin::LABEL);
 
@@ -78,15 +78,43 @@ final class RestingAccounts
     }
 
     /**
+     * Die eingeschränkte Bearbeitung ist aufgehoben: Die Frist beginnt neu. Während der Einschränkung ging keine Mitteilung
+     * hinaus, und das Konto liess sich weder übernehmen noch löschen; sonst löschte es schon der nächste Lauf.
+     */
+    public static function restart(User $user): void
+    {
+        $rests = self::locked($user, function (User $user): bool {
+            if ($user->ident_ended_at === null || $user->is_processing_restricted) {
+                return false;
+            }
+            $user->forceFill(['ident_ended_at' => now()])->save();
+
+            return $user->is_from_ident;
+        });
+        if ($rests === true) {
+            self::notify($user);
+        }
+    }
+
+    /**
      * Anmeldung über Ident mit gültiger Zuweisung: Das Konto gilt weiter. Eine Sperre der Verwaltung bleibt.
      *
+     * @param  bool  $signedIn  die Person hat sich eben bei Ident angemeldet: Ident sperrt sie nicht mehr (MX13)
      * @return bool false: Das Konto gibt es nicht mehr (der Löschlauf war schneller)
      */
-    public static function resume(User $user): bool
+    public static function resume(User $user, bool $signedIn = false): bool
     {
-        return self::locked($user, function (User $user): bool {
+        return self::locked($user, function (User $user) use ($signedIn): bool {
+            $lifts = $signedIn && $user->ident_blocked_at !== null;
+            if ($lifts) {
+                $user->forceFill(['ident_blocked_at' => null])->save();
+            }
             if ($user->ident_ended_at !== null) {
                 self::clear($user);
+            }
+            if ($lifts && $user->blocked_at === null && $user->deletion_scheduled_at === null) {
+                $user->forceFill(['status' => 'active'])->save();
+                Audit::log(null, $user, 'account.unblocked', null, 'ok', IdentLogin::LABEL);   // nur, wenn keine andere Sperre bleibt: Der Eintrag gilt auch nach dem Zurückspielen
             }
 
             return true;
@@ -119,14 +147,17 @@ final class RestingAccounts
     /** Lässt sich das ruhende Konto übernehmen oder löschen? Nie nach einer Sperre oder Löschung durch die Verwaltung oder Ident. */
     public static function available(User $user): bool
     {
-        return self::rests($user) && self::until($user)?->isFuture() === true && $user->blocked_at === null
+        return self::rests($user) && self::until($user)?->isFuture() === true && ! $user->isBlocked()
             && $user->deletion_scheduled_at === null && ! $user->is_processing_restricted;
     }
 
-    /** Übernehmen gibt es nur, wo sich Personen selbst registrieren können (AN4). */
+    /**
+     * Übernehmen gibt es nur, wo sich Personen selbst registrieren können (AN4), und nie, wenn es das Konto in Ident nicht mehr
+     * gibt: Dahinter kann eine verlangte Löschung stehen (GR8). Löschen kann die Person es weiterhin sofort.
+     */
     public static function adoptable(User $user): bool
     {
-        return self::available($user) && Registration::open();
+        return self::available($user) && Registration::open() && ! IdentReconciliation::isSuspended((string) $user->id);
     }
 
     /**
@@ -248,7 +279,7 @@ final class RestingAccounts
     /** Offene Meldung aufheben, bei gesperrter Zeile. true: Das Konto ruhte und ist wieder nutzbar. */
     private static function clear(User $user): bool
     {
-        $wakes = self::rests($user) && $user->blocked_at === null && $user->deletion_scheduled_at === null;
+        $wakes = self::rests($user) && ! $user->isBlocked() && $user->deletion_scheduled_at === null;
         $user->forceFill(self::NONE + ($wakes ? ['status' => 'active'] : []))->save();
         Audit::log(null, $user, 'account.ident_resumed', null, 'ok', IdentLogin::LABEL);
 
@@ -300,7 +331,7 @@ final class RestingAccounts
             return;   // gesperrt oder eingeschränkt: Weder Übernahme noch Frist gelten
         }
         try {
-            Mail::to($user->email)->send(new AccountResting(self::url($user), (string) self::until($user)?->format('d.m.Y'), Registration::open()));
+            Mail::to($user->email)->send(new AccountResting(self::url($user), (string) self::until($user)?->format('d.m.Y'), self::adoptable($user)));
         } catch (Throwable $e) {
             report($e);   // die Frist läuft trotzdem: Ohne Rolle der Schule fehlt der Grund, das Konto länger zu behalten
         }

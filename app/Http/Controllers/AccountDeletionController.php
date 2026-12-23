@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 /**
@@ -48,7 +49,7 @@ class AccountDeletionController extends Controller
         return Inertia::render('account/delete-confirm', ['aktion' => $request->fullUrl(), 'email' => $user->email]);
     }
 
-    public function destroy(Request $request, User $user, string $hash, AccountManager $accounts): RedirectResponse
+    public function destroy(Request $request, User $user, string $hash, AccountManager $accounts): SymfonyResponse
     {
         if (! $this->valid($user, $hash)) {
             return redirect('/')->with('status', 'Der Link ist abgelaufen oder wurde schon verwendet.');
@@ -59,6 +60,9 @@ class AccountDeletionController extends Controller
             return redirect('/')->with('status', $e->getMessage());
         }
         if ($request->user()?->getAuthIdentifier() === $user->id) {
+            if (IdentLogin::signsOut($request)) {
+                return IdentLogin::logout($request);   // auch bei Ident abmelden (AB7)
+            }
             IdentLogin::forget($request);
             Auth::guard('web')->logout();
             $request->session()->invalidate();

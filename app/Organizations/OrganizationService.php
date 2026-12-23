@@ -6,6 +6,7 @@ use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
+use App\Access\ManagerRecipients;
 use App\Access\RoleManager;
 use App\Access\Schema2\Manifest;
 use App\Access\Sso\IdentLogin;
@@ -969,12 +970,10 @@ final class OrganizationService
         if (! Cache::add($key, true, 86400)) {
             return;
         }
-        $roleIds = DB::table('role_permissions')->where('permission', 'manage-users')->pluck('role_id');
-        $admins = User::query()->where('status', 'active')->whereKeyNot($reporter->id)
-            ->whereIn('id', DB::table('user_roles')->whereIn('role_id', $roleIds)->select('user_id'))->get();
-        foreach ($admins as $admin) {
+        $addresses = ManagerRecipients::accounts($reporter) ?: array_filter([ManagerRecipients::fallback('Organisation gemeldet')]);
+        foreach ($addresses as $address) {
             try {
-                Mail::to($admin->email)->send(new OrganizationReported($organization->id, $organization->name, self::REPORT_REASONS[$reason]));
+                Mail::to($address)->send(new OrganizationReported($organization->id, $organization->name, self::REPORT_REASONS[$reason]));
             } catch (Throwable $e) {
                 Log::warning('Mail «Organisation gemeldet» fehlgeschlagen', ['exception' => $e::class]);
             }

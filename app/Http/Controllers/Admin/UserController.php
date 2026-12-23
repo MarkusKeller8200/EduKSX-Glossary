@@ -10,6 +10,7 @@ use App\Access\RoleManager;
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
@@ -32,6 +33,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Benutzerverwaltung (#38, docs/KONZEPT-BENUTZER.md 3 und 5.4): Liste, Detail mit Rollen, sperren, zweiten Faktor
@@ -243,7 +245,8 @@ class UserController extends Controller
                 'einrichtung' => $user->institutionLabel(),
                 'letzte_anmeldung' => $user->last_login_on?->toDateString(),
                 'status' => $user->status,
-                'gesperrt_am' => $user->blocked_at?->toIso8601String(),
+                'gesperrt_am' => ($user->blocked_at ?? $user->ident_blocked_at)?->toIso8601String(),
+                'von_ident_gesperrt' => AccountManager::blockedByIdent($user),
                 // Konto aus EduKSX-Ident ohne Schule (#186): ruht bis zu diesem Tag, dann löscht es der tägliche Lauf
                 'ruht_bis' => RestingAccounts::rests($user) ? RestingAccounts::until($user)?->toIso8601String() : null,
                 // zum Löschen vorgemerkt (#626): vorläufig gelöscht am, endgültig am; wiederherstellen nur Super-Admins
@@ -281,7 +284,7 @@ class UserController extends Controller
                 'selbst' => $actor->id === $user->id,
             ],
             // Verknüpfung mit Ident lösen und freigeben (Core #453); die Kennung bei Ident steht nirgends
-            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user)] : null,
+            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session()] : null,
             'rollen' => $roles,
             'rechte_core' => CoreAccess::rightsNotice(),
             'protokoll' => $audit,
@@ -339,21 +342,20 @@ class UserController extends Controller
 
     /** Konto löschen (#626): sofort gesperrt, endgültig nach der Frist. */
     /** Verknüpfung mit EduKSX-Ident lösen oder eine neue freigeben (Core #453): nur mit eben bestätigtem eigenem zweitem Faktor. */
-    public function ident(Request $request, User $user, string $aktion, FederatedAccounts $federated): RedirectResponse
+    public function ident(Request $request, User $user, string $aktion, FederatedAccounts $federated): SymfonyResponse
     {
         abort_unless(IdentLogin::enabled(), 404);
         $actor = $this->currentUser($request);
-        $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
-        $key = 'ident-admin|'.$actor->id;
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
+        if (IdentRoles::session()) {
+            // in einer Sitzung über Ident zählt nur die Bestätigung dort, nie ein eigener Code (R8)
+            if (! StepUp::isFresh($request)) {
+                $request->session()->put('url.intended', route('admin.users.show', $user));
+
+                return Inertia::location(route('eduksx.step-up'));
+            }
+        } else {
+            $this->confirmOwnFactor($request, $actor, $federated);
         }
-        RateLimiter::hit($key, 300);
-        if (! $federated->verifySecondFactor($actor, (string) $data['code'])) {
-            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht.']);
-        }
-        RateLimiter::clear($key);
-        StepUp::confirmed($request);
         try {
             if ($aktion === 'freigeben') {
                 LinkManagement::release($request, (string) $user->id, IdentLogin::PROVIDER);
@@ -370,6 +372,21 @@ class UserController extends Controller
                 default => 'Das ist für dieses Konto nicht möglich.',
             }]);
         }
+    }
+
+    private function confirmOwnFactor(Request $request, User $actor, FederatedAccounts $federated): void
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
+        $key = 'ident-admin|'.$actor->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
+        }
+        RateLimiter::hit($key, 300);
+        if (! $federated->verifySecondFactor($actor, (string) $data['code'])) {
+            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht.']);
+        }
+        RateLimiter::clear($key);
+        StepUp::confirmed($request);
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

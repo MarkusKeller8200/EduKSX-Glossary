@@ -102,12 +102,13 @@ final class RoleRequests
         if (! MailConnections::configured()) {
             return;
         }
-        $roleIds = DB::table('role_permissions')->where('permission', 'manage-users')->pluck('role_id');
-        $admins = User::query()->where('status', 'active')->whereKeyNot($applicant->id)
-            ->whereIn('id', DB::table('user_roles')->whereIn('role_id', $roleIds)->select('user_id'))->get();
-        foreach ($admins as $admin) {
+        $mails = array_fill_keys(ManagerRecipients::accounts($applicant), $applicant->name);
+        if ($mails === [] && ($operations = ManagerRecipients::fallback('Neue Bewerbung')) !== null) {
+            $mails = [$operations => 'Eine Person'];   // an das Postfach des Betriebs ohne Namen
+        }
+        foreach ($mails as $address => $name) {
             try {
-                Mail::to($admin->email)->send(new RoleRequestSubmitted($applicant->name));
+                Mail::to($address)->send(new RoleRequestSubmitted($name));
             } catch (Throwable $e) {
                 Log::warning('Mail «Neue Bewerbung» fehlgeschlagen', ['exception' => $e::class]);
             }

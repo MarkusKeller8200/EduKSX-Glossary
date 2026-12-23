@@ -137,7 +137,7 @@ final class IdentOrganisationenTest extends TestCase
         $this->roles();
         $this->actingAs($user);
         $start = $this->post('/konto/anmeldedienste/ident', ['password' => 'ein-langes-Test-Passwort-1']);
-        $this->get($this->ident->authorize((string) $start->headers->get('Location')))->assertRedirect('/konto')->assertSessionHasErrors(['ident' => IdentOrganizations::REFUSED]);
+        $this->get($this->ident->authorize((string) $start->headers->get('Location')))->assertRedirect('/konto')->assertSessionHasErrors(['ident' => IdentOrganizations::refused()]);
         $this->assertSame(0, DB::table('identity_links')->count());
         $this->assertFalse(IdentLogin::session(request()));
         $this->assertTrue(IdentLogin::signsOut(request()));
@@ -150,7 +150,7 @@ final class IdentOrganisationenTest extends TestCase
         $this->roles();
         $this->ident->extraClaims = ['email' => 'neu@schule.example', 'email_verified' => true, 'given_name' => 'Mia', 'family_name' => 'Muster'];
         $refused = function (): void {
-            $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/anmelden')->assertSessionHasErrors(['email' => IdentOrganizations::REFUSED]);
+            $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/anmelden')->assertSessionHasErrors(['email' => IdentOrganizations::refused()]);
             $this->assertGuest();
         };
         $refused();

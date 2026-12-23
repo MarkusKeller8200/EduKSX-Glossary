@@ -948,6 +948,7 @@ final class DataClasses
             'deletion_scheduled_at' => DataClass::Internal,
             'deletion_scheduled_by_id' => DataClass::Internal,
             'is_from_ident' => DataClass::Internal,
+            'ident_blocked_at' => DataClass::Personal,   // Sperre laut EduKSX-Ident, bis zur nächsten Anmeldung dort
             'ident_ended_at' => DataClass::Personal,   // Ende der Zugehörigkeit laut EduKSX-Ident, höchstens 30 Tage
             'ident_last_ended_at' => DataClass::Personal,   // letzte Meldung dazu, gleiche Frist
             'organization_founding_blocked_until' => DataClass::Internal,

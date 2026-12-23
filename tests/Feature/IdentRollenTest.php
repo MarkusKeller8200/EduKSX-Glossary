@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\ManagerRecipients;
 use App\Access\RoleDisplay;
 use App\Access\Schema2\Manifest;
 use App\Access\Service\ServiceAccountManager;
@@ -158,7 +159,7 @@ final class IdentRollenTest extends TestCase
     /** Jede Modulrolle mit Rechten für Personen hat eine Bezeichnung. */
     public function test_jede_rolle_hat_eine_bezeichnung(): void
     {
-        $this->assertEqualsCanonicalizing(array_values(array_diff(array_keys(Manifest::ROLES), ['proposal_service'])), array_keys(RoleDisplay::LABELS));
+        $this->assertEqualsCanonicalizing(array_values(array_diff(array_keys(Manifest::ROLES), ['proposal_service'])), array_keys(array_diff_key(RoleDisplay::LABELS, [Manifest::MEMBER_ROLE => 1])));
     }
 
     /** FA5, FA8: Die gewöhnliche Anmeldung fordert weder Name noch Adresse an; das Token fürs Abmelden nennt sie nicht. */
@@ -546,6 +547,60 @@ final class IdentRollenTest extends TestCase
         event(new ServiceAccountResponsibleLost('00000000-0000-4000-8000-0000000000aa', null, false, '2027-01-10T00:00:00Z'));
         Mail::assertQueued(ServiceResponsibleLostNotice::class, fn (ServiceResponsibleLostNotice $m): bool => str_contains($m->render(), '10.01.2027'));
         $this->assertTrue(config('eduksx.service_accounts.check_responsible'));
+    }
+
+    /** MX6: Eine ruhende Aufgabe als Organisations-Admin endet nach 12 Monaten, die Mitgliedschaft bleibt. */
+    public function test_ruhender_organisations_admin_endet_nach_zwoelf_monaten(): void
+    {
+        $user = $this->person();
+        $member = $this->organization($user)->members()->where('user_id', $user->id)->firstOrFail();
+        $member->forceFill(['admin_dormant_at' => now()])->save();
+        $this->travel(11)->months();
+        $this->assertSame(0, IdentLinkEffects::endDormant());
+        $this->travel(32)->days();
+        $this->assertSame(1, IdentLinkEffects::endDormant());
+        $this->assertSame(['member', null], [$member->fresh()->role, $member->fresh()->admin_dormant_at]);
+    }
+
+    /** MX14: Mails an die Verwaltung gehen an wirksame lokale Rollen, sonst ohne Namen an das Postfach des Betriebs. */
+    public function test_empfaenger_der_mails_an_die_verwaltung(): void
+    {
+        IdentTransitions::connect();   // Übergang: lokale Plattformrollen wirken noch
+        $lea = $this->person();
+        $manager = $this->person('verwaltung@schule.example', true);
+        $this->localPlatformRole($manager, 'user_manager');
+        $this->assertSame(['verwaltung@schule.example'], ManagerRecipients::accounts($lea));
+        $this->linkIdent($manager);
+        $this->assertSame([], ManagerRecipients::accounts($lea));
+        $this->assertNull(ManagerRecipients::fallback('Test'));
+        config(['glossary.operations_email' => 'betrieb@eduksx.example']);
+        $this->assertSame('betrieb@eduksx.example', ManagerRecipients::fallback('Test'));
+    }
+
+    /** R8: In einer Sitzung über Ident bestätigt die Verwaltung das Lösen dort, ein eigener Code zählt nicht. */
+    public function test_verwaltung_loest_ueber_ident_mit_bestaetigung_dort(): void
+    {
+        $actor = $this->person(twoFactor: true);
+        $this->linkIdent($actor);
+        $target = $this->person('noe@schule.example');
+        $this->linkIdent($target, 'fake-sub-0002');
+        $this->platformRoles('operator', 'user_manager');
+        $this->ident->authTime = now()->getTimestamp();
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->travel(11)->minutes();
+        $this->synced('00000000-0000-0000-0000-000000000000');
+        $this->synced($this->ident->organization);
+        $this->freshRequest();
+        $url = "/admin/benutzer/{$target->id}/ident/loesen";
+        $this->post($url, ['code' => Totp::code(self::TOTP_SECRET)], ['X-Inertia' => 'true']);
+        $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $target->id]);
+
+        $this->ident->authTime = now()->getTimestamp();
+        $this->viaIdent('/anmelden/extern/ident/bestaetigen');
+        $this->freshRequest();
+        $this->get("/admin/benutzer/{$target->id}")->assertInertia(fn (Assert $p) => $p->where('ident_verknuepfung.bei_ident', true));
+        $this->post($url)->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing(Federation::TABLE, ['account_id' => $target->id]);
     }
 
     public function test_systemseite(): void

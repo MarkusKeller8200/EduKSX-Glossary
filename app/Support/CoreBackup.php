@@ -316,7 +316,7 @@ final class CoreBackup
                     continue;
                 }
                 // ein ruhendes Konto ist schon gesperrt, aber übernehmbar: die Sperre der Verwaltung kommt dazu
-                if ($group !== 'restriction' && ($user->status !== 'blocked' || (RestingAccounts::rests($user) && $user->blocked_at === null))) {
+                if ($group !== 'restriction' && ($user->status !== 'blocked' || (RestingAccounts::rests($user) && ! $user->isBlocked()))) {
                     $values['status'] = 'blocked';
                     $values['blocked_at'] = $user->blocked_at ?? $at;
                 }

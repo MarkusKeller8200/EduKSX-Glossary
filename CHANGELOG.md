@@ -20,6 +20,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   eigenen zweiten Faktor; die Person erhält eine E-Mail. Bis zur Freigabe entsteht für das gelöste Konto von EduKSX-Ident auch
   kein neues Konto im Glossary (#834). Hat ein Konto kein eigenes Passwort, setzt die Person zuerst eines. **Fünf Migrationen.** Vor dem Ausrollen prüfen, ob Konten mehrere
   Verknüpfungen haben, und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`.
+- **Sperren und Fristen von Konten aus EduKSX-Ident (#185, #186):** Eine Sperre aus EduKSX-Ident steht getrennt von einer
+  Sperre der Verwaltung und endet, sobald sich die Person dort wieder anmelden kann. Ein in EduKSX-Ident gelöschtes Konto lässt
+  sich nicht mehr übernehmen, nur noch löschen. Endet eine eingeschränkte Bearbeitung, beginnt die Frist eines ruhenden Kontos
+  neu, mit einer Mitteilung. Eine ruhende Aufgabe als Organisations-Admin endet nach 12 Monaten. Mails zu Bewerbungen und
+  gemeldeten Organisationen gehen an Personen, die heute entscheiden dürfen, sonst an das Postfach des Betriebs. Abbrechen
+  und Löschen des eigenen Kontos melden auch bei EduKSX-Ident ab. **Eine Migration.**
 - **Rollen und zweiter Faktor aus EduKSX-Ident (#185, #186):** Wer sich über EduKSX-Ident anmeldet, hat im Glossary die
   dort vergebenen Rollen und bestätigt heikle Schritte auch dort. Mit Passwort angemeldet hat ein verknüpftes Konto nur die
   Grundrechte; ein Hinweis nennt den Grund. Bisherige Rollen im Glossary ruhen nach dem Verknüpfen, auch jene als
