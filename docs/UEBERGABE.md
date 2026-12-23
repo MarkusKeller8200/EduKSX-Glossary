@@ -25,7 +25,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Benutzerverwaltung nach dem Lösen (`identity_link_requests`) bleibt bis #836 aus; eine Migration.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
-      Meldung für Konten ohne Rolle. Offen: Austritt und Wecken, gelöste Identität.
+      Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
     - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues
