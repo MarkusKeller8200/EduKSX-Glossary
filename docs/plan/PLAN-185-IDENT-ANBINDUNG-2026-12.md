@@ -128,5 +128,8 @@ Ergebnis vom 23.12.2026 (Glossary 0.24.0-beta.2 mit Core 0.11.0-beta.1, Zitadel 
   wartet auf EduKSX-Core #455, Offen). Beim Abmelden verlangt Ident noch einen Klick (EduKSX-Core #456, übernommen mit
   0.11.0-beta.5, Im Test; wirkt nur mit der Anbieterart `ident`).
 
+Nachprüfung vom 23.12.2026 (Glossary 0.24.0-beta.3 mit Core 0.11.0-beta.5): Abmelden nach 38 Sekunden und nach 14 Minuten ohne
+Auswahlseite, Ident meldet die Abmeldung an das Glossary, kein Token in den Logs (🟢 Erledigt). Der Schalter ist wieder entfernt.
+
 Vor der regulären Art `ident` (Etappe 2, #186): Endet eine Sitzung durch die Verwaltung, einen Passwortwechsel oder den
 Notfall-Befehl, bleibt das Refresh-Token bei Ident bis zum Ablauf gültig (P23, Auflage 121).
