@@ -13,8 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class RequirePrivacyAcknowledgement
 {
-    /** Diese Routen bleiben erreichbar (Lesen, Abmelden, Konto löschen, eben übernommene Angaben aus Ident). */
-    private const EXCEPT = ['privacy', 'privacy.*', 'logout', 'account.destroy', 'legals', 'eduksx.federation.account.created'];
+    /**
+     * Diese Routen bleiben erreichbar (Lesen, Abmelden, Konto löschen, eben übernommene Angaben aus Ident). Der Link zum Setzen
+     * des Passworts ebenso: Sonst läge er samt Token als Rücksprung in der Sitzung (#837).
+     */
+    private const EXCEPT = ['privacy', 'privacy.*', 'logout', 'account.destroy', 'legals', 'eduksx.federation.account.created', 'password.reset'];
 
     public function handle(Request $request, Closure $next): Response
     {

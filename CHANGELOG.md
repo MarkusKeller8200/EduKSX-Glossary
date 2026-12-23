@@ -32,7 +32,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   speichert die Schule nicht beim Konto. Wirkt nur mit `GLOSSARY_IDENT_ROLLEN`.
 - **Neues Konto bei der ersten Anmeldung mit EduKSX-Ident (#185):** Wer an einer Schule arbeitet und dort in EduKSX-Ident eine Rolle hat, erhält das
   Konto von selbst, mit Vorname, Name und bestätigter E-Mail-Adresse von dort. Ein eigenes Passwort braucht es nicht. Vorher nennt eine Seite, was das Glossary übernimmt; erst nach der Bestätigung fragt es
-  EduKSX-Ident danach, bei gewöhnlichen Anmeldungen nie (#826). Danach zeigt eine Seite die übernommenen Angaben. Führt die Schule die Person nicht mehr, ruht das Konto 30 Tage und wird dann gelöscht; bis dahin lässt es sich als eigenes übernehmen. Gibt es
+  EduKSX-Ident danach, bei gewöhnlichen Anmeldungen nie (#826). Wer doch ein eigenes Passwort möchte, fordert unter «Mein Konto» einen Link dafür an (#837). Danach zeigt eine Seite die übernommenen Angaben. Führt die Schule die Person nicht mehr, ruht das Konto 30 Tage und wird dann gelöscht; bis dahin lässt es sich als eigenes übernehmen. Gibt es
   schon ein Konto mit dieser Adresse, wird es nie von selbst übernommen, sondern einmal mit dem bisherigen Passwort bestätigt.
   Nennt EduKSX-Ident keine bestätigte E-Mail-Adresse, entsteht kein Konto, und die Seite sagt, an wen Sie sich wenden. Dasselbe gilt für Personen ohne Rolle in EduKSX-Ident.
   Wirkt nur mit `GLOSSARY_IDENT_ROLLEN`, für alle Mitarbeitenden erst mit `GLOSSARY_IDENT_ZUGANGSROLLE`; diese verlangt EduKSX-Ident ab 0.4.0-beta.10.

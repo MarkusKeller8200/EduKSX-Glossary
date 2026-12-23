@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\PasswordPolicy;
+use App\Access\Sso\IdentLogin;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
@@ -12,6 +13,7 @@ use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +28,8 @@ use Throwable;
 class PasswordResetController extends Controller
 {
     private const SENT = 'Falls ein Konto mit dieser Adresse besteht, ist ein Link zum Zurücksetzen unterwegs (60 Minuten gültig).';
+
+    private const OTHER_ACCOUNT = 'Dieser Link gehört nicht zum angemeldeten Konto. Bitte melden Sie sich zuerst ab und öffnen Sie ihn nochmals.';
 
     public function create(): Response
     {
@@ -52,8 +56,12 @@ class PasswordResetController extends Controller
         return back()->with('status', self::SENT);
     }
 
-    public function edit(Request $request, string $token): Response
+    public function edit(Request $request, string $token): Response|RedirectResponse
     {
+        if (! self::fits($request, (string) $request->query('email', ''))) {
+            return redirect('/')->with('status', self::OTHER_ACCOUNT);
+        }
+
         return Inertia::render('auth/reset-password', ['token' => $token, 'email' => (string) $request->query('email', '')]);
     }
 
@@ -64,6 +72,9 @@ class PasswordResetController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'confirmed', PasswordPolicy::for(User::query()->where('email', strtolower((string) $request->input('email')))->first())],
         ]);
+        if (! self::fits($request, (string) $data['email'])) {
+            throw ValidationException::withMessages(['email' => self::OTHER_ACCOUNT]);
+        }
 
         $status = Password::reset(
             ['email' => strtolower((string) $data['email']), 'token' => $data['token'], 'password' => $data['password'],
@@ -80,6 +91,24 @@ class PasswordResetController extends Controller
             throw ValidationException::withMessages(['email' => 'Der Link ist ungültig oder abgelaufen. Bitte einen neuen anfordern.']);
         }
 
-        return redirect('/anmelden')->with('status', 'Passwort gesetzt. Sie können sich jetzt anmelden.');
+        $status = 'Passwort gesetzt. Sie können sich jetzt anmelden.';
+        if (Auth::guard('web')->check()) {
+            // angemeldet über «Mein Konto» gekommen (#837): Auch diese Sitzung endet, wie alle anderen
+            IdentLogin::forget($request);
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            $status = 'Passwort gesetzt, alle Sitzungen im Glossary sind beendet. Sie können sich jetzt anmelden. Bei Ihrem Anmeldedienst sind Sie vielleicht noch angemeldet: Melden Sie sich an einem gemeinsam genutzten Gerät auch dort ab.';
+        }
+
+        return redirect('/anmelden')->with('status', $status);
+    }
+
+    /** Angemeldet gilt der Link nur für das eigene Konto; ob es ein anderes gibt, verrät die Antwort nicht. */
+    private static function fits(Request $request, string $email): bool
+    {
+        $user = $request->user();
+
+        return ! $user instanceof User || strtolower($user->email) === strtolower($email);
     }
 }

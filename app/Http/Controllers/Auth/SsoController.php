@@ -88,7 +88,7 @@ class SsoController extends Controller
         abort_unless($this->microsoft->enabled(), 404);
         $user = $this->currentUser($request);
         if (! $user->has_password) {
-            throw ValidationException::withMessages(['identitaet' => 'Zum Verknüpfen zuerst ein eigenes Passwort setzen («Passwort vergessen»).']);
+            throw ValidationException::withMessages(['identitaet' => 'Zum Verknüpfen zuerst ein eigenes Passwort setzen (Abschnitt «Passwort»).']);
         }
         $this->confirm($request, $user, 'identitaet');
         $request->session()->put('sso.link_until', now()->addMinutes(self::LINK_MINUTES)->getTimestamp());
@@ -102,7 +102,7 @@ class SsoController extends Controller
         $user = $this->currentUser($request);
         abort_unless($identity->user_id === $user->id, 404);
         if (! $user->has_password) {
-            throw ValidationException::withMessages(['identitaet' => 'Das ist die letzte Anmeldemethode. Zuerst ein Passwort setzen («Passwort vergessen»).']);
+            throw ValidationException::withMessages(['identitaet' => 'Das ist die letzte Anmeldemethode. Zuerst ein Passwort setzen (Abschnitt «Passwort»).']);
         }
         $this->confirm($request, $user, 'identitaet');
         $identity->delete();
