@@ -36,6 +36,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * «Mein Konto» (#39, docs/KONZEPT-BENUTZER.md 4 und 5.4): Angaben, Passwort, zweiter Faktor, Konto löschen. Für
@@ -296,7 +297,7 @@ class AccountController extends Controller
      * Konto löschen: Passwort bestätigen; Schutzregeln (letzter Developer bzw. letzte Verwaltung) gelten. Ohne eigenes
      * Passwort (nur Anmeldedienst, #45): mit zweitem Faktor dessen Code, sonst ein Link an die eigene Adresse (#445).
      */
-    public function destroy(Request $request, AccountManager $accounts, TwoFactor $twoFactor): RedirectResponse
+    public function destroy(Request $request, AccountManager $accounts, TwoFactor $twoFactor): SymfonyResponse
     {
         $user = $this->currentUser($request);
         $data = $request->validate(['password' => ['required', 'string', 'max:200']]);
@@ -337,6 +338,12 @@ class AccountController extends Controller
             throw ValidationException::withMessages(['password' => $e->getMessage()]);
         }
 
+        if (IdentLogin::signsOut($request)) {
+            $response = IdentLogin::logout($request);   // auch bei Ident abmelden (AB7)
+            Audit::forget($user);   // der Eintrag zum Abmelden nennt das gelöschte Konto sonst wieder
+
+            return $response;
+        }
         IdentLogin::forget($request);
         Auth::guard('web')->logout();
         $request->session()->invalidate();

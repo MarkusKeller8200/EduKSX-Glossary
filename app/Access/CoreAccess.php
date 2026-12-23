@@ -327,7 +327,8 @@ final class CoreAccess
             foreach ($abilities as $ability) {
                 $shown[$ability] ??= AccessGates::shows($ability);
             }
-            if ($abilities !== [] && ! in_array(false, array_intersect_key($shown, array_flip($abilities)), true)) {
+            $access = $entry->role === config('eduksx.access.access_role');   // Zugangsrolle: ohne Rechte, sie begründet das Konto (GR9)
+            if (($abilities !== [] || $access) && ! in_array(false, array_intersect_key($shown, array_flip($abilities)), true)) {
                 $out = self::latest($out, $entry->role, $entry->validUntil);
             }
         }

@@ -24,6 +24,9 @@ type Benutzer = {
     letzte_anmeldung: string | null;
     status: string;
     gesperrt_am: string | null;
+    ident_gesperrt_am: string | null;
+    /** Die Sperre aus EduKSX-Ident gilt noch; aufheben kann sie nur eine Anmeldung dort */
+    ident_sperrt: boolean;
     /** Konto aus EduKSX-Ident ohne Schule (#186) */
     ruht_bis: string | null;
     /** zum Löschen vorgemerkt (#626) */
@@ -61,6 +64,8 @@ type IdentStand = {
     verknuepft: boolean;
     sperre: { freigegeben_bis: string | null } | null;
     moeglich: boolean;
+    /** Sitzung über EduKSX-Ident: Bestätigung dort statt mit eigenem Code */
+    bei_ident: boolean;
 };
 
 type Rolle = {
@@ -171,9 +176,19 @@ export default function UserShow({
                                 ruht, gelöscht am {datum(b.ruht_bis)}
                             </Badge>
                         ) : b.status === 'blocked' ? (
-                            <Badge variant="secondary">
-                                gesperrt seit {datum(b.gesperrt_am)}
-                            </Badge>
+                            <>
+                                {b.gesperrt_am || !b.ident_gesperrt_am ? (
+                                    <Badge variant="secondary">
+                                        gesperrt seit {datum(b.gesperrt_am)}
+                                    </Badge>
+                                ) : null}
+                                {b.ident_gesperrt_am ? (
+                                    <Badge variant="secondary">
+                                        gesperrt durch EduKSX-Ident seit{' '}
+                                        {datum(b.ident_gesperrt_am)}
+                                    </Badge>
+                                ) : null}
+                            </>
                         ) : (
                             <Badge>aktiv</Badge>
                         )}
@@ -208,7 +223,8 @@ export default function UserShow({
                     </div>
                 ) : (
                     <div className="flex flex-wrap gap-2">
-                        {b.ruht_bis ? null : b.status === 'blocked' ? (
+                        {b.ruht_bis ? null : b.status === 'blocked' &&
+                          (b.gesperrt_am || !b.ident_sperrt) ? (
                             <Button
                                 variant="outline"
                                 disabled={sending}
@@ -383,26 +399,41 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
                       : 'Die Verknüpfung wurde gelöst. Eine neue ist erst nach der Freigabe möglich. Die Person erhält eine Mail.'}
             </p>
             <form onSubmit={senden} className="mt-3 grid max-w-sm gap-3">
-                <div className="grid gap-2">
-                    <Label htmlFor="ident_code">
-                        Code Ihres eigenen zweiten Faktors
-                    </Label>
-                    <Input
-                        id="ident_code"
-                        autoComplete="one-time-code"
-                        value={form.data.code}
-                        onChange={(e) => form.setData('code', e.target.value)}
-                        required
-                        aria-invalid={form.errors.code ? true : undefined}
-                        aria-describedby={
-                            form.errors.code ? 'ident_code_fehler' : undefined
-                        }
-                    />
-                    <InputError
-                        id="ident_code_fehler"
-                        message={form.errors.code}
-                    />
-                </div>
+                {ident.bei_ident ? (
+                    <div className="grid gap-2">
+                        <p className="text-sm">
+                            Ist Ihre letzte Bestätigung älter als 10 Minuten,
+                            bestätigen Sie sich zuerst bei EduKSX-Ident. Danach
+                            wählen Sie die Aktion nochmals.
+                        </p>
+                        <InputError message={form.errors.code} />
+                    </div>
+                ) : (
+                    <div className="grid gap-2">
+                        <Label htmlFor="ident_code">
+                            Code Ihres eigenen zweiten Faktors
+                        </Label>
+                        <Input
+                            id="ident_code"
+                            autoComplete="one-time-code"
+                            value={form.data.code}
+                            onChange={(e) =>
+                                form.setData('code', e.target.value)
+                            }
+                            required
+                            aria-invalid={form.errors.code ? true : undefined}
+                            aria-describedby={
+                                form.errors.code
+                                    ? 'ident_code_fehler'
+                                    : undefined
+                            }
+                        />
+                        <InputError
+                            id="ident_code_fehler"
+                            message={form.errors.code}
+                        />
+                    </div>
+                )}
                 <div>
                     <Button
                         type="submit"

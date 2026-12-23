@@ -47,6 +47,8 @@ class IdentController extends Controller
             throw ValidationException::withMessages(['ident' => 'Zum Verknüpfen zuerst den zweiten Faktor einrichten.']);
         }
         if (IdentLogin::current($user) !== null) {
+            FederationAudit::record('identity.link_refused', IdentLogin::PROVIDER, (string) $user->id, 'account_linked');   // VK3
+
             throw ValidationException::withMessages(['ident' => 'Ihr Konto ist schon mit EduKSX-Ident verknüpft. Lösen Sie zuerst die bisherige Verknüpfung.']);
         }
         if (($reason = IdentLinkEffects::blocksLinking($user)) !== null) {

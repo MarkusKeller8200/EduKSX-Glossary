@@ -177,7 +177,7 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         if ($user === null) {
             return;
         }
-        if ($user->is_processing_restricted && RestingAccounts::rests($user) && IdentReconciliation::isResting($accountId)) {
+        if ($user->is_processing_restricted && RestingAccounts::rests($user) && IdentReconciliation::isResting($accountId) && RestingAccounts::until($user)?->isPast() === true) {
             // Ende der Frist: Die eingeschränkte Bearbeitung hält sie nur an, ohne Sperre und ohne Meldung an den Betrieb
             throw new RuntimeException('Eingeschränkte Bearbeitung: Das ruhende Konto bleibt.');
         }
@@ -251,7 +251,8 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
     {
         $user = $this->find($accountId);
         if ($user !== null) {
-            RestingAccounts::resume($user);
+            // auch der Abgleich weckt so; nur eine Anmeldung belegt, dass Ident die Person nicht mehr sperrt
+            RestingAccounts::resume($user, request()->routeIs('eduksx.federation.*'));
         }
     }
 

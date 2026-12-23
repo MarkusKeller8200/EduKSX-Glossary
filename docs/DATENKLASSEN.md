@@ -1132,6 +1132,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `deletion_scheduled_at` | intern |
 | `deletion_scheduled_by_id` | intern |
 | `is_from_ident` | intern |
+| `ident_blocked_at` | personenbezogen |
 | `ident_ended_at` | personenbezogen |
 | `ident_last_ended_at` | personenbezogen |
 | `organization_founding_blocked_until` | intern |

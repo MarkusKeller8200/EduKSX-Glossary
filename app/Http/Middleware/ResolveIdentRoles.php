@@ -29,7 +29,8 @@ final class ResolveIdentRoles
         IdentClaims::resolve($request);
         if (! Auth::check()) {
             // Der Core hat die Sitzung beendet (anderes Konto oder andere Organisation im neuen Token)
-            return redirect('/anmelden', $status)->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident ist nicht mehr gültig. Bitte neu anmelden.']);
+            return redirect('/anmelden', $status)->withErrors(['email' => $request->attributes->get(IdentClaims::ENDED) === 'organization_mismatch'
+                ? (string) __('eduksx::auth.federation_organization_changed') : 'Die Anmeldung mit EduKSX-Ident ist nicht mehr gültig. Bitte neu anmelden.']);
         }
         $organization = IdentOrganizations::sessionId($request);
         if ($organization !== null && IdentOrganizations::served($organization) === null) {
@@ -39,7 +40,7 @@ final class ResolveIdentRoles
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect('/anmelden', $status)->withErrors(['email' => IdentOrganizations::REFUSED]);
+            return redirect('/anmelden', $status)->withErrors(['email' => IdentOrganizations::refused()]);
         }
         if (IdentRoles::session()) {
             $at = IdentRoles::secondFactorAt();

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\Sso\IdentHeld;
 use App\Access\Sso\RestingAccounts;
 use App\Mail\AccountResting;
 use App\Mail\ConfirmAdoption;
@@ -16,6 +17,9 @@ use App\Models\User;
 use App\Proposals\ProposalService;
 use App\Support\CoreBackup;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\IdentTransitions;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Testing\SendsPlatformEvents;
@@ -277,15 +281,189 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->removed();
         $this->assertTrue(RestingAccounts::adoptable($user->fresh()));
         $this->disabled();
-        $this->assertNotNull($user->fresh()->blocked_at);
+        $this->assertNotNull($user->fresh()->ident_blocked_at);
         $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
         $this->get($this->link())->assertRedirect('/anmelden');
 
-        $user->fresh()->forceFill(['status' => 'active', 'blocked_at' => null, 'ident_ended_at' => null])->save();
+        $user->fresh()->forceFill(['status' => 'active', 'ident_blocked_at' => null, 'ident_ended_at' => null])->save();
         $this->disabled();
         $this->removed();
         $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
         Mail::assertQueued(AccountResting::class, 1);   // gesperrt: kein Angebot, das nicht gilt
+    }
+
+    /** Meldet der Abgleich das Konto als in Ident gelöscht, gibt es keine Übernahme mehr, auch nicht über einen früheren Link (GR8). */
+    public function test_in_ident_geloescht_schliesst_die_uebernahme_aus(): void
+    {
+        config(['glossary.registration_open' => true]);
+        $user = $this->fromIdent();
+        $this->removed();
+        $url = $this->link();
+        $adopt = $this->own($url);
+        $this->mark($user, IdentReconciliation::ACCOUNT_SCOPE, 'unknown');
+        $this->post($adopt, ['first_name' => 'Mia', 'last_name' => 'Muster', 'password' => 'Ein-langes-Kennwort-2026', 'password_confirmation' => 'Ein-langes-Kennwort-2026', 'datenschutz' => '1'])
+            ->assertSessionHasErrors('email');
+        $this->assertTrue($user->fresh()->is_from_ident);
+        $this->assertStringNotContainsString('/uebernehmen', (string) $this->get($url)->assertOk()->getContent());
+        $this->post($this->form($url, 'loeschen'));   // löschen kann sie es weiterhin sofort
+        $this->assertNull($user->fresh());
+    }
+
+    /** MX13: Eine Sperre aus Ident endet mit der Anmeldung dort; die Verwaltung hebt sie nicht auf, ihre eigene bleibt daneben. */
+    public function test_sperre_aus_ident_und_der_verwaltung_gelten_einzeln(): void
+    {
+        IdentTransitions::connect();
+        $user = $this->fromIdent();
+        $actor = $this->person('betrieb@schule.example', true);
+        $this->localPlatformRole($actor, 'operator');
+        $this->localPlatformRole($actor, 'user_manager');
+        $manager = app(AccountManager::class);
+        $this->disabled();
+        $this->assertSame([null, 'blocked'], [$user->fresh()->blocked_at, $user->fresh()->status]);
+        $this->actingAs($actor->fresh())->withSession([StepUp::SESSION => now()->getTimestamp()])->get('/konto');
+        try {
+            $manager->unblock(auth()->user(), $user->fresh());
+            $this->fail('Die Sperre aus Ident darf nicht fallen.');
+        } catch (AccessDenied $e) {
+            $this->assertStringContainsString('EduKSX-Ident hat das Konto gesperrt', $e->getMessage());
+        }
+        $this->assertFalse($user->fresh()->maySignIn());
+
+        // der Abgleich weckt zwar, hebt die Sperre aber nicht auf
+        RestingAccounts::resume($user->fresh());
+        $this->assertSame('blocked', $user->fresh()->status);
+
+        $this->post('/abmelden');
+        $this->flushSession();
+        $manager->block(null, $user->fresh());
+        $this->platformRoles('moderator');
+        $this->viaIdent('/anmelden/extern/ident');   // so kurz nach der Meldung könnte die Anmeldung von vorher stammen
+        $this->assertNotNull($user->fresh()->ident_blocked_at);
+        $this->later();
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->assertGuest();
+        $this->assertSame([null, 'blocked'], [$user->fresh()->ident_blocked_at, $user->fresh()->status]);
+
+        $this->disabled();
+        $manager->unblock(null, $user->fresh());   // der Serverbefehl hebt beides auf
+        $this->assertSame(['active', null], [$user->fresh()->status, $user->fresh()->ident_blocked_at]);
+
+        // beide Sperren: Die Verwaltung hebt nur die eigene auf
+        $this->disabled();
+        $manager->block(null, $user->fresh());
+        $this->actingAs($actor->fresh())->withSession([StepUp::SESSION => now()->getTimestamp()])->get('/konto');
+        $manager->unblock(auth()->user(), $user->fresh());
+        $this->assertSame([null, 'blocked'], [$user->fresh()->blocked_at, $user->fresh()->status]);
+        $this->assertNotNull($user->fresh()->ident_blocked_at);
+        $this->post('/abmelden');
+
+        $this->later();
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(['active', null], [$user->fresh()->status, $user->fresh()->ident_blocked_at]);
+        $this->assertDatabaseHas('security_events', ['action' => 'account.ident_unblocked', 'target_id' => $user->id, 'actor_id' => null]);
+    }
+
+    /** Beide Sperren überstehen das Zurückspielen einer Sicherung getrennt, auch wenn die andere schon darin steht. */
+    public function test_sperren_halten_nach_dem_zurueckspielen_getrennt(): void
+    {
+        $user = $this->fromIdent();
+        $since = CarbonImmutable::now();
+        $this->travel(1)->minutes();
+        $this->disabled();
+        app(AccountManager::class)->block(null, $user->fresh());
+        $user->fresh()->forceFill(['blocked_at' => null])->save();   // die Sicherung kennt nur die Sperre aus Ident
+        CoreBackup::reconcileAccountState($since);
+        $this->assertNotNull($user->fresh()->blocked_at);
+        $user->fresh()->forceFill(['ident_blocked_at' => null])->save();   // die Sicherung kennt nur die Sperre der Verwaltung
+        CoreBackup::reconcileAccountState($since);
+        $this->assertNotNull($user->fresh()->ident_blocked_at);
+    }
+
+    /** Eine Meldung, dass Ident das Konto gelöscht hat, gilt auch im Ruhen durch den Abgleich sofort. */
+    public function test_loeschung_aus_ident_gilt_auch_im_ruhen_durch_den_abgleich(): void
+    {
+        $user = $this->fromIdent();
+        $this->removed();
+        $this->mark($user, IdentReconciliation::REST_SCOPE, 'removed');
+        $this->postPlatformEvent('ident.user.deleted', ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001'])->assertNoContent();
+        $this->assertNull($user->fresh());
+    }
+
+    /** Kehrt eine von Ident gesperrte Person nie zurück, endet ihr Konto nach 12 Monaten. */
+    public function test_gesperrtes_konto_endet_nach_zwoelf_monaten(): void
+    {
+        $user = $this->fromIdent();
+        $user->forceFill(['last_login_on' => now()->subMonths(12)->toDateString()])->save();
+        $this->disabled();
+        $this->artisan('glossary:loeschfristen');
+        Mail::assertQueued(InactivityNotice::class, 1);
+        $this->travel(31)->days();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNull($user->fresh());
+    }
+
+    /** Verlangt Ident die Löschung während einer Einschränkung, gibt es danach weder Übernahme noch neue Frist. */
+    public function test_verlangte_loeschung_waehrend_der_einschraenkung(): void
+    {
+        config(['glossary.registration_open' => true]);
+        $user = $this->fromIdent();
+        $this->removed();
+        $this->mark($user, IdentReconciliation::REST_SCOPE, 'removed');
+        app(AccountManager::class)->restrictProcessing(null, $user->fresh(), true);
+        $this->postPlatformEvent('ident.user.deleted', ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001'])->assertServerError();
+        $this->app->terminate();
+        $this->assertSame([(string) $user->id => IdentHeld::DELETE], IdentHeld::open());
+        $since = $user->fresh()->ident_ended_at;
+        $this->travel(5)->days();
+        app(AccountManager::class)->restrictProcessing(null, $user->fresh(), false);
+        $this->assertTrue($since->equalTo($user->fresh()->ident_ended_at));
+        $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
+    }
+
+    private function later(): void
+    {
+        $this->flushSession();
+        $this->travel(11)->minutes();
+        $this->synced('00000000-0000-0000-0000-000000000000');
+        $this->synced($this->ident->organization);
+        $this->freshRequest();
+    }
+
+    private function mark(User $user, string $scope, string $status): void
+    {
+        $now = now('UTC')->format('Y-m-d H:i:s');
+        DB::table(IdentReconciliation::MARKS)->insert(['id' => (string) Str::uuid7(), 'account_id' => (string) $user->id, 'organization_id' => $scope,
+            'status' => $status, 'state_id' => (string) Str::uuid7(), 'run_id' => (string) Str::uuid7(), 'first_seen_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+    }
+
+    /** Auflage 173: Nach einer eingeschränkten Bearbeitung beginnt die Frist neu, mit Mitteilung. */
+    public function test_nach_eingeschraenkter_bearbeitung_beginnt_die_frist_neu(): void
+    {
+        $user = $this->fromIdent();
+        $manager = app(AccountManager::class);
+        $before = CarbonImmutable::now();
+        $this->travel(1)->minutes();
+        $manager->restrictProcessing(null, $user, true);
+        $this->removed();
+        $this->mark($user, IdentReconciliation::REST_SCOPE, 'removed');
+        Mail::assertNotQueued(AccountResting::class);
+        $this->travel(40)->days();
+        $manager->restrictProcessing(null, $user->fresh(), false);
+        Mail::assertQueued(AccountResting::class, 1);
+        $start = $user->fresh()->ident_ended_at;
+        $this->assertSame(now('UTC')->toDateTimeString(), (string) DB::table(IdentReconciliation::MARKS)->value('first_seen_at'));   // auch der Abgleich zählt neu
+        $user->fresh()->forceFill(['ident_ended_at' => $before])->save();
+        CoreBackup::reconcileAccountState($before);   // und die neue Frist hält nach dem Zurückspielen
+        $this->assertTrue($start->equalTo($user->fresh()->ident_ended_at));
+        $manager->restrictProcessing(null, $user->fresh(), false);
+        Mail::assertQueued(AccountResting::class, 1);   // nur, wenn wirklich eine Einschränkung endet
+        $this->travel(29)->days();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNotNull($user->fresh());
+        $this->travel(2)->days();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNull($user->fresh());
     }
 
     /** Eine Schule, die das Glossary nicht führt, bewirkt nichts; ohne Rollen aus Ident enden nur die Sitzungen. */

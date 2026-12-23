@@ -455,10 +455,12 @@ final class IdentLogin
     /** Wartende Verknüpfung verwerfen und bei Ident abmelden; ohne wartende Verknüpfung geschieht nichts. */
     public static function abortLink(Request $request): Response
     {
-        if ($request->user() !== null || (FederatedLogin::pending($request) === null && ! NewAccount::asking($request))) {
+        // auch eine abgelaufene Bestätigung: Die Sitzung bei Ident kann noch offen sein (AB7)
+        if ($request->user() !== null || (! $request->session()->has(FederatedLogin::SESSION) && ! NewAccount::asking($request))) {
             return redirect('/anmelden');
         }
         NewAccount::forget($request);
+        $request->session()->forget(FederatedLogin::SESSION);
         $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
 
         return self::logout($request);

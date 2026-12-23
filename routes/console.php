@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('glossary:loeschfristen')->dailyAt('03:15')->withoutOverlapping();
 
 // Organisations-Admins mit Ident-Konto ruhen (#186): auch Konten, die schon vor dem Einschalten verknüpft waren
-Schedule::call(fn (): int => IdentLinkEffects::restAll())->dailyAt('04:12')->name('glossary-ident-admins')->withoutOverlapping();
+Schedule::call(fn (): int => IdentLinkEffects::restAll() + IdentLinkEffects::endDormant())->dailyAt('04:12')->name('glossary-ident-admins')->withoutOverlapping();
 
 // Fehlgeschlagene Mail-Aufträge nach 30 Tagen entfernen (Löschkonzept)
 Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('03:30');

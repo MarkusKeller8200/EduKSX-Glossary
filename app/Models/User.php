@@ -57,7 +57,8 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $two_factor_confirmed_at
  * @property int|null $two_factor_last_step
  * @property string $status active, blocked, pending (Registrierung noch nicht bestätigt)
- * @property CarbonImmutable|null $blocked_at
+ * @property CarbonImmutable|null $blocked_at Sperre der Verwaltung
+ * @property CarbonImmutable|null $ident_blocked_at von EduKSX-Ident gemeldete Sperre (MX13)
  * @property bool $is_from_ident Konto aus der ersten Anmeldung über EduKSX-Ident (#185)
  * @property CarbonImmutable|null $ident_ended_at Ident meldet: gehört nicht mehr zur Schule (#186)
  * @property CarbonImmutable|null $ident_last_ended_at letzte solche Meldung; zählt für den Abgleich (Core #495)
@@ -131,6 +132,7 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'immutable_datetime',
             'two_factor_last_step' => 'integer',
             'blocked_at' => 'immutable_datetime',
+            'ident_blocked_at' => 'immutable_datetime',
             'deletion_scheduled_at' => 'immutable_datetime',
             'is_from_ident' => 'boolean',
             'ident_ended_at' => 'immutable_datetime',
@@ -213,6 +215,12 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    /** Von der Verwaltung oder von EduKSX-Ident gesperrt; jede Sperre gilt für sich (MX13). Ein ruhendes Konto allein ist es nicht. */
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null || $this->ident_blocked_at !== null;
     }
 
     /**

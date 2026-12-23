@@ -201,6 +201,27 @@ final class IdentAnmeldungTest extends TestCase
         $this->get('/anmelden/extern/verknuepfen')->assertRedirect('/anmelden');
     }
 
+    public function test_abbrechen_nach_abgelaufener_bestaetigung_meldet_auch_bei_ident_ab(): void
+    {
+        $this->viaIdent();
+        $this->travel(11)->minutes();
+        $this->get('/anmelden/ident/abbrechen')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        $this->get('/anmelden/ident/abbrechen')->assertRedirect('/anmelden');
+    }
+
+    public function test_kontoloeschung_in_einer_sitzung_ueber_ident_meldet_dort_ab(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent();
+        $this->assertAuthenticatedAs($user);
+        $this->post('/konto/loeschen', ['password' => self::PASSWORD])->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+        $this->assertDatabaseMissing('security_events', ['action' => 'logout.succeeded', 'target_id' => $user->id]);
+        $this->assertDatabaseMissing('security_events', ['action' => 'logout.succeeded', 'actor_id' => $user->id]);
+    }
+
     public function test_verknuepfen_und_loesen_in_mein_konto(): void
     {
         $user = $this->person(twoFactor: true);
