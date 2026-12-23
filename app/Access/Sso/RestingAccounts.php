@@ -12,6 +12,7 @@ use App\Proposals\ProposalService;
 use App\Support\Registration;
 use Carbon\CarbonImmutable;
 use Closure;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Database\Eloquent\Builder;
@@ -139,6 +140,7 @@ final class RestingAccounts
             if (IdentityLinks::forgetAccount((string) $user->id) > 0) {
                 Audit::log($user, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER]);   // hält nach dem Zurückspielen einer Sicherung
             }
+            IdentReconciliation::forgetAccount((string) $user->id);
             DB::table('user_identities')->where('user_id', $user->id)->delete();   // auch ein Microsoft-Konto der Schule öffnet es nicht mehr
             $user->forceFill(['email' => $email, 'first_name' => $firstName, 'last_name' => $lastName, 'password' => $password, 'has_password' => true,
                 'status' => 'active', 'is_from_ident' => false, 'ident_ended_at' => null, 'email_verified_at' => now(), 'last_login_on' => today(), 'inactivity_notice_sent_at' => null,

@@ -42,7 +42,7 @@ class TwoFactorResetController extends Controller
     {
         $id = $request->session()->get('login.id');
         $user = is_string($id) ? User::query()->find($id) : null;
-        if ($user === null || ! $user->isActive() || ! $user->hasTwoFactor()) {
+        if ($user === null || ! $user->maySignIn() || ! $user->hasTwoFactor()) {
             return redirect('/anmelden');
         }
         if ($user->countsAsPrivileged()) {
@@ -118,7 +118,7 @@ class TwoFactorResetController extends Controller
     /** Link gilt nur, solange das Konto aktiv ist, keine erhöhten Rechte hat und den gleichen zweiten Faktor hat. */
     private function valid(User $user, string $hash): bool
     {
-        return $user->isActive() && $user->hasTwoFactor() && ! $user->countsAsPrivileged()
+        return $user->maySignIn() && $user->hasTwoFactor() && ! $user->countsAsPrivileged()
             && hash_equals(self::fingerprint($user), $hash);
     }
 

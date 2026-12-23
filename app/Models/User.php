@@ -15,6 +15,7 @@ use App\Proposals\ProposalService;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Data\RecordsDataChanges;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -209,6 +210,15 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    /**
+     * Darf sich das Konto anmelden und angemeldet bleiben? Zusätzlich zum Status gilt der Vermerk aus dem Bestandsabgleich mit
+     * EduKSX-Ident (#820): Er steht getrennt, damit seine Aufhebung nie eine andere Sperre aufhebt.
+     */
+    public function maySignIn(): bool
+    {
+        return $this->isActive() && ! IdentReconciliation::isSuspended((string) $this->id);
     }
 
     public function isDeveloper(): bool

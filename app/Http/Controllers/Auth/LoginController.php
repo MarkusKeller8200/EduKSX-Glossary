@@ -72,7 +72,7 @@ class LoginController extends Controller
 
             throw ValidationException::withMessages(['email' => 'Bitte zuerst die E-Mail-Adresse bestätigen – der Link ist nochmals unterwegs.']);
         }
-        if (! $user->isActive()) {
+        if (! $user->maySignIn()) {
             throw ValidationException::withMessages(['email' => 'Anmeldung nicht möglich. Bitte an die Administration wenden.']);
         }
 

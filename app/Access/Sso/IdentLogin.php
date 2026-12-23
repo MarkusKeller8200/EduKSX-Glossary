@@ -7,6 +7,7 @@ use App\Mail\SecurityNotice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentClaims;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Discovery;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\FederatedSessions;
@@ -306,6 +307,12 @@ final class IdentLogin
             FederatedSessions::begin($request, $identity);
         }
         try {
+            if (IdentReconciliation::restorePending()) {
+                // nach dem Zurückspielen einer Sicherung gilt die Anmeldung über Ident erst wieder nach dem Abgleich (#820)
+                self::keepLocal($request, $local);
+
+                return redirect('/konto')->withErrors(['ident' => 'EduKSX-Ident ist nach einer Wiederherstellung noch gesperrt. Bitte später nochmals versuchen.']);
+            }
             if (IdentityLinks::accountFor($identity) === (string) $user->id) {
                 if (IdentRoles::enabled()) {
                     Auth::login(User::query()->findOrFail($user->id));

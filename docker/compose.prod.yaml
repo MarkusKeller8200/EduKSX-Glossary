@@ -32,9 +32,11 @@ services:
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
             # Löschregister des Core auf eigenem Volume (#741, P11 Auflage 63, Entscheid 18.12.2026)
             EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
+            EDUKSX_REST_REGISTER_PATH: /var/lib/eduksx/ruheregister
         volumes:
             - glossary-storage:/var/www/html/storage
             - eduksx-loeschregister:/var/lib/eduksx/loeschregister
+            - eduksx-ruheregister:/var/lib/eduksx/ruheregister
         labels:
             - traefik.enable=true
             - traefik.http.routers.glossary.rule=Host(`${GLOSSARY_HOST:-glossary.eduksx.ch}`)
@@ -61,10 +63,12 @@ services:
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
             GLOSSARY_ROLE: worker
             EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
+            EDUKSX_REST_REGISTER_PATH: /var/lib/eduksx/ruheregister
         command: php artisan queue:work --tries=3 --backoff=60 --max-time=3600
         volumes:
             - glossary-storage:/var/www/html/storage
             - eduksx-loeschregister:/var/lib/eduksx/loeschregister
+            - eduksx-ruheregister:/var/lib/eduksx/ruheregister
         healthcheck:
             disable: true
 
@@ -87,10 +91,12 @@ services:
             QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
             GLOSSARY_ROLE: scheduler
             EDUKSX_ERASURE_PATH: /var/lib/eduksx/loeschregister
+            EDUKSX_REST_REGISTER_PATH: /var/lib/eduksx/ruheregister
         command: php artisan schedule:work
         volumes:
             - glossary-storage:/var/www/html/storage
             - eduksx-loeschregister:/var/lib/eduksx/loeschregister
+            - eduksx-ruheregister:/var/lib/eduksx/ruheregister
         healthcheck:
             disable: true
 
@@ -98,3 +104,5 @@ volumes:
     glossary-storage:
     # Löschregister getrennt vom Volume des Moduls: wird nie mit Datenbank oder storage zurückgespielt (#741)
     eduksx-loeschregister:
+    # Ruheregister (Rollen neben EduKSX-Ident, #820): ebenfalls nie zusammen mit der Datenbank zurückspielen
+    eduksx-ruheregister:

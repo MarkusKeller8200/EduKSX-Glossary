@@ -26,6 +26,8 @@ services:
             - glossary-storage:/data
             # Löschregister (#741): getrennt gesichert, Tag «loeschregister», 30 tägliche und 13 monatliche Stände
             - eduksx-loeschregister:/loeschregister:ro
+            # Ruheregister (#820): gleich, Tag «ruheregister»
+            - eduksx-ruheregister:/ruheregister:ro
             - ${SICHERUNG_ORDNER:-./sicherung}:/sicherung
         logging:
             driver: json-file

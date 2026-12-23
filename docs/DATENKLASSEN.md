@@ -977,6 +977,61 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `logged_out_at` | personenbezogen |
 | `expires_at` | intern |
 
+## `ident_reconciliation_marks`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `account_id` | intern |
+| `organization_id` | personenbezogen |
+| `status` | personenbezogen |
+| `state_id` | intern |
+| `run_id` | intern |
+| `first_seen_at` | personenbezogen |
+| `recount` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `ident_reconciliation_runs`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `started_at` | intern |
+| `finished_at` | intern |
+| `mandatory` | intern |
+| `result` | intern |
+| `reason` | intern |
+| `state_id` | intern |
+| `pairs` | intern |
+| `active` | intern |
+| `unassigned` | intern |
+| `removed` | intern |
+| `unknown` | intern |
+| `new_unknown` | intern |
+| `new_removed` | intern |
+| `suspended` | intern |
+| `released` | intern |
+| `executed` | intern |
+| `failed` | intern |
+| `without_membership` | intern |
+| `held_counts` | intern |
+| `decision` | intern |
+| `decided_at` | intern |
+
+## `ident_reconciliation_settings`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `unknown_count` | intern |
+| `unknown_percent` | intern |
+| `removed_count` | intern |
+| `removed_percent` | intern |
+| `restore_pending_at` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
 ## `identity_link_blocks`
 
 | Spalte | Klasse |

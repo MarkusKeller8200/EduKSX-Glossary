@@ -225,16 +225,28 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
    nach dem Einschalten.
 2. In Zitadel bei der Anwendung «Glossary» «User Info inside ID Token» einschalten, sonst entstehen keine neuen Konten.
 3. Jeder einzige Organisations-Admin mit verknüpftem Konto ernennt vorher ein anderes Mitglied; seine Aufgabe ruht danach.
-4. Mit `APP_ENV=production` zusätzlich Ruheregister, Bestandsabgleich und `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`; ohne sie
-   wirken lokale Rollen neben Ident nicht. `php artisan eduksx:zugriffsstand --status` nennt, was fehlt.
-5. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten, Systemseite prüfen, danach alle
-   Sitzungen beenden.
+4. Mit `APP_ENV=production` zusätzlich, sonst wirken lokale Rollen neben Ident nicht:
+    - Ruheregister: Schlüssel mit `php artisan eduksx:ruheregister --schluessel` erzeugen, getrennt vom Schlüssel des
+      Löschregisters aufbewahren und als `EDUKSX_REST_REGISTER_KEY` setzen; Volume `eduksx-ruheregister` und
+      `EDUKSX_REST_REGISTER_PATH` wie in `docker/compose.yaml`. Nach dem Neustart einmal als `www-data`
+      `php artisan eduksx:ruheregister --einrichten`. Das Volume getrennt sichern, nie zusammen mit der Datenbank zurückspielen.
+    - Abgleich mit Ident: `EDUKSX_IDENT_RECONCILIATION=true`; er läuft erst mit Schritt 5. **Verpasste Austritte und Löschungen
+      findet er noch nicht** und prüft darum auch Token und Scope `ident:accounts.status` nicht (EduKSX-Architektur #363): vor
+      prod nötig. Bis dahin gibt er nach dem Zurückspielen einer Sicherung lokale Rollen und die Anmeldung über Ident sofort
+      wieder frei; Meldungen von Ident, die nie ankamen, sind von Hand zu prüfen.
+    - `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`.
+    - `php artisan eduksx:zugriffsstand --status` nennt, was fehlt.
+5. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten,
+   `php artisan eduksx:bestandsabgleich` ausführen und die Systemseite prüfen, danach alle Sitzungen beenden.
 6. Jede Schule mit `glossary:plattform-id organisation <ID> <ID in Ident>` zuordnen; der Befehl nennt betroffene Konten und
    verlangt deren Anzahl. Eine Organisation umhängen geht nur über `--entfernen`. Den Befehl führt aus, wer Zugang zum
    Server hat; dafür gilt der zweite Faktor des Serverzugangs. Ohne Zuordnung weist das Glossary Anmeldungen für diese Schule ab.
 7. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
    nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend. Auch die Löschfrist ruhender Konten steht still, bis der
-   Schalter wieder ein ist; soll er aus bleiben, löscht die Verwaltung sie von Hand.
+   Schalter wieder ein ist; soll er aus bleiben, löscht die Verwaltung sie von Hand. Schlüssel und Ablage des Ruheregisters
+   behalten und `EDUKSX_IDENT_RECONCILIATION` ebenfalls auf `false` setzen. Vermerke des Abgleichs sperren weiter. Der Befehl
+   `php artisan eduksx:bestandsabgleich --vermerke-aufheben --person=<ID der ausführenden Person> --grund=<Text>` hebt **alle**
+   auf: vorher die betroffenen Konten prüfen und jene sperren oder löschen, die es in Ident nicht mehr gibt.
 
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 

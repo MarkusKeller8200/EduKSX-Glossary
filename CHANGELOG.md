@@ -35,6 +35,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   EduKSX-Ident angemeldet sind. Erst nach der Bestätigung entsteht die Verknüpfung; ein anderes Konto lässt sich dort
   wählen. Das Glossary übernimmt die Adresse nicht ins Konto. Ab Werk aus (`GLOSSARY_IDENT_KONTO_ZEIGEN`), wirkt nur mit
   `GLOSSARY_IDENT_ROLLEN`.
+- **Abgleich mit EduKSX-Ident vorbereitet (#820):** Ein täglicher Lauf und das Ruheregister sind Voraussetzung, damit lokale
+  Rollen neben EduKSX-Ident im Betrieb gelten. Verpasste Austritte und Löschungen findet der Lauf noch nicht, die Systemseite weist darauf
+  hin. Ab Werk aus (`EDUKSX_IDENT_RECONCILIATION`), Ablauf in `DEPLOY.md`. **Eine Migration** legt drei leere Tabellen an;
+  `compose.yaml` bringt das neue Volume `eduksx-ruheregister` mit.
 - **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
   einmal ab und macht offene Links zum Zurücksetzen des Passworts ungültig. Der Befehl zeigt zuerst nur die Anzahl und
   schreibt weder Namen noch Adressen in Ausgabe oder Protokoll.

@@ -12,6 +12,7 @@ use App\Models\User;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentAccountEvents;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\System\SystemCheck;
@@ -153,6 +154,28 @@ final class GlossarySystemChecks
     }
 
     /**
+     * Bestandsabgleich mit EduKSX-Ident (#820), Befunde aus dem Core. Dessen Hinweis, Konten ohne Zugehörigkeit zu löschen, gilt
+     * hier nicht: Das Glossary nennt dem Abgleich keine Schulen und sagt stattdessen, was er noch nicht findet.
+     *
+     * @return list<SystemCheck>
+     */
+    private static function reconciliation(): array
+    {
+        $name = 'Abgleich der Konten mit EduKSX-Ident';
+        $rows = array_filter(IdentReconciliation::health(), fn (array $row): bool => $row[0] !== 'ok' && ! str_starts_with($row[1], 'Verknüpfte Konten ohne Zugehörigkeit'));
+        $checks = array_values(array_map(fn (array $row): SystemCheck => new SystemCheck('Dienste', $name, $row[0], $row[1]), $rows));
+        if (! IdentReconciliation::enabled() || IdentReconciliation::misconfiguration() !== null) {
+            return $checks;
+        }
+        $last = IdentReconciliation::lastSuccess();
+        // im Betrieb mit echten Personen fehlt damit eine Voraussetzung (Auflage 160)
+        $checks[] = new SystemCheck('Dienste', $name, config('glossary.sync_role') === 'master' ? SystemCheck::ERROR : SystemCheck::WARNING, ($last !== null ? 'Letzter Lauf '.$last->setTimezone((string) config('app.timezone'))->format('d.m.Y H:i').'. ' : '')
+            .'Verpasste Austritte und Löschungen findet er noch nicht: Das Glossary kennt die Schule der Konten nicht, und EduKSX-Ident beantwortet die Frage ohne Schule noch nicht. Der Lauf prüft darum auch das Dienst-Token nicht. Meldungen aus EduKSX-Ident wirken weiterhin sofort.');
+
+        return $checks;
+    }
+
+    /**
      * Anbindung an EduKSX-Ident (#185, #202): Anmeldung, Ereignisse und zurückgehaltene Meldungen, ohne Werte.
      *
      * @return list<SystemCheck>
@@ -196,7 +219,7 @@ final class GlossarySystemChecks
                 ? SystemCheck::warning('Dienste', 'Erprobung mit EduKSX-Ident', 'Eingeschaltet: Ident belegt den zweiten Faktor und gibt ein Refresh-Token aus. Nur auf test und nur mit erfundenen Personen.')
                 : SystemCheck::error('Dienste', 'Erprobung mit EduKSX-Ident', 'EDUKSX_IDENT_ERPROBUNG ist gesetzt, wirkt aber nur auf test (Anmeldedienst von test und GLOSSARY_SYNC_ROLE=test). Bitte entfernen.');
         }
-        array_push($checks, ...self::identRoles());
+        array_push($checks, ...self::reconciliation(), ...self::identRoles());
         $held = count(IdentHeld::open());
         if ($held > 0) {
             $checks[] = SystemCheck::error('Dienste', 'Zurückgehaltene Meldungen aus EduKSX-Ident', $held.' Konto bzw. Konten: Eine Schutzregel verhindert die Sperre oder Löschung. Die Konten sind unter «Benutzer» gekennzeichnet.');

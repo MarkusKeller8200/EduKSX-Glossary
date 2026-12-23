@@ -7,6 +7,7 @@ use App\Support\CoreBackup;
 use App\Support\DatabaseDump;
 use App\Support\DumpArchive;
 use App\Support\DumpRestore;
+use EduKSX\Core\Events\IdentReconciliation;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -162,6 +163,7 @@ class RestoreDump extends Command
             }
             try {
                 $counts = DumpRestore::run($dump, $db, $sourceKey);
+                rescue(fn () => IdentReconciliation::markRestored());   // Anmeldung über Ident erst nach dem Abgleich (#820), wie beim Weg über den Core
             } finally {
                 if (! $wasDown) {
                     $this->callSilently('up');
