@@ -101,6 +101,7 @@ return [
     'admin.users.unblock' => 'operation',
     'admin.users.password-link' => 'operation',
     'admin.users.reset-2fa' => 'operation',
+    'admin.users.ident' => 'operation',
     'admin.users.destroy' => 'operation',
     'admin.users.restore' => 'operation',
     'admin.organizations.domain' => 'operation',

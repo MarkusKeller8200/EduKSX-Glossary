@@ -7,6 +7,7 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
 use App\Access\RoleManager;
+use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
 use App\Enums\InstitutionKind;
@@ -18,10 +19,14 @@ use App\Models\User;
 use App\Models\UserAudit;
 use App\Models\UserIdentity;
 use App\Support\History;
+use EduKSX\Core\Access\LinkManagement;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Federation\FederationFailed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -70,6 +75,10 @@ class UserController extends Controller
         'privacy.acknowledged' => 'Datenschutzerklärung zur Kenntnis genommen',
         'identity.linked' => 'Anmeldedienst verknüpft',
         'identity.unlinked' => 'Anmeldedienst gelöst',
+        'identity.unlink_refused' => 'Lösen eines Anmeldedienstes abgewiesen',
+        'identity.relink_released' => 'Neue Verknüpfung mit EduKSX-Ident freigegeben',
+        'identity.ambiguous' => 'Zeit mit mehreren Verknüpfungen zu EduKSX-Ident',
+        'identity.clarified' => 'Verknüpfung mit EduKSX-Ident geklärt',
         'login.succeeded' => 'Von EduKSX-Ident bestätigt',
         'login.second_factor' => 'Anmeldung mit EduKSX-Ident: zweiter Faktor',
         'logout.succeeded' => 'Abgemeldet (EduKSX-Ident)',
@@ -258,6 +267,8 @@ class UserController extends Controller
                 'rechte' => $user->permissions(),
                 'selbst' => $actor->id === $user->id,
             ],
+            // Verknüpfung mit Ident lösen und freigeben (Core #453); die Kennung bei Ident steht nirgends
+            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user)] : null,
             'rollen' => $roles,
             'rechte_core' => CoreAccess::active() ? '/'.CoreAccess::ADMIN_PATH : null,
             'protokoll' => $audit,
@@ -314,6 +325,36 @@ class UserController extends Controller
     }
 
     /** Konto löschen (#626): sofort gesperrt, endgültig nach der Frist. */
+    /** Verknüpfung mit EduKSX-Ident lösen oder eine neue freigeben (Core #453): nur mit eben bestätigtem eigenem zweitem Faktor. */
+    public function ident(Request $request, User $user, string $aktion, FederatedAccounts $federated): RedirectResponse
+    {
+        abort_unless(IdentLogin::enabled(), 404);
+        $actor = $this->currentUser($request);
+        $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
+        $key = 'ident-admin|'.$actor->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
+        }
+        RateLimiter::hit($key, 300);
+        if (! $federated->verifySecondFactor($actor, (string) $data['code'])) {
+            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht.']);
+        }
+        RateLimiter::clear($key);
+        StepUp::confirmed($request);
+        try {
+            if ($aktion === 'freigeben') {
+                LinkManagement::release($request, (string) $user->id, IdentLogin::PROVIDER);
+
+                return back()->with('status', 'Neue Verknüpfung freigegeben, 7 Tage gültig.');
+            }
+            LinkManagement::unlinkFor($request, IdentLogin::current($user) ?? '');
+
+            return back()->with('status', 'Verknüpfung mit EduKSX-Ident gelöst, Sitzungen darüber beendet.');
+        } catch (FederationFailed) {
+            throw ValidationException::withMessages(['code' => 'Das ist für dieses Konto nicht möglich.']);
+        }
+    }
+
     public function destroy(Request $request, User $user): RedirectResponse
     {
         $this->account(fn () => $this->accounts->scheduleDeletion($this->currentUser($request), $user), '');

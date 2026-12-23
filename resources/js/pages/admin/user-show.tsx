@@ -7,6 +7,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { confirmAction } from '@/components/confirm-dialog';
 import CoreRightsNotice from '@/components/core-rights-notice';
 
@@ -50,6 +52,13 @@ type Benutzer = {
     selbst: boolean;
 };
 
+/** Verknüpfung mit EduKSX-Ident; die Kennung dort erscheint nie */
+type IdentStand = {
+    verknuepft: boolean;
+    sperre: { freigegeben_bis: string | null } | null;
+    moeglich: boolean;
+};
+
 type Rolle = {
     key: string;
     name: string;
@@ -72,11 +81,13 @@ export default function UserShow({
     benutzer: b,
     rollen,
     verlauf,
+    ident_verknuepfung: ident = null,
     rechte_core: rechteCore = null,
 }: {
     benutzer: Benutzer;
     rollen: Rolle[];
     verlauf: VerlaufEintrag[];
+    ident_verknuepfung?: IdentStand | null;
     rechte_core?: string | null;
 }) {
     const form = useForm<{ rollen: string[] }>({
@@ -272,6 +283,9 @@ export default function UserShow({
             ) : null}
 
             <AlleAngaben b={b} />
+            {ident?.moeglich && (ident.verknuepft || ident.sperre) ? (
+                <IdentVerwaltung id={b.id} ident={ident} />
+            ) : null}
 
             <h2 className="mt-8 text-lg font-semibold">Rollen</h2>
             <CoreRightsNotice pfad={rechteCore} />
@@ -326,6 +340,73 @@ export default function UserShow({
 
             {/* Verlauf (#417): Änderungen an den Angaben und Aktionen, auch durch Admin und Org-Admin */}
             <HistoryPanel eintraege={verlauf} />
+        </>
+    );
+}
+
+/** Verknüpfung mit EduKSX-Ident lösen oder eine neue freigeben, bestätigt mit dem eigenen zweiten Faktor. */
+function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
+    const form = useForm({ code: '' });
+    const frei = ident.sperre?.freigegeben_bis ?? null;
+    const senden = async (e: FormEvent) => {
+        e.preventDefault();
+        if (
+            await confirmAction(
+                ident.verknuepft
+                    ? 'Verknüpfung mit EduKSX-Ident lösen? Sitzungen darüber enden sofort. Eine neue Verknüpfung braucht danach Ihre Freigabe.'
+                    : 'Neue Verknüpfung mit EduKSX-Ident für 7 Tage freigeben? Nur nach überprüfter Identität der Person.',
+            )
+        ) {
+            form.post(
+                `/admin/benutzer/${id}/ident/${ident.verknuepft ? 'loesen' : 'freigeben'}`,
+                { preserveScroll: true, onFinish: () => form.reset() },
+            );
+        }
+    };
+
+    return (
+        <>
+            <h2 className="mt-8 text-lg font-semibold">EduKSX-Ident</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                {ident.verknuepft
+                    ? 'Das Konto ist mit EduKSX-Ident verknüpft. Lösen, wenn die Person es nicht selbst kann oder die falsche Person verknüpft ist. Sie erhält eine Mail.'
+                    : frei
+                      ? `Eine neue Verknüpfung ist freigegeben bis ${datum(frei)}.`
+                      : 'Die Verknüpfung wurde gelöst. Eine neue ist erst nach der Freigabe möglich. Die Person erhält eine Mail.'}
+            </p>
+            <form onSubmit={senden} className="mt-3 grid max-w-sm gap-3">
+                <div className="grid gap-2">
+                    <Label htmlFor="ident_code">
+                        Code Ihres eigenen zweiten Faktors
+                    </Label>
+                    <Input
+                        id="ident_code"
+                        autoComplete="one-time-code"
+                        value={form.data.code}
+                        onChange={(e) => form.setData('code', e.target.value)}
+                        required
+                        aria-invalid={form.errors.code ? true : undefined}
+                        aria-describedby={
+                            form.errors.code ? 'ident_code_fehler' : undefined
+                        }
+                    />
+                    <InputError
+                        id="ident_code_fehler"
+                        message={form.errors.code}
+                    />
+                </div>
+                <div>
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={form.processing}
+                    >
+                        {ident.verknuepft
+                            ? 'Verknüpfung lösen'
+                            : 'Neue Verknüpfung freigeben'}
+                    </Button>
+                </div>
+            </form>
         </>
     );
 }

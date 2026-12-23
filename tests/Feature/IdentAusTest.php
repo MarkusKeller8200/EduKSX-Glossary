@@ -23,6 +23,23 @@ final class IdentAusTest extends TestCase
             ->post('/konto/anmeldedienste/ident', ['password' => 'egal'])->assertNotFound();
     }
 
+    /** P27 Auflage 141 */
+    public function test_bestehende_verknuepfung_laesst_sich_loesen(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $id = (string) Str::uuid7();
+        DB::table(Federation::TABLE)->insert(['id' => $id, 'issuer' => 'https://ident.eduksx.example', 'subject' => '4711', 'account_id' => $user->id, 'linked_at' => now()]);
+        $this->actingAs($user);
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.verknuepfungen.0.aktuell', false));
+
+        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => 'falsch'])->assertSessionHasErrors('ident');
+        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => 'ein-langes-Test-Passwort-1'])->assertRedirect('/anmelden')->assertSessionHas('status');
+
+        $this->assertGuest();
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        $this->assertCount(1, $this->securityEvents('identity.unlinked'));
+    }
+
     /** Mit bestehenden Verknüpfungen gingen Sperren sonst still verloren (P20 Auflage 101). */
     public function test_ereignisse_werden_mit_verknuepfungen_abgewiesen(): void
     {

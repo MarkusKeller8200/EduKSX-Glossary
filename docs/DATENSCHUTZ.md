@@ -34,9 +34,19 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   `logout.by_provider` (Konto-ID, Anbieter, Zeitpunkt) und `logout.rejected` (fester Grund, ohne Konto), 1 Jahr. Prüfwerte
   der Kennung und der Sitzung bei Ident stehen höchstens 24 Stunden in `federation_logout_marks`, nie die Werte selbst; in
   Sicherungen und Abzügen je Tabelle fehlen sie. Nach dem Verknüpfen in «Mein Konto» führt auch das Abmelden zu Ident.
+  Ein Konto ist mit höchstens einem Konto bei Ident verknüpft (EduKSX-Core #453); die Datenbank erzwingt das. Lösen beendet die
+  Sitzungen über Ident. Löst die Benutzerverwaltung, bestätigt sie das mit ihrem zweiten Faktor, die Person erhält eine
+  E-Mail, und eine neue Verknüpfung braucht deren Freigabe (7 Tage gültig). Bis zur neuen Verknüpfung, zur Klärung oder zur
+  Kontolöschung stehen in `identity_link_blocks` Konto-ID, Aussteller und Zeitpunkte. Lösen, Freigabe und abgewiesene
+  Versuche stehen 1 Jahr im Sicherheitsprotokoll, ohne Kennung aus Ident. War ein Konto je mit mehreren Konten bei Ident
+  verknüpft, sagt das die Datenherausgabe, ohne Angaben zur anderen Person.
 - **Erprobung auf test (EduKSX-Core #402, #405), Status: Im Test:** Mit `EDUKSX_IDENT_ERPROBUNG` hält das Glossary
   zusätzlich Kennung, Zeitangaben, das Ergebnis des zweiten Faktors (nicht die Mittel), allfällige Rollenangaben aus Ident
-  (nicht ausgewertet) und ein Refresh-Token verschlüsselt im Cache, höchstens für die eingestellte Sitzungsdauer. Beim
+  (nicht ausgewertet) und ein Refresh-Token verschlüsselt im Cache, höchstens für die eingestellte Sitzungsdauer. Dazu kommt
+  das zuletzt erhaltene ID-Token (EduKSX-Core #456), nur um beim Abmelden die Sitzung bei Ident zu beenden: höchstens 12 Stunden,
+  einmal direkt vom Server an Ident gesendet, nie über den Browser, Abgelaufenes stündlich gelöscht, nicht in Sicherungen.
+  Auch die Kopie der Datenbank vor jedem Start ist ohne Sitzungen und Cache. Eine laufende Replikation der ganzen Datei
+  (Litestream) ist vor Etappe 2 zu klären, **OFFEN**. Beim
   Abmelden, beim Lösen der Verknüpfung, beim Einrichten des eigenen zweiten Faktors und beim Löschen des eigenen Kontos
   widerruft das Glossary das Token bei Ident, soweit der Eintrag noch besteht. Beendet eine andere Stelle die Sitzung
   (Verwaltung, Passwortwechsel, Notfall), wird der Eintrag unlesbar und läuft ab; das Token gilt bei Ident bis zu dessen

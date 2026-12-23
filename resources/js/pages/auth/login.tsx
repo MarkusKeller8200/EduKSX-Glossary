@@ -16,12 +16,15 @@ export default function Login({
     microsoft,
     ident,
     identFehler,
+    identGrund,
 }: {
     registrierung: boolean;
     passwortVergessen: boolean;
     microsoft: boolean;
     ident: boolean;
     identFehler: boolean;
+    /** Grund, wenn die Verknüpfung ruht */
+    identGrund: string | null;
 }) {
     const form = useForm({ email: '', password: '' });
     const { flash } = usePage().props;
@@ -50,9 +53,8 @@ export default function Login({
                 {identFehler ? (
                     <Alert className="mt-4" variant="destructive" role="alert">
                         <AlertDescription>
-                            Die Anmeldung mit EduKSX-Ident hat nicht geklappt.
-                            Bitte nochmals versuchen oder mit E-Mail und
-                            Passwort anmelden.
+                            {identGrund ??
+                                'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden.'}
                         </AlertDescription>
                     </Alert>
                 ) : null}

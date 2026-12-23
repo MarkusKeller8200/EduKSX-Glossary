@@ -193,6 +193,7 @@ Route::post('doku/anmelden', [DokuLoginController::class, 'store'])
 Route::post('abmelden', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 // Anmeldung mit Microsoft (#45): auch für angemeldete Konten (Verknüpfen nach Passwortbestätigung)
 // Verknüpfen mit Ident abbrechen und dort abmelden (#185)
+Route::get('anmelden/ident/abgemeldet', [IdentController::class, 'signedOut'])->middleware('throttle:20,1,ident.signed-out')->name('ident.signed-out');
 Route::get('anmelden/ident/abbrechen', [IdentController::class, 'abort'])->middleware('throttle:20,1,ident.abort')->name('ident.abort');
 Route::get('anmelden/microsoft', [SsoController::class, 'redirect'])->middleware('throttle:20,1,sso.microsoft')->name('sso.microsoft');
 Route::get('anmelden/microsoft/rueckkehr', [SsoController::class, 'callback'])->middleware('throttle:20,1,sso.microsoft.callback')->name('sso.microsoft.callback');
@@ -315,6 +316,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::post('benutzer/{user}/entsperren', [UserController::class, 'unblock'])->whereUuid('user')->name('admin.users.unblock');
         Route::post('benutzer/{user}/passwort-link', [UserController::class, 'sendPasswordReset'])->whereUuid('user')->middleware('throttle:10,1,admin.users.password-link')->name('admin.users.password-link');
         Route::post('benutzer/{user}/zwei-faktor', [UserController::class, 'resetTwoFactor'])->whereUuid('user')->name('admin.users.reset-2fa');
+        Route::post('benutzer/{user}/ident/{aktion}', [UserController::class, 'ident'])->whereUuid('user')->whereIn('aktion', ['loesen', 'freigeben'])->middleware('throttle:10,1,admin.users.ident')->name('admin.users.ident');
         // Konto löschen mit Frist (#626); wiederherstellen prüft der AccountManager (nur Super-Admins)
         Route::post('benutzer/{user}/loeschen', [UserController::class, 'destroy'])->whereUuid('user')->name('admin.users.destroy');
         Route::post('benutzer/{user}/wiederherstellen', [UserController::class, 'restore'])->whereUuid('user')->name('admin.users.restore');

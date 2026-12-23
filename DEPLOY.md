@@ -206,6 +206,17 @@ Faktor bleiben.
 Der Befehl macht auch offene Links zum Setzen des Passworts ungültig; wer einen braucht, fordert ihn neu an. Andere
 Links aus Mails (Registrierung, E-Mail-Adresse, Kontolöschung, zweiter Faktor) laufen nach 60 Minuten von selbst ab.
 
+**Einmalig beim Umstieg auf Core 0.11.0-beta.5** (Verknüpfungen mit EduKSX-Ident, Status je Instanz in `docs/UEBERGABE.md`). Nur
+nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
+
+1. Vor dem Ausrollen zählen: `select account_id from identity_links group by account_id, issuer having count(*) > 1`. Mit
+   Treffern zuerst klären, sonst bricht die Migration ab und der Container startet nicht. Zum Klären das neue
+   Image holen und nur den Dienst `worker` einmal starten, er migriert nicht:
+   `docker compose run --rm --no-deps worker php artisan eduksx:verknuepfungen-pruefen` (auf test und prod mit `sudo` und `-f`
+   wie oben). Nach Rücksprache mit der Person die falsche mit `--loesen=<ID> --bestaetigt` lösen.
+2. Ausrollen; die Migrationen laufen beim Start.
+3. Alle Sitzungen beenden (Schritte 3 bis 5 oben, Grund «Umstieg Core 0.11.0»).
+
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 
 - **Token der Servicekonten**, die in dieser Zeit genutzt wurden (Administration › Servicekonten), auch jene, die bei

@@ -76,6 +76,8 @@ final class PersonalData
         $tables['security_events'] = $this->securityEvents($user);
         // Verknüpfungen mit EduKSX-Ident (#185): Core nennt den Verweis `account_id`
         $tables['identity_links'] = $this->rows('identity_links', DB::table('identity_links')->where('account_id', (string) $user->id)->get()->all(), $user);
+        $tables['identity_link_blocks'] = $this->rows('identity_link_blocks', DB::table('identity_link_blocks')->where('account_id', (string) $user->id)->get()->all(), $user);
+        $ident = IdentLogin::references($user);
         $tables = array_filter($tables, fn (array $t): bool => $t['rows'] !== []);
         ksort($tables);
 
@@ -85,7 +87,8 @@ final class PersonalData
             'module' => 'glossary',
             'subject' => ['id' => $user->id, 'email' => $user->email],
             'note' => 'Alle Daten des Kontos im Glossary (Auskunft und Datenherausgabe). Verweise auf andere Personen sind ersetzt.'
-                .(IdentLogin::references($user)['unlinked'] ? ' Einträge des Sicherheitsprotokolls aus einer früheren, gelösten Verknüpfung mit EduKSX-Ident können fehlen.' : ''),
+                .($ident['unlinked'] ? ' Einträge des Sicherheitsprotokolls aus einer früheren, gelösten Verknüpfung mit EduKSX-Ident können fehlen.' : '')
+                .($ident['ambiguous'] ? ' Das Konto war zeitweise mit mehreren Konten bei EduKSX-Ident verknüpft. Handlungen aus dieser Zeit lassen sich nicht eindeutig einer Person zuordnen.' : ''),
             'tables' => $tables,
         ];
     }

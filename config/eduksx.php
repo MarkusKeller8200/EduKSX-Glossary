@@ -118,6 +118,7 @@ return [
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
         'profile_claims' => [],
         'link_view' => 'auth.ident-link',
+        'logout_view' => 'auth.ident-logout',
         'ident_provider' => $ident ? 'ident' : null,
         'providers' => $ident ? [
             'ident' => [

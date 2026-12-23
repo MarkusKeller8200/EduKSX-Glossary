@@ -14,6 +14,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   neue Anmeldung bei EduKSX-Ident nötig. Sperren und Löschungen aus EduKSX-Ident gelten für verknüpfte Konten. Ab Werk
   aus; Einrichtung in `docs/UMGEBUNGSVARIABLEN.md`. Drei Migrationen legen neue, leere Tabellen an. Auf test lässt sich mit
   einem Schalter zusätzlich der zweite Faktor von EduKSX-Ident erproben; mit anderen Anmeldediensten wirkt er nicht.
+- **Höchstens eine Verknüpfung mit EduKSX-Ident je Konto (#185):** Ein zweites Verknüpfen wird mit Grund abgewiesen. Lösen
+  unter «Mein Konto» verlangt neben dem Passwort auch den eingerichteten zweiten Faktor und beendet die Sitzungen über
+  EduKSX-Ident. Die Benutzerverwaltung kann eine Verknüpfung lösen und eine neue für 7 Tage freigeben, bestätigt mit dem
+  eigenen zweiten Faktor; die Person erhält eine E-Mail. **Zwei Migrationen.** Vor dem Ausrollen prüfen, ob Konten mehrere
+  Verknüpfungen haben, und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`.
 - **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
   einmal ab und macht offene Links zum Zurücksetzen des Passworts ungültig. Der Befehl zeigt zuerst nur die Anzahl und
   schreibt weder Namen noch Adressen in Ausgabe oder Protokoll.
@@ -25,7 +30,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 - **Basis-Images fest (#775):** Das Image baut auf genau festgelegten Basis-Images (Digest) auf. Dependabot schlägt neue
   Stände wöchentlich als Pull Request vor.
-- **Core 0.11.0-beta.4 (#778):** Das Glossary verlangt `eduksx/core` ^0.11.0-beta.4. Vier Migrationen ergänzen leere
+- **Core 0.11.0-beta.5 (#778):** Das Glossary verlangt `eduksx/core` ^0.11.0-beta.5. Vier Migrationen ergänzen leere
   Spalten im Sicherheitsprotokoll und bei den Versionen der Rechte. Nach dem Löschen eines Kontos lässt sich sein Prüfwert
   in neuen Einträgen des Sicherheitsprotokolls nicht mehr nachrechnen. Die geplanten Aufräumläufe stammen wieder
   unverändert aus dem Core und entfernen beim ersten Lauf alles Fällige.

@@ -10,7 +10,9 @@ use App\Models\User;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Federation\AccountLifecycle;
 use EduKSX\Core\Federation\AccountResolver;
+use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\ManagesIdentityLinks;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Konten des Glossary für die Anmeldung über eduksx/core (#185) und für Sperren und Löschungen aus Ident (#187).
  * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
  */
-final class FederatedAccounts implements AccountLifecycle, AccountResolver
+final class FederatedAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks
 {
     public function find(string $accountId): ?User
     {
@@ -141,6 +143,34 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver
         app()->terminating(fn () => IdentHeld::report($id, $kind));
 
         throw new RuntimeException('Schutzregel hält die Meldung von Ident zurück.');
+    }
+
+    /** Ohne eigenes Passwort bliebe keine Anmeldung, die das Glossary selbst bestätigen kann (Core #453, VK5). */
+    public function hasOtherLogin(Authenticatable $account, string $provider): bool
+    {
+        return self::user($account)->has_password;
+    }
+
+    public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool
+    {
+        return AccountManager::mayManage(self::user($manager), self::user($account));
+    }
+
+    /**
+     * Sitzungen über Ident beendet der Core mit einer Marke (`FederatedSessions`), «Angemeldet bleiben» gibt es dort nicht.
+     * Ist das ausgeschaltet, lassen sich die Sitzungen nicht unterscheiden: Dann enden alle des Kontos.
+     */
+    public function endingLink(string $accountId, string $provider): void
+    {
+        $user = FederatedSessions::enabled() ? null : $this->find($accountId);
+        if ($user !== null) {
+            app(AccountManager::class)->endSessions($user);
+        }
+    }
+
+    public function linkChanged(Authenticatable $account, string $provider, string $change): void
+    {
+        SecurityNotice::sendTo(self::user($account), $change === 'released' ? SecurityNotice::IDENT_RELEASED : SecurityNotice::IDENT_UNLINKED_BY_ADMIN);
     }
 
     private static function user(Authenticatable $account): User

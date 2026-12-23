@@ -102,8 +102,33 @@ final class IdentErprobungTest extends TestCase
         $this->delete('/konto/anmeldedienste/ident/'.DB::table(Federation::TABLE)->value('id'), ['password' => self::PASSWORD])->assertSessionHasNoErrors();
 
         $this->assertCount(1, $this->ident->revoked);
-        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.erprobung.moeglich', false));
-        $this->post('/konto/anmeldedienste/ident/bestaetigen')->assertNotFound();
+        $this->assertGuest();   // die Sitzung stammte aus der Verknüpfung (Core #453)
+    }
+
+    /** Core #456: Der Core beendet die Sitzung bei Ident selbst, das ID-Token geht nie über den Browser. */
+    public function test_abmelden_beendet_die_sitzung_bei_ident_ohne_auswahlseite(): void
+    {
+        $this->anmelden(true);
+        $this->travel(20)->minutes();   // das ID-Token ist längst abgelaufen
+
+        $this->post('/abmelden', [], ['X-Inertia' => 'true'])->assertStatus(409)->assertHeader('X-Inertia-Location', url('/'));
+        $this->assertGuest();
+        $this->assertCount(1, $this->ident->endedSessions);
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('flash.status', __('eduksx::auth.federation_logout_done')));
+    }
+
+    /** AB7: Bleibt die Sitzung bei Ident offen, steht das da, mit dem Weg zur Abmeldung dort. */
+    public function test_abmelden_weist_auf_die_offene_sitzung_bei_ident_hin(): void
+    {
+        $this->anmelden(true);
+        $this->ident->acceptLogoutHint = false;
+
+        $this->post('/abmelden', [], ['X-Inertia' => 'true'])->assertStatus(409)->assertHeader('X-Inertia-Location', route('ident.signed-out'));
+        $this->assertGuest();
+        $page = $this->get('/anmelden/ident/abgemeldet')->assertOk()->assertSee('Bei EduKSX-Ident abmelden')->assertSee(FakeIdent::ISSUER);
+        $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
+        $page->assertDontSee('id_token_hint');
+        $this->get('/anmelden/ident/abgemeldet')->assertRedirect('/');
     }
 
     public function test_eigener_zweiter_faktor_verwirft_das_refresh_token(): void

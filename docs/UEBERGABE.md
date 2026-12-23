@@ -33,13 +33,19 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - **#776 (🟢 Erledigt):** KI-Funktionen nach KW6 und KW10 bis KW13, Abgleich in
       `docs/pruefung/KI-REGELN-ABGLEICH-2026-12.md`. Offen in #791 (`triage`): erster Lauf von `doku-vorbereiten` mit Schlüssel,
       Auflage 95 (Anbieter) vor dem Einschalten der KI-Recherche.
-    - **Umstieg auf Core 0.11.0 (#778, Status: Im Test):** auf `^0.11.0-beta.4`. Migrationen `2026_12_22_000500` (Salz der
+    - **Umstieg auf Core 0.11.0 (#778, Status: Im Test):** auf `^0.11.0-beta.5`. Migrationen `2026_12_22_000500` (Salz der
       Referenzen) und `2026_12_22_000600` (Lücken, im Glossary ohne Wirkung), Umgehung beim Honeypot und Brücke im Zeitplan
       entfernt. `2026_12_21_000100` (Zugang ohne Konto) entfällt, das Glossary hat diese Tabellen nicht. Auf test damit
       EduKSX-Core #401 prüfen. Für EduKSX-Core #402 und #405 gibt es den Schalter
       `EDUKSX_IDENT_ERPROBUNG`, nur für test; E1 bis E6 am 23.12.2026 bestanden, Schalter auf test wieder entfernt
       (Plan #185, Abschnitt 7). Offen: #808 (freigegeben, wartet auf EduKSX-Core #455); als `triage`: #796 (zurückgehaltene
       Meldung aus Ident abhaken).
+    - **Core 0.11.0-beta.5 (#778, Status: Im Test):** höchstens eine Verknüpfung mit Ident je Konto (EduKSX-Core #453), Lösen in
+      «Mein Konto» und durch die Benutzerverwaltung, Abmelden bei Ident ohne Auswahlseite (EduKSX-Core #456). Migrationen
+      `2026_12_23_000100` und `2026_12_23_000200`; die zweite bricht ab, solange ein Konto mehrere Verknüpfungen hat, und der
+      Container startet dann nicht. Vor dem Ausrollen prüfen und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`. Das
+      Abmelden ohne Auswahlseite gilt nur für die Anbieterart `ident`: heute nur mit `EDUKSX_IDENT_ERPROBUNG`, regulär ab
+      Etappe 2 (#186). Bis dahin zeigt Ident beim Abmelden noch die Auswahl.
     - **#810 (Status: Im Test):** Meldungen geplanter Befehle im Protokoll des Planers, über `GLOSSARY_ROLE=scheduler` ohne
       Änderung in MarKusSX-Operation. Datenbankfehler überall ohne SQL und Werte. Auf test mit der nächsten Beta prüfen.
       Auflagen 115 bis 118. Mit der fertigen 0.11.0 die Angabe in `composer.json` auf `^0.11.0` setzen.
