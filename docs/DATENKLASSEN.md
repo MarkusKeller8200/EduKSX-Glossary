@@ -1048,6 +1048,22 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `released_until` | intern |
 | `triggered_by_ids` | personenbezogen |
 | `unclear_since` | intern |
+| `involved_ids` | personenbezogen |
+| `released_to_id` | intern |
+
+## `identity_link_requests`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `issuer` | intern |
+| `identity_key` | personenbezogen |
+| `code_key` | personenbezogen |
+| `account_id` | intern |
+| `target_id` | intern |
+| `decision` | intern |
+| `requested_at` | personenbezogen |
+| `expires_at` | intern |
 
 ## `identity_link_block_identities`
 

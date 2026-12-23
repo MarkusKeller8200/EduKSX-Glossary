@@ -6,6 +6,7 @@ use App\Data\Anonymizer;
 use App\Data\DataClasses;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\IdentityLinks;
+use EduKSX\Core\Federation\LinkRequests;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -166,7 +167,7 @@ final class DatabaseDump
         $count = 0;
         try {
             // Vermerke und Sperren zu Verknüpfungen mit Ident sagen in einer anonymen Kopie nichts aus (#820, #834)
-            $query = $db->table($table)->when($anonymize && in_array($table, [IdentReconciliation::MARKS, IdentityLinks::BLOCKS, IdentityLinks::BLOCKED_IDENTITIES], true), fn ($q) => $q->whereRaw('1 = 0'));
+            $query = $db->table($table)->when($anonymize && in_array($table, [IdentReconciliation::MARKS, IdentityLinks::BLOCKS, IdentityLinks::BLOCKED_IDENTITIES, LinkRequests::TABLE], true), fn ($q) => $q->whereRaw('1 = 0'));
             foreach ($query->cursor() as $row) {
                 $row = $anonymize ? Anonymizer::row($table, (array) $row, $count + 1) : (array) $row;
                 $values = array_map(

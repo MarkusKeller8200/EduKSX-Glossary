@@ -21,6 +21,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Schritte in `DEPLOY.md` «Rollen aus EduKSX-Ident einschalten».
     - Core 0.12.0-beta.9 (#834, Plan Abschnitt 13): Im Test, mit 0.24.0-beta.7 am 23.12.2026 veröffentlicht, nachdem EduKSX-Ident
       0.4.0-beta.10 auf test lief; danach das Manifest neu genehmigen. Drei Migrationen.
+    - Core 0.12.0-beta.11 (Plan Abschnitt 13): Im Test. Klare Meldung ohne Rolle in Ident (EduKSX-Core #504). Die Anfrage an die
+      Benutzerverwaltung nach dem Lösen (`identity_link_requests`) bleibt bis #836 aus; eine Migration.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
 

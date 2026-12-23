@@ -30,7 +30,7 @@ use RuntimeException;
 final class DumpRestore
 {
     /** Tabellen, die bei «Konten behalten» unverändert bleiben */
-    public const ACCOUNT_TABLES = ['users', 'user_identities', 'identity_links', 'identity_link_blocks', 'identity_link_block_identities', 'auth_mode_changes', 'federation_logout_marks', 'ident_reconciliation_marks', 'ident_reconciliation_runs', 'ident_reconciliation_settings', 'user_roles', 'roles', 'role_permissions', 'sessions', 'password_reset_tokens'];
+    public const ACCOUNT_TABLES = ['users', 'user_identities', 'identity_links', 'identity_link_blocks', 'identity_link_block_identities', 'identity_link_requests', 'auth_mode_changes', 'federation_logout_marks', 'ident_reconciliation_marks', 'ident_reconciliation_runs', 'ident_reconciliation_settings', 'user_roles', 'roles', 'role_permissions', 'sessions', 'password_reset_tokens'];
 
     /** Spalten mit Werten, die mit APP_KEY verschlüsselt sind */
     private const ENCRYPTED = ['users' => ['two_factor_secret', 'two_factor_recovery_codes'], 'sync_peers' => ['token'], 'mail_connections' => ['credentials']];
