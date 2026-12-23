@@ -370,6 +370,7 @@ class UserController extends Controller
         try {
             if ($aktion === 'freigeben' && $email !== '') {
                 // irrtümlich mit diesem Konto verknüpft (VK4 d); eine unbekannte Adresse erhält dieselbe Antwort wie ein unzulässiges Konto
+                $request->attributes->set(IdentLogin::RELEASING, true);
                 LinkManagement::releaseTo($request, (string) $user->id, IdentLogin::PROVIDER, (string) User::query()->where('email', $email)->value('id'));
 
                 return back()->with('status', 'Für das andere Konto freigegeben, 7 Tage gültig. Eine zweite Person muss mit dem Code der betroffenen Person zustimmen.');

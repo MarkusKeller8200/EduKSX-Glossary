@@ -89,6 +89,8 @@ type IdentAnfrage = {
     /** Ein neues Konto darf dieses ersetzen */
     ersetzbar: boolean;
     gueltig_bis: string;
+    /** Die eigene Sitzung gilt für die Organisation des anderen Kontos (VK4 e) */
+    zustimmbar: boolean;
     ziel: { id: string; name: string; email: string } | null;
 };
 
@@ -577,7 +579,9 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
     const moeglich: Entscheid[] = !gefunden
         ? []
         : gefunden.ziel
-          ? ['zustimmen']
+          ? gefunden.zustimmbar
+              ? ['zustimmen']
+              : []
           : [
                 ...(gefunden.passwort || gefunden.microsoft || !gefunden.nutzbar
                     ? []
@@ -693,6 +697,9 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
                                 Freigegeben ist das andere Konto:{' '}
                                 <strong>{gefunden.ziel.name}</strong> (
                                 {gefunden.ziel.email}).
+                                {gefunden.zustimmbar
+                                    ? null
+                                    : ' Zustimmen kann nur, wer über EduKSX-Ident für dessen Organisation angemeldet ist; das Konto muss dort weiterhin Mitglied sein.'}
                             </p>
                         ) : null}
                         {gefunden.passwort && !gefunden.ziel ? (
@@ -705,10 +712,13 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
                         {gefunden.microsoft && !gefunden.ziel ? (
                             <p className="text-sm">
                                 Dieses Konto ist mit Microsoft verknüpft. Die
-                                Person meldet sich damit an oder setzt über
-                                «Passwort vergessen» ein Passwort und bestätigt
-                                das Konto selbst. Kann sie beides nicht, bleibt
-                                nur ein neues Konto.
+                                Person setzt über «Passwort vergessen» ein
+                                eigenes Passwort und bestätigt das Konto damit
+                                selbst; die Anmeldung mit Microsoft allein
+                                genügt nicht.
+                                {gefunden.bisherige && gefunden.ersetzbar
+                                    ? ' Kann sie das nicht, bleibt nur ein neues Konto.'
+                                    : null}
                             </p>
                         ) : null}
                         {moeglich.length > 1 ? (

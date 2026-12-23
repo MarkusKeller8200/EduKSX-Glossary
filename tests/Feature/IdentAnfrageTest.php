@@ -320,9 +320,24 @@ final class IdentAnfrageTest extends TestCase
         [$user, $richtig, $schule] = $this->falschVerknuepft();
         $this->ueberIdent($this->zweite, $user, 'ident/freigeben', ['ziel_email' => 'mia@schule.example'])->assertSessionHasNoErrors();
         $code = $this->code();
-        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $richtig->id])->assertSessionHasNoErrors();
         $rollen = $this->ident->roles;
-        $abgewiesen = fn () => $this->assertDatabaseMissing(Federation::TABLE, ['account_id' => $richtig->id]);
+        $eigene = $this->ident->organization;
+
+        // die zweite Person handelt ohne oder für eine andere Organisation
+        $anfrage = ['anfrage' => $code, 'geprueft' => true, 'ziel' => $richtig->id];
+        $this->ident->roles = null;
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', $anfrage)->assertSessionHasErrors('anfrage');
+        $this->andereSchule();
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => $code])->assertSessionHasNoErrors();
+        $this->assertFalse(session(IdentRequestController::RESULT)['zustimmbar']);
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', $anfrage)->assertSessionHasErrors('anfrage');
+        [$this->ident->organization, $this->ident->roles] = [$eigene, $rollen];
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', $anfrage)->assertSessionHasNoErrors();
+        $versuche = 0;
+        $abgewiesen = function () use ($richtig, &$versuche): void {
+            $this->assertDatabaseMissing(Federation::TABLE, ['account_id' => $richtig->id]);
+            $this->assertSame(++$versuche, substr_count((string) json_encode(array_column($this->securityEvents('identity.link_refused'), 'details')), 'identity_blocked'));
+        };
 
         // nur eine Plattformrolle, keine Organisation im Token
         $this->ident->roles = null;
@@ -330,10 +345,7 @@ final class IdentAnfrageTest extends TestCase
         $abgewiesen();
 
         // eine andere Schule, die das Glossary ebenfalls führt
-        $eigene = $this->ident->organization;
-        $this->ident->organization = '00000000-0000-4000-8000-000000000002';
-        $this->ident->roles = [];
-        $this->schoolRole();
+        $this->andereSchule();
         $this->bestaetigen();
         $abgewiesen();
         $andere = Organization::query()->where('platform_id', $this->ident->organization)->sole();
@@ -350,6 +362,70 @@ final class IdentAnfrageTest extends TestCase
         $abgewiesen();
         $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id, 'released_to_id' => $richtig->id]);
         $this->assertSame(0, $schule->members()->count());
+
+        // eine neue Freigabe für die neue Organisation scheitert nicht an der alten
+        $this->andereSchule();
+        $this->ueberIdent($this->zweite, $user, 'ident/freigeben', ['ziel_email' => 'mia@schule.example'])->assertSessionHasNoErrors();
+    }
+
+    private function andereSchule(): void
+    {
+        $this->ident->organization = '00000000-0000-4000-8000-000000000002';
+        $this->synced($this->ident->organization);
+        $this->ident->roles = [];
+        $this->schoolRole();
+    }
+
+    /** Dieselbe Regel, wenn die Person des Zielkontos schon angemeldet ist und aus «Mein Konto» verknüpft. */
+    public function test_anderes_konto_aus_mein_konto(): void
+    {
+        [$user, $richtig] = $this->falschVerknuepft();
+        $this->ueberIdent($this->zweite, $user, 'ident/freigeben', ['ziel_email' => 'mia@schule.example'])->assertSessionHasNoErrors();
+        $code = $this->code();
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $richtig->id])->assertSessionHasNoErrors();
+        $verknuepfen = function () use ($richtig): TestResponse {
+            $this->travel(2)->minutes();
+            $this->abgemeldet();
+            $start = $this->actingAs($richtig->fresh())->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD]);
+
+            return $this->get($this->ident->authorize((string) $start->headers->get('Location')));
+        };
+        [$eigene, $rollen] = [$this->ident->organization, $this->ident->roles];
+        $this->ident->roles = null;
+        $verknuepfen()->assertSessionHasErrors('ident');
+        $this->assertStringContainsString('die Organisation, zu der es gehört', session('errors')->first('ident'));
+        $this->andereSchule();
+        $verknuepfen()->assertSessionHasErrors('ident');
+        $this->assertDatabaseMissing(Federation::TABLE, ['account_id' => $richtig->id]);
+        [$this->ident->organization, $this->ident->roles] = [$eigene, $rollen];
+        $verknuepfen()->assertSessionHas('status', 'EduKSX-Ident verknüpft.');
+        $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $richtig->id]);
+        $this->assertStringNotContainsString('link_organization', (string) json_encode(session()->all()));
+    }
+
+    /** Läuft die offene Verknüpfung ab, ist auch der Prüfwert der Organisation weg. */
+    public function test_pruefwert_endet_mit_der_offenen_verknuepfung(): void
+    {
+        $this->geloest($this->ohnePasswort());
+        $this->abgemeldet();
+        $this->anmelden()->assertRedirect(route('eduksx.federation.link'));
+        $this->assertStringContainsString('link_organization', (string) json_encode(session()->all()));
+        $this->travel(11)->minutes();
+        $this->get(route('eduksx.federation.link'))->assertRedirect('/anmelden');
+        $this->assertStringNotContainsString('link_organization', (string) json_encode(session()->all()));
+    }
+
+    /** Bestandsabgleich im laufenden Betrieb (VK4 h): ausgeschlossen ist, wer den angehaltenen Lauf freigegeben hat; bestätigt er sich selbst, niemand. */
+    public function test_nach_dem_abgleich_entscheidet_nicht_wer_ihn_freigab(): void
+    {
+        $user = $this->ohnePasswort();
+        foreach ([[], [(string) $this->dritte->id]] as $freigegeben) {
+            IdentityLinks::block(FakeIdent::ISSUER, (string) $user->id, $freigegeben, 'fake-sub-0001', involved: $freigegeben);
+            $this->als($this->zweite, $user, 'ident/freigeben')->assertSessionHasNoErrors();
+            $code = $this->code();
+            $antwort = $this->als($this->dritte, $user, 'ident-anfrage/bestaetigen', ['anfrage' => $code, 'geprueft' => true]);
+            $freigegeben === [] ? $antwort->assertSessionHasNoErrors() : $antwort->assertSessionHasErrors('anfrage');
+        }
     }
 
     /** Auch ein verknüpftes Microsoft-Konto ist ein eigenes Anmeldemittel (VK4 f): Dann bestätigt nur die Person selbst. */

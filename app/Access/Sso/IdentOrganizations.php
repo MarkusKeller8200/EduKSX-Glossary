@@ -8,6 +8,7 @@ use App\Models\User;
 use EduKSX\Core\Access\AccessGates;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\RoleClaim;
+use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\FederationAudit;
 use EduKSX\Core\Federation\Identity;
 use Illuminate\Http\Request;
@@ -85,13 +86,13 @@ final class IdentOrganizations
 
     /**
      * Verweis auf die Organisation der eben geprüften Anmeldung, nur zum Vergleich beim Verknüpfen (VK4 e, #858): in der Sitzung als
-     * Prüfwert, bis die offene Verknüpfung endet, nie am Konto und nie als Kennung.
+     * Prüfwert, höchstens so lange gültig wie die offene Verknüpfung ({@see FederatedLogin::TTL}), nie am Konto und nie als Kennung.
      */
     public static function rememberForLink(Request $request, Identity $identity): void
     {
         self::forgetForLink($request);
         if ($identity->organizationId !== null) {
-            $request->session()->put(self::SESSION_LINKING, self::reference($identity->organizationId));
+            $request->session()->put(self::SESSION_LINKING, ['reference' => self::reference($identity->organizationId), 'until' => now()->getTimestamp() + FederatedLogin::TTL]);
         }
     }
 
@@ -116,7 +117,7 @@ final class IdentOrganizations
         }
         $known = $request->hasSession() ? $request->session()->get(self::SESSION_LINKING) : null;
 
-        return is_string($known) && hash_equals(self::reference($organization->platform_id), $known);
+        return is_array($known) && ($known['until'] ?? 0) >= now()->getTimestamp() && hash_equals(self::reference($organization->platform_id), (string) ($known['reference'] ?? ''));
     }
 
     private static function reference(string $identId): string

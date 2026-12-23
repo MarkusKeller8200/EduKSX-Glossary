@@ -35,7 +35,7 @@ class IdentRequestController extends Controller
         'confirm_by_person' => 'Dieses Konto hat ein eigenes Passwort. Die Person bestätigt es bei der Anmeldung selbst; das Passwort lässt sich über «Passwort vergessen» neu setzen.',
         'link_request_unknown' => 'Der Code gilt nicht oder nicht mehr, oder die Freigabe ist abgelaufen. Die Person kann einen neuen anfordern.',
         'link_request_other_identity' => 'Der Code stammt von einer anderen Anmeldung als der gelösten. Dafür ist nur das Bestätigen des bisherigen Kontos möglich.',
-        'link_target_refused' => 'Das ist mit der erteilten Freigabe oder für dieses andere Konto nicht möglich.',
+        'link_target_refused' => 'Das ist mit der erteilten Freigabe oder für dieses andere Konto nicht möglich. Zustimmen kann nur, wer über EduKSX-Ident für dessen Organisation angemeldet ist.',
     ];
 
     public function __invoke(Request $request, User $user, string $aktion): Response
@@ -67,7 +67,7 @@ class IdentRequestController extends Controller
                         throw ValidationException::withMessages(['anfrage' => 'Die Person ist der einzige Organisations-Admin ihrer Organisation. Zuerst muss dort ein anderes Mitglied ernannt werden.']);
                     }
                     if (FederatedAccounts::signsInElsewhere($user)) {
-                        throw ValidationException::withMessages(['anfrage' => 'Dieses Konto ist mit Microsoft verknüpft. Die Person meldet sich damit an oder setzt über «Passwort vergessen» ein Passwort und bestätigt das Konto selbst.']);
+                        throw ValidationException::withMessages(['anfrage' => 'Dieses Konto ist mit Microsoft verknüpft. Die Person setzt über «Passwort vergessen» ein eigenes Passwort und bestätigt das Konto damit selbst.']);
                     }
                     LinkManagement::confirmLink($request, $id, IdentLogin::PROVIDER, $code, (bool) ($data['andere'] ?? false));
 
@@ -95,7 +95,7 @@ class IdentRequestController extends Controller
     /**
      * Woher die Anfrage stammt und was möglich ist, ohne Kennung bei Ident und ohne Angaben zum anderen Konto (die lädt erst die Seite).
      *
-     * @return array{bisherige: bool, passwort: bool, microsoft: bool, nutzbar: bool, ersetzbar: bool, gueltig_bis: string, ziel: string|null}
+     * @return array{bisherige: bool, passwort: bool, microsoft: bool, nutzbar: bool, ersetzbar: bool, gueltig_bis: string, zustimmbar: bool, ziel: string|null}
      */
     private function describe(Request $request, User $actor, User $user, #[\SensitiveParameter] string $code): array
     {
@@ -112,6 +112,7 @@ class IdentRequestController extends Controller
             'ersetzbar' => MailConnections::configured() && app(AccountManager::class)->isReplaceable($user),
             'microsoft' => FederatedAccounts::signsInElsewhere($user),
             'gueltig_bis' => CarbonImmutable::parse($found['expires_at'], (string) config('app.timezone'))->toIso8601String(),
+            'zustimmbar' => $target !== null && app(FederatedAccounts::class)->mayRedirectLink($user, $target),
             'ziel' => $target !== null ? (string) $target->id : null,
         ];
     }

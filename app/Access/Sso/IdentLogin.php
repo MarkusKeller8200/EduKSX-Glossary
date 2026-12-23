@@ -61,11 +61,15 @@ final class IdentLogin
     /** Adresse zum Abmelden bei Ident für die Hinweisseite, nur bis zu deren Aufruf */
     private const SESSION_SIGN_OUT = 'ident.sign_out';
 
+    /** Attribut der Anfrage: Die Verwaltung erteilt eben eine Freigabe für ein anderes Konto (#858) */
+    public const RELEASING = 'glossary.ident.releasing';
+
     /** Abgewiesene Verknüpfung (Core #453): Grund im Protokoll und Meldung, nie mit Angaben zur anderen Identität oder zum anderen Konto */
     private const REFUSED = [
         'already_linked' => ['gehört zu einem anderen Konto', 'Dieses Konto bei EduKSX-Ident ist schon mit einem anderen Konto verknüpft.'],
         'account_linked' => ['Konto ist schon verknüpft', 'Ihr Konto ist schon mit einem anderen Konto bei EduKSX-Ident verknüpft. Lösen Sie zuerst die bisherige Verknüpfung.'],
         'relink_not_released' => ['nicht freigegeben', 'Die Benutzerverwaltung hat die bisherige Verknüpfung gelöst. Bitte lassen Sie dort zuerst eine neue Verknüpfung freigeben.'],
+        'identity_blocked' => ['gelöste Identität gesperrt', 'Dieses Konto bei EduKSX-Ident war mit einem anderen Konto verknüpft. Hat die Benutzerverwaltung die Verknüpfung mit diesem Konto freigegeben, wählen Sie bei EduKSX-Ident die Organisation, zu der es gehört. Sonst wenden Sie sich an die Benutzerverwaltung.'],
         'link_ambiguous' => ['Verknüpfung ungeklärt', 'Es ist noch nicht geklärt, welche Verknüpfung mit EduKSX-Ident gilt. Bitte wenden Sie sich an die Benutzerverwaltung.'],
     ];
 
@@ -191,10 +195,13 @@ final class IdentLogin
 
     /**
      * Gilt die Freigabe für dieses andere Konto schon länger, als es Mitglied seiner Organisation ist (VK4 e, #858)? Dann galt sie für eine
-     * andere Organisation und zählt nicht. Eine neue Freigabe nach dem Wechsel braucht zuerst das Ende der alten.
+     * andere Organisation und zählt nicht. Beim Erteilen einer neuen ({@see RELEASING}) spielt die alte keine Rolle.
      */
     public static function releasedBefore(User $previous, User $target, ?CarbonImmutable $memberSince): bool
     {
+        if (request()->attributes->get(self::RELEASING) === true) {
+            return false;
+        }
         $until = DB::table(IdentityLinks::BLOCKS)->where('account_id', (string) $previous->id)->where('released_to_id', (string) $target->id)->max('released_until');
 
         return is_string($until) && ($memberSince === null || $memberSince->getTimestamp() > CarbonImmutable::parse($until, (string) config('app.timezone'))->subDays(LinkManagement::RELEASE_DAYS)->getTimestamp());
