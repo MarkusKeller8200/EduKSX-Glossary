@@ -132,7 +132,7 @@ class SsoController extends Controller
     private function login(Request $request, UserIdentity $identity): RedirectResponse
     {
         $user = $identity->user;
-        if (! $user->isActive()) {
+        if (! $user->maySignIn()) {
             return redirect('/anmelden')->withErrors(['email' => 'Anmeldung nicht möglich. Bitte an die Administration wenden.']);
         }
         IdentLogin::forget($request);   // Reste einer angefangenen Anmeldung mit Ident (#185)

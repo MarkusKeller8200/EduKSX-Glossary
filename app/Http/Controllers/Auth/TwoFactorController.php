@@ -59,7 +59,7 @@ class TwoFactorController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         $id = $request->session()->get('login.id');
         $user = is_string($id) ? User::query()->find($id) : null;
-        if ($user === null || ! $user->isActive()) {
+        if ($user === null || ! $user->maySignIn()) {
             $request->session()->forget('login.id');
 
             return redirect('/anmelden');

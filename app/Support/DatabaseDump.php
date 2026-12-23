@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Data\Anonymizer;
 use App\Data\DataClasses;
+use EduKSX\Core\Events\IdentReconciliation;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -163,7 +164,9 @@ final class DatabaseDump
         }
         $count = 0;
         try {
-            foreach ($db->table($table)->cursor() as $row) {
+            // Vermerke aus dem Abgleich mit Ident sagen in einer anonymen Kopie nichts aus (#820)
+            $query = $db->table($table)->when($anonymize && $table === IdentReconciliation::MARKS, fn ($q) => $q->whereRaw('1 = 0'));
+            foreach ($query->cursor() as $row) {
                 $row = $anonymize ? Anonymizer::row($table, (array) $row, $count + 1) : (array) $row;
                 $values = array_map(
                     fn (mixed $v): mixed => is_string($v) && ! mb_check_encoding($v, 'UTF-8') ? ['base64' => base64_encode($v)] : $v,

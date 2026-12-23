@@ -116,6 +116,9 @@ Begriffe sind schreibgeschützt; eigene Begriffe bleiben unberührt. Von Hand: `
   `restic restore latest --tag loeschregister …` und `php artisan eduksx:loeschregister --pruefen`.
   **Umstellung bestehender Instanzen:** Lag das Register bisher unter `storage/app/eduksx/loeschregister`, den Inhalt
   vor dem ersten Start mit dem neuen Volume dorthin kopieren (`docker compose cp` bzw. über einen Hilfscontainer).
+- **Ruheregister** (`EDUKSX_REST_REGISTER_KEY`, nur mit Rollen aus EduKSX-Ident, Ablauf in `DEPLOY.md`): Es hält fest, welche
+  lokalen Rollen ruhen, damit eine Sicherung sie nicht wieder weckt. Eigenes Volume `eduksx-ruheregister`; restic sichert es
+  getrennt mit dem Tag `ruheregister`. Nur zurückholen, wenn das Volume fehlt, nie zusammen mit der Datenbank.
 - Sofort sichern und testen: `docker compose run --rm -e SICHERUNG_TEST=jetzt backup jetzt`.
 - **Vollständiger Dump** (#268): Administration › System › «Vollständige Sicherung (Dump)» oder
   `docker compose exec app php artisan glossary:dump --passwort`. ZIP mit exakter Kopie der Datenbank

@@ -17,7 +17,7 @@ final class EnsureAccountActive
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user instanceof User && ! $user->isActive()) {
+        if ($user instanceof User && ! $user->maySignIn()) {
             IdentLogin::forget($request);
             Auth::guard('web')->logout();
             $request->session()->invalidate();

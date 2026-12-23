@@ -108,10 +108,15 @@ chown -R www-data:www-data storage bootstrap/cache
 
 # Löschregister auf eigenem Volume (#741, P11 Auflage 63): nur das Modul schreibt, Ordner 0700. Der Dienst «app» läuft
 # als root und richtet den Ordner ein; worker und scheduler (www-data) starten danach.
-if [ -n "${EDUKSX_ERASURE_PATH:-}" ] && [ "$(id -u)" = "0" ]; then
-    mkdir -p "$EDUKSX_ERASURE_PATH"
-    chown -R www-data:www-data "$EDUKSX_ERASURE_PATH"
-    chmod 0700 "$EDUKSX_ERASURE_PATH"
+# Gleich das Ruheregister (Rollen neben EduKSX-Ident, #820).
+if [ "$(id -u)" = "0" ]; then
+    for register in "${EDUKSX_ERASURE_PATH:-}" "${EDUKSX_REST_REGISTER_PATH:-}"; do
+        if [ -n "$register" ]; then
+            mkdir -p "$register"
+            chown -R www-data:www-data "$register"
+            chmod 0700 "$register"
+        fi
+    done
 fi
 
 # Hinweis: Admin-Konto einmalig anlegen mit

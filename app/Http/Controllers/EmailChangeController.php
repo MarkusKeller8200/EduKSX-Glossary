@@ -75,7 +75,7 @@ class EmailChangeController extends Controller
         } catch (DecryptException) {
             $new = '';
         }
-        if ($new === '' || ! $user->isActive() || ! hash_equals(self::fingerprint($user), $hash)) {
+        if ($new === '' || ! $user->maySignIn() || ! hash_equals(self::fingerprint($user), $hash)) {
             return redirect($target)->with('status', 'Der Link ist abgelaufen oder wurde schon verwendet.');
         }
         if (User::query()->whereRaw('lower(email) = ?', [$new])->exists()) {

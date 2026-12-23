@@ -9,7 +9,7 @@
 # Wiederherstellungstest: letzte Sicherung zurückholen und prüfen. Ergebnis in storage/app/backups/sicherung.json.
 # Löschregister (#741, P11 Auflage 63, Entscheid 18.12.2026): eigenes Volume, getrennt gesichert mit Tag
 # «loeschregister» und länger aufbewahrt (30 tägliche, 13 monatliche Stände); im Stand «glossary» fehlt es, damit eine
-# Rückspielung nie ein älteres Register mitbringt.
+# Rückspielung nie ein älteres Register mitbringt. Gleich das Ruheregister (#820), Tag «ruheregister».
 set -eu
 
 DATA=/data
@@ -58,6 +58,11 @@ sichern() {
     if [ -n "$(ls -A "$register" 2> /dev/null)" ]; then
         restic backup --tag loeschregister --host glossary "$register"
         restic forget --tag loeschregister --keep-daily 30 --keep-monthly 13 --prune
+    fi
+    # Ruheregister (Rollen neben EduKSX-Ident, #820), leer ohne Einrichtung
+    if [ -n "$(ls -A /ruheregister 2> /dev/null)" ]; then
+        restic backup --tag ruheregister --host glossary /ruheregister
+        restic forget --tag ruheregister --keep-daily 30 --keep-monthly 13 --prune
     fi
     test=""
     if [ "$(date +%d)" = "01" ] || [ "${SICHERUNG_TEST:-}" = "jetzt" ]; then

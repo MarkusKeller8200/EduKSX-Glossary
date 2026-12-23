@@ -73,7 +73,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Ident
   liefert sie bei jeder Anmeldung mit. Dauerhaft gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben
   nichts. Das ID-Token enthält sie ebenfalls, auch bei bestehenden Konten, und liegt je Sitzung verschlüsselt im Cache, nur
-  zum Abmelden und höchstens für die Dauer der Sitzung. Vor dem Anlegen zeigt eine Seite diese Angaben und den Zweck; Abbrechen legt nichts an. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
+  zum Abmelden und höchstens für die Dauer der Sitzung. **Abweichung, Status: Offen:** Nach KONZEPT-ANMELDUNG FA8 kommen Name und Adresse künftig erst in einer zweiten Anfrage nach der bestätigten Hinweisseite (#826). Bis dahin ist das Anfordern bei jeder Anmeldung nur auf test mit erfundenen Personen zulässig, und das ID-Token darf dort nicht für das Abmelden aufbewahrt werden; diese Änderung im Core muss vor dem Einschalten vorliegen. Vor dem Anlegen zeigt eine Seite diese Angaben und den Zweck; Abbrechen legt nichts an. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
   löscht und in Ident zugewiesen bleibt, erhält bei der nächsten Anmeldung ein neues, leeres Konto. Soll jemand keinen
   Zugang mehr haben, entzieht die Schule zusätzlich die Zuweisung in Ident; eine Sperre im Glossary gilt nur für das
   bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte
@@ -87,6 +87,14 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Betrieb die betroffenen Konten nur auf dem Bildschirm; im Protokoll steht die Anzahl. Abgewiesene Anmeldungen stehen ohne
   Kennung und ohne Organisation 1 Jahr im Sicherheitsprotokoll. Einträge zu An- und Abmeldung, Verknüpfung und Ende der
   Zugehörigkeit nennen dort Konto und Schule, ebenfalls 1 Jahr (EduKSX-Architektur KONZEPT-ROLLEN §8g AI1). Die Hinweise vor dem Anlegen und beim Übernehmen nennen es.
+- **Abgleich mit EduKSX-Ident (#820), Status: In Arbeit:** Ein täglicher Lauf soll verpasste Austritte und Löschungen
+  nachholen. Weil das Glossary die Schule nicht speichert, fragt er zurzeit kein Konto an und überträgt keine Personendaten;
+  das ändert sich mit EduKSX-Architektur #363. Fehlt ein Konto in Ident, hält das Glossary Konto-ID, Status und Zeitpunkt fest
+  und sperrt das Konto, bis es geklärt ist. Vermerke stehen in der Auskunft und entfallen mit der Klärung oder dem Konto.
+- **Ruheregister (#820), Status: Offen:** Ausserhalb der Datenbank hält das Glossary verschlüsselt fest, welche Rollen ruhen,
+  welche Konten mit EduKSX-Ident verknüpft sind oder waren und welche Organisationen Ident führt (nur Art, ID, Zeitpunkt). So
+  weckt eine zurückgespielte Sicherung keine ruhenden Rechte. Einträge bleiben auch nach der Kontolöschung; das Verfahren
+  zum Kürzen ist vor prod zu klären.
 - **Übernahme eines ruhenden Kontos (#186), Status: Im Test, vor prod ZU PRÜFEN:** Die Mitteilung geht an die Adresse aus
   Ident, meist ein Postfach der Schule. Die Übernahme verlangt darum eine eigene Adresse, die
   das Glossary mit einem Link bestätigt. Wer das Postfach der Schule liest, könnte dafür eine fremde angeben (Auflage 161). Nach einer

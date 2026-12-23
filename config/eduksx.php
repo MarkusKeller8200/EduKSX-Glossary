@@ -248,7 +248,7 @@ return [
     | EDUKSX_UPDATE_CHECK=true; die Einstellung «Auf neue Versionen prüfen» kann ihn zusätzlich ausschalten.
     */
     'system' => [
-        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'database', 'storage', 'mail', 'queue', 'health', 'backup', 'erasure', 'ident_reconciliation', 'platform_audit'],
+        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'database', 'storage', 'mail', 'queue', 'health', 'backup', 'erasure', 'platform_audit'],   // Bestandsabgleich mit Ident: GlossarySystemChecks
         'environment' => [
             ['GLOSSARY_HOST', 'Anwendung', false, 'Adresse der Instanz (APP_URL wird daraus gebildet)'],
             ['GLOSSARY_IMAGE', 'Anwendung', false, 'Image und Version des Containers'],
@@ -274,6 +274,11 @@ return [
             ['GLOSSARY_IDENT_ZUGANGSROLLE', 'Anmeldung', false, 'Zugangsrolle für alle Mitarbeitenden einer Schule im Manifest'],
             ['EDUKSX_IDENT_URL', 'Anmeldung', false, 'Adresse von Ident für Sperren und Entzüge'],
             ['EDUKSX_IDENT_TOKEN', 'Anmeldung', true, 'Dienst-Token des Glossary bei Ident'],
+            ['EDUKSX_IDENT_RECONCILIATION', 'Anmeldung', false, 'Täglicher Abgleich der Konten mit Ident'],
+            ['EDUKSX_IDENT_RECONCILIATION_TOKEN', 'Anmeldung', true, 'Eigenes Dienst-Token für den Abgleich (leer = EDUKSX_IDENT_TOKEN)'],
+            ['EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', 'Anmeldung', false, 'Lokale Rollen im Betrieb bestätigen'],
+            ['EDUKSX_REST_REGISTER_KEY', 'Anmeldung', true, 'Schlüssel des Ruheregisters'],
+            ['EDUKSX_REST_REGISTER_PATH', 'Anmeldung', false, 'Ablage des Ruheregisters auf einem eigenen Volume'],
             ['EDUKSX_IDENT_ERPROBUNG', 'Anmeldung', false, 'Nur test: zweiten Faktor und Refresh-Token von Ident erproben'],
             ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
             ['MICROSOFT_CLIENT_SECRET', 'Anmeldung', true, 'Geheimnis der Anmeldung mit Microsoft'],

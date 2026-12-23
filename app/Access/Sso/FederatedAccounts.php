@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Organizations\OrganizationService;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
-use EduKSX\Core\Federation\AccountLifecycle;
+use EduKSX\Core\Federation\AccountReconciliation;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Identity;
@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
  * Zuweisung dort ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks, ProvisionsWithProfile
+final class FederatedAccounts implements AccountReconciliation, AccountResolver, ManagesIdentityLinks, ProvisionsWithProfile
 {
     public function find(string $accountId): ?User
     {
@@ -47,7 +47,7 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
 
     public function isLocked(Authenticatable $account): bool
     {
-        return ! self::user($account)->isActive();
+        return ! self::user($account)->maySignIn();
     }
 
     /** Zweiter Faktor zum Verknüpfen: mit Verwaltungsrechten immer, sonst wenn die Person einen eingerichtet hat. */
@@ -189,6 +189,36 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
             IdentTransitions::release($local);
         }
     }
+
+    /**
+     * Bestandsabgleich (#820): Das Glossary kennt die Schulen seiner Konten nicht (KONZEPT-ROLLEN §8j GR6) und nennt darum
+     * keine. Damit fragt der Abgleich noch kein Konto an; das ändert sich, sobald Ident je Konto statt je Schule antwortet
+     * (EduKSX-Architektur #363). Eine Schule zu vermuten, auch bei nur einer zugeordneten, liesse Konten mit einer
+     * Plattformrolle zu Unrecht ruhen. Vermerke je Schule soll es hier nie geben: Sie hielten die Schule beim Konto fest, und
+     * {@see User::maySignIn()} beachtet nur solche zum ganzen Konto.
+     */
+    public function memberships(array $accountIds): array
+    {
+        return [];
+    }
+
+    /** In einer von Ident geführten Organisation gibt es keine eigenen Zuweisungen (MX9). */
+    public function hasLocalAssignment(string $accountId, string $organizationId): bool
+    {
+        return false;
+    }
+
+    /** Alle Sitzungen enden; die Anmeldung verhindert danach der Vermerk des Core ({@see User::maySignIn()}). */
+    public function suspend(string $accountId, ?string $organizationId): void
+    {
+        $user = $this->find($accountId);
+        if ($user !== null) {
+            app(AccountManager::class)->endSessions($user);
+        }
+    }
+
+    /** Nichts zu tun: Der Vermerk steht nur im Core, Sperren des Glossary und das Ruhen bleiben. */
+    public function release(string $accountId, ?string $organizationId): void {}
 
     /**
      * Eine Schutzregel hält die Meldung zurück. Der Fehler sorgt dafür, dass Ident es erneut versucht; er rollt die
