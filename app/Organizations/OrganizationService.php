@@ -7,6 +7,8 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
 use App\Access\RoleManager;
+use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
@@ -98,7 +100,8 @@ final class OrganizationService
     {
         $member = $this->membershipOf($user);
 
-        return $member !== null && $member->organization_id === $organization->id && $member->isAdmin() && $member->isActive() && ! IdentRoles::linked($user);
+        return $member !== null && $member->organization_id === $organization->id && $member->isActive()
+            && ($member->isAdmin() && ! IdentRoles::linked($user) || IdentOrganizations::administers($user, $organization));
     }
 
     public function create(User $actor, string $name): Organization
@@ -428,7 +431,12 @@ final class OrganizationService
     /** Organisation mit Darstellung, Einladungen und Servicekonten löschen; Konten bleiben bestehen. */
     public function delete(User $actor, Organization $organization): void
     {
-        $this->guard($actor, null, 'organization.deleted', fn () => $this->requireAdmin($actor, $organization), ['organization_id' => $organization->id]);
+        $this->guard($actor, null, 'organization.deleted', function () use ($actor, $organization): void {
+            $this->requireAdmin($actor, $organization);
+            if (IdentOrganizations::leads($organization)) {
+                throw new AccessDenied('Diese Organisation führt EduKSX-Ident. Löschen kann sie nur die Schule dort.');
+            }
+        }, ['organization_id' => $organization->id]);
         $this->dissolve($organization);
     }
 
@@ -638,6 +646,9 @@ final class OrganizationService
     {
         $this->guard($actor, $member->user, $admin ? 'organization.admin_granted' : 'organization.admin_revoked', function () use ($actor, $member, $admin): void {
             $this->requireAdmin($actor, $member->organization);
+            if ($admin && IdentOrganizations::leads($member->organization)) {
+                throw new AccessDenied('Diese Organisation führt EduKSX-Ident. Organisations-Admins ernennt die Schule dort.');   // MX9
+            }
             if ($admin && IdentRoles::linked($member->user)) {
                 throw new AccessDenied('Dieses Konto ist mit EduKSX-Ident verknüpft und kann hier nicht Organisations-Admin werden.');
             }
@@ -656,6 +667,79 @@ final class OrganizationService
         $admin ? $this->grantRole($member) : $this->revokeRole($member);
     }
 
+    /**
+     * Anmeldung mit EduKSX-Ident für diese Organisation (#186, R5, Auflage 133): Die Mitgliedschaft folgt dem Token. Eine
+     * frühere aus Ident wird abgelöst, eine eigene in einer anderen Organisation nie; eine Sperre in der Organisation bleibt.
+     *
+     * @return bool false: eine eigene Mitgliedschaft steht entgegen
+     */
+    public function followIdent(User $user, Organization $organization): bool
+    {
+        return DB::transaction(function () use ($user, $organization): bool {
+            $member = $this->membershipOf($user);
+            if ($member !== null && $member->organization_id === $organization->id) {
+                if (! $member->isFromIdent()) {
+                    $member->forceFill(['joined_via' => OrganizationMember::VIA_IDENT])->save();
+                }
+
+                return true;
+            }
+            if ($member !== null && ! $member->isFromIdent()) {
+                return false;
+            }
+            if ($member !== null) {
+                $this->drop($member);
+            }
+            OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $user->id,
+                'role' => OrganizationMember::MEMBER, 'status' => 'active', 'joined_via' => OrganizationMember::VIA_IDENT]);
+            OrganizationJoinRequest::query()->where('user_id', $user->id)->where('organization_id', $organization->id)->delete();
+            Audit::log(null, $user, 'organization.joined', ['organization_id' => $organization->id, 'origin' => 'ident'], 'ok', IdentLogin::LABEL);
+
+            return true;
+        });
+    }
+
+    /**
+     * EduKSX-Ident meldet, dass die Person nicht mehr zur Organisation gehört. Nur eine Mitgliedschaft aus Ident endet; das
+     * Protokoll führt der Core (`membership.removed_by_ident`).
+     */
+    public function leaveIdent(User $user, string $identId): void
+    {
+        $member = $this->membershipOf($user);
+        if ($member !== null && $member->isFromIdent() && $member->organization->platform_id === strtolower($identId)) {
+            $this->drop($member);
+        }
+    }
+
+    /**
+     * EduKSX-Ident meldet die Organisation als gelöscht: Mitgliedschaften aus Ident enden. Bleibt niemand, kommt sie in den
+     * Papierkorb; mit eigenen Mitgliedern besteht sie ohne Zuordnung weiter.
+     *
+     * @return list<User> Konten, deren Mitgliedschaft endete
+     */
+    public function removeIdent(string $identId): array
+    {
+        $organization = Organization::query()->where('platform_id', strtolower($identId))->first();
+        if ($organization === null) {
+            return [];
+        }
+
+        return DB::transaction(function () use ($organization): array {
+            $users = [];
+            foreach ($organization->members()->where('joined_via', OrganizationMember::VIA_IDENT)->with(['user', 'organization'])->get() as $member) {
+                $users[] = $member->user;
+                $this->drop($member);
+            }
+            $organization->forceFill(['platform_id' => null])->save();
+            if (! $organization->members()->exists()) {
+                Audit::log(null, null, 'organization.deleted', ['organization_id' => $organization->id], 'ok', IdentLogin::LABEL);
+                $this->dissolve($organization);
+            }
+
+            return $users;
+        });
+    }
+
     /** Selbst austreten; der letzte Organisations-Admin nur, wenn kein anderes Mitglied bleibt (dann löschen). */
     public function leave(User $user): void
     {
@@ -664,6 +748,9 @@ final class OrganizationService
             return;
         }
         $this->guard($user, $user, 'organization.left', function () use ($member): void {
+            if (IdentOrganizations::sessionId() !== null && IdentOrganizations::sessionId() === $member->organization->platform_id) {
+                throw new AccessDenied('Die Mitgliedschaft kommt von EduKSX-Ident und entstünde bei der nächsten Anmeldung neu. Beenden kann sie Ihre Schule.');
+            }
             if ($member->isAdmin() && ! $this->otherAdminRemains($member)) {
                 $others = OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists();
                 throw new AccessDenied($others
@@ -683,7 +770,7 @@ final class OrganizationService
     /** Ein ruhender Organisations-Admin ohne weitere Mitglieder nimmt die Organisation mit: Niemand könnte sie mehr löschen (#186). */
     public function leavingDissolves(OrganizationMember $member): bool
     {
-        return $member->isDormantAdmin() && ! OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists();
+        return $member->isDormantAdmin() && ! IdentOrganizations::leads($member->organization) && ! OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists();
     }
 
     /**
@@ -738,7 +825,7 @@ final class OrganizationService
                 ->orderByRaw("case when status = 'active' then 0 else 1 end")->orderBy('created_at')->orderBy('id')->get();
             // ein mit Ident verknüpftes Konto oder ein ruhender Organisations-Admin rückt nicht nach (#186, MX6)
             $successor = $others->first(fn (OrganizationMember $m): bool => ! $m->isDormantAdmin() && ! IdentRoles::linked($m->user));
-            if ($successor === null && $others->isNotEmpty()) {
+            if ($successor === null && ($others->isNotEmpty() || IdentOrganizations::leads($member->organization))) {
                 $member->delete();   // die Systemseite nennt Organisationen ohne wirksamen Admin
 
                 return;

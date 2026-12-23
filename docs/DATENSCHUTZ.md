@@ -73,6 +73,12 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   (`member`) erhalten nur Mitarbeitende der Schule, nie Lernende, Eltern oder Externe. Ohne
   Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts, und die Antwort ist immer dieselbe. Endet die
   Zuweisung, bleibt das Konto mit Grundrechten, bis die Person es löscht oder die Frist für inaktive Konten abläuft.
+- **Organisation und Mitgliedschaft aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Hat der Betrieb eine
+  Organisation von Hand einer Schule in Ident zugeordnet, entsteht die Mitgliedschaft bei der Anmeldung mit einer Rolle dieser
+  Schule, mit der Herkunft `ident`. Zweck: Darstellung der Begriffe und Rollen der Schule. Meldet Ident den Austritt, enden
+  Mitgliedschaft und Sitzungen. Die Mitglieder sieht dort nur der Organisations-Admin. Vor der Zuordnung zeigt der Befehl dem
+  Betrieb die betroffenen Konten nur auf dem Bildschirm; im Protokoll steht die Anzahl. Abgewiesene Anmeldungen stehen ohne
+  Kennung und ohne Organisation 1 Jahr im Sicherheitsprotokoll.
 
 ## 2. Aufbewahrung und Löschung
 

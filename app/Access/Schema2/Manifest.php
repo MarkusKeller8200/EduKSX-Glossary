@@ -78,9 +78,6 @@ final class Manifest
         'user_manager' => ['users.manage'],
         'service_manager' => ['service_accounts.manage'],
         'org_service_manager' => ['org_service_accounts.manage'],
-        // Grundrolle ohne Rechte (#185): Zuweisung aus einer Rolle bei der Schule, damit bei der ersten Anmeldung über
-        // EduKSX-Ident ein Konto entsteht; es gelten nur die Grundrechte (RO12)
-        self::MEMBER_ROLE => [],
         'proposal_service' => ['proposals.create'],   // nur Servicekonten (GK5, FP8: Vergabe nach E41)
         // Betriebsrolle der Plattform (`eduksx.access_platform.operator_role`, #682 S2): nur von Hand nach E41, nie
         // übernommen (R8). Ihr Recht steht stellvertretend für «Allgemeine Einstellungen» und «System und Sicherheit»
@@ -101,7 +98,11 @@ final class Manifest
      */
     public const OPERATOR_ABILITY = 'platform.operate';
 
-    /** Modulrolle ohne Rechte für alle Mitarbeitenden einer Schule, nie für Lernende, Eltern oder Externe. */
+    /**
+     * Zugangsrolle ohne Rechte für alle Mitarbeitenden einer Schule, nie für Lernende, Eltern oder Externe (#185): Mit ihr
+     * entsteht bei der ersten Anmeldung über EduKSX-Ident ein Konto mit Grundrechten (RO12). Erst mit
+     * `GLOSSARY_IDENT_ZUGANGSROLLE` im Manifest: Ident muss zuerst die Freigabe je Schule verlangen (EduKSX-Ident #161).
+     */
     public const MEMBER_ROLE = 'member';
 
     /** Bisherige Rechte, die nur die Betriebsrolle hat (Rechte 13 und 14, Schutzklasse `system` im Glossary). */
@@ -123,6 +124,8 @@ final class Manifest
      */
     public static function definition(): array
     {
+        $member = config('glossary.ident.member_role') === true;
+
         return [
             'schema' => 2,
             'mode' => 'hybrid',
@@ -147,10 +150,10 @@ final class Manifest
                     'step_up' => true, 'expiry_required' => false, 'audit' => true,
                 ],
             ],
-            'roles' => self::ROLES,
+            'roles' => $member ? self::ROLES + [self::MEMBER_ROLE => []] : self::ROLES,
             'functional_platform_roles' => self::PROFESSIONAL_PLATFORM_ROLES,
             // Organisations-Admin des Katalogs (Plan U3); Plattformrollen stehen hier nie (R45)
-            'function_roles' => ['org_admin' => ['org_service_manager'], ...self::memberRoles()],
+            'function_roles' => ['org_admin' => ['org_service_manager'], ...($member ? self::memberRoles() : [])],
         ];
     }
 

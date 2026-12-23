@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Models\User;
 use Closure;
@@ -27,6 +29,16 @@ final class ResolveIdentRoles
         if (! Auth::check()) {
             // Der Core hat die Sitzung beendet (anderes Konto oder andere Organisation im neuen Token)
             return redirect('/anmelden')->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident ist nicht mehr gültig. Bitte neu anmelden.']);
+        }
+        $organization = IdentOrganizations::sessionId($request);
+        if ($organization !== null && IdentOrganizations::served($organization) === null) {
+            // seit der Anmeldung gesperrt oder nicht mehr zugeordnet (OA5, MX13)
+            IdentLogin::forget($request);
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/anmelden')->withErrors(['email' => IdentOrganizations::REFUSED]);
         }
         if (IdentRoles::session()) {
             $at = IdentRoles::secondFactorAt();

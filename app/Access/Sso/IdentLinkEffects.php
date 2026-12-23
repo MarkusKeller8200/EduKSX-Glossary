@@ -3,6 +3,7 @@
 namespace App\Access\Sso;
 
 use App\Access\Audit;
+use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -37,6 +38,12 @@ final class IdentLinkEffects
         $issuer = IdentRoles::enabled() ? IdentAccounts::issuer() : null;
 
         return $issuer === null ? 0 : self::rest(array_values(DB::table('identity_links')->where('issuer', $issuer)->pluck('account_id')->map(strval(...))->all()));
+    }
+
+    /** Ident führt die Organisation ab jetzt: Die Aufgabe ihrer Organisations-Admins im Glossary ruht sofort (MX9). */
+    public static function restOrganization(Organization $organization): int
+    {
+        return self::rest(array_values($organization->members()->where('role', OrganizationMember::ADMIN)->pluck('user_id')->map(strval(...))->all()));
     }
 
     /**

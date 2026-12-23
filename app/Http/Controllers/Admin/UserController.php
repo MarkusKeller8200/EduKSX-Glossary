@@ -84,6 +84,7 @@ class UserController extends Controller
         'logout.succeeded' => 'Abgemeldet (EduKSX-Ident)',
         'logout.by_provider' => 'Von EduKSX-Ident abgemeldet',
         'account.locked_by_ident' => 'Von EduKSX-Ident gesperrt',
+        'membership.removed_by_ident' => 'Von EduKSX-Ident aus der Organisation entfernt',
         'account.ident_held' => 'Meldung von EduKSX-Ident zurückgehalten',
         'account.processing_restricted' => 'Bearbeitung eingeschränkt',
         'account.processing_unrestricted' => 'Einschränkung aufgehoben',

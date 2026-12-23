@@ -24,7 +24,7 @@ trait WithIdentRoles
     /** @return array<string, string> */
     protected function identEnvironment(): array
     {
-        return [...self::IDENT_ENVIRONMENT, 'GLOSSARY_IDENT_ROLLEN' => 'true', 'GLOSSARY_ACCESS_CORE' => 'true',
+        return [...self::IDENT_ENVIRONMENT, 'GLOSSARY_IDENT_ROLLEN' => 'true', 'GLOSSARY_IDENT_ZUGANGSROLLE' => 'true', 'GLOSSARY_ACCESS_CORE' => 'true',
             'EDUKSX_IDENT_URL' => 'https://ident-api.example', 'EDUKSX_IDENT_TOKEN' => 'fake-token-0001'];
     }
 
@@ -40,6 +40,7 @@ trait WithIdentRoles
         }
         CoreAccess::boot();
         $this->ident->mfa = true;
+        $this->ident->roles = null;   // ohne Rolle in einer Organisation nennt Ident keine
         $this->synced(AccessState::PLATFORM);
         $this->synced($this->ident->organization);
     }

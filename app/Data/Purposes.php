@@ -39,7 +39,7 @@ final class Purposes
         ],
         'accounts' => [
             'purpose' => 'Konten, Anmeldung und Rechte (Redaktion, Moderation, Verwaltung, Community)',
-            'basis' => 'Nutzungsbedingungen bei der Registrierung; Anmeldung mit Microsoft oder EduKSX-Ident nur nach Verknüpfung durch die Person',
+            'basis' => 'Nutzungsbedingungen bei der Registrierung; Anmeldung mit Microsoft oder EduKSX-Ident nur nach Verknüpfung durch die Person; mit `GLOSSARY_IDENT_ROLLEN` entsteht bei der ersten Anmeldung über EduKSX-Ident ein Konto, wenn die Schule dort eine Rolle zugewiesen hat',
             'scope' => 'Plattform/intern',
             'subjects' => 'registrierte Personen (Lehrpersonen, Schulverwaltung, Gemeinden, Fachpersonen)',
             'recipients' => 'Verwaltung des Glossary; Mail-Versand (Bestätigung, Hinweise)',

@@ -85,6 +85,9 @@ final class SecurityEvents
         'organization.tenant' => 'organization',
         'organization.deleted' => 'organization',
         'organization.restored' => 'organization',
+        // Zuordnung zu EduKSX-Ident von Hand, mit Anzahl betroffener Konten (#186, MX19)
+        'organization.ident_assigned' => 'organization',
+        'organization.ident_released' => 'organization',
         // System
         'system.dump' => null,
         'system.restore' => null,

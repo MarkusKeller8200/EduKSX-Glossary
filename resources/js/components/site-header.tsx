@@ -37,7 +37,7 @@ export default function SiteHeader({
     area: 'website' | 'admin';
     children?: ReactNode;
 }) {
-    const { auth, hilfeKapitel } = usePage().props;
+    const { auth, hilfeKapitel, identOrganisation } = usePage().props;
     // Hilfe zur aktuellen Seite (#671): Kapitel der Anleitung als Sprungmarke
     const hilfe = `/hilfe/anleitung${hilfeKapitel ? `#${hilfeKapitel}` : ''}`;
     const { view } = useViewWidth();
@@ -233,6 +233,20 @@ export default function SiteHeader({
                     )}
                 </div>
             </div>
+            {/* Organisation der Sitzung (#186, OA9): auf jeder Seite, auch auf dem Handy */}
+            {identOrganisation ? (
+                <p
+                    className={cn(
+                        'mx-auto px-4 pb-2 text-xs text-muted-foreground',
+                        widthClass(view, 'max-w-6xl'),
+                    )}
+                >
+                    Angemeldet für{' '}
+                    <span className="font-medium text-foreground">
+                        {identOrganisation}
+                    </span>
+                </p>
+            ) : null}
             {children}
         </header>
     );

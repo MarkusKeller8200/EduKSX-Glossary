@@ -14,7 +14,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       einer Authenticator-App.
     - Etappe 2 (neue Konten, Rollen, #185, #186): Plan `docs/plan/PLAN-185-ETAPPE-2-2026-12.md` (freigegeben). Pakete A und D
       (Rollen und zweiter Faktor aus Ident, `GLOSSARY_IDENT_ROLLEN`, ab Werk aus): Im Test, Merge braucht eduksx/core 0.12.0
-      oder eine Beta davon. Danach C (neue Konten) und B (Organisationen). Vor dem Einschalten: Rollenmodell auf test (#682),
+      oder eine Beta davon. C (neue Konten) und B (Organisationen) sind gebaut (Plan Abschnitte 9 und 10): Im Test, Merge nach EduKSX-Architektur PR 354. Vor dem Einschalten: Rollenmodell auf test (#682),
       Schritte in `DEPLOY.md` «Rollen aus EduKSX-Ident einschalten».
     - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
 

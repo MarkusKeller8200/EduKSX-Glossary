@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessDenied;
+use App\Access\Sso\IdentOrganizations;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationJoinRequest;
@@ -107,7 +108,9 @@ class OrganizationController extends Controller
             // Einladungen nachträglich bereinigen (#461): schon Mitglied; aufgenommen wird niemand automatisch (P9 Auflage 44)
             $this->organizations->settleInvitations($organization);
         }
-        $props['mitglieder'] = $organization->members()->with('user')->orderByRaw("case when role = 'admin' then 0 else 1 end")->get()
+        // Mitglieder aus Ident haben den Beitritt nicht selbst gewählt: Die Liste sieht dort nur der Organisations-Admin (#186)
+        $own = ! $admin && IdentOrganizations::leads($organization);
+        $props['mitglieder'] = $organization->members()->when($own, fn ($q) => $q->where('user_id', $user->id))->with('user')->orderByRaw("case when role = 'admin' then 0 else 1 end")->get()
             ->sortBy(fn (OrganizationMember $m): string => mb_strtolower($m->user->name))->values()
             ->map(fn (OrganizationMember $m): array => [
                 'id' => $m->id,

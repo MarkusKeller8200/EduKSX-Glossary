@@ -3,6 +3,7 @@
 namespace App\Proposals;
 
 use App\Access\BasicRights;
+use App\Access\Sso\IdentOrganizations;
 use App\Enums\Locale;
 use App\Enums\ResearchBasis;
 use App\Enums\TermStatus;
@@ -123,7 +124,9 @@ final class ProposalService
         // Organisations-Admins und Servicekonten gehen direkt in die Moderation
         $member = $service === null ? app(OrganizationService::class)->membershipOf($user) : null;
         $member = $member !== null && $member->isActive() ? $member : null;
-        $status = $member !== null && ! app(OrganizationService::class)->isAdmin($user, $member->organization) ? Proposal::ORG_REVIEW : 'submitted';
+        // In einer Organisation, die Ident führt, sind deren Organisations-Admins nur in ihrer Sitzung bekannt: Niemand würde
+        // benachrichtigt, der Vorschlag bliebe liegen. Er geht darum direkt in die Moderation (#186)
+        $status = $member !== null && ! IdentOrganizations::leads($member->organization) && ! app(OrganizationService::class)->isAdmin($user, $member->organization) ? Proposal::ORG_REVIEW : 'submitted';
 
         return DB::transaction(function () use ($term, $values, $reason, $user, $service, $source, $base, $label, $member, $status): Proposal {
             $proposal = Proposal::query()->create([
