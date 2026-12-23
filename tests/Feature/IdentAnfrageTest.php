@@ -13,7 +13,9 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationAudit;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\LinkRequests;
 use EduKSX\Core\Testing\FakeIdent;
@@ -240,8 +242,8 @@ final class IdentAnfrageTest extends TestCase
 
         // unbekannt, ausserhalb der Organisation und nie benutzt: gleiche Antwort
         foreach (['niemand@schule.example', 'ina@andere.example', 'mia@schule.example'] as $ziel) {
-            $this->als($this->zweite, $user, 'ident/freigeben', ['ziel_email' => $ziel])->assertSessionHasErrors('code');
-            $meldungen[] = session('errors')->first('code');
+            $this->als($this->zweite, $user, 'ident/freigeben', ['ziel_email' => $ziel])->assertSessionHasErrors('ziel_email');
+            $meldungen[] = session('errors')->first('ziel_email');
         }
         $this->assertCount(1, array_unique($meldungen));
         $richtig->forceFill(['last_login_on' => today()])->save();
@@ -253,7 +255,7 @@ final class IdentAnfrageTest extends TestCase
 
         $code = $this->code();
         $this->als($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => $code])->assertSessionHasNoErrors();
-        $this->assertSame((string) $richtig->id, session(IdentRequestController::RESULT)['ziel']['id']);
+        $this->assertSame((string) $richtig->id, session(IdentRequestController::RESULT)['ziel']);
         $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
         $this->als($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $fremd->id])->assertSessionHasErrors('anfrage');
         $this->als($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $richtig->id])->assertSessionHasNoErrors();
@@ -294,11 +296,101 @@ final class IdentAnfrageTest extends TestCase
         IdentityLinks::block(FakeIdent::ISSUER, (string) $user->id, subject: 'fake-sub-0001', involved: [(string) $this->erste->id]);
         DB::table(IdentityLinks::BLOCKS)->update(['released_until' => now('UTC')->addDays(3)]);
         CoreBackup::afterRestore($sicherung);
+        $this->als($this->dritte, $user, 'ident/freigeben')->assertSessionHasNoErrors();   // der Weg bleibt offen
+        DB::table(IdentityLinks::BLOCKS)->update(['released_until' => null]);
 
         $alt = $user->fresh();
         $this->assertTrue(AccountManager::isReplaced($alt));
         $this->assertNotNull($alt->deletion_scheduled_at);
         $this->assertDatabaseEmpty(LinkRequests::TABLE);
         $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id, 'released_until' => null]);
+    }
+
+    /** Eine Sperre nach dem Entscheid gilt; ein seit dem Lösen benutztes Konto gehört jemandem. */
+    public function test_neues_konto_umgeht_keine_sperre(): void
+    {
+        $user = $this->ohnePasswort();
+        $this->geloest($user);
+        $code = $this->code();
+        foreach ([['status' => 'blocked', 'blocked_at' => now()], ['deletion_scheduled_at' => now()], ['last_login_on' => today()->addDay()]] as $stand) {
+            $vorher = array_intersect_key($user->fresh()->getAttributes(), $stand);
+            $user->fresh()->forceFill($stand)->save();
+            $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
+            $user->fresh()->forceFill($vorher)->save();
+        }
+        DB::table('sessions')->insert(['id' => 'offen', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+        $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
+        DB::table('sessions')->where('id', 'offen')->delete();
+        config(['mail.default' => 'array']);
+        $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
+        config(['mail.default' => 'smtp']);
+
+        $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasNoErrors();
+        app(AccountManager::class)->block(null, $user->fresh());
+        $anzahl = User::query()->count();
+        $this->abgemeldet();
+        $this->firstViaIdent()->assertRedirect('/anmelden');
+        $this->assertGuest();
+        $this->assertSame($anzahl, User::query()->count());
+    }
+
+    public function test_gesperrtes_konto_wird_nicht_bestaetigt(): void
+    {
+        $user = $this->ohnePasswort();
+        $this->geloest($user);
+        $code = $this->code();
+        app(AccountManager::class)->block(null, $user);
+        $this->als($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => $code])->assertSessionHasNoErrors();
+        $this->assertFalse(session(IdentRequestController::RESULT)['nutzbar']);
+        $this->assertFalse(session(IdentRequestController::RESULT)['ersetzbar']);
+        $this->als($this->dritte, $user, 'ident-anfrage/bestaetigen', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
+        $this->assertDatabaseHas(LinkRequests::TABLE, ['decision' => null]);
+    }
+
+    public function test_einziger_organisations_admin_wird_nicht_ersetzt(): void
+    {
+        $user = $this->ohnePasswort();
+        $this->organization($user, name: 'Verein Beispiel');
+        $this->geloest($user);
+        $code = $this->code();
+        foreach (['neu', 'bestaetigen'] as $aktion) {
+            $this->als($this->dritte, $user, "ident-anfrage/{$aktion}", ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
+        }
+    }
+
+    /** Die neue Adresse gehört schon einer dritten Person: kein Konto, das bisherige bleibt. */
+    public function test_vergebene_adresse(): void
+    {
+        $user = $this->ohnePasswort();
+        $this->person('mia@schule.example');
+        $this->geloest($user);
+        $code = $this->code();
+        $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasNoErrors();
+        $this->ident->extraClaims['email'] = 'mia@schule.example';
+        $anzahl = User::query()->count();
+        $this->abgemeldet();
+        $this->firstViaIdent();
+        $this->assertGuest();
+        $this->assertSame([$anzahl, 'lea@schule.example', 'active'], [User::query()->count(), $user->fresh()->email, $user->fresh()->status]);
+    }
+
+    /** Nach dem Zurückspielen bleibt ausgeschlossen, wer gelöst hat; beim Abgleich ist es nicht bekannt, dann entscheidet niemand. */
+    public function test_wiederherstellung_kennt_die_beteiligten(): void
+    {
+        $sicherung = CarbonImmutable::now()->subMinute();
+        foreach (['lea@schule.example' => [new Actor('user', (string) $this->erste->id), 'management', []], 'mia@schule.example' => [Actor::system(), 'provider', ['cause' => 'reconciliation']]] as $email => [$actor, $by, $extra]) {
+            $users[] = $user = $this->person($email);
+            $this->linkIdent($user, 'fake-sub-'.count($users));
+            DB::table(Federation::TABLE)->where('account_id', $user->id)->update(['linked_at' => now()->subDay()]);
+            FederationAudit::link('identity.unlinked', 'ident', (string) $user->id, $actor, $by, $extra);
+        }
+        CoreBackup::afterRestore($sicherung);
+        $beteiligt = fn (User $user): ?string => DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->value('involved_ids');
+        $this->assertSame([(string) $this->erste->id], json_decode((string) $beteiligt($users[0]), true));
+        $this->assertNull($beteiligt($users[1]));
+        $this->assertEqualsCanonicalizing(array_map(fn (User $u): string => (string) $u->id, $users), CoreBackup::review());
+        $this->als($this->zweite, $users[1], 'ident/freigeben')->assertSessionHasNoErrors();
+        $this->als($this->dritte, $users[1], 'ident-anfrage/pruefen', ['anfrage' => 'AAAAA-AAAAA'])->assertSessionHasErrors('anfrage');
+        $this->assertStringContainsString('nicht festgehalten', session('errors')->first('anfrage'));
     }
 }

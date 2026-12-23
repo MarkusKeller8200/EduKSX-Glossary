@@ -10,6 +10,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Federation\FederationFailed;
+use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,6 +27,8 @@ class IdentRequestController extends Controller
     /** Ergebnis der Prüfung, nur für die nächste Seite; ohne den Code */
     public const RESULT = 'ident.request_result';
 
+    private const UNKNOWN = 'Bei diesem Konto ist nicht festgehalten, wer die Verknüpfung gelöst hat. Darum kann hier niemand entscheiden. Die Person setzt über «Passwort vergessen» ein Passwort und bestätigt das Konto selbst.';
+
     private const MESSAGES = [
         'confirm_by_other' => 'Das muss eine andere Person der Benutzerverwaltung entscheiden: nicht, wer die Verknüpfung gelöst oder die Freigabe erteilt hat.',
         'confirm_by_person' => 'Dieses Konto hat ein eigenes Passwort. Die Person bestätigt es bei der Anmeldung selbst; das Passwort lässt sich über «Passwort vergessen» neu setzen.',
@@ -40,7 +43,7 @@ class IdentRequestController extends Controller
         $actor = $this->currentUser($request);
         $data = $request->validate([
             'anfrage' => ['required', 'string', 'max:20'],
-            'ziel' => ['required_if:aktion,zustimmen', 'nullable', 'uuid'],
+            'ziel' => [$aktion === 'zustimmen' ? 'required' : 'nullable', 'uuid'],
             // was die Person der Verwaltung ausserhalb des Systems geprüft hat, ausdrücklich angekreuzt
             'geprueft' => [$aktion === 'pruefen' ? 'nullable' : 'accepted'],
             'andere' => ['nullable', 'boolean'],
@@ -56,6 +59,9 @@ class IdentRequestController extends Controller
                 case 'pruefen':
                     return back()->with(self::RESULT, ['konto' => $id] + $this->describe($request, $actor, $user, $code));
                 case 'bestaetigen':
+                    if (! $user->maySignIn()) {
+                        throw ValidationException::withMessages(['anfrage' => 'Das Konto ist gesperrt oder ruht. Eine Bestätigung wirkt erst, wenn es sich wieder anmelden kann.']);
+                    }
                     if (IdentLinkEffects::blocksLinking($user) !== null) {
                         throw ValidationException::withMessages(['anfrage' => 'Die Person ist der einzige Organisations-Admin ihrer Organisation. Zuerst muss dort ein anderes Mitglied ernannt werden.']);
                     }
@@ -64,7 +70,10 @@ class IdentRequestController extends Controller
                     return back()->with('status', 'Konto bestätigt. Die Verknüpfung entsteht, wenn sich die Person das nächste Mal mit EduKSX-Ident anmeldet.');
                 case 'neu':
                     if (! app(AccountManager::class)->isReplaceable($user)) {
-                        throw ValidationException::withMessages(['anfrage' => 'Dieses Konto lässt sich nicht ersetzen: Es ist das letzte der Verwaltung oder der einzige Organisations-Admin. Regeln Sie zuerst die Nachfolge.']);
+                        throw ValidationException::withMessages(['anfrage' => 'Dieses Konto lässt sich nicht ersetzen. Es ist gesperrt oder zum Löschen vorgemerkt, wurde seit dem Lösen benutzt, ist das letzte der Verwaltung oder der einzige Organisations-Admin.']);
+                    }
+                    if (! MailConnections::configured()) {
+                        throw ValidationException::withMessages(['anfrage' => 'Ohne eingerichteten Mailversand lässt sich kein neues Konto erlauben: Die Inhaberin oder der Inhaber des bisherigen muss davon erfahren.']);
                     }
                     LinkManagement::allowNewAccount($request, $id, IdentLogin::PROVIDER, $code);
 
@@ -75,14 +84,14 @@ class IdentRequestController extends Controller
                     return back()->with('status', 'Zugestimmt. Die Person meldet sich mit EduKSX-Ident an und bestätigt das andere Konto mit dessen Passwort.');
             }
         } catch (FederationFailed $e) {
-            throw ValidationException::withMessages(['anfrage' => self::MESSAGES[$e->reason] ?? 'Das ist für dieses Konto nicht möglich.']);
+            throw ValidationException::withMessages(['anfrage' => ($e->reason === 'confirm_by_other' && IdentLogin::unknownInvolved($user) ? self::UNKNOWN : null) ?? self::MESSAGES[$e->reason] ?? 'Das ist für dieses Konto nicht möglich.']);
         }
     }
 
     /**
-     * Woher die Anfrage stammt und was möglich ist, ohne Kennung bei Ident.
+     * Woher die Anfrage stammt und was möglich ist, ohne Kennung bei Ident und ohne Angaben zum anderen Konto (die lädt erst die Seite).
      *
-     * @return array{bisherige: bool, passwort: bool, microsoft: bool, gueltig_bis: string, ziel: array{id: string, name: string, email: string}|null}
+     * @return array{bisherige: bool, passwort: bool, microsoft: bool, nutzbar: bool, ersetzbar: bool, gueltig_bis: string, ziel: string|null}
      */
     private function describe(Request $request, User $actor, User $user, #[\SensitiveParameter] string $code): array
     {
@@ -95,9 +104,11 @@ class IdentRequestController extends Controller
         return [
             'bisherige' => $found['previous'],
             'passwort' => $found['own_login'],
+            'nutzbar' => $user->maySignIn(),
+            'ersetzbar' => MailConnections::configured() && app(AccountManager::class)->isReplaceable($user),
             'microsoft' => $user->identities()->exists(),
             'gueltig_bis' => CarbonImmutable::parse($found['expires_at'], 'UTC')->toIso8601String(),
-            'ziel' => $target !== null ? ['id' => (string) $target->id, 'name' => $target->name, 'email' => $target->email] : null,
+            'ziel' => $target !== null ? (string) $target->id : null,
         ];
     }
 

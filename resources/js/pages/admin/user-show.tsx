@@ -82,6 +82,10 @@ type IdentAnfrage = {
     bisherige: boolean;
     passwort: boolean;
     microsoft: boolean;
+    /** Anmeldung möglich: weder gesperrt noch ruhend */
+    nutzbar: boolean;
+    /** Ein neues Konto darf dieses ersetzen */
+    ersetzbar: boolean;
     gueltig_bis: string;
     ziel: { id: string; name: string; email: string } | null;
 };
@@ -404,7 +408,14 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
         ) {
             form.post(
                 `/admin/benutzer/${id}/ident/${ident.verknuepft ? 'loesen' : 'freigeben'}`,
-                { preserveScroll: true, onFinish: () => form.reset() },
+                {
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        form.reset();
+                        setAnderes(false);
+                    },
+                    onFinish: () => form.setData('code', ''),
+                },
             );
         }
     };
@@ -453,6 +464,20 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
                                         )
                                     }
                                     required
+                                    aria-invalid={
+                                        form.errors.ziel_email
+                                            ? true
+                                            : undefined
+                                    }
+                                    aria-describedby={
+                                        form.errors.ziel_email
+                                            ? 'ident_ziel_fehler'
+                                            : undefined
+                                    }
+                                />
+                                <InputError
+                                    id="ident_ziel_fehler"
+                                    message={form.errors.ziel_email}
                                 />
                             </>
                         ) : null}
@@ -545,11 +570,25 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
         : gefunden.ziel
           ? ['zustimmen']
           : [
-                ...(gefunden.passwort ? [] : (['bestaetigen'] as const)),
-                ...(gefunden.bisherige ? (['neu'] as const) : []),
+                ...(gefunden.passwort || !gefunden.nutzbar
+                    ? []
+                    : (['bestaetigen'] as const)),
+                ...(gefunden.bisherige && gefunden.ersetzbar
+                    ? (['neu'] as const)
+                    : []),
             ];
     const gewaehlt = moeglich.length === 1 ? moeglich[0] : wahl;
     const mitCode = !ident.bei_ident && !ident.bestaetigt;
+    // Wahl und Angaben gelten nur für den eben geprüften Code
+    const neuBeginnen = (anfrage: string) => {
+        setWahl(null);
+        form.setData((d) => ({
+            ...d,
+            anfrage,
+            geprueft: false,
+            andere: false,
+        }));
+    };
     const senden = (e: FormEvent) => {
         e.preventDefault();
         form.transform((d) => ({ ...d, ziel: gefunden?.ziel?.id ?? '' }));
@@ -558,6 +597,17 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
             {
                 preserveScroll: true,
                 preserveState: true,
+                onStart: () => {
+                    if (!gefunden) {
+                        neuBeginnen(form.data.anfrage);
+                    }
+                },
+                onSuccess: () => {
+                    if (gefunden) {
+                        neuBeginnen('');
+                    }
+                },
+                onError: () => neuBeginnen(form.data.anfrage),
                 onFinish: () => form.setData('code', ''),
             },
         );
@@ -585,9 +635,7 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
                         autoComplete="off"
                         maxLength={20}
                         value={form.data.anfrage}
-                        onChange={(e) =>
-                            form.setData('anfrage', e.target.value)
-                        }
+                        onChange={(e) => neuBeginnen(e.target.value)}
                         readOnly={gefunden !== null}
                         required
                         aria-invalid={form.errors.anfrage ? true : undefined}
@@ -602,14 +650,35 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
                         message={form.errors.anfrage}
                     />
                 </div>
-                {gefunden ? (
-                    <div className="grid gap-3" role="status">
-                        <p className="text-sm">
+                <div role="status" className="text-sm">
+                    {gefunden ? (
+                        <p>
                             {gefunden.bisherige
                                 ? 'Der Code stammt von derselben Anmeldung bei EduKSX-Ident, die von diesem Konto gelöst wurde.'
                                 : 'Achtung: Der Code stammt von einer anderen Anmeldung bei EduKSX-Ident als der gelösten. Prüfen Sie die Identität der Person besonders sorgfältig.'}{' '}
                             Er gilt bis {datum(gefunden.gueltig_bis)}.
                         </p>
+                    ) : null}
+                </div>
+                {gefunden ? (
+                    <div className="grid gap-3">
+                        {gefunden.nutzbar ? null : (
+                            <p className="text-sm">
+                                Dieses Konto ist gesperrt oder ruht. Bestätigen
+                                lässt es sich erst, wenn es sich wieder anmelden
+                                kann.
+                            </p>
+                        )}
+                        {gefunden.bisherige &&
+                        !gefunden.ersetzbar &&
+                        !gefunden.ziel ? (
+                            <p className="text-sm">
+                                Ein neues Konto ist hier nicht möglich, etwa
+                                weil dieses gesperrt ist, seit dem Lösen benutzt
+                                wurde, für die Verwaltung unentbehrlich ist oder
+                                der Mailversand fehlt.
+                            </p>
+                        ) : null}
                         {gefunden.ziel ? (
                             <p className="text-sm">
                                 Freigegeben ist das andere Konto:{' '}
@@ -735,6 +804,21 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
                                 : 'Entscheiden'
                             : 'Code prüfen'}
                     </Button>
+                    {gefunden ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="ml-2"
+                            onClick={() =>
+                                router.reload({
+                                    only: ['ident_verknuepfung'],
+                                    onSuccess: () => neuBeginnen(''),
+                                })
+                            }
+                        >
+                            Anderen Code prüfen
+                        </Button>
+                    ) : null}
                 </div>
             </form>
         </section>

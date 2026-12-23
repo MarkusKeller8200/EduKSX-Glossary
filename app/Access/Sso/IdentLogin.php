@@ -194,6 +194,12 @@ final class IdentLogin
         DB::table('identity_link_requests')->where('account_id', (string) $user->id)->where('decision', 'account')->delete();
     }
 
+    /** Fehlt die Angabe, wer gelöst hat (vor #836 oder nach dem Zurückspielen)? Dann entscheidet niemand anstelle der Person. */
+    public static function unknownInvolved(User $user): bool
+    {
+        return DB::table(IdentityLinks::BLOCKS)->where('account_id', (string) $user->id)->whereNull('involved_ids')->exists();
+    }
+
     /** Seit wann die Verknüpfung gelöst ist und eine neue die Freigabe braucht; null, wenn nichts gesperrt ist. */
     public static function blockedSince(User $user): ?CarbonImmutable
     {

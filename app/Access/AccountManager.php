@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\CoreBackup;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -200,10 +201,29 @@ final class AccountManager
         $this->endSessions($target);
     }
 
-    /** Darf ein neues Konto dieses ersetzen (#836)? Niemand soll dadurch ohne Verwaltung bleiben. */
+    /**
+     * Darf ein neues Konto dieses ersetzen (#836)? Weder soll jemand so eine Sperre umgehen noch die Verwaltung ohne Konto bleiben. Ein
+     * Konto, das seit dem Lösen benutzt wird, gehört jemandem, der es nicht verloren hat. Schon ersetzt, etwa nach dem Zurückspielen
+     * einer Sicherung, darf es bleiben.
+     */
     public function isReplaceable(User $target): bool
     {
-        return ! $this->isProtected($target) && IdentLinkEffects::blocksLinking($target) === null;
+        if ($this->isProtected($target) || IdentLinkEffects::blocksLinking($target) !== null) {
+            return false;
+        }
+        $since = IdentLogin::blockedSince($target);
+
+        return self::isReplaced($target)
+            || (! $target->isBlocked() && $target->deletion_scheduled_at === null && ! IdentReconciliation::isSuspended((string) $target->id)
+                && ($since === null || $target->last_login_on === null || $target->last_login_on->toDateString() <= $since->toDateString())
+                && ! self::hasOpenSession($target));
+    }
+
+    /** Die letzte Anmeldung ist nur auf den Tag genau bekannt, und eine offene Sitzung führt sie nicht nach. */
+    private static function hasOpenSession(User $target): bool
+    {
+        return DB::table('sessions')->where('user_id', $target->id)
+            ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->getTimestamp())->exists();
     }
 
     /**
@@ -213,6 +233,9 @@ final class AccountManager
      */
     public function replace(User $target): void
     {
+        if (self::isReplaced($target) && $target->deletion_scheduled_at !== null) {
+            return;
+        }
         if (! $this->isReplaceable($target)) {
             throw new AccessDenied('Das bisherige Konto lässt sich nicht ersetzen.');
         }

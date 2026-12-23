@@ -382,7 +382,7 @@ class UserController extends Controller
 
             return back()->with('status', 'Verknüpfung mit EduKSX-Ident gelöst, Sitzungen darüber beendet.');
         } catch (FederationFailed $e) {
-            throw ValidationException::withMessages(['code' => match ($e->reason) {
+            throw ValidationException::withMessages([$e->reason === 'link_target_refused' ? 'ziel_email' : 'code' => match ($e->reason) {
                 'unlink_no_other_login' => 'Dieses Konto hat kein eigenes Passwort und könnte sich danach nicht mehr anmelden. Die Person setzt zuerst eines über «Passwort vergessen». Sperren können Sie das Konto sofort.',
                 'link_target_refused' => 'Dieses Konto kommt nicht in Frage. Es muss aktiv sein, ein eigenes Passwort haben, schon einmal benutzt worden sein, zur selben Organisation gehören und darf nicht Ihr eigenes oder schon mit EduKSX-Ident verknüpft sein.',
                 'release_by_other' => 'Diese Freigabe muss eine andere Person der Benutzerverwaltung erteilen.',
@@ -411,7 +411,12 @@ class UserController extends Controller
     {
         $result = $request->session()->get(IdentRequestController::RESULT);
 
-        return is_array($result) && ($result['konto'] ?? null) === (string) $user->id ? $result : null;
+        if (! is_array($result) || ($result['konto'] ?? null) !== (string) $user->id) {
+            return null;
+        }
+        $target = is_string($result['ziel']) ? User::query()->find($result['ziel']) : null;
+
+        return ['ziel' => $target !== null ? ['id' => (string) $target->id, 'name' => $target->name, 'email' => $target->email] : null] + $result;
     }
 
     private function account(callable $action, string $message): RedirectResponse

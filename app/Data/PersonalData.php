@@ -78,7 +78,11 @@ final class PersonalData
         $tables['security_events'] = $this->securityEvents($user);
         // Verknüpfungen mit EduKSX-Ident (#185): Core nennt den Verweis `account_id`
         $tables['identity_links'] = $this->rows('identity_links', DB::table('identity_links')->where('account_id', (string) $user->id)->get()->all(), $user);
-        $tables['identity_link_blocks'] = $this->rows('identity_link_blocks', DB::table('identity_link_blocks')->where('account_id', (string) $user->id)->get()->all(), $user, ['triggered_by_ids', 'involved_ids', 'released_to_id']);
+        $tables['identity_link_blocks'] = $this->rows('identity_link_blocks', array_map(function (object $row): object {
+            unset($row->released_to_id);   // dass es ein anderes Konto gibt, erfährt die Person nicht (VK4 d)
+
+            return $row;
+        }, DB::table('identity_link_blocks')->where('account_id', (string) $user->id)->get()->all()), $user, ['triggered_by_ids', 'involved_ids']);
         // ohne den Prüfwert, er sagt der Person nichts (#834)
         $tables['identity_link_block_identities'] = $this->rows('identity_link_block_identities', DB::table('identity_link_block_identities')->where('account_id', (string) $user->id)->get(['account_id', 'issuer', 'expires_at'])->all(), $user);
         $tables['identity_link_requests'] = $this->rows('identity_link_requests', DB::table('identity_link_requests')->where('account_id', (string) $user->id)->get(['account_id', 'issuer', 'decision', 'requested_at', 'expires_at'])->all(), $user);

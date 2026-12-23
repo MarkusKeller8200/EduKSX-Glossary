@@ -52,7 +52,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Zugang nach dem Lösen (#836, KONZEPT-ANMELDUNG VK4), Status: Im Test, vor prod ZU PRÜFEN:** Kann die Person ihr bisheriges Konto nicht
   selbst bestätigen, fordert sie einen Code an und nennt ihn der Benutzerverwaltung. Gespeichert sind nur Prüfwerte von Kennung und Code
   (`identity_link_requests`), höchstens 7 Tage. Zwei Personen wirken mit: Wer löst oder freigibt, entscheidet nicht; dazu gehört die Prüfung der
-  Identität ausserhalb des Systems. Bei einem neuen Konto wird das bisherige gesperrt und nach der Löschfrist gelöscht; seine
+  Identität ausserhalb des Systems. Ein neues Konto entsteht nicht, wenn das bisherige gesperrt, zum Löschen
+  vorgemerkt oder seit dem Lösen benutzt worden ist, und nur mit Mailversand, damit dessen Inhaber:in davon erfährt. Ob es seit dem Lösen benutzt wurde, ist nur auf den Tag genau (dazu offene Sitzungen) und nach dem Zurückspielen einer Sicherung nicht feststellbar; solche Konten kommen dann zur Prüfung. Sonst wird das bisherige gesperrt und nach der Löschfrist gelöscht; seine
   E-Mail-Adresse weicht sofort einem Platzhalter ohne Personenbezug. Rechte und Einträge gehen nie über. Nach dem Zurückspielen einer
   Sicherung verfallen alle offenen Freigaben und Entscheide. ZU PRÜFEN: «selbe Organisation» für Konten ohne Mitgliedschaft, was als
   eigenes Anmeldemittel zählt, und der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.

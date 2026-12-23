@@ -95,9 +95,8 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         // von der Benutzerverwaltung freigegeben (#836): Die Adresse darf nur noch am bisherigen Konto stehen
         $replaced = IdentityLinks::replacedAccount($identity);
         if (NewAccount::possible($profile, $replaced)) {
-            $previous = $replaced !== null ? $this->find($replaced) : null;
-            if ($previous !== null) {
-                app(AccountManager::class)->releaseEmail($previous);
+            if ($replaced !== null) {
+                $this->retireAccount($replaced);   // schon jetzt, damit die Adresse frei ist; prüft auch, was sich seit dem Entscheid geändert hat
             }
 
             return NewAccount::create($profile);
@@ -311,7 +310,7 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
     }
 
     /**
-     * Das neue Konto ist angelegt (#836). Lässt sich das bisherige inzwischen nicht mehr ersetzen, entsteht keines; der Eintrag dazu
+     * Das neue Konto entsteht (#836); der Core ruft das nach dem Anlegen nochmals auf. Lässt sich das bisherige inzwischen nicht mehr ersetzen, entsteht keines; der Eintrag dazu
      * folgt nach der Antwort, weil der Fehler die Transaktion zurückrollt.
      */
     public function retireAccount(string $accountId): void

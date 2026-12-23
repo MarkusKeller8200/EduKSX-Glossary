@@ -235,11 +235,16 @@ final class CoreBackup
             ->filter(fn (object $e): bool => preg_match('/"by":\s*"(management|operator)"|"cause":\s*"reconciliation"|"anlass":\s*"'.RestingAccounts::CAUSE.'"/', (string) $e->details) === 1)->keyBy('target_id');
         foreach ($issuer !== null ? $byManagement : [] as $accountId => $event) {
             if (User::query()->whereKey($accountId)->exists()) {
+                // Wer gelöst hat, bestätigt später nicht (#836). Beim Abgleich nennt das Protokoll nicht, wer ihn freigegeben hat: Dann entscheidet
+                // niemand, und die Person bestätigt ihr Konto selbst, notfalls mit einem neuen Passwort
+                $involved = match (true) {
+                    is_string($event->actor_id) && Str::isUuid($event->actor_id) => [$event->actor_id],
+                    preg_match('/"cause":\s*"reconciliation"/', (string) $event->details) === 1 => null,
+                    default => [],
+                };
                 IdentityLinks::block($issuer, (string) $accountId, subject: isset($subjects[$accountId]) ? (string) $subjects[$accountId] : null, unlinkedAt: CarbonImmutable::parse((string) $event->occurred_at, 'UTC'),
-                    involved: is_string($event->actor_id) && Str::isUuid($event->actor_id) ? [$event->actor_id] : []);   // wer gelöst hat, bestätigt später nicht (#836)
-                if (! isset($subjects[$accountId])) {
-                    self::$review = array_values(array_unique([...self::$review, (string) $accountId]));
-                }
+                    involved: $involved);
+                self::$review = array_values(array_unique([...self::$review, (string) $accountId]));   // ob das Konto seit dem Lösen benutzt wurde, weiss die Sicherung nicht (#836)
             }
         }
 
