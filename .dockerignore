@@ -21,7 +21,9 @@ resources/js/actions
 resources/js/routes
 resources/js/wayfinder
 *.zip
-# Kopien der Datenbank im Projektordner nie ins Image
+# Kopien der Datenbank und Exporte im Projektordner nie ins Image
+/*.xlsx
+/*.csv
 **/*.sqlite
 **/*.sqlite-*
 **/*.sqlite3

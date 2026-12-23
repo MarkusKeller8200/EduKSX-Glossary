@@ -7,7 +7,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 ## Zuerst klären
 
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
-  «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux mit echtem Build geprüft; offen: Lauf unter Windows.
+  «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
   `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md`. Etappen 1 (Anmelden, Verknüpfen, Lösen, Abmelden, Sperren) und 3
   (Abmelden bei Ident, #342) sind gebaut und ab Werk aus; Auflagen 96 bis 137. Offen:
