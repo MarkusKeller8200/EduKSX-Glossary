@@ -366,6 +366,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
     Route::middleware('can:service-tokens')->group(function () {
         Route::get('servicekonten', [ServiceAccountController::class, 'index'])->name('admin.service');
         Route::post('servicekonten', [ServiceAccountController::class, 'store'])->name('admin.service.store');
+        Route::get('servicekonten/dienste', [ServiceAccountController::class, 'services'])->name('admin.service.services');
         Route::get('servicekonten/{account}', [ServiceAccountController::class, 'show'])->whereUuid('account')->name('admin.service.show');
         Route::post('servicekonten/{account}/token', [ServiceAccountController::class, 'createToken'])->whereUuid('account')->middleware('throttle:10,1,admin.service.token')->name('admin.service.token');
         Route::put('servicekonten/{account}/scopes', [ServiceAccountController::class, 'updateScopes'])->whereUuid('account')->name('admin.service.scopes');

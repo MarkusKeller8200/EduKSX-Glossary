@@ -48,6 +48,7 @@ export default function ServiceAccountShow({
     token,
     neuesToken,
     protokoll,
+    zugriffe,
     scopeNamen,
     maxTage,
 }: {
@@ -55,6 +56,7 @@ export default function ServiceAccountShow({
     token: Token[];
     neuesToken: string | null;
     protokoll: Eintrag[];
+    zugriffe: Eintrag[];
     scopeNamen: Record<string, string>;
     maxTage: number;
 }) {
@@ -159,27 +161,54 @@ export default function ServiceAccountShow({
             )}
             {aktiv ? <NeuesTokenForm id={konto.id} maxTage={maxTage} /> : null}
 
-            <h2 className="mt-8 text-lg font-semibold">Protokoll</h2>
-            <ul className="mt-2 grid max-w-2xl gap-1 text-sm">
-                {protokoll.map((e, i) => (
-                    <li key={i}>
-                        <span className="text-muted-foreground">
-                            {datum(e.am)}
-                        </span>{' '}
-                        {e.aktion}
-                        {e.von ? ` · ${e.von}` : ''}
-                        {e.ergebnis !== 'ok' ? (
-                            <Badge variant="outline" className="ml-2">
-                                abgewiesen
-                                {typeof e.details?.reason === 'string'
-                                    ? `: ${e.details.reason}`
-                                    : ''}
-                            </Badge>
-                        ) : null}
-                    </li>
-                ))}
-            </ul>
+            <h2 className="mt-8 text-lg font-semibold">Zugriffe</h2>
+            <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+                Die letzten 50 Zugriffe und Abweisungen. Einträge werden nach
+                der Aufbewahrungsfrist gelöscht.
+            </p>
+            <Eintraege eintraege={zugriffe} leer="Noch keine Zugriffe." />
+
+            <h2 className="mt-8 text-lg font-semibold">Änderungen</h2>
+            <Eintraege eintraege={protokoll} leer="Noch keine Änderungen." />
         </>
+    );
+}
+
+function Eintraege({
+    eintraege,
+    leer,
+}: {
+    eintraege: Eintrag[];
+    leer: string;
+}) {
+    if (eintraege.length === 0) {
+        return <p className="mt-2 text-sm text-muted-foreground">{leer}</p>;
+    }
+    return (
+        <ul className="mt-2 grid max-w-2xl gap-1 text-sm">
+            {eintraege.map((e, i) => (
+                <li key={i}>
+                    <span className="text-muted-foreground">{datum(e.am)}</span>{' '}
+                    {e.aktion}
+                    {Array.isArray(e.details?.scopes) &&
+                    e.aktion === 'Zugriff' ? (
+                        <>
+                            {' '}
+                            <code>{e.details.scopes.join(', ')}</code>
+                        </>
+                    ) : null}
+                    {e.von ? ` · ${e.von}` : ''}
+                    {e.ergebnis !== 'ok' ? (
+                        <Badge variant="outline" className="ml-2">
+                            abgewiesen
+                            {typeof e.details?.reason === 'string'
+                                ? `: ${e.details.reason}`
+                                : ''}
+                        </Badge>
+                    ) : null}
+                </li>
+            ))}
+        </ul>
     );
 }
 

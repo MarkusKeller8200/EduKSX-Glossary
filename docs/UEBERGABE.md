@@ -24,10 +24,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Core 0.12.0-beta.11 (Plan Abschnitt 13): Im Test. Klare Meldung ohne Rolle in Ident (EduKSX-Core #504). Die Anfrage an die
       Benutzerverwaltung nach dem Lösen (`identity_link_requests`) bleibt bis #836 aus; eine Migration.
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
-      Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) ist nicht übernommen.
+      Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) kommt mit #852.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
+    - Zugriffe von Diensten und Servicekonten einsehbar (#852, Auflagen 213, 215): Im Test, für 0.25.0, baut auf #188 auf. Eigene
+      Servicekonten halten jeden Zugriff mit einem Fachrecht einzeln fest; eine Migration (Index).
     - Etappe 4 (#188): gebaut, ab Werk aus, für 0.25.0; Plan und Schritte auf test in
       [PLAN-188](plan/PLAN-188-DIENSTE-MIT-IDENT-TOKEN-2026-12.md). Etappe 5: EduKSX-Core #352.
 
