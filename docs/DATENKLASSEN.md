@@ -22,6 +22,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `configuration_version` | intern |
 | `synced_at` | intern |
 | `gap_at` | intern |
+| `released` | intern |
+| `released_version` | intern |
 | `purge_at` | intern |
 | `source` | intern |
 | `created_at` | intern |

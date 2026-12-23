@@ -230,14 +230,17 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
       Löschregisters aufbewahren und als `EDUKSX_REST_REGISTER_KEY` setzen; Volume `eduksx-ruheregister` und
       `EDUKSX_REST_REGISTER_PATH` wie in `docker/compose.yaml`. Nach dem Neustart einmal als `www-data`
       `php artisan eduksx:ruheregister --einrichten`. Das Volume getrennt sichern, nie zusammen mit der Datenbank zurückspielen.
-    - Abgleich mit Ident: `EDUKSX_IDENT_RECONCILIATION=true`; er läuft erst mit Schritt 5. **Verpasste Austritte und Löschungen
-      findet er noch nicht** und prüft darum auch Token und Scope `ident:accounts.status` nicht (EduKSX-Architektur #363): vor
-      prod nötig. Bis dahin gibt er nach dem Zurückspielen einer Sicherung lokale Rollen und die Anmeldung über Ident sofort
-      wieder frei; Meldungen von Ident, die nie ankamen, sind von Hand zu prüfen.
+    - Abgleich mit Ident: `EDUKSX_IDENT_RECONCILIATION=true`. In Ident für das Glossary die Abfrage je Konto (ohne Schule)
+      erlauben und dem Dienst-Token den Scope `ident:accounts.status` geben; sonst nennt die Systemseite den Grund. Hält die
+      Notbremse, entscheidet der Betrieb mit `php artisan eduksx:bestandsabgleich --status` und den dort genannten Befehlen. Nennt die Systemseite nach dem Zurückspielen
+      einer Sicherung das letzte Konto der Verwaltung als zurückgehalten, zuerst eine zweite Person berechtigen: Bis dahin
+      bleibt die Anmeldung über Ident für alle gesperrt.
     - `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`.
     - `php artisan eduksx:zugriffsstand --status` nennt, was fehlt.
 5. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten,
-   `php artisan eduksx:bestandsabgleich` ausführen und die Systemseite prüfen, danach alle Sitzungen beenden.
+   `php artisan eduksx:bestandsabgleich` ausführen und die Systemseite prüfen, danach alle Sitzungen beenden. Den Vermerk «nur
+   Anmeldung» der Anwendung «Glossary» in Ident gleichzeitig entfernen; solange die Rollen aus sind, muss er gesetzt sein.
+   **Mit `APP_ENV=production` erst nach #826:** Vorher weist der Core jede Anmeldung über Ident ab; die Systemseite nennt es.
 6. Jede Schule mit `glossary:plattform-id organisation <ID> <ID in Ident>` zuordnen; der Befehl nennt betroffene Konten und
    verlangt deren Anzahl. Eine Organisation umhängen geht nur über `--entfernen`. Den Befehl führt aus, wer Zugang zum
    Server hat; dafür gilt der zweite Faktor des Serverzugangs. Ohne Zuordnung weist das Glossary Anmeldungen für diese Schule ab.

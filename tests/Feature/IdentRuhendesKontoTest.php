@@ -136,6 +136,7 @@ final class IdentRuhendesKontoTest extends TestCase
     {
         $user = $this->fromIdent();
         $this->removed();
+        $this->platformRoles();
         $this->viaIdent('/anmelden/extern/ident');   // ohne Zuweisung ruht es weiter
         $this->assertGuest();
         $this->assertNotNull($user->fresh()->ident_ended_at);

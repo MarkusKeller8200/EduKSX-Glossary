@@ -122,6 +122,8 @@ return [
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
         // nur mit Rollen aus Ident und nur beim Anlegen eines Kontos (#185, Auflage 134); Zweck je Feld in docs/DATENSCHUTZ.md
+        // ohne Rollen aus Ident nur Anmelden und Verknüpfen bestehender Konten (OA5, Core #487); so auch in Ident einzutragen
+        'login_only' => $ident && ! $identRoles,
         'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         // vor dem Verknüpfen die bestätigte E-Mail-Adresse des Ident-Kontos zeigen (#808, VK13), nie ins Konto übernommen
         'link_label' => $identRoles && filter_var(env('GLOSSARY_IDENT_KONTO_ZEIGEN', false), FILTER_VALIDATE_BOOL) ? 'email' : null,
@@ -153,6 +155,21 @@ return [
         'ident_url' => $identRoles ? env('EDUKSX_IDENT_URL') : null,
         'token' => $identRoles ? env('EDUKSX_IDENT_TOKEN') : null,
         'origin_store' => null,
+    ],
+
+    /*
+    | Bestandsabgleich mit Ident (#820), je Konto ohne Schule: Das Glossary speichert sie nicht (KONZEPT-ROLLEN §8j GR6); in
+    | Ident muss diese Form für das Glossary erlaubt sein. Die Adresse gilt auch ohne GLOSSARY_IDENT_ROLLEN: Dann findet er
+    | nur Konten, die es in Ident nicht mehr gibt. Ganzer Abschnitt, weil die Konfiguration des Core nur auf oberster Ebene
+    | zusammengeführt wird.
+    */
+    'ident_reconciliation' => [
+        'enabled' => (bool) env('EDUKSX_IDENT_RECONCILIATION', false),
+        'ident_url' => env('EDUKSX_IDENT_URL'),
+        'token' => env('EDUKSX_IDENT_RECONCILIATION_TOKEN'),    // leer = EDUKSX_IDENT_TOKEN, nur mit GLOSSARY_IDENT_ROLLEN
+        'hourly' => false,
+        'delete_unknown' => false,                              // erst, wenn die Kennungen in Ident nachweislich stabil sind
+        'per_account' => true,
     ],
 
     /*

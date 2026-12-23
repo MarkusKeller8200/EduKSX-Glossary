@@ -28,6 +28,8 @@ final class DataClasses
             'configuration_version' => DataClass::Internal,
             'synced_at' => DataClass::Internal,
             'gap_at' => DataClass::Internal,
+            'released' => DataClass::Internal,   // freigegebene Rechte je Rolle, nur Schlüssel und Fingerabdrücke
+            'released_version' => DataClass::Internal,
             'purge_at' => DataClass::Internal,
             'source' => DataClass::Internal,
             'created_at' => DataClass::Internal,

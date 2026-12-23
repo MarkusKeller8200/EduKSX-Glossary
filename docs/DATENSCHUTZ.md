@@ -86,10 +86,14 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Betrieb die betroffenen Konten nur auf dem Bildschirm; im Protokoll steht die Anzahl. Abgewiesene Anmeldungen stehen ohne
   Kennung und ohne Organisation 1 Jahr im Sicherheitsprotokoll. Einträge zu An- und Abmeldung, Verknüpfung und Ende der
   Zugehörigkeit nennen dort Konto und Schule, ebenfalls 1 Jahr (EduKSX-Architektur KONZEPT-ROLLEN §8g AI1). Die Hinweise vor dem Anlegen und beim Übernehmen nennen es.
-- **Abgleich mit EduKSX-Ident (#820), Status: In Arbeit:** Ein täglicher Lauf soll verpasste Austritte und Löschungen
-  nachholen. Weil das Glossary die Schule nicht speichert, fragt er zurzeit kein Konto an und überträgt keine Personendaten;
-  das ändert sich mit EduKSX-Architektur #363. Fehlt ein Konto in Ident, hält das Glossary Konto-ID, Status und Zeitpunkt fest
-  und sperrt das Konto, bis es geklärt ist. Vermerke stehen in der Auskunft und entfallen mit der Klärung oder dem Konto.
+- **Abgleich mit EduKSX-Ident (#820), Status: Im Test:** Ein täglicher Lauf holt verpasste Austritte und Löschungen nach. Er
+  überträgt nur die Kennungen der verknüpften Konten an Ident, nie Name, Adresse oder Schule. Führt die Schule die Person nicht
+  mehr, gilt dasselbe wie nach einer Meldung von Ident: Ein Konto aus Ident ruht 30 Tage und wird dann gelöscht, ein eigenes
+  verliert nach der Frist nur die Verknüpfung. Fehlt ein Konto in Ident, wird es gesperrt, bis es geklärt ist. Festgehalten
+  werden Konto-ID, Status und Zeitpunkt, nie eine Schule; die Vermerke stehen in der Auskunft und entfallen mit der Klärung,
+  der Übernahme oder dem Konto. Weichen auffällig viele Konten ab, löscht der Lauf nichts, bis der Betrieb entscheidet.
+  Bestätigt Ident ein ruhendes Konto wieder als aktiv, endet das Ruhen spätestens mit dem nächsten Löschlauf, auch nach einer
+  Meldung. Ist die Bearbeitung eingeschränkt, wartet die Löschung; das Konto wird dadurch nicht zusätzlich gesperrt.
 - **Ruheregister (#820), Status: Offen:** Ausserhalb der Datenbank hält das Glossary verschlüsselt fest, welche Rollen ruhen,
   welche Konten mit EduKSX-Ident verknüpft sind oder waren und welche Organisationen Ident führt (nur Art, ID, Zeitpunkt). So
   weckt eine zurückgespielte Sicherung keine ruhenden Rechte. Einträge bleiben auch nach der Kontolöschung; das Verfahren

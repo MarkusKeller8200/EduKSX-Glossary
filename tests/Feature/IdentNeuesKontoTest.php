@@ -73,16 +73,15 @@ final class IdentNeuesKontoTest extends TestCase
         $this->assertSame(0, User::query()->count());
     }
 
-    /** Auflage 134: ohne Zuweisung, bei vergebener und bei unbestätigter Adresse dieselbe Antwort, und nichts entsteht. */
+    /** Auflage 134: bei vergebener und bei unbestätigter Adresse dieselbe Antwort, und nichts entsteht; ohne Zuweisung keine Anmeldung (OA5). */
     public function test_gleiche_antwort_ohne_konto(): void
     {
         $existing = $this->person('neu@schule.example');
         $answers = [];
-        foreach (['vergeben' => [self::PROFILE, true], 'ohne Zuweisung' => [['email' => 'frei@schule.example'] + self::PROFILE, false],
-            'unbestätigt' => [['email' => 'frei@schule.example', 'email_verified' => false] + self::PROFILE, true]] as $case => [$profile, $assigned]) {
+        foreach (['vergeben' => self::PROFILE, 'unbestätigt' => ['email' => 'frei@schule.example', 'email_verified' => false] + self::PROFILE] as $case => $profile) {
             $this->flushSession();
             $this->ident->extraClaims = $profile;
-            $assigned ? $this->platformRoles('moderator') : $this->platformRoles();
+            $this->platformRoles('moderator');
             $this->ident->freshLogin = true;
             $second = $this->viaIdent('/anmelden/extern/ident');
             $this->assertStringStartsWith('https://ident.eduksx.invalid', (string) $second->headers->get('Location'), $case);   // neue Anmeldung vor dem Verknüpfen
@@ -92,6 +91,12 @@ final class IdentNeuesKontoTest extends TestCase
             $answers[$case] = preg_replace(['/name="_token" value="[^"]*"/', '/nonce="[^"]*"/'], '', $page);
         }
         $this->assertCount(1, array_unique($answers));
+
+        $this->flushSession();
+        $this->ident->extraClaims = ['email' => 'frei@schule.example'] + self::PROFILE;
+        $this->platformRoles();
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/anmelden');
+        $this->assertGuest();
         $this->assertSame(1, User::query()->count());
         $this->assertSame(0, DB::table(Federation::TABLE)->count());
         $this->assertSame('neu@schule.example', $existing->fresh()->email);

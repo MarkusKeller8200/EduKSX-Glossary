@@ -59,13 +59,19 @@ final class AccountManager
     /** Dürfte das Konto nur von Hand gelöscht werden (letztes Konto der Verwaltung, eingeschränkte Bearbeitung)? */
     public function isProtected(User $target): bool
     {
+        return $target->is_processing_restricted || $this->isLastAdministrator($target);
+    }
+
+    /** Könnte ohne dieses Konto niemand mehr verwalten? */
+    public function isLastAdministrator(User $target): bool
+    {
         try {
-            $this->assertNotLast($target, 'gelöscht');
+            $this->assertNotLast($target, 'gesperrt');
         } catch (AccessDenied) {
             return true;
         }
 
-        return $target->is_processing_restricted;
+        return false;
     }
 
     public function unblock(?User $actor, User $target): void
