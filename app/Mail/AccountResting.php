@@ -3,13 +3,14 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Einzige Mitteilung, wenn ein Konto aus EduKSX-Ident ruht (#186, GR8): Frist, Übernahme und sofortige Löschung. */
-class AccountResting extends Mailable implements ShouldQueue
+/** Einzige Mitteilung, wenn ein Konto aus EduKSX-Ident ruht (#186, GR8): Frist, Übernahme und sofortige Löschung. Verschlüsselt in der Warteschlange: Der Link genügt. */
+class AccountResting extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

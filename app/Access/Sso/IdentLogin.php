@@ -239,7 +239,10 @@ final class IdentLogin
                 return Federation::start($request, self::PROVIDER, freshLogin: true);
             }
         } elseif ($assignment !== null && ($account = User::query()->find($linked)) !== null) {
-            RestingAccounts::resume($account);   // gültige Zuweisung für eine geführte Organisation oder die Plattform (GR8)
+            // gültige Zuweisung für eine geführte Organisation oder die Plattform (GR8)
+            if (! RestingAccounts::resume($account)) {
+                return redirect('/anmelden')->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen.']);
+            }
         }
 
         try {

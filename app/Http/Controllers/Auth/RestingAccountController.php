@@ -51,7 +51,9 @@ class RestingAccountController extends Controller
             'beitraege' => ['boolean'],
             'datenschutz' => ['accepted'],
         ], ['datenschutz.accepted' => 'Bitte die Kenntnisnahme der Datenschutzerklärung bestätigen.']);
-        RestingAccounts::adopt($account, (string) $data['first_name'], (string) $data['last_name'], (string) $data['password'], (bool) ($data['beitraege'] ?? false));
+        if (! RestingAccounts::adopt($account, (string) $data['first_name'], (string) $data['last_name'], (string) $data['password'], (bool) ($data['beitraege'] ?? false))) {
+            return redirect('/anmelden')->withErrors(['email' => self::INVALID]);
+        }
 
         return redirect('/anmelden')->with('status', 'Das Konto gehört jetzt Ihnen. Sie können sich mit E-Mail-Adresse und Passwort anmelden.');
     }

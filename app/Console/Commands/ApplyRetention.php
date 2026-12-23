@@ -83,8 +83,8 @@ class ApplyRetention extends Command
 
         // 1c. Konten aus EduKSX-Ident ohne Schule (#186, GR8): 30 Tage nach der Meldung; eigene verlieren nur die Verknüpfung
         $rested = RestingAccounts::due()->get();
-        foreach ($rested as $user) {
-            $this->deleteUser($user, 'Gehört laut EduKSX-Ident zu keiner Schule mehr ('.RestingAccounts::DAYS.' Tage)', $dry);
+        foreach ($dry ? [] : $rested as $user) {
+            RestingAccounts::deleteIfDue($user, fn (User $user) => $this->deleteUser($user, 'Gehört laut EduKSX-Ident zu keiner Schule mehr ('.RestingAccounts::DAYS.' Tage)', false));
         }
         $unlinked = RestingAccounts::unlinkDue($dry);
 

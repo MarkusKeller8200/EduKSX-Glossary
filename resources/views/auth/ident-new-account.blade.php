@@ -7,7 +7,8 @@
     <dl>
         <dt>Diese Angaben übernimmt das Glossary aus EduKSX-Ident</dt>
         <dd>Vorname, Name, E-Mail-Adresse und die Kennung Ihres Kontos dort. Dazu merkt es sich, wann das Konto verknüpft wurde
-            und an welchem Tag Sie sich zuletzt angemeldet haben. Ihre Schule und Ihre Funktion speichert es im Konto nicht.</dd>
+            und an welchem Tag Sie sich zuletzt angemeldet haben. Ihre Schule und Ihre Funktion speichert es im Konto
+            nicht. Das Sicherheitsprotokoll hält bei An- und Abmeldungen die Schule fest, höchstens 1 Jahr.</dd>
         <dt>Wozu</dt>
         <dd>Damit Sie unter eigenem Namen Vorschläge einreichen können. Die E-Mail-Adresse dient Mitteilungen zu Ihren
             Vorschlägen und zum Konto sowie dazu, den Zugang wiederherzustellen.</dd>

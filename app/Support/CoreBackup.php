@@ -6,6 +6,7 @@ use App\Access\AccountManager;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentSessions;
+use App\Access\Sso\RestingAccounts;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Backup\BackupRestore;
@@ -203,6 +204,7 @@ final class CoreBackup
             ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, max((string) $link->linked_at, $since->utc()->toDateTimeString())));
         foreach ($links as $link) {
             DB::table(Federation::TABLE)->where('id', $link->id)->delete();
+            User::query()->toBase()->where('id', $link->account_id)->whereNull('ident_ended_at')->update(['is_from_ident' => false]);   // wie IdentLinkEffects
         }
 
         $issuer = IdentAccounts::issuer();
@@ -261,11 +263,11 @@ final class CoreBackup
             ->whereIn('action', $actions)
             ->where(fn ($q) => $q->whereNull('result')->orWhere('result', 'ok'))
             ->orderBy('occurred_at')->orderBy('id')
-            ->get(['action', 'target_id', 'occurred_at', 'actor_id']);
+            ->get(['action', 'target_id', 'occurred_at', 'actor_id', 'details']);
 
-        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string}>> $latest */
+        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string, details: ?string}>> $latest */
         $latest = [];
-        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string} $row */
+        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string, details: ?string} $row */
         foreach ($rows as $row) {
             foreach (self::STATE_ACTIONS as $group => $map) {
                 if (array_key_exists((string) $row->action, $map)) {
@@ -288,6 +290,14 @@ final class CoreBackup
             foreach ($groups as $group => $row) {
                 if (self::STATE_ACTIONS[$group][(string) $row->action] !== true) {
                     if ($group === 'ident') {
+                        if ((string) $row->action === 'account.ident_adopted' && $user->is_from_ident) {
+                            // seither ein eigenes Konto: nie wieder nach den Fristen für Konten aus Ident löschen
+                            $values['is_from_ident'] = false;
+                            $review[] = (string) $user->id;
+                            if (str_contains((string) preg_replace('/\s+/', '', (string) $row->details), '"anonymisiert":true')) {
+                                RestingAccounts::forgetContributions($user);
+                            }
+                        }
                         if ($user->ident_ended_at !== null) {
                             // sonst löschte der tägliche Lauf ein Konto, das die Person seither wieder nutzt; es bleibt gesperrt
                             $values['ident_ended_at'] = null;
@@ -310,7 +320,8 @@ final class CoreBackup
 
                     continue;
                 }
-                if ($group !== 'restriction' && $user->status !== 'blocked') {
+                // ein ruhendes Konto ist schon gesperrt, aber übernehmbar: die Sperre der Verwaltung kommt dazu
+                if ($group !== 'restriction' && ($user->status !== 'blocked' || (RestingAccounts::rests($user) && $user->blocked_at === null))) {
                     $values['status'] = 'blocked';
                     $values['blocked_at'] = $user->blocked_at ?? $at;
                 }

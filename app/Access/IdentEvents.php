@@ -40,8 +40,9 @@ final class IdentEvents
         Federation::completeUsing(fn (Request $request, Identity $identity, #[\SensitiveParameter] array $profile = [], ?ModuleAssignment $assignment = null) => IdentLogin::complete($request, $identity, $profile, $assignment));
         Event::listen(IdentityLinkChanged::class, [IdentLinkEffects::class, 'handle']);
         Event::listen(ServiceAccountResponsibleLost::class, [ResponsibleLostNotice::class, 'handle']);
-        Event::listen('eduksx:'.IdentAccountEvents::USER_DISABLED, self::refuseWhileOff(...));
-        Event::listen('eduksx:'.IdentAccountEvents::USER_DELETED, self::refuseWhileOff(...));
+        foreach ([IdentAccountEvents::USER_DISABLED, IdentAccountEvents::USER_DELETED, IdentAccountEvents::MEMBERSHIP_REMOVED, IdentAccountEvents::ORGANIZATION_DELETED] as $type) {
+            Event::listen('eduksx:'.$type, self::refuseWhileOff(...));
+        }
     }
 
     public static function refuseWhileOff(PlatformEventReceived $event): void

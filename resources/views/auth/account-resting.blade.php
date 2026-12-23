@@ -7,8 +7,10 @@
     @endif
     @if($adoptable)
         <h2>Als eigenes Konto übernehmen</h2>
-        <p>Danach gehört das Konto Ihnen, ohne Bezug zur Schule und ohne EduKSX-Ident. Sie melden sich mit {{ $user->email }} und
-            einem eigenen Passwort an. Ihre Schule erfährt das nicht.</p>
+        <p>Danach gehört das Konto Ihnen, ohne EduKSX-Ident. Sie melden sich mit {{ $user->email }} und
+            einem eigenen Passwort an. Haben Sie bald keinen Zugriff mehr auf dieses Postfach, ändern Sie die Adresse danach unter «Mein
+            Konto». Das Glossary meldet die Übernahme Ihrer Schule nicht. Im Sicherheitsprotokoll steht die Schule Ihrer früheren
+            Anmeldungen noch höchstens 1 Jahr.</p>
         <form method="post" action="{{ $adoptUrl }}">
             @csrf
             <label for="first_name">Vorname</label>

@@ -39,11 +39,12 @@ final class AccountManager
 
     /**
      * Von Ident gemeldete Sperre (#185): gilt auch bei eingeschränkter Bearbeitung, sonst bliebe der Zugang offen. Nur das
-     * letzte Konto der Verwaltung ist geschützt. Ein schon gesperrtes Konto bleibt, wie es ist.
+     * letzte Konto der Verwaltung ist geschützt. Ein schon gesperrtes Konto bleibt, wie es ist; ein ruhendes erhält die Sperre
+     * zusätzlich, sonst liesse es sich noch übernehmen (GR8).
      */
     public function blockByIdent(User $target): void
     {
-        if ($target->status !== 'blocked') {
+        if ($target->status !== 'blocked' || (RestingAccounts::rests($target) && $target->blocked_at === null)) {
             $this->assertNotLast($target, 'gesperrt');
             Audit::log(null, $target, 'account.blocked');
             $target->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();

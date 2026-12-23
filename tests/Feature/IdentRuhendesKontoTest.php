@@ -8,6 +8,7 @@ use App\Access\Sso\RestingAccounts;
 use App\Mail\AccountResting;
 use App\Mail\InactivityNotice;
 use App\Mail\SecurityNotice;
+use App\Models\Organization;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Proposals\ProposalService;
@@ -16,6 +17,7 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Testing\SendsPlatformEvents;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -34,6 +36,7 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->setUpIdentRoles();
         config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example', 'session.driver' => 'database']);
         Mail::fake();
+        Organization::create(['name' => 'Schule Beispiel'])->forceFill(['platform_id' => strtolower($this->ident->organization)])->save();
     }
 
     private function fromIdent(string $email = 'neu@schule.example'): User
@@ -45,10 +48,15 @@ final class IdentRuhendesKontoTest extends TestCase
         return $user;
     }
 
-    private function removed(): void
+    private function removed(?string $organization = null): void
     {
         $this->postPlatformEvent('ident.membership.removed', ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001', 'role' => 'member',
-            'organization_id' => $this->ident->organization])->assertNoContent();
+            'organization_id' => $organization ?? $this->ident->organization])->assertNoContent();
+    }
+
+    private function disabled(): void
+    {
+        $this->postPlatformEvent('ident.user.disabled', ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001'])->assertNoContent();
     }
 
     /** Link aus der einzigen Mitteilung. */
@@ -214,6 +222,116 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->artisan('glossary:loeschfristen');
         $this->assertNull($user->fresh());
         $this->assertNotNull($own->fresh());
+    }
+
+    /** Sperrt Ident die Person nach dem Austritt, ist das Konto nicht mehr übernehmbar; die Reihenfolge spielt keine Rolle. */
+    public function test_sperre_aus_ident_gilt_auch_im_ruhen(): void
+    {
+        config(['glossary.registration_open' => true]);
+        $user = $this->fromIdent();
+        $this->removed();
+        $this->assertTrue(RestingAccounts::adoptable($user->fresh()));
+        $this->disabled();
+        $this->assertNotNull($user->fresh()->blocked_at);
+        $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
+        $this->get($this->link())->assertRedirect('/anmelden');
+
+        $user->fresh()->forceFill(['status' => 'active', 'blocked_at' => null, 'ident_ended_at' => null])->save();
+        $this->disabled();
+        $this->removed();
+        $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
+    }
+
+    /** Eine Schule, die das Glossary nicht führt, beendet keinen Zugang; ohne Rollen aus Ident enden nur die Sitzungen. */
+    public function test_fremde_schule_und_ohne_rollen(): void
+    {
+        $user = $this->fromIdent();
+        $this->removed((string) Str::uuid7());
+        $this->assertSame(['active', null], [$user->fresh()->status, $user->fresh()->ident_ended_at]);
+
+        config(['eduksx.access_state.local_with_ident' => false]);
+        DB::table('sessions')->insert(['id' => 's1', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+        $this->removed();
+        $this->assertSame(['active', null], [$user->fresh()->status, $user->fresh()->ident_ended_at]);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+    }
+
+    /** Wer während des Löschlaufs zurückkehrt, behält das Konto. */
+    public function test_loeschlauf_prueft_den_aktuellen_stand(): void
+    {
+        $user = $this->fromIdent();
+        $this->removed();
+        $this->travel(31)->days();
+        $loaded = RestingAccounts::due()->firstOrFail();
+        RestingAccounts::resume($user->fresh());
+        RestingAccounts::deleteIfDue($loaded, fn (User $user) => $user->delete());
+        $this->assertSame('active', $user->fresh()?->status);
+
+        $user->fresh()->delete();
+        $this->assertFalse(RestingAccounts::resume($loaded));
+    }
+
+    public function test_eingeschraenkte_bearbeitung_behaelt_die_verknuepfung(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->removed();
+        $user->fresh()->forceFill(['is_processing_restricted' => true])->save();
+        $this->travel(31)->days();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertSame(1, DB::table(Federation::TABLE)->count());
+        Mail::assertNotQueued(SecurityNotice::class);
+    }
+
+    /** Eine Sicherung von vor der Übernahme bringt weder die Verknüpfung noch die Fristen für Konten aus Ident zurück. */
+    public function test_uebernahme_haelt_nach_dem_zurueckspielen(): void
+    {
+        config(['glossary.registration_open' => true]);
+        $user = $this->fromIdent();
+        $user->forceFill(['inactivity_notice_sent_at' => now()])->save();
+        DB::table(Federation::TABLE)->update(['linked_at' => now()->subWeek()]);
+        $links = DB::table(Federation::TABLE)->get()->map(fn (object $row): array => (array) $row)->all();
+        $since = CarbonImmutable::now();
+        $this->travel(1)->minutes();
+        $this->removed();
+        $this->travel(1)->minutes();
+        $this->assertTrue(RestingAccounts::adopt($user->fresh(), 'Mia', 'Muster', 'Ein-langes-Kennwort-2026', false));
+        $this->assertNull($user->fresh()->inactivity_notice_sent_at);
+        $this->assertFalse(RestingAccounts::adopt($user->fresh(), 'Eva', 'Muster', 'Ein-langes-Kennwort-2027', false));
+
+        // Stand der Sicherung
+        $user->fresh()->forceFill(['is_from_ident' => true, 'has_password' => false])->save();
+        DB::table(Federation::TABLE)->insert($links);
+        $proposal = app(ProposalService::class)->submit(null, ['official_abbreviation' => 'XY', 'official_name' => 'Beispiel'], 'Test', $user->fresh());
+        $this->assertSame([(string) $user->id], CoreBackup::reconcileAccountState($since)['review']);
+        CoreBackup::dropDissolvedLinks($since);
+        $this->assertFalse($user->fresh()->is_from_ident);
+        $this->assertNull($proposal->fresh()->author_id);
+        $this->assertSame(0, DB::table(Federation::TABLE)->count());
+    }
+
+    public function test_sperre_der_verwaltung_haelt_nach_dem_zurueckspielen(): void
+    {
+        $user = $this->fromIdent();
+        $this->removed();
+        $this->travel(1)->minutes();
+        $since = CarbonImmutable::now();
+        app(AccountManager::class)->block(null, $user->fresh());
+        $user->fresh()->forceFill(['blocked_at' => null])->save();
+        CoreBackup::reconcileAccountState($since);
+        $this->assertNotNull($user->fresh()->blocked_at);
+    }
+
+    /** Ist die Anbindung aus, nimmt das Glossary die Meldung nicht still entgegen: Ident versucht es erneut. */
+    public function test_meldung_bei_ausgeschalteter_anbindung(): void
+    {
+        $this->fromIdent();
+        foreach (['eduksx:ident.membership.removed', 'eduksx:ident.organization.deleted'] as $event) {
+            $this->assertTrue(Event::hasListeners($event));
+        }
+        config(['eduksx.federation.ident_provider' => null]);
+        $this->postPlatformEvent('ident.membership.removed', ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001', 'role' => 'member',
+            'organization_id' => $this->ident->organization])->assertStatus(500);
     }
 
     /** Nach dem Zurückspielen ruht wieder, was seither ruhte; wer seither zurück ist, wird nicht gelöscht. */

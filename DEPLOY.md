@@ -219,7 +219,8 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 
 **Rollen aus EduKSX-Ident einschalten** (#186, Status: Offen, zuerst auf test):
 
-1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Manifest des Glossary und Zuweisungen in Ident. Mindestens
+1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Mailversand (sonst fehlt
+   die Mitteilung, dass ein Konto ruht und wann es gelöscht wird), Manifest des Glossary und Zuweisungen in Ident. Mindestens
    zwei Personen der Verwaltung haben ihre Rolle dort und sind verknüpft: Lokale Rollen, die nur Ident vergibt, enden 30 Tage
    nach dem Einschalten.
 2. In Zitadel bei der Anwendung «Glossary» «User Info inside ID Token» einschalten, sonst entstehen keine neuen Konten.

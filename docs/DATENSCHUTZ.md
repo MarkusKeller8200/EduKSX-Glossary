@@ -78,7 +78,11 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Organisations-Admin sieht nur Mitglieder, die im Glossary selbst beigetreten sind (Name, E-Mail-Adresse, Beitritt), nie wer
   sich über Ident anmeldet. Vor der Zuordnung zeigt der Befehl dem
   Betrieb die betroffenen Konten nur auf dem Bildschirm; im Protokoll steht die Anzahl. Abgewiesene Anmeldungen stehen ohne
-  Kennung und ohne Organisation 1 Jahr im Sicherheitsprotokoll.
+  Kennung und ohne Organisation 1 Jahr im Sicherheitsprotokoll. Einträge zu An- und Abmeldung, Verknüpfung und Ende der
+  Zugehörigkeit nennen dort Konto und Schule, ebenfalls 1 Jahr (EduKSX-Architektur KONZEPT-ROLLEN §8g AI1). Wie sich das zu
+  GR6 verhält, ist OFFEN. Die Hinweise vor dem Anlegen und beim Übernehmen nennen es.
+- **Übernahme eines ruhenden Kontos (#186), Status: Im Test, vor prod ZU PRÜFEN:** Die Mitteilung geht an die Adresse aus
+  Ident, meist ein Postfach der Schule. Wer es nach dem Austritt lesen kann, könnte das Konto übernehmen (Auflage 161).
 
 ## 2. Aufbewahrung und Löschung
 
