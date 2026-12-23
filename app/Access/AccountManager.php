@@ -46,9 +46,9 @@ final class AccountManager
     public function blockByIdent(User $target): void
     {
         RestingAccounts::locked($target, function (User $user): bool {
-            if ($user->ident_blocked_at === null) {
+            if ($user->ident_blocked_at === null || $user->status !== 'blocked') {
                 $this->assertNotLast($user, 'gesperrt');
-                Audit::log(null, $user, 'account.blocked', null, 'ok', IdentLogin::LABEL);
+                Audit::log(null, $user, 'account.ident_blocked', null, 'ok', IdentLogin::LABEL);
                 $user->forceFill(['status' => 'blocked', 'ident_blocked_at' => now()])->save();
             }
 
@@ -85,11 +85,19 @@ final class AccountManager
                 throw new AccessDenied('Das Konto ruht, weil die Schule die Person in EduKSX-Ident nicht mehr führt. Nur die Person selbst kann es übernehmen oder sich neu anmelden.');
             }
             // der Serverbefehl bleibt der Ausweg, wenn Ident ausfällt
-            if ($actor !== null && self::blockedByIdent($target)) {
+            if ($actor !== null && $target->blocked_at === null && self::blockedByIdent($target)) {
                 throw new AccessDenied('EduKSX-Ident hat das Konto gesperrt. Die Sperre endet, sobald sie dort aufgehoben ist und die Person sich wieder mit EduKSX-Ident anmeldet.');
             }
         });
-        $target->forceFill(['status' => 'active', 'blocked_at' => null, 'ident_blocked_at' => null])->save();
+        // mit dem aktuellen Stand: Meldet Ident gerade eine Sperre, bleibt sie
+        RestingAccounts::locked($target, function (User $user) use ($actor): bool {
+            $stays = $actor !== null && self::blockedByIdent($user);
+            if (! $stays && $user->ident_blocked_at !== null) {
+                Audit::log($actor, $user, 'account.ident_unblocked');
+            }
+
+            return $user->forceFill(['blocked_at' => null] + ($stays ? [] : ['status' => 'active', 'ident_blocked_at' => null]))->save();
+        });
     }
 
     /** Hält eine Sperre aus Ident das Konto? Nach dem Lösen der Verknüpfung entscheidet wieder die Verwaltung. */
@@ -240,10 +248,11 @@ final class AccountManager
             throw new AccessDenied('Dafür fehlt das Recht «Benutzer und Rollen verwalten».');
         }
         Audit::log($actor, $target, $action);
+        $ends = ! $restricted && $target->is_processing_restricted;
         $target->forceFill(['is_processing_restricted' => $restricted])->save();
         if ($restricted) {
             $this->endSessions($target);
-        } else {
+        } elseif ($ends) {
             RestingAccounts::restart($target);
         }
     }

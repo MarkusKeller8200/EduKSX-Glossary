@@ -55,6 +55,9 @@ final class SecurityEvents
         'account.ident_created' => 'account',
         'account.ident_ended' => 'account',
         'account.ident_resumed' => 'account',
+        'account.ident_restarted' => 'account',
+        'account.ident_blocked' => 'account',
+        'account.ident_unblocked' => 'account',
         'account.ident_adopted' => 'account',
         // Rollen
         'role.assigned' => 'account',

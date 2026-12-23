@@ -46,10 +46,11 @@ final class CoreBackup
     /** Sperren aus dem Sicherheitsprotokoll, die nach einer Wiederherstellung wieder gelten (jeweils die neueste je Gruppe). */
     public const STATE_ACTIONS = [
         'block' => ['account.blocked' => true, 'account.unblocked' => false],
+        'ident_block' => ['account.ident_blocked' => true, 'account.ident_unblocked' => false],   // getrennt von der Sperre der Verwaltung (MX13)
         'deletion' => ['account.deletion_scheduled' => true, 'account.deletion_restored' => false],
         'restriction' => ['account.processing_restricted' => true, 'account.processing_unrestricted' => false],
         // Ende bei der Schule laut EduKSX-Ident (#186, GR8): Eine spätere Anmeldung oder Übernahme hebt es auf
-        'ident' => ['account.ident_ended' => true, 'account.ident_resumed' => false, 'account.ident_adopted' => false],
+        'ident' => ['account.ident_ended' => true, 'account.ident_restarted' => true, 'account.ident_resumed' => false, 'account.ident_adopted' => false],
     ];
 
     private const CHUNK = 500;
@@ -301,7 +302,7 @@ final class CoreBackup
                     } elseif ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
                         $values['deletion_scheduled_at'] = null;
                         $values['deletion_scheduled_by_id'] = null;
-                    } elseif (($group === 'block' && $user->status === 'blocked') || ($group === 'restriction' && $user->is_processing_restricted)) {
+                    } elseif ((in_array($group, ['block', 'ident_block'], true) && $user->status === 'blocked') || ($group === 'restriction' && $user->is_processing_restricted)) {
                         $review[] = (string) $user->id;
                     }
 
@@ -309,14 +310,21 @@ final class CoreBackup
                 }
                 $at = CarbonImmutable::parse((string) $row->occurred_at, 'UTC')->setTimezone((string) config('app.timezone'));   // `users` steht in Ortszeit
                 if ($group === 'ident') {
-                    if ($user->ident_ended_at === null) {
+                    if ($user->ident_ended_at === null || $row->action === 'account.ident_restarted') {
                         $values = ['ident_ended_at' => $at, 'ident_last_ended_at' => $at] + ($user->is_from_ident ? ['status' => 'blocked'] : []) + $values;
                     }
 
                     continue;
                 }
-                // ein ruhendes Konto ist schon gesperrt, aber übernehmbar: die Sperre der Verwaltung kommt dazu
-                if ($group !== 'restriction' && ($user->status !== 'blocked' || (RestingAccounts::rests($user) && ! $user->isBlocked()))) {
+                if ($group === 'ident_block') {
+                    if ($user->ident_blocked_at === null) {
+                        $values = ['status' => 'blocked', 'ident_blocked_at' => $at] + $values;
+                    }
+
+                    continue;
+                }
+                // auch ein ruhendes oder von Ident gesperrtes Konto: Die Sperre der Verwaltung steht daneben, sonst gäbe die nächste Anmeldung es frei
+                if ($group !== 'restriction' && $user->blocked_at === null) {
                     $values['status'] = 'blocked';
                     $values['blocked_at'] = $user->blocked_at ?? $at;
                 }
@@ -368,7 +376,7 @@ final class CoreBackup
                 } elseif ($row->action === 'identity.unlinked' && ! $rests && ($details['provider'] ?? null) === IdentLogin::PROVIDER) {
                     $adopted = true;
                 }
-                $rests = $row->action === 'account.ident_ended' || ($rests && $row->action === 'identity.unlinked');
+                $rests = $row->action === 'account.ident_ended' || ($rests && in_array($row->action, ['identity.unlinked', 'account.ident_restarted'], true));
             }
             if ($adopted) {
                 if ($anonymous) {

@@ -43,6 +43,9 @@ final class RestingAccounts
     /** Konto aus Ident ohne Anmeldung: Löschung nach so vielen Monaten, mit Vorankündigung */
     public const INACTIVE_MONTHS = 12;
 
+    /** So lange nach einer Sperre aus Ident hebt eine Anmeldung sie noch nicht auf */
+    public const LOGIN_MINUTES = 10;
+
     /** Keine Meldung offen */
     public const NONE = ['ident_ended_at' => null, 'ident_last_ended_at' => null];
 
@@ -83,15 +86,27 @@ final class RestingAccounts
      */
     public static function restart(User $user): void
     {
-        $rests = self::locked($user, function (User $user): bool {
-            if ($user->ident_ended_at === null || $user->is_processing_restricted) {
-                return false;
+        $rests = DB::transaction(function () use ($user): bool {
+            // zuerst die Vermerke, wie der Core; er löscht nach dem Beginn, der dort steht
+            $marks = IdentReconciliation::installed() ? DB::table(IdentReconciliation::MARKS)->where('account_id', (string) $user->id)->lockForUpdate()->pluck('id', 'organization_id') : collect();
+            if ($marks->has(IdentReconciliation::ACCOUNT_SCOPE)) {
+                return false;   // in Ident gelöscht: keine neue Frist
             }
-            $user->forceFill(['ident_ended_at' => now()])->save();
 
-            return $user->is_from_ident;
+            return self::locked($user, function (User $user) use ($marks): bool {
+                if ($user->ident_ended_at === null) {
+                    return false;
+                }
+                $user->forceFill(['ident_ended_at' => now()])->save();
+                Audit::log(null, $user, 'account.ident_restarted');
+                if ($marks->has(IdentReconciliation::REST_SCOPE)) {
+                    DB::table(IdentReconciliation::MARKS)->where('id', $marks->get(IdentReconciliation::REST_SCOPE))->update(['first_seen_at' => now('UTC')->toDateTimeString()]);
+                }
+
+                return $user->is_from_ident;
+            }) === true;
         });
-        if ($rests === true) {
+        if ($rests) {
             self::notify($user);
         }
     }
@@ -105,16 +120,17 @@ final class RestingAccounts
     public static function resume(User $user, bool $signedIn = false): bool
     {
         return self::locked($user, function (User $user) use ($signedIn): bool {
-            $lifts = $signedIn && $user->ident_blocked_at !== null;
+            // kurz nach der Meldung kann die Anmeldung noch von vorher stammen
+            $lifts = $signedIn && $user->ident_blocked_at?->lte(now()->subMinutes(self::LOGIN_MINUTES)) === true;
             if ($lifts) {
                 $user->forceFill(['ident_blocked_at' => null])->save();
+                Audit::log(null, $user, 'account.ident_unblocked', null, 'ok', IdentLogin::LABEL);
             }
             if ($user->ident_ended_at !== null) {
                 self::clear($user);
             }
-            if ($lifts && $user->blocked_at === null && $user->deletion_scheduled_at === null) {
+            if ($lifts && ! $user->isBlocked() && $user->deletion_scheduled_at === null) {
                 $user->forceFill(['status' => 'active'])->save();
-                Audit::log(null, $user, 'account.unblocked', null, 'ok', IdentLogin::LABEL);   // nur, wenn keine andere Sperre bleibt: Der Eintrag gilt auch nach dem Zurückspielen
             }
 
             return true;

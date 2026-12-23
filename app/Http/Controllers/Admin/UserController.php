@@ -52,6 +52,9 @@ class UserController extends Controller
         'account.unblocked' => 'Konto entsperrt',
         'account.ident_created' => 'Konto bei der ersten Anmeldung mit EduKSX-Ident angelegt',
         'account.ident_ended' => 'EduKSX-Ident meldet: gehört nicht mehr zur Schule',
+        'account.ident_restarted' => 'Frist nach eingeschränkter Bearbeitung neu begonnen',
+        'account.ident_blocked' => 'Durch EduKSX-Ident gesperrt',
+        'account.ident_unblocked' => 'Sperre aus EduKSX-Ident aufgehoben',
         'account.ident_resumed' => 'Wieder mit EduKSX-Ident angemeldet',
         'account.ident_adopted' => 'Konto aus EduKSX-Ident als eigenes übernommen',
         'mfa.enabled' => 'Zweiter Faktor eingerichtet',
@@ -245,8 +248,9 @@ class UserController extends Controller
                 'einrichtung' => $user->institutionLabel(),
                 'letzte_anmeldung' => $user->last_login_on?->toDateString(),
                 'status' => $user->status,
-                'gesperrt_am' => ($user->blocked_at ?? $user->ident_blocked_at)?->toIso8601String(),
-                'von_ident_gesperrt' => AccountManager::blockedByIdent($user),
+                'gesperrt_am' => $user->blocked_at?->toIso8601String(),
+                'ident_gesperrt_am' => $user->ident_blocked_at?->toIso8601String(),
+                'ident_sperrt' => AccountManager::blockedByIdent($user),
                 // Konto aus EduKSX-Ident ohne Schule (#186): ruht bis zu diesem Tag, dann löscht es der tägliche Lauf
                 'ruht_bis' => RestingAccounts::rests($user) ? RestingAccounts::until($user)?->toIso8601String() : null,
                 // zum Löschen vorgemerkt (#626): vorläufig gelöscht am, endgültig am; wiederherstellen nur Super-Admins
@@ -327,7 +331,10 @@ class UserController extends Controller
 
     public function unblock(Request $request, User $user): RedirectResponse
     {
-        return $this->account(fn () => $this->accounts->unblock($this->currentUser($request), $user), 'Konto entsperrt.');
+        $stays = $user->blocked_at !== null && AccountManager::blockedByIdent($user);
+
+        return $this->account(fn () => $this->accounts->unblock($this->currentUser($request), $user), $stays
+            ? 'Sperre der Verwaltung aufgehoben. Die Sperre aus EduKSX-Ident bleibt.' : 'Konto entsperrt.');
     }
 
     public function sendPasswordReset(Request $request, User $user): RedirectResponse

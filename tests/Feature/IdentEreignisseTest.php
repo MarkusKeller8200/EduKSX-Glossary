@@ -58,7 +58,7 @@ final class IdentEreignisseTest extends TestCase
 
         $this->assertSame('blocked', $user->fresh()?->status);
         $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
-        $this->assertCount(1, $this->securityEvents('account.blocked'));
+        $this->assertCount(1, $this->securityEvents('account.ident_blocked'));
     }
 
     public function test_unbekannte_kennung_hat_keine_wirkung(): void

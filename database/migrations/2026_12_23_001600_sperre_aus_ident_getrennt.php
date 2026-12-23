@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Schema;
  * Von EduKSX-Ident gemeldete Sperre, getrennt von der Sperre der Verwaltung (`blocked_at`): Jede gilt für sich
  * (EduKSX-Architektur KONZEPT-ROLLEN §8h MX13).
  *
- * abwaertskompatibel: nur eine neue, leere Spalte; die Vorversion liest sie nicht und sperrt weiter nach `status`.
+ * abwaertskompatibel: nur eine neue, leere Spalte; die Vorversion liest sie nicht und sperrt weiter nach `status`. Nach einem Rückweg
+ * kennt sie den Grund nicht: Die Verwaltung kann entsperren, und ein ruhendes Konto lässt sich trotz Sperre aus Ident übernehmen.
  */
 return new class extends Migration
 {

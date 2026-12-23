@@ -181,9 +181,6 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
             // Ende der Frist: Die eingeschränkte Bearbeitung hält sie nur an, ohne Sperre und ohne Meldung an den Betrieb
             throw new RuntimeException('Eingeschränkte Bearbeitung: Das ruhende Konto bleibt.');
         }
-        if (RestingAccounts::rests($user) && IdentReconciliation::isResting($accountId) && RestingAccounts::until($user)?->isFuture() === true) {
-            throw new RuntimeException('Nach einer eingeschränkten Bearbeitung hat die Frist neu begonnen.');
-        }
         try {
             app(AccountManager::class)->delete(null, $user, 'source');
         } catch (AccessDenied) {

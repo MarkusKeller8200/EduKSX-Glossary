@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Audit;
 use App\Access\Sso\IdentLogin;
 use App\Mail\ConfirmAccountDeletion;
 use App\Models\User;
@@ -61,7 +62,10 @@ class AccountDeletionController extends Controller
         }
         if ($request->user()?->getAuthIdentifier() === $user->id) {
             if (IdentLogin::signsOut($request)) {
-                return IdentLogin::logout($request);   // auch bei Ident abmelden (AB7)
+                $response = IdentLogin::logout($request);   // auch bei Ident abmelden (AB7)
+                Audit::forget($user);   // der Eintrag zum Abmelden nennt das gelöschte Konto sonst wieder
+
+                return $response;
             }
             IdentLogin::forget($request);
             Auth::guard('web')->logout();

@@ -218,6 +218,8 @@ final class IdentAnmeldungTest extends TestCase
         $this->post('/konto/loeschen', ['password' => self::PASSWORD])->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
         $this->assertGuest();
         $this->assertNull($user->fresh());
+        $this->assertDatabaseMissing('security_events', ['action' => 'logout.succeeded', 'target_id' => $user->id]);
+        $this->assertDatabaseMissing('security_events', ['action' => 'logout.succeeded', 'actor_id' => $user->id]);
     }
 
     public function test_verknuepfen_und_loesen_in_mein_konto(): void

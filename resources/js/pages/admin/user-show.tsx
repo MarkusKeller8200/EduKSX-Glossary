@@ -24,7 +24,9 @@ type Benutzer = {
     letzte_anmeldung: string | null;
     status: string;
     gesperrt_am: string | null;
-    von_ident_gesperrt: boolean;
+    ident_gesperrt_am: string | null;
+    /** Die Sperre aus EduKSX-Ident gilt noch; aufheben kann sie nur eine Anmeldung dort */
+    ident_sperrt: boolean;
     /** Konto aus EduKSX-Ident ohne Schule (#186) */
     ruht_bis: string | null;
     /** zum Löschen vorgemerkt (#626) */
@@ -174,12 +176,19 @@ export default function UserShow({
                                 ruht, gelöscht am {datum(b.ruht_bis)}
                             </Badge>
                         ) : b.status === 'blocked' ? (
-                            <Badge variant="secondary">
-                                {b.von_ident_gesperrt
-                                    ? 'gesperrt durch EduKSX-Ident seit '
-                                    : 'gesperrt seit '}
-                                {datum(b.gesperrt_am)}
-                            </Badge>
+                            <>
+                                {b.gesperrt_am || !b.ident_gesperrt_am ? (
+                                    <Badge variant="secondary">
+                                        gesperrt seit {datum(b.gesperrt_am)}
+                                    </Badge>
+                                ) : null}
+                                {b.ident_gesperrt_am ? (
+                                    <Badge variant="secondary">
+                                        gesperrt durch EduKSX-Ident seit{' '}
+                                        {datum(b.ident_gesperrt_am)}
+                                    </Badge>
+                                ) : null}
+                            </>
                         ) : (
                             <Badge>aktiv</Badge>
                         )}
@@ -214,8 +223,8 @@ export default function UserShow({
                     </div>
                 ) : (
                     <div className="flex flex-wrap gap-2">
-                        {b.ruht_bis ||
-                        b.von_ident_gesperrt ? null : b.status === 'blocked' ? (
+                        {b.ruht_bis ? null : b.status === 'blocked' &&
+                          (b.gesperrt_am || !b.ident_sperrt) ? (
                             <Button
                                 variant="outline"
                                 disabled={sending}
