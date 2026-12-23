@@ -46,6 +46,10 @@ composer dev                # http://localhost:8000
 composer ci:check           # Prüfungen wie in der CI
 ```
 
+**Paket lokal in Docker testen:** Doppelklick auf **`docker-lokal.bat`** (Windows mit Docker Desktop) bzw. `docker/lokal.sh`
+(macOS, Linux) holt den neuesten Stand, baut das Image und ersetzt den Container «eduksx-glossary» auf
+http://localhost:8080. Die Daten bleiben erhalten. Einzelheiten: [DEPLOY.md](DEPLOY.md), Abschnitt 1.
+
 Betrieb: **selbst hosten** mit [docs/SELBST-HOSTEN.md](docs/SELBST-HOSTEN.md) (Docker, Caddy oder Traefik, Updates).
 Die öffentliche Instanz läuft auf test-01/prod-01 über das Betriebs-Repo `markussx-operation`; die Entwicklungsumgebung
 (Hostinger) beschreibt [DEPLOY.md](DEPLOY.md), die Umgebungsvariablen [docs/UMGEBUNGSVARIABLEN.md](docs/UMGEBUNGSVARIABLEN.md).

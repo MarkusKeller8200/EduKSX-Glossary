@@ -1,0 +1,35 @@
+# Zusatz zu compose.yaml: das Paket lokal in Docker testen. Baut das Image aus dem ausgecheckten Stand, Container
+# «eduksx-glossary», http://localhost:8080. Gestartet mit docker-lokal.bat (Windows) bzw. docker/lokal.sh.
+# Nur für den eigenen Rechner: dev, test und prod verwenden diese Datei nicht. Der eigene Projektname trennt auch die
+# Volumes (eduksx-glossary_…) von anderen Installationen.
+# Anderer Port oder weitere Einstellungen: docker/.env (z. B. GLOSSARY_PORT=8090).
+
+name: eduksx-glossary
+
+x-url: &url
+    APP_URL: http://localhost:${GLOSSARY_PORT:-8080}
+
+services:
+    app:
+        container_name: eduksx-glossary
+        image: eduksx-glossary:lokal
+        build:
+            context: ..
+            args:
+                GLOSSARY_BUILD: ${LOKAL_BUILD:-}
+                GLOSSARY_BUILD_DATE: ${LOKAL_BUILD_DATE:-}
+                GLOSSARY_BUILD_DESCRIBE: ${LOKAL_BUILD_DESCRIBE:-}
+        environment:
+            <<: *url
+            # ohne HTTPS nähme der Browser das Sitzungs-Cookie sonst nicht an
+            SESSION_SECURE_COOKIE: 'false'
+
+    worker:
+        container_name: eduksx-glossary-worker
+        image: eduksx-glossary:lokal
+        environment: *url
+
+    scheduler:
+        container_name: eduksx-glossary-scheduler
+        image: eduksx-glossary:lokal
+        environment: *url

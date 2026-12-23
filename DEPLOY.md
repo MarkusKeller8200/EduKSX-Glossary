@@ -18,7 +18,7 @@ Browser ─► Cloudflare ─► glossary.eduksx.ch ─► Traefik (HTTPS) ─�
 
 ## 1. Lokal einrichten (Windows, wie beim Intranet)
 
-Voraussetzungen: PHP 8.4 (mit `pdo_sqlite`, `zip`), Composer, Node 22. Docker ist lokal nicht nötig.
+Voraussetzungen: PHP 8.4 (mit `pdo_sqlite`, `zip`), Composer, Node 22. Docker ist dafür nicht nötig.
 
 ```powershell
 git clone https://github.com/MarkusKeller8200/EduKSX-Glossary.git
@@ -48,6 +48,25 @@ git push
 
 Fehler beim ersten Lauf bitte als Text in den Chat bzw. ins Issue #7 kopieren – das Gerüst ist ohne
 Paketinstallation geschrieben und darum noch nicht ausgeführt worden.
+
+### Paket lokal in Docker testen (#864)
+
+Baut dasselbe Image wie die CI aus dem ausgecheckten Stand. Voraussetzungen: Git und Docker Desktop. Nur für den eigenen
+Rechner: dev, test und prod verwenden diese Dateien nicht.
+
+| Windows                        | macOS, Linux                  | Wirkung                                               |
+| ------------------------------ | ----------------------------- | ----------------------------------------------------- |
+| `docker-lokal.bat`             | `docker/lokal.sh`             | neuesten Stand holen, Image bauen, Container ersetzen |
+| `docker-lokal.bat BRANCH`      | `docker/lokal.sh BRANCH`      | zuerst diesen Branch auschecken (zurück mit `main`)   |
+| `docker-lokal.bat --ohne-pull` | `docker/lokal.sh --ohne-pull` | ausgecheckten Stand bauen, auch mit nicht Committetem |
+
+- Container: `eduksx-glossary` (Website), dazu `eduksx-glossary-worker` und `eduksx-glossary-scheduler`; Adresse
+  http://localhost:8080. Anderer Port: `GLOSSARY_PORT=8090` in `docker/.env`.
+- Ersten Admin anlegen: `docker exec -it eduksx-glossary php artisan glossary:admin`.
+- Die Daten liegen in den Volumes `eduksx-glossary_…` und bleiben beim Ersetzen erhalten. Schlägt das Bauen fehl, läuft
+  der bisherige Container weiter.
+- `glossary:pruefen` meldet lokal «Sichere Cookies» als Fehler: ohne HTTPS ist das so gewollt.
+- Dateien: `docker/compose.lokal.yaml` (Zusatz zu `compose.yaml`), `docker/lokal.sh`, `docker-lokal.bat`.
 
 ## 2. Server (Hostinger-VPS, einmalig)
 
