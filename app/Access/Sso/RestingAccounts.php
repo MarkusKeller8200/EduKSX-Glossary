@@ -89,7 +89,7 @@ final class RestingAccounts
         $rests = DB::transaction(function () use ($user): bool {
             // zuerst die Vermerke, wie der Core; er löscht nach dem Beginn, der dort steht
             $marks = IdentReconciliation::installed() ? DB::table(IdentReconciliation::MARKS)->where('account_id', (string) $user->id)->lockForUpdate()->pluck('id', 'organization_id') : collect();
-            if ($marks->has(IdentReconciliation::ACCOUNT_SCOPE)) {
+            if ($marks->has(IdentReconciliation::ACCOUNT_SCOPE) || (IdentHeld::open()[(string) $user->id] ?? null) === IdentHeld::DELETE) {
                 return false;   // in Ident gelöscht: keine neue Frist
             }
 

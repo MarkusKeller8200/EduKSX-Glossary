@@ -177,7 +177,7 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         if ($user === null) {
             return;
         }
-        if ($user->is_processing_restricted && RestingAccounts::rests($user) && IdentReconciliation::isResting($accountId)) {
+        if ($user->is_processing_restricted && RestingAccounts::rests($user) && IdentReconciliation::isResting($accountId) && RestingAccounts::until($user)?->isPast() === true) {
             // Ende der Frist: Die eingeschränkte Bearbeitung hält sie nur an, ohne Sperre und ohne Meldung an den Betrieb
             throw new RuntimeException('Eingeschränkte Bearbeitung: Das ruhende Konto bleibt.');
         }

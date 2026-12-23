@@ -198,6 +198,7 @@ class ApplyRetention extends Command
             ->where(fn ($q) => $q->where('status', 'active')->when($fromIdent, fn ($q) => $q->orWhere(fn ($q) => $q->where('status', 'blocked')
                 ->whereNotNull('ident_blocked_at')->whereNull('blocked_at')->whereNull('ident_ended_at')->whereNull('deletion_scheduled_at'))))
             ->where('is_from_ident', $fromIdent)
+            ->where('is_processing_restricted', false)   // weder Hinweis noch Löschung während einer Einschränkung
             ->whereDoesntHave('roles', fn ($q) => $q->where(fn ($q) => $q->where('roles.key', Role::DEVELOPER)
                 ->orWhereIn('roles.id', DB::table('role_permissions')->whereIn('permission', Permission::privilegedArea())->select('role_id'))))
             ->where(function ($q) use ($since): void {

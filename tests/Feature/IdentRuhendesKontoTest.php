@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\Sso\IdentHeld;
 use App\Access\Sso\RestingAccounts;
 use App\Mail\AccountResting;
 use App\Mail\ConfirmAdoption;
@@ -400,6 +401,24 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->travel(31)->days();
         $this->artisan('glossary:loeschfristen');
         $this->assertNull($user->fresh());
+    }
+
+    /** Verlangt Ident die Löschung während einer Einschränkung, gibt es danach weder Übernahme noch neue Frist. */
+    public function test_verlangte_loeschung_waehrend_der_einschraenkung(): void
+    {
+        config(['glossary.registration_open' => true]);
+        $user = $this->fromIdent();
+        $this->removed();
+        $this->mark($user, IdentReconciliation::REST_SCOPE, 'removed');
+        app(AccountManager::class)->restrictProcessing(null, $user->fresh(), true);
+        $this->postPlatformEvent('ident.user.deleted', ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001'])->assertServerError();
+        $this->app->terminate();
+        $this->assertSame([(string) $user->id => IdentHeld::DELETE], IdentHeld::open());
+        $since = $user->fresh()->ident_ended_at;
+        $this->travel(5)->days();
+        app(AccountManager::class)->restrictProcessing(null, $user->fresh(), false);
+        $this->assertTrue($since->equalTo($user->fresh()->ident_ended_at));
+        $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
     }
 
     private function later(): void

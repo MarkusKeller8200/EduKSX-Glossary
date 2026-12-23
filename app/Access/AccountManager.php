@@ -49,8 +49,8 @@ final class AccountManager
             if ($user->ident_blocked_at === null || $user->status !== 'blocked') {
                 $this->assertNotLast($user, 'gesperrt');
                 Audit::log(null, $user, 'account.ident_blocked', null, 'ok', IdentLogin::LABEL);
-                $user->forceFill(['status' => 'blocked', 'ident_blocked_at' => now()])->save();
             }
+            $user->forceFill(['status' => 'blocked', 'ident_blocked_at' => now()])->save();   // zählt ab der letzten Meldung
 
             return true;
         });
@@ -249,11 +249,14 @@ final class AccountManager
         }
         Audit::log($actor, $target, $action);
         $ends = ! $restricted && $target->is_processing_restricted;
-        $target->forceFill(['is_processing_restricted' => $restricted])->save();
+        DB::transaction(function () use ($target, $restricted, $ends): void {
+            $target->forceFill(['is_processing_restricted' => $restricted])->save();
+            if ($ends) {
+                RestingAccounts::restart($target);   // zusammen, sonst löschte der nächste Lauf ohne neue Frist
+            }
+        });
         if ($restricted) {
             $this->endSessions($target);
-        } elseif ($ends) {
-            RestingAccounts::restart($target);
         }
     }
 
