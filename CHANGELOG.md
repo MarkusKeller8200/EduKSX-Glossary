@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Dienste mit Token von EduKSX-Ident (#188):** Ein Dienst, dem EduKSX-Ident den Scope `glossary:terms.read` für eine Organisation gibt, liest
+  deren Darstellung unter `/api/v1/org/terms`, zusätzlich zu den Servicekonten. Es gilt nur für Organisationen, die EduKSX-Ident zugeordnet
+  sind. Eine Sperre dort wirkt sofort, und jeder Zugriff steht im Protokoll. Vorschläge und Entwicklungs-Sync bleiben den Servicekonten
+  vorbehalten. Ab Werk aus; Einrichtung in `docs/UMGEBUNGSVARIABLEN.md`.
 - **Anmeldung mit EduKSX-Ident (#185, #202, #342):** Bestehende Konten lassen sich mit EduKSX-Ident verknüpfen, auf der
   Anmeldeseite oder unter «Mein Konto», immer mit dem bisherigen Passwort und dem eingerichteten zweiten Faktor. Abmelden
   beendet auch die Sitzung bei EduKSX-Ident, und Abmelden dort beendet die Sitzung hier. Zum Verknüpfen ist immer eine

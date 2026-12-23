@@ -76,7 +76,7 @@ final class Purposes
             'basis' => 'Nutzungsbedingungen; Organisation durch eine berechtigte Person angelegt',
             'scope' => 'Organisation',
             'subjects' => 'Mitglieder, eingeladene und anfragende Personen einer Organisation',
-            'recipients' => 'Mitglieder der Organisation; Servicekonten der Organisation (Scope glossary:terms.read)',
+            'recipients' => 'Mitglieder der Organisation; Servicekonten und Dienste mit Token von EduKSX-Ident für die Organisation (Scope glossary:terms.read)',
             'retention' => 'Einladungen bis Ablauf; Beitrittsanfragen 14 Tage bzw. bis zum Entscheid; Organisation im Papierkorb 30 Tage, dann endgültig',
             'tables' => ['organizations', 'organization_members', 'organization_invitations', 'organization_join_requests', 'term_organization_overrides'],
             'operations' => ['listOrganizationTerms', 'getOrganizationTerm'],

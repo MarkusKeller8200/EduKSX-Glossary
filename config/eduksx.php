@@ -41,7 +41,8 @@ return [
         'name' => 'EduKSX-Glossary',
         'operation_mode' => 'central',
         'api_versions' => ['v1'],
-        'scopes_offered' => [],
+        // Scope für Dienste mit Token von Ident (#188), nur eingeschaltet; Ident vergibt nichts, was hier nicht steht
+        'scopes_offered' => filter_var(env('EDUKSX_IDENT_SERVICE_TOKENS', false), FILTER_VALIDATE_BOOL) ? ['glossary:terms.read'] : [],
         'scopes_required' => [],
         'roles' => [],
         'events_emitted' => [],
@@ -297,6 +298,8 @@ return [
             ['EDUKSX_IDENT_RECONCILIATION', 'Anmeldung', false, 'Täglicher Abgleich der Konten mit Ident'],
             ['EDUKSX_IDENT_RECONCILIATION_TOKEN', 'Anmeldung', true, 'Eigenes Dienst-Token für den Abgleich (leer = EDUKSX_IDENT_TOKEN)'],
             ['EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', 'Anmeldung', false, 'Lokale Rollen im Betrieb bestätigen'],
+            ['EDUKSX_IDENT_SERVICE_TOKENS', 'Anmeldung', false, 'Dienste mit Token von Ident lesen die Darstellung ihrer Organisation'],
+            ['EDUKSX_IDENT_SERVICE_AUDIENCE', 'Anmeldung', false, 'Zielgruppe der API des Glossary bei Ident'],
             ['EDUKSX_REST_REGISTER_KEY', 'Anmeldung', true, 'Schlüssel des Ruheregisters'],
             ['EDUKSX_REST_REGISTER_PATH', 'Anmeldung', false, 'Ablage des Ruheregisters auf einem eigenen Volume'],
             ['EDUKSX_IDENT_ERPROBUNG', 'Anmeldung', false, 'Nur test: zweiten Faktor und Refresh-Token von Ident erproben'],

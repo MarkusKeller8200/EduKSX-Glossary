@@ -29,7 +29,7 @@ Der Plan ändert keine beschlossene Regel. Wo ein Issue älter ist als das Konze
 | 1   | Anmelden, Verknüpfen, Lösen und Abmelden über Ident für bestehende Konten; Schalter, Systemseite, Sperre/Löschung | #185, #202 | Core 0.10.0                                        | Im Test |
 | 2   | Neue Konten, Rollen und Organisation aus dem Token, zweiter Faktor von Ident                                      | #185, #186 | Core 0.11.0, C1, Rollenmodell eingeschaltet (#682) | Offen   |
 | 3   | Back-Channel-Logout                                                                                               | #342       | C2, Etappe 1                                       | Im Test |
-| 4   | Zugriffstoken von Ident für die API, zusätzlich zu den Servicekonten                                              | #188       | Etappe 2 (Organisationen zuordnen), Ident #132     | Offen   |
+| 4   | Zugriffstoken von Ident für die API, zusätzlich zu den Servicekonten                                              | #188       | Etappe 2 (Organisationen zuordnen), Ident #132     | Im Test |
 | 5   | Lokale Anmeldung für normale Konten sperren (`federated`, `mixed`)                                                | #202       | Core #352 (Notfallkonten), Probeanmeldung auf test | Offen   |
 
 Einzelheiten zu Etappe 2: [PLAN-185-ETAPPE-2-2026-12.md](PLAN-185-ETAPPE-2-2026-12.md) (freigegeben).

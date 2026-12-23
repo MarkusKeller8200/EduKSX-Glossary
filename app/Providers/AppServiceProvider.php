@@ -8,6 +8,7 @@ use App\Access\PasswordPolicy;
 use App\Access\Permission;
 use App\Access\Schema2\PlatformGrantNotice;
 use App\Access\Service\ServiceAccountManager;
+use App\Access\Sso\IdentOrganizations;
 use App\Data\DataClasses;
 use App\Database\PostgresSchema;
 use App\Glossary\Journal;
@@ -26,6 +27,7 @@ use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Platform\Metrics;
 use EduKSX\Core\Security\PseudonymousKey;
+use EduKSX\Core\Service\IdentServiceTokens;
 use EduKSX\Core\Settings\Settings as CoreSettings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -58,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->afterResolving(CoreSettings::class, fn (CoreSettings $settings) => Settings::register($settings));
         // Servicekonten über den Baustein von eduksx/core (#697): Scopes, Regeln und Modelle des Glossary
         config(['eduksx.service_accounts' => array_merge((array) config('eduksx.service_accounts', []), ServiceAccountManager::config())]);
+        config(['eduksx.service_accounts.ident.enabled' => config('glossary.ident.service_tokens') === true]);
         // Mit Rollen aus Ident prüft der Core, ob die verantwortliche Person noch Zugang hat (#186, MX15)
         if (config('eduksx.access_state.local_with_ident') === true) {
             config(['eduksx.service_accounts.check_responsible' => true]);
@@ -77,6 +80,8 @@ class AppServiceProvider extends ServiceProvider
         // Datenklassen und Änderungsverlauf aus eduksx/core (#696): Liste des Glossary anmelden, Akteur wie im Journal
         DataClasses::register();
         ServiceAccountManager::register();
+        // Dienste mit Token von Ident (#188): nur für zugeordnete, nicht gesperrte Organisationen
+        IdentServiceTokens::organizationsUsing(fn (string $id): bool => IdentOrganizations::served($id) !== null);
         DataChanges::resolveActorUsing(function (): Actor {
             // Änderung durch die Verwaltung der Plattform an einer Organisation: ohne Namen (P9 Auflage 47)
             $platform = PlatformChange::actor();

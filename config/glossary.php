@@ -136,6 +136,8 @@ return [
         'member_role' => filter_var(env('GLOSSARY_IDENT_ZUGANGSROLLE', false), FILTER_VALIDATE_BOOL),
         'url' => env('EDUKSX_IDENT_URL'),
         'has_token' => (string) env('EDUKSX_IDENT_TOKEN', '') !== '',
+        // Dienste mit Zugriffstoken von Ident (#188); gilt auch für den Core (AppServiceProvider), der «off» sonst als ein läse
+        'service_tokens' => filter_var(env('EDUKSX_IDENT_SERVICE_TOKENS', false), FILTER_VALIDATE_BOOL),
         'trial' => filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_VALIDATE_BOOL),
     ],
 ];

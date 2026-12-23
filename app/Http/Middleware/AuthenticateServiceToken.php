@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Access\Service\ServiceAccountManager;
 use Closure;
+use EduKSX\Core\Http\Middleware\AuthenticateServiceToken as CoreServiceToken;
 use EduKSX\Core\Problem\ProblemException;
+use EduKSX\Core\Service\IdentServiceTokens;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -12,13 +14,22 @@ use Symfony\Component\HttpFoundation\Response;
  * Schreibende API nur mit Token eines Servicekontos (#47): «Authorization: Bearer gls_…», optional mit Scope
  * (`service.token:propose`). Keine Sitzung, kein Cookie; das Token steht danach unter dem Attribut «service_token».
  * Tokens von Servicekonten einer gesperrten Organisation weist sie mit 403 `organization_locked` ab.
+ *
+ * Auf den Routen in {@see IDENT_ROUTES} gilt zusätzlich ein Zugriffstoken von EduKSX-Ident (#188, KONZEPT-ROLLEN RO26), wenn
+ * `EDUKSX_IDENT_SERVICE_TOKENS` es einschaltet. Der Core prüft es; der Dienst steht dann unter «service_caller».
  */
 class AuthenticateServiceToken
 {
+    /** Nur lesende Endpunkte: Vorschläge brauchen ein Konto des Glossary, der Entwicklungs-Sync bleibt den eigenen Umgebungen. */
+    public const IDENT_ROUTES = ['api.v1.org.terms', 'api.v1.org.term'];
+
     public function __construct(private readonly ServiceAccountManager $manager) {}
 
     public function handle(Request $request, Closure $next, ?string $scope = null): Response
     {
+        if (IdentServiceTokens::supports($request->bearerToken()) && $request->routeIs(...self::IDENT_ROUTES)) {
+            return app(CoreServiceToken::class)->handle($request, $next, $scope);
+        }
         $token = $this->manager->authenticate($request->bearerToken(), $scope);
         // gültiges Token ohne den nötigen Scope (#613, RFC 6750): 403 statt 401
         if ($token === null && $scope !== null && $this->manager->lacksScope($request->bearerToken(), $scope)) {

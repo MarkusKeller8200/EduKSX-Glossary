@@ -199,7 +199,8 @@ ohne v2 und ohne Übergangsfrist; der CHANGELOG nennt die Änderung.
 ## Organisations-API (DEC-025, #148, Entwurf)
 
 `GET /api/v1/org/terms[?customized=1]` und `GET /api/v1/org/terms/{idOrSlug}` nur mit Token eines Servicekontos
-einer Organisation (Scope `read-org`). Je Begriff `term` (gemeinsame Werte wie `/terms`) und `organization_display`
+einer Organisation (Scope `glossary:terms.read`, früher `read-org`) oder eines Dienstes, dem EduKSX-Ident diesen Scope für die
+Organisation gibt (#188, ab Werk aus). Je Begriff `term` (gemeinsame Werte wie `/terms`) und `organization_display`
 (Anpassungen der Organisation oder `null`). Keine Pagination, kein ETag, `Cache-Control: private, no-store`. Die
 öffentlichen Endpunkte enthalten nie Anpassungen einer Organisation. Details:
 [KONZEPT-ORGANISATION.md](KONZEPT-ORGANISATION.md).

@@ -2,18 +2,20 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Access\Sso\IdentOrganizations;
 use App\Glossary\ApiPresenter;
 use App\Glossary\PublicGlossary;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\OrganizationTermOverride;
 use App\Models\ServiceAccountToken;
+use EduKSX\Core\Service\ServiceCaller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
  * Begriffe in der Darstellung einer Organisation (#148, DEC-025): nur mit Token eines Servicekontos der Organisation
- * (Scope «read-org»). Je Begriff die gemeinsamen Werte («term», wie /terms) und die Anpassungen der Organisation
+ * (Scope «glossary:terms.read») oder eines Dienstes, dem EduKSX-Ident diesen Scope für die Organisation gibt (#188). Je Begriff die gemeinsamen Werte («term», wie /terms) und die Anpassungen der Organisation
  * («organization_display», sonst null). Nie zwischengespeichert.
  */
 class OrganizationApiController extends Controller
@@ -74,6 +76,11 @@ class OrganizationApiController extends Controller
 
     private function organization(Request $request): Organization
     {
+        $caller = $request->attributes->get(ServiceCaller::ATTRIBUTE);
+        if ($caller instanceof ServiceCaller && $caller->kind === ServiceCaller::IDENT) {
+            // zugeordnete, nicht gesperrte Organisation aus dem geprüften Token
+            return IdentOrganizations::served($caller->organizationId) ?? abort(403, 'Der Dienst gehört zu keiner Organisation im Glossary.');
+        }
         $token = $request->attributes->get('service_token');
         abort_unless($token instanceof ServiceAccountToken, 401);
         $organization = $token->account->organization;
