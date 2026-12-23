@@ -427,6 +427,8 @@ class IdentAbgleichTest extends TestCase
         $this->assertStringNotContainsString('Niemand kann sich', $all());
         config(['eduksx.federation.providers.ident.issuer' => 'https://ident.example']);
         $this->app['env'] = 'production';
+        $this->assertStringNotContainsString('Niemand kann sich', $all());
+        config(['eduksx.federation.providers.ident.scopes' => ['openid', 'profile', 'email']]);
         $this->assertStringContainsString('Niemand kann sich über EduKSX-Ident anmelden', $all());
     }
 

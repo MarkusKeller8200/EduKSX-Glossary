@@ -45,8 +45,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   angemeldeten Kontos bei Ident, damit sie nicht das falsche Konto verknüpft. Die Adresse liegt dafür höchstens 10 Minuten
   lesbar und verschlüsselt in der Sitzung (Tabelle `sessions`; der verschlüsselte Eintrag verschwindet beim nächsten Zugriff oder
   mit der Sitzung) und ist nach Bestätigen, Abbrechen und Abmelden weg, auch nach dem Abmelden bei Ident. Sie kommt nicht
-  ins Konto und nicht ins Protokoll, und das Glossary gleicht damit keine Konten ab. Das ID-Token der Sitzung nennt sie
-  ebenfalls; dafür gilt der Punkt zum neuen Konto. Eine bestehende Verknüpfung zeigt weiterhin nur ihr Datum.
+  ins Konto und nicht ins Protokoll, und das Glossary gleicht damit keine Konten ab. Ein ID-Token mit
+  Adresse bewahrt der Core nicht auf. Eine bestehende Verknüpfung zeigt weiterhin nur ihr Datum.
 - **Erprobung auf test (EduKSX-Core #402, #405), Status: Im Test:** Mit `EDUKSX_IDENT_ERPROBUNG` hält das Glossary
   zusätzlich Kennung, Zeitangaben, das Ergebnis des zweiten Faktors (nicht die Mittel), allfällige Rollenangaben aus Ident
   (nicht ausgewertet) und ein Refresh-Token verschlüsselt im Cache, höchstens für die eingestellte Sitzungsdauer. Dazu kommt
@@ -60,7 +60,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Rollen aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Mit `GLOSSARY_IDENT_ROLLEN` hält das Glossary je
   Sitzung über Ident dieselben Angaben wie in der Erprobung verschlüsselt im Cache, höchstens für die eingestellte
   Sitzungsdauer: Kennung, Zeitangaben, Ergebnis des zweiten Faktors, Rollen für das Glossary mit Kennung der Zuweisung,
-  Kennung der Organisation und Refresh-Token; das ID-Token nicht, solange es Name und Adresse nennt. Zweck ist nur, die Rechte in dieser Sitzung zu bestimmen. Endet die
+  Kennung der Organisation, Refresh-Token und das ID-Token ohne Name und Adresse, nur für das Abmelden bei Ident. Zweck ist nur, die Rechte in dieser Sitzung zu bestimmen. Endet die
   Sitzung an anderer Stelle (Verwaltung, Passwortwechsel, Löschfrist, Notfall), widerruft das Glossary das Token bei Ident und
   löscht den Eintrag danach. Von Ident holt es den Sperrstand (Kennungen und Zeitpunkte gesperrter Konten und Zuweisungen),
   nie Namen. Ruhende lokale Rollen und der Zeitpunkt, seit dem die Aufgabe als Organisations-Admin ruht, stehen in der
@@ -68,11 +68,13 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Mail ohne deren Namen an den Plattformbetrieb. Beginn des Ruhens und lokale Anmeldung verknüpfter Konten stehen ohne
   Kennung aus Ident 1 Jahr im Sicherheitsprotokoll. Vor dem Ausschalten enden alle Sitzungen, damit die Token widerrufen sind. Die laufende Replikation der ganzen Datei (Litestream) bleibt vor dem Einschalten
   auf prod zu klären, **OFFEN**.
-- **Neues Konto über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Bei der ersten Anmeldung mit Zuweisung in
-  Ident entsteht ein Konto. Dafür fordert das Glossary Vorname, Name und E-Mail-Adresse an: Vorname und Name als Anzeige des
-  Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Ident
-  liefert sie bei jeder Anmeldung mit. Dauerhaft gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben
-  nichts. Das ID-Token enthält sie ebenfalls, auch bei bestehenden Konten; ein solches Token bewahrt der Core seit 0.12.0-beta.5 nie auf. Das Abmelden bei Ident führt dann über eine Seite mit Hinweis. **Abweichung, Status: Offen:** Nach KONZEPT-ANMELDUNG FA8 kommen Name und Adresse künftig erst in einer zweiten Anfrage nach der bestätigten Hinweisseite (#826). Bis dahin ist das Anfordern bei jeder Anmeldung nur auf test mit erfundenen Personen zulässig. Vor dem Anlegen zeigt eine Seite diese Angaben und den Zweck; Abbrechen legt nichts an. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
+- **Neues Konto über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Bei der ersten Anmeldung mit einer Rolle
+  an einer Schule, die das Glossary führt, entsteht ein Konto. Eine Rolle der Plattform allein genügt nicht. Dafür fordert das Glossary Vorname, Name und E-Mail-Adresse an: Vorname und Name als Anzeige des
+  Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Eine
+  gewöhnliche Anmeldung fordert sie nie an. Zuerst nennt eine Seite die Arten der Angaben und den Zweck; erst nach der Bestätigung
+  holt eine zweite Anfrage die Werte, höchstens 10 Minuten später, für dieselbe Person und Schule (KONZEPT-ANMELDUNG FA8, #826).
+  Ihr Token wird sofort verworfen. Abbrechen oder Ablauf der Frist legt nichts an. Bis zum Entscheid liegen Kennung, Schule, Rollen, Zeitangaben, Ergebnis des zweiten Faktors sowie Refresh- und ID-Token ohne Name und Adresse verschlüsselt im Cache, höchstens 10 Minuten. Abbrechen widerruft das Refresh-Token; läuft nur die Frist ab, bleibt es bei Ident bis zu seinem Ablauf gültig. Die offene Frage zur laufenden Replikation gilt auch für diese Einträge. Nach dem Anlegen zeigt eine Seite die übernommenen Werte und wo man sie
+  berichtigt; spätere Änderungen in Ident überschreiben nichts. **Abweichung, Status: Offen:** Ohne bestätigte Adresse entsteht kein Konto statt eines ohne Adresse, weil sie der Anmeldename ist (FA8, Nachtrag beantragt mit EduKSX-Architektur #377). Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
   löscht und in Ident zugewiesen bleibt, erhält bei der nächsten Anmeldung ein neues, leeres Konto. Soll jemand keinen
   Zugang mehr haben, entzieht die Schule zusätzlich die Zuweisung in Ident; eine Sperre im Glossary gilt nur für das
   bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte

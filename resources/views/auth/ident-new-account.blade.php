@@ -1,32 +1,35 @@
-{{-- Hinweis vor dem Anlegen eines Kontos bei der ersten Anmeldung mit EduKSX-Ident (#185, GR6). Bis zur Bestätigung ist nichts gespeichert. --}}
+{{-- Hinweis vor dem Anlegen eines Kontos bei der ersten Anmeldung mit EduKSX-Ident (#185, #826, GR6): Seite des Core im Kleid des
+     Glossary. Erst die Bestätigung holt Name und Adresse bei Ident; bis dahin gibt es kein Konto. --}}
 <x-ident-page title="Konto im Glossary anlegen">
-    <p>Sie melden sich zum ersten Mal mit EduKSX-Ident an. Dafür legt das Glossary ein Konto für Sie an. Noch ist nichts gespeichert.</p>
-    @if($errors->any())
-        <p class="error" role="alert">{{ $errors->first() }}</p>
-    @endif
+    <p>Sie melden sich zum ersten Mal mit EduKSX-Ident an. Dafür legt das Glossary ein Konto für Sie an. Noch ist kein Konto angelegt.</p>
+    <p>Hat sich an diesem Gerät zuletzt jemand anderes bei EduKSX-Ident angemeldet? Dann brechen Sie ab.</p>
     <dl>
         <dt>Diese Angaben übernimmt das Glossary aus EduKSX-Ident</dt>
-        <dd>Vorname, Name, E-Mail-Adresse und die Kennung Ihres Kontos dort. Dazu merkt es sich, wann das Konto verknüpft wurde
+        <dd>{{ collect($claims)->map(fn (string $claim): string => __('eduksx::auth.federation_account_claim_'.$claim))->join(', ') }} und die
+            Kennung Ihres Kontos dort. Dazu merkt es sich, wann das Konto verknüpft wurde
             und an welchem Tag Sie sich zuletzt angemeldet haben. Ihre Schule und Ihre Funktion speichert es im Konto
             nicht. Das Sicherheitsprotokoll hält bei An- und Abmeldungen die Schule fest, höchstens 1 Jahr.</dd>
         <dt>Wozu</dt>
-        <dd>Damit Sie unter eigenem Namen Vorschläge einreichen können. Die E-Mail-Adresse dient Mitteilungen zu Ihren
-            Vorschlägen und zum Konto sowie dazu, den Zugang wiederherzustellen.</dd>
+        <dd>{{ $notice->purpose }}</dd>
         <dt>Wer sie sieht</dt>
-        <dd>Die Benutzerverwaltung des Glossary. Reichen Sie einen Vorschlag ein, sieht auch die Moderation Ihren Namen.</dd>
+        <dd>{{ $notice->visibleTo }}</dd>
         <dt>Wie lange</dt>
-        <dd>Solange Sie das Konto nutzen. Führt Ihre Schule Sie nicht mehr, ruht es und wird nach
-            {{ \App\Access\Sso\RestingAccounts::DAYS }} Tagen gelöscht. Ohne Anmeldung löschen wir es nach
-            {{ \App\Access\Sso\RestingAccounts::INACTIVE_MONTHS }} Monaten, mit Vorankündigung per E-Mail.</dd>
+        <dd>{{ $notice->retention }}</dd>
         <dt>Ihre Rechte</dt>
-        <dd>Auskunft und Löschung finden Sie jederzeit unter «Mein Konto». Mehr dazu in der
-            <a href="{{ route('privacy') }}">Datenschutzerklärung</a> und im Datenschutzhinweis Ihrer Schule.</dd>
+        <dd>{{ $notice->rights }} Mehr dazu in der <a href="{{ $notice->privacyUrl }}" target="_blank" rel="noopener noreferrer">Datenschutzerklärung
+            (neues Fenster)</a> und im Datenschutzhinweis Ihrer Schule.</dd>
     </dl>
-    <form method="post" action="{{ route('ident.new-account.confirm') }}">
+    <p class="hint">Bitte entscheiden Sie innert 10 Minuten. Danach melden Sie sich neu an. Ein Konto entsteht nur, wenn
+        Ihre E-Mail-Adresse in EduKSX-Ident bestätigt ist und hier noch kein Konto damit besteht. Sonst melden Sie sich nochmals an und
+        verknüpfen Ihr bestehendes Konto.</p>
+    <form method="post" action="{{ $action }}">
         @csrf
         <button type="submit">Konto anlegen und anmelden</button>
     </form>
-    <p class="hint">Haben Sie schon ein Konto im Glossary mit einer anderen E-Mail-Adresse? Dann brechen Sie ab, melden sich damit
-        an und verknüpfen es unter «Mein Konto» mit EduKSX-Ident.</p>
+    <p id="existing" class="hint">Haben Sie schon ein Konto im Glossary? Dann verknüpfen Sie es. Dazu melden Sie sich bei EduKSX-Ident nochmals an.</p>
+    <form method="post" action="{{ $link }}">
+        @csrf
+        <button type="submit" class="plain" aria-describedby="existing">Bestehendes Konto verknüpfen</button>
+    </form>
     <p><a href="{{ route('ident.abort') }}">Abbrechen und bei EduKSX-Ident abmelden</a></p>
 </x-ident-page>

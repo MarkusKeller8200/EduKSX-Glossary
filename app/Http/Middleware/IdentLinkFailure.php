@@ -4,9 +4,11 @@ namespace App\Http\Middleware;
 
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\LinkCheck;
+use App\Access\Sso\NewAccount;
 use App\Models\User;
 use Closure;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationFailed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,6 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Scheitert das Verknüpfen mit Ident aus «Mein Konto» (#185), führt Core auf die Anmeldeseite; dorthin kommt eine
  * angemeldete Person nicht, der Hinweis ginge verloren. Darum zurück auf «Mein Konto», mit dem Hinweis dort.
+ *
+ * Führt die Hinweisseite vor einem neuen Konto (#826) zum Verknüpfen eines bestehenden, verlangt das Glossary zuerst eine neue
+ * Anmeldung bei Ident; der Core böte es mit der dort offenen Sitzung an.
  */
 final class IdentLinkFailure
 {
@@ -28,12 +33,21 @@ final class IdentLinkFailure
 
             return redirect('/konto');
         }
+        if ($request->routeIs('eduksx.federation.account.link') && NewAccount::asking($request) && ! $request->user() instanceof User) {
+            return $this->linkInstead($request);
+        }
+        if ($request->routeIs('eduksx.federation.account.created')) {
+            $request->session()->keep(['status']);   // Hinweis auf eine Einladung erst auf «Mein Konto»
+        }
         if ($request->routeIs('eduksx.federation.callback') && is_string($request->query('state'))) {
             $request->attributes->set(LinkCheck::RETURN, $request->query('state'));   // nur im Speicher dieser Anfrage (#808)
         }
         $confirming = IdentLogin::trial() && $request->user() instanceof User && $request->routeIs('eduksx.federation.callback')
             ? $request->session()->pull(IdentLogin::SESSION_CONFIRMING) : null;
         $response = $next($request);
+        if ($request->attributes->get(NewAccount::LINK) === true) {
+            return $this->linkInstead($request);
+        }
         if ($confirming === true && Auth::check()) {
             // Erprobung auf test (Core #402, #405): Ergebnis immer in «Mein Konto» zeigen
             // gelungen, zählt aber nie als eigener zweiter Faktor (Auflage 119, `step_up.own_factor`)
@@ -52,5 +66,14 @@ final class IdentLinkFailure
         }
 
         return $response;
+    }
+
+    private function linkInstead(Request $request): Response
+    {
+        try {
+            return NewAccount::linkInstead($request);
+        } catch (FederationFailed) {
+            return redirect('/anmelden')->withErrors(['email' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);
+        }
     }
 }

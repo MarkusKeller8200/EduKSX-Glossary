@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class RequirePrivacyAcknowledgement
 {
-    /** Diese Routen bleiben erreichbar (Lesen, Abmelden, Konto löschen). */
-    private const EXCEPT = ['privacy', 'privacy.*', 'logout', 'account.destroy', 'legals'];
+    /** Diese Routen bleiben erreichbar (Lesen, Abmelden, Konto löschen, eben übernommene Angaben aus Ident). */
+    private const EXCEPT = ['privacy', 'privacy.*', 'logout', 'account.destroy', 'legals', 'eduksx.federation.account.created'];
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -22,7 +22,7 @@ final class RequirePrivacyAcknowledgement
         $user = $request->user();
         if ($version !== '' && $user instanceof User && $user->privacy_notice_version !== $version
             && ! $request->routeIs(...self::EXCEPT) && $request->isMethod('GET')) {
-            $request->session()->reflash();   // z. B. die Begrüssung nach der ersten Anmeldung
+            $request->session()->reflash();   // z. B. der Hinweis auf eine Einladung nach der ersten Anmeldung
 
             return redirect()->guest(route('privacy.acknowledge'));
         }

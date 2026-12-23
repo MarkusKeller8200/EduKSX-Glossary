@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Crypt;
  * Vor dem Verknüpfen aus «Mein Konto» zeigen, mit welchem Konto von EduKSX-Ident (#808, KONZEPT-ANMELDUNG VK13). Ab Werk aus
  * (`GLOSSARY_IDENT_KONTO_ZEIGEN`). Die bestätigte E-Mail-Adresse liegt bis zum Entscheid, höchstens 10 Minuten, verschlüsselt in
  * der Sitzung; sie wird nur angezeigt, nie
- * ins Konto übernommen, protokolliert oder mit einem Konto abgeglichen. Das ID-Token der Sitzung nennt sie ebenfalls (docs/DATENSCHUTZ.md).
+ * ins Konto übernommen, protokolliert oder mit einem Konto abgeglichen. Ein ID-Token mit Adresse bewahrt der Core nicht auf.
  */
 final class LinkCheck
 {

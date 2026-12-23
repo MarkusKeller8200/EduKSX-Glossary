@@ -93,12 +93,28 @@ trait WithIdentRoles
         return $this->get($this->ident->authorize((string) $this->get($path)->headers->get('Location')));
     }
 
+    /** Zugangsrolle an einer Schule, die das Glossary führt; nur damit entsteht ein Konto (GR5). */
+    protected function schoolRole(string $role = 'member', string $source = 'pedagogy.teacher'): void
+    {
+        $this->ident->roles['glossary'] = [['role' => $role, 'scopes' => ['organization' => $this->ident->organization], 'inherited' => false,
+            'assignment' => (string) Str::uuid7(), 'source_role' => $source, 'valid_until' => now('UTC')->addMonths(3)->format('Y-m-d\TH:i:s\Z')]];
+        if (Organization::query()->where('platform_id', $this->ident->organization)->doesntExist()) {
+            Organization::query()->create(['name' => 'Schule '.substr($this->ident->organization, -4)])->forceFill(['platform_id' => $this->ident->organization])->save();
+        }
+    }
+
+    /** Hinweisseite bestätigen: Adresse der zweiten Anfrage bei Ident. */
+    protected function confirmNotice(): string
+    {
+        return (string) $this->post(route('eduksx.federation.account.confirm'))->headers->get('Location');
+    }
+
     /** Erste Anmeldung über Ident: Hinweis bestätigen, damit das Konto entsteht (GR6). */
     protected function firstViaIdent(): TestResponse
     {
-        $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('ident.new-account'));
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('eduksx.federation.account'));
 
-        return $this->get($this->ident->authorize((string) $this->post(route('ident.new-account.confirm'))->headers->get('Location')));
+        return $this->get($this->ident->authorize($this->confirmNotice()));
     }
 
     protected function person(string $email = 'lea@schule.example', bool $twoFactor = false): User

@@ -121,13 +121,16 @@ return [
         'backchannel_logout' => $ident,
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
-        // nur mit Rollen aus Ident und nur beim Anlegen eines Kontos (#185, Auflage 134); Zweck je Feld in docs/DATENSCHUTZ.md
+        // nur mit Rollen aus Ident und nur für ein neues Konto, in einer zweiten Anfrage nach der Hinweisseite (#826, FA8); darum nie
+        // `profile` oder `email` in den Scopes unten. Zweck je Feld in docs/DATENSCHUTZ.md (Auflage 134)
         // ohne Rollen aus Ident nur Anmelden und Verknüpfen bestehender Konten (OA5, Core #487); so auch in Ident einzutragen
         'login_only' => $ident && ! $identRoles,
         'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         // vor dem Verknüpfen die bestätigte E-Mail-Adresse des Ident-Kontos zeigen (#808, VK13), nie ins Konto übernommen
         'link_label' => $identRoles && filter_var(env('GLOSSARY_IDENT_KONTO_ZEIGEN', false), FILTER_VALIDATE_BOOL) ? 'email' : null,
         'link_view' => 'auth.ident-link',
+        'account_view' => 'auth.ident-new-account',
+        'account_created_view' => 'auth.ident-account-created',
         'logout_view' => 'auth.ident-logout',
         'ident_provider' => $ident ? 'ident' : null,
         'providers' => $ident ? [
@@ -135,7 +138,7 @@ return [
                 'kind' => $identTrial || $identRoles ? 'ident' : 'generic',
                 'issuer' => env('EDUKSX_IDENT_ISSUER'),
                 'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
-                'scopes' => $identRoles ? ['openid', 'profile', 'email'] : ['openid'],
+                'scopes' => ['openid'],
                 'second_factor' => $identTrial || $identRoles,
                 'label' => 'EduKSX-Ident',
             ],

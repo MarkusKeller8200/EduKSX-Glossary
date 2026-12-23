@@ -14,11 +14,10 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       einer Authenticator-App.
     - Etappe 2 (neue Konten, Rollen, #185, #186): Plan `docs/plan/PLAN-185-ETAPPE-2-2026-12.md` (freigegeben). Pakete A und D
       (Rollen und zweiter Faktor aus Ident, `GLOSSARY_IDENT_ROLLEN`, ab Werk aus, PR #816): Im Test. Pakete C (neue Konten)
-      und B (Organisationen): Im Test (PR #818). Restpunkte: #819 bis #822, #828 (Verknüpfung lösen beim Zurücksetzen des zweiten Faktors), #826 (Name und Adresse erst nach
-      der Hinweisseite, freigegeben für 0.25.0, nach EduKSX-Core #489; bis dahin nur test). Der Abgleich mit Ident
+      und B (Organisationen): Im Test (PR #818). Restpunkte: #819 bis #822, #828 (Verknüpfung lösen beim Zurücksetzen des zweiten Faktors). Name und Adresse erst nach
+      der Hinweisseite (#826, Plan Abschnitt 12): Im Test. Der Abgleich mit Ident
       (#820, Plan Abschnitt 11) fragt seit Core 0.12.0-beta.7 je Konto und findet verpasste Austritte und Löschungen: Im Test,
-      vor prod Pflicht. **Reihenfolge:** zuerst EduKSX-Ident ab 0.4.0-beta.8 mit freigegebener Form je Konto, dann diese Version. Seit dieser
-      Core-Version weist er mit `APP_ENV=production` und `GLOSSARY_IDENT_ROLLEN` jede Anmeldung über Ident ab, bis #826 gebaut ist. Vor dem Einschalten: Rollenmodell auf test (#682),
+      vor prod Pflicht. **Reihenfolge:** zuerst EduKSX-Ident ab 0.4.0-beta.8 mit freigegebener Form je Konto, dann diese Version. Vor dem Einschalten: Rollenmodell auf test (#682),
       Schritte in `DEPLOY.md` «Rollen aus EduKSX-Ident einschalten».
     - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
 

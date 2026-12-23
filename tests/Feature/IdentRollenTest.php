@@ -24,6 +24,7 @@ use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Service\ServiceAccountResponsibleLost;
 use EduKSX\Core\Testing\FakeIdent;
+use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -53,25 +54,22 @@ final class IdentRollenTest extends TestCase
         $this->get('/admin/benutzer')->assertForbidden();
     }
 
-    /** MX2, MX4: nie die lokale Rolle, auch nicht ohne Rolle im Token oder ohne Token. */
-    public function test_token_mit_name_und_adresse_bleibt_nicht_fuer_das_abmelden(): void
+    /** FA5, FA8: Die gewöhnliche Anmeldung fordert weder Name noch Adresse an; das Token fürs Abmelden nennt sie nicht. */
+    public function test_gewoehnliche_anmeldung_ohne_name_und_adresse(): void
     {
         $user = $this->person();
         $this->linkIdent($user);
-        $this->viaIdent('/anmelden/extern/ident');
-        $this->assertIsString(IdentClaims::take(request())['id_token'] ?? null, 'ohne Angaben zur Person bleibt es für das Abmelden');
-
-        $this->post('/abmelden');
-        $this->freshRequest();
         $this->ident->extraClaims = ['email' => 'lea@schule.example', 'email_verified' => true, 'given_name' => 'Lea', 'family_name' => 'Muster'];
         $this->viaIdent('/anmelden/extern/ident');
         $this->assertAuthenticatedAs($user);
 
-        $state = IdentClaims::take(request());
-        $this->assertNotNull($state);
-        $this->assertNull($state['id_token'] ?? null);
+        $this->assertSame(['openid offline_access'], array_column($this->ident->authorizations, 'scope'));
+        $token = (string) (IdentClaims::take(request())['id_token'] ?? '');
+        $this->assertNotSame('', $token);
+        $this->assertSame([], array_intersect(['email', 'given_name', 'family_name'], array_keys((array) json_decode(JWT::urlsafeB64Decode(explode('.', $token)[1]), true))));
     }
 
+    /** MX2, MX4: nie die lokale Rolle, auch nicht ohne Rolle im Token oder ohne Token. */
     public function test_ueber_ident_gilt_nie_eine_lokale_rolle(): void
     {
         $user = $this->person(twoFactor: true);

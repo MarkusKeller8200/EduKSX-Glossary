@@ -18,7 +18,6 @@ use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Http\Controllers\FederationController;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as IlluminateResponse;
 use Illuminate\Support\Facades\Auth;
@@ -206,10 +205,10 @@ final class IdentLogin
      * Abschluss nach geprüfter Identität (Federation::completeUsing). In einer angemeldeten Sitzung wird nie das Konto
      * gewechselt: Mit einer Bestätigung aus «Mein Konto» entsteht die Verknüpfung mit genau diesem Konto, sonst
      * geschieht nichts. Ohne Anmeldung gilt der Ablauf des Core; ist die Identität noch nicht verknüpft, verlangt das
-     * Glossary zuerst eine neue Anmeldung bei Ident (geteiltes Gerät). Entsteht dagegen ein neues Konto (#185), gehört es
-     * genau dieser Identität; dafür genügt die laufende Anmeldung.
+     * Glossary zuerst eine neue Anmeldung bei Ident (geteiltes Gerät). Darf dagegen ein neues Konto entstehen (#185), führt der
+     * Core zur Hinweisseite und schliesst selbst ab ({@see NewAccount}); dafür genügt die laufende Anmeldung.
      *
-     * @param  array<string, ?string>  $profile  nur zum Anlegen eines Kontos, nie gespeichert oder protokolliert
+     * @param  array<string, ?string>  $profile  leer: Name und Adresse gibt es erst nach der Hinweisseite (FA8)
      */
     public static function complete(Request $request, Identity $identity, #[\SensitiveParameter] array $profile = [], ?ModuleAssignment $assignment = null): Response
     {
@@ -250,23 +249,18 @@ final class IdentLogin
             }
         }
         $linked = IdentityLinks::accountFor($identity);
-        $confirmed = NewAccount::confirmed($request, $identity);
-        if ($linked === null) {
-            if (NewAccount::possible($profile, $assignment)) {
-                if (! $confirmed) {
-                    return NewAccount::ask($request, $identity);
-                }
-            } elseif (! $identity->freshFactor) {
-                return Federation::start($request, self::PROVIDER, freshLogin: true, linkLabel: true);
-            }
+        self::dropLink($request);   // eine wartende Verknüpfung gehört zu einer früheren Anmeldung
+        if (NewAccount::linking($request) && $linked === null && $identity->freshFactor) {
+            $request->attributes->set(FederatedLogin::NO_ACCOUNT, true);   // auf der Hinweisseite gewählt: bestehendes Konto verknüpfen
+        }
+        $response = FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'), $profile, $assignment);
+        if ($linked === null && ! $identity->freshFactor && FederatedLogin::pending($request) !== null) {
+            self::dropLink($request);
+
+            return Federation::start($request, self::PROVIDER, freshLogin: true, linkLabel: true);
         }
 
-        try {
-            return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'), $profile, $assignment);
-        } catch (AccountRaced|UniqueConstraintViolationException) {
-            // zwei erste Anmeldungen gleichzeitig: Das Konto besteht jetzt, die nächste Anmeldung gelingt
-            return redirect('/anmelden')->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen.']);
-        }
+        return $response;
     }
 
     /** Käme die Verknüpfung zustande? Sonst gleich abweisen, ohne die Adresse zu zeigen. */
