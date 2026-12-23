@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccountManager;
 use App\Models\Role;
 use App\Models\User;
 use EduKSX\Core\Security\SecurityLog;
@@ -56,6 +57,22 @@ final class KontoLoeschenVerwaltungTest extends TestCase
         $this->assertSame(0, DB::table('security_events')->whereNull('actor_id')->whereNotNull('actor_salt')->count());
         $this->assertNotNull(DB::table('security_events')->whereNotNull('actor_id')->value('actor_salt'));
         $this->assertTrue(SecurityLog::verify()['valid']);
+    }
+
+    /** Wer verlangt, dass seine Daten bleiben (DB-Standard B13), verliert sie nicht mit dem Ablauf der Frist. */
+    public function test_eingeschraenkte_bearbeitung_haelt_die_loeschung_auf(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'konto@example.org');
+        $accounts = app(AccountManager::class);
+        $accounts->scheduleDeletion(null, $user);
+        $accounts->restrictProcessing(null, $user, true);
+        $this->travel(40)->days();
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNotNull(User::query()->find($user->id));
+
+        $accounts->restrictProcessing(null, $user->fresh(), false);
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNull(User::query()->find($user->id));
     }
 
     /** Einträge von vor dem Umstieg haben kein Salz: Beim Löschen des Kontos bleibt nur die leere Hülle (#778). */

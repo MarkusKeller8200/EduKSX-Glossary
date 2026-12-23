@@ -74,9 +74,9 @@ class ApplyRetention extends Command
             $this->deleteUser($user, 'Registrierung nicht bestätigt (7 Tage)', $dry);
         }
 
-        // 1b. Durch die Verwaltung gelöschte Konten (#626): nach der Frist endgültig
+        // 1b. Durch die Verwaltung gelöschte Konten (#626): nach der Frist endgültig; ist die Bearbeitung eingeschränkt, wartet die Löschung (#860)
         $deletionDays = Settings::int('retention.account_deletion_days');
-        $scheduled = User::query()->whereNotNull('deletion_scheduled_at')->where('deletion_scheduled_at', '<', now()->subDays($deletionDays))->get();
+        $scheduled = User::query()->where('is_processing_restricted', false)->whereNotNull('deletion_scheduled_at')->where('deletion_scheduled_at', '<', now()->subDays($deletionDays))->get();
         foreach ($scheduled as $user) {
             $this->deleteUser($user, "Durch die Verwaltung gelöscht ({$deletionDays} Tage)", $dry);
         }
