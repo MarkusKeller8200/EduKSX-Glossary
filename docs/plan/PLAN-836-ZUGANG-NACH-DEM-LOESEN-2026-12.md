@@ -28,7 +28,8 @@ Identität mit dem falschen Konto verknüpft war.
 - **Bestätigung (VK6):** Jeder Schritt der Verwaltung verlangt den eigenen zweiten Faktor, höchstens 10 Minuten alt; in einer Sitzung über
   EduKSX-Ident die Bestätigung dort. Nie am eigenen Konto, nie an einem Konto mit mehr Rechten.
 - **Schutzregeln:** Das letzte Konto der Verwaltung lässt sich nicht ersetzen. Wer als einzige Person eine Organisation verwaltet, regelt
-  zuerst die Nachfolge. Ändert sich das zwischen Entscheid und Anmeldung, entsteht kein neues Konto.
+  zuerst die Nachfolge. Ist das bisherige Konto gesperrt, zum Löschen vorgemerkt oder seit dem Lösen benutzt, oder fehlt der
+  Mailversand, gibt es kein neues. Ändert sich das zwischen Entscheid und Anmeldung, entsteht ebenfalls keines.
 - **Nachrichten:** bestätigt, neues Konto erlaubt, Verknüpfung berichtigt (bisheriges Konto) und Verknüpfung erlaubt (anderes Konto). Die
   letzten zwei nennen nichts zum anderen Konto. Keine nennt die handelnde Person.
 - **«Mein Konto»:** Eine Freigabe für ein anderes Konto erscheint beim bisherigen nicht als Freigabe.

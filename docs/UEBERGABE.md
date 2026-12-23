@@ -22,7 +22,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Core 0.12.0-beta.9 (#834, Plan Abschnitt 13): Im Test, mit 0.24.0-beta.7 am 23.12.2026 veröffentlicht, nachdem EduKSX-Ident
       0.4.0-beta.10 auf test lief; danach das Manifest neu genehmigen. Drei Migrationen.
     - Core 0.12.0-beta.11 (Plan Abschnitt 13): Im Test. Klare Meldung ohne Rolle in Ident (EduKSX-Core #504). Die Anfrage an die
-      Benutzerverwaltung nach dem Lösen (`identity_link_requests`) bleibt bis #836 aus; eine Migration.
+      Benutzerverwaltung nach dem Lösen (`identity_link_requests`) schaltet #836 ein (nächster Punkt); eine Migration.
+    - Zugang nach dem Lösen über die Benutzerverwaltung (#836, Plan `docs/plan/PLAN-836-ZUGANG-NACH-DEM-LOESEN-2026-12.md`): Im Test, für 0.25.0.
+      Auf test braucht der Weg «neues Konto» den Mailversand. Offen: Auslegungen im Konzept (EduKSX-Architektur #407, Auflagen 201, 203, 207).
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
