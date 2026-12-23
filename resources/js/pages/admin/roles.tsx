@@ -9,7 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { palette } from '@/lib/colors';
 import { cn } from '@/lib/utils';
-import CoreRightsNotice from '@/components/core-rights-notice';
+import CoreRightsNotice, {
+    type CoreRights,
+} from '@/components/core-rights-notice';
 
 type Rolle = {
     id: string;
@@ -62,7 +64,7 @@ export default function Roles({
     rollen: Rolle[];
     rechte: Recht[];
     developer: boolean;
-    rechte_core?: string | null;
+    rechte_core?: CoreRights | null;
 }) {
     return (
         <>
@@ -87,7 +89,7 @@ export default function Roles({
                 Faktor.
             </p>
 
-            <CoreRightsNotice pfad={rechteCore} />
+            <CoreRightsNotice rechte={rechteCore} />
 
             <Hierarchie rollen={rollen} rechte={rechte} />
 

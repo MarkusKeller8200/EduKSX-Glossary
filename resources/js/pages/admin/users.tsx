@@ -7,7 +7,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import CoreRightsNotice from '@/components/core-rights-notice';
+import CoreRightsNotice, {
+    type CoreRights,
+} from '@/components/core-rights-notice';
 import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
 import { Pencil } from '@eduksx/ui/lucide';
@@ -36,12 +38,10 @@ const GRUPPIERT = 'glossary.admin.users.gruppiert';
 export default function Users({
     benutzer,
     rechte_core: rechteCore,
-    ident_rollen: identRollen,
 }: {
     benutzer: Konto[];
-    /** Seiten «Rechte» des Core; null: Die Rollen des Glossary gelten */
-    rechte_core: string | null;
-    ident_rollen: boolean;
+    /** null: Die Rollen des Glossary gelten */
+    rechte_core: CoreRights | null;
 }) {
     const [suche, setSuche] = useState('');
     // Vorgabe «Aktive»: gesperrte Konten nur auf Wunsch
@@ -127,11 +127,7 @@ export default function Users({
                 Protokoll.
             </p>
 
-            <CoreRightsNotice pfad={rechteCore}>
-                {identRollen
-                    ? 'Rollen aus EduKSX-Ident kennt das Glossary nur, solange die Person angemeldet ist; sie stehen nicht in dieser Liste.'
-                    : null}
-            </CoreRightsNotice>
+            <CoreRightsNotice rechte={rechteCore} />
 
             {neu ? <NeuesKonto onDone={() => setNeu(false)} /> : null}
 

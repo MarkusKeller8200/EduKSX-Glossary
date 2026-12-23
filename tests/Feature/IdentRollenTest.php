@@ -71,6 +71,39 @@ final class IdentRollenTest extends TestCase
             ->where('konto.rollen_wirksam', [['name' => 'Moderation', 'ident' => true, 'bis' => now('UTC')->addMonths(3)->subSecond()->setTimezone((string) config('app.timezone'))->toDateString()]]));
     }
 
+    /** Der Hinweis der Benutzerverwaltung verlinkt nur eine Seite «Rechte», die das Konto öffnen kann. */
+    public function test_link_zu_den_rechten_nur_wenn_erreichbar(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->platformRoles('user_manager');
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->freshRequest();
+        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('rechte_core', ['pfad' => null, 'ident' => true]));
+
+        $this->post('/abmelden');
+        $this->freshRequest();
+        $this->platformRoles('user_manager', 'operator');
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->freshRequest();
+        foreach (['/admin/benutzer', "/admin/benutzer/{$user->id}", '/admin/rollen'] as $page) {
+            $this->get($page)->assertOk()->assertInertia(fn (Assert $p) => $p->where('rechte_core.pfad', '/rechte/plattform'));
+        }
+        $this->get('/rechte/plattform')->assertOk();
+        $this->get('/rechte')->assertForbidden();   // Rollen einer Organisation
+    }
+
+    /** Core #504: Stellt Ident für das Glossary kein Token aus, sagt die Anmeldeseite, an wen man sich wendet, statt zum Wiederholen aufzufordern. */
+    public function test_ohne_rolle_bei_ident_klare_meldung(): void
+    {
+        $this->linkIdent($this->person());
+        $this->ident->mode = 'refused';
+
+        $this->viaIdent('/anmelden/extern/ident')->assertSessionHas(Federation::FAILURE, fn (string $text): bool => ! str_contains($text, 'nochmals') && str_contains($text, 'wenden'));
+        $this->assertGuest();
+        $this->assertStringContainsString('token_refused', (string) json_encode(DB::table('security_events')->get()));
+    }
+
     /** Ohne Rolle mit Rechten: nur die Grundrechte, auch in der Anzeige. */
     public function test_anzeige_ohne_rolle_ueber_ident(): void
     {

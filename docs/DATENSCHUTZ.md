@@ -43,7 +43,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   (Frist ZU PRÜFEN, EduKSX-Architektur VK4). Er steht in keinem Protokoll; die Auskunft nennt Zeitraum und Aussteller. Dasselbe gilt,
   wenn die Verknüpfung nach dem Austritt endet. Bestätigt eine Person des Betriebs einen gehaltenen
   Lauf des Abgleichs, steht ihre Konto-ID beim Vermerk (`ident_reconciliation_marks.confirmed_by_ids`), nach dem Lösen bei der Sperre
-  (`identity_link_blocks.triggered_by_ids`), allein damit sie die neue Verknüpfung nicht selbst freigibt. Die Angabe entfällt mit
+  (`identity_link_blocks.triggered_by_ids`); wer löst oder freigibt, steht dort in `involved_ids`, allein damit sie die neue Verknüpfung nicht selbst freigibt. Die Angabe entfällt mit
   Vermerk, Sperre oder dem Konto dieser Person; die Auskunft an die betroffene Person ersetzt sie. **Grenze, Status: Offen:** Entstand
   eine Verknüpfung erst nach der zurückgespielten Sicherung und wurde seither gelöst, gilt danach nur die Sperre des Kontos, und das
   Konto kommt zur Prüfung. Nach einem Wechsel von `APP_KEY` ohne `APP_PREVIOUS_KEYS` wirken die Prüfwerte nicht mehr. Lösen, Freigabe und abgewiesene

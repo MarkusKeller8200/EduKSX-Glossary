@@ -882,6 +882,19 @@ final class DataClasses
             'released_until' => DataClass::Internal,
             'triggered_by_ids' => DataClass::Personal,
             'unclear_since' => DataClass::Internal,
+            'involved_ids' => DataClass::Personal,     // wer gelöst oder freigegeben hat
+            'released_to_id' => DataClass::Internal,
+        ],
+        'identity_link_requests' => [
+            'id' => DataClass::Internal,
+            'issuer' => DataClass::Internal,
+            'identity_key' => DataClass::Personal,   // Prüfwert (HMAC), nie die Kennung selbst
+            'code_key' => DataClass::Personal,       // Prüfwert des Codes
+            'account_id' => DataClass::Internal,
+            'target_id' => DataClass::Internal,
+            'decision' => DataClass::Internal,
+            'requested_at' => DataClass::Personal,
+            'expires_at' => DataClass::Internal,
         ],
         'identity_link_block_identities' => [
             'id' => DataClass::Internal,
