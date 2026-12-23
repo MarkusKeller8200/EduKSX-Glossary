@@ -85,15 +85,15 @@ final class RestingAccounts
     }
 
     /**
-     * Mit dem aktuellen, gesperrten Stand des Kontos arbeiten: Anmeldung, Übernahme, Meldung von Ident und Löschlauf können
-     * sich überschneiden. null, wenn es das Konto nicht mehr gibt.
+     * Mit dem aktuellen, gesperrten Stand des Kontos arbeiten: Anmeldung, Übernahme, Sperre, Meldung von Ident und
+     * Löschlauf können sich überschneiden. null, wenn es das Konto nicht mehr gibt.
      *
      * @template T
      *
      * @param  Closure(User): T  $work
      * @return T|null
      */
-    private static function locked(User $user, Closure $work): mixed
+    public static function locked(User $user, Closure $work): mixed
     {
         $result = DB::transaction(function () use ($user, $work): mixed {
             $fresh = User::query()->whereKey($user->id)->lockForUpdate()->first();
@@ -122,14 +122,15 @@ final class RestingAccounts
 
     /**
      * Die Person übernimmt das Konto als eigenes: Verknüpfung, Aussteller und Kennung aus Ident fallen weg, sie meldet sich mit
-     * eigenem Passwort an. Das Glossary meldet es der Schule nicht.
+     * eigenem Passwort und einer eigenen, eben bestätigten Adresse an: Das Postfach aus Ident gehört meist der Schule. Das
+     * Glossary meldet ihr die Übernahme nicht.
      *
      * @return bool false: inzwischen nicht mehr übernehmbar
      */
-    public static function adopt(User $user, string $firstName, string $lastName, #[\SensitiveParameter] string $password, bool $keepContributions): bool
+    public static function adopt(User $user, string $email, string $firstName, string $lastName, #[\SensitiveParameter] string $password, bool $keepContributions): bool
     {
-        return self::locked($user, function (User $user) use ($firstName, $lastName, $password, $keepContributions): bool {
-            if (! self::adoptable($user)) {
+        return self::locked($user, function (User $user) use ($email, $firstName, $lastName, $password, $keepContributions): bool {
+            if (! self::adoptable($user) || self::taken($email)) {
                 return false;
             }
             if (! $keepContributions) {
@@ -138,13 +139,19 @@ final class RestingAccounts
             if (IdentityLinks::forgetAccount((string) $user->id) > 0) {
                 Audit::log($user, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER]);   // hält nach dem Zurückspielen einer Sicherung
             }
-            $user->forceFill(['first_name' => $firstName, 'last_name' => $lastName, 'password' => $password, 'has_password' => true,
+            $user->forceFill(['email' => $email, 'first_name' => $firstName, 'last_name' => $lastName, 'password' => $password, 'has_password' => true,
                 'status' => 'active', 'is_from_ident' => false, 'ident_ended_at' => null, 'email_verified_at' => now(), 'last_login_on' => today(), 'inactivity_notice_sent_at' => null,
                 'privacy_notice_version' => (string) config('glossary.privacy_version'), 'privacy_notice_acknowledged_at' => now()])->save();
             Audit::log($user, $user, 'account.ident_adopted', ['anonymisiert' => ! $keepContributions]);
 
             return true;
         }) === true;
+    }
+
+    /** Gehört die Adresse schon zu einem Konto, auch zu diesem? */
+    public static function taken(string $email): bool
+    {
+        return User::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->exists();
     }
 
     /** Vorschläge und Änderungen ohne Bezug zur Person. */
@@ -167,20 +174,21 @@ final class RestingAccounts
     }
 
     /**
-     * Konten, deren Frist abgelaufen ist.
+     * Konten, deren Frist abgelaufen ist. Ohne Rollen aus Ident keine: Dann holt auch eine gültige Anmeldung kein Konto
+     * zurück; die Frist wirkt wieder nach dem Einschalten.
      *
      * @return Builder<User>
      */
     public static function due(): Builder
     {
-        return User::query()->where('is_from_ident', true)->where('is_processing_restricted', false)->where('ident_ended_at', '<', now()->subDays(self::DAYS));
+        return User::query()->when(! IdentRoles::enabled(), fn (Builder $q) => $q->whereRaw('1 = 0'))->where('is_from_ident', true)->where('is_processing_restricted', false)->where('ident_ended_at', '<', now()->subDays(self::DAYS));
     }
 
     /** Eigene Konten verlieren nach der Frist die Verknüpfung; Anzahl. */
     public static function unlinkDue(bool $dry): int
     {
-        if (! IdentLogin::enabled()) {
-            return 0;   // ohne Anbindung ist die Verknüpfung nicht lösbar; die Frist wirkt nach dem Einschalten
+        if (! IdentRoles::enabled()) {
+            return 0;   // wie bei due()
         }
         $due = fn (): Builder => User::query()->where('is_from_ident', false)->where('is_processing_restricted', false)->where('ident_ended_at', '<', now()->subDays(self::DAYS));
         $users = $due()->get();

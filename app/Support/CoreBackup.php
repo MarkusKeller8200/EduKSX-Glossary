@@ -204,7 +204,6 @@ final class CoreBackup
             ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, max((string) $link->linked_at, $since->utc()->toDateTimeString())));
         foreach ($links as $link) {
             DB::table(Federation::TABLE)->where('id', $link->id)->delete();
-            User::query()->toBase()->where('id', $link->account_id)->whereNull('ident_ended_at')->update(['is_from_ident' => false]);   // wie IdentLinkEffects
         }
 
         $issuer = IdentAccounts::issuer();
@@ -263,11 +262,11 @@ final class CoreBackup
             ->whereIn('action', $actions)
             ->where(fn ($q) => $q->whereNull('result')->orWhere('result', 'ok'))
             ->orderBy('occurred_at')->orderBy('id')
-            ->get(['action', 'target_id', 'occurred_at', 'actor_id', 'details']);
+            ->get(['action', 'target_id', 'occurred_at', 'actor_id']);
 
-        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string, details: ?string}>> $latest */
+        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string}>> $latest */
         $latest = [];
-        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string, details: ?string} $row */
+        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string} $row */
         foreach ($rows as $row) {
             foreach (self::STATE_ACTIONS as $group => $map) {
                 if (array_key_exists((string) $row->action, $map)) {
@@ -276,8 +275,8 @@ final class CoreBackup
             }
         }
 
+        $review = self::reapplyOwnership($since);   // zuerst: Fristen und Ruhen hängen davon ab, wem das Konto gehört
         $changed = 0;
-        $review = [];
         foreach ($latest as $id => $groups) {
             if (! Str::isUuid($id)) {
                 continue;
@@ -290,14 +289,6 @@ final class CoreBackup
             foreach ($groups as $group => $row) {
                 if (self::STATE_ACTIONS[$group][(string) $row->action] !== true) {
                     if ($group === 'ident') {
-                        if ((string) $row->action === 'account.ident_adopted' && $user->is_from_ident) {
-                            // seither ein eigenes Konto: nie wieder nach den Fristen für Konten aus Ident löschen
-                            $values['is_from_ident'] = false;
-                            $review[] = (string) $user->id;
-                            if (str_contains((string) preg_replace('/\s+/', '', (string) $row->details), '"anonymisiert":true')) {
-                                RestingAccounts::forgetContributions($user);
-                            }
-                        }
                         if ($user->ident_ended_at !== null) {
                             // sonst löschte der tägliche Lauf ein Konto, das die Person seither wieder nutzt; es bleibt gesperrt
                             $values['ident_ended_at'] = null;
@@ -341,6 +332,49 @@ final class CoreBackup
         }
 
         return ['changed' => $changed, 'review' => array_values(array_unique($review))];
+    }
+
+    /**
+     * Konten aus Ident, die seit der Sicherung eigene geworden sind (GR8): übernommen, oder ausserhalb des Ruhens von Ident
+     * gelöst. Sonst löschte sie der tägliche Lauf nach den Fristen für Konten aus Ident. Was seither sonst geschah, etwa
+     * eine neue Verknüpfung, ändert daran nichts; darum zählt der ganze Verlauf, nicht nur der neueste Eintrag.
+     *
+     * @return list<string> IDs zur Prüfung
+     */
+    private static function reapplyOwnership(CarbonImmutable $since): array
+    {
+        $events = self::linkEvents($since)->whereIn('action', [...array_keys(self::STATE_ACTIONS['ident']), 'identity.unlinked'])
+            ->orderBy('occurred_at')->orderBy('id')->get(['action', 'target_id', 'details'])->groupBy('target_id');
+        $own = [];
+        foreach ($events as $id => $rows) {
+            $user = Str::isUuid((string) $id) ? User::query()->where('is_from_ident', true)->find($id) : null;
+            if ($user === null) {
+                continue;
+            }
+            $rests = $user->ident_ended_at !== null;
+            $adopted = false;
+            $anonymous = false;
+            foreach ($rows as $row) {
+                $details = json_decode((string) $row->details, true);
+                $details = is_array($details) ? $details : [];
+                if ($row->action === 'account.ident_adopted') {
+                    $adopted = true;
+                    $anonymous = $anonymous || ($details['anonymisiert'] ?? false) === true;
+                } elseif ($row->action === 'identity.unlinked' && ! $rests && ($details['provider'] ?? null) === IdentLogin::PROVIDER) {
+                    $adopted = true;
+                }
+                $rests = $row->action === 'account.ident_ended' || ($rests && $row->action === 'identity.unlinked');
+            }
+            if ($adopted) {
+                if ($anonymous) {
+                    RestingAccounts::forgetContributions($user);
+                }
+                $user->forceFill(['is_from_ident' => false])->save();
+                $own[] = (string) $user->id;
+            }
+        }
+
+        return $own;
     }
 
     /**

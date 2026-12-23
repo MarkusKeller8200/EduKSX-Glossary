@@ -33,7 +33,7 @@ final class AccountManager
             $this->assertNotLast($target, 'gesperrt');
         });
 
-        $target->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
+        RestingAccounts::locked($target, fn (User $user): bool => $user->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save());
         $this->endSessions($target);
     }
 
@@ -44,11 +44,15 @@ final class AccountManager
      */
     public function blockByIdent(User $target): void
     {
-        if ($target->status !== 'blocked' || (RestingAccounts::rests($target) && $target->blocked_at === null)) {
-            $this->assertNotLast($target, 'gesperrt');
-            Audit::log(null, $target, 'account.blocked');
-            $target->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
-        }
+        RestingAccounts::locked($target, function (User $user): bool {
+            if ($user->status !== 'blocked' || (RestingAccounts::rests($user) && $user->blocked_at === null)) {
+                $this->assertNotLast($user, 'gesperrt');
+                Audit::log(null, $user, 'account.blocked');
+                $user->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
+            }
+
+            return true;
+        });
         $this->endSessions($target);
     }
 

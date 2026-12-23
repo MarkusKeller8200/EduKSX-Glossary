@@ -53,6 +53,7 @@ return [
     'register.store' => 'ausnahme',   // Anmeldung
     'ident.new-account.confirm' => 'ausnahme',   // Anmeldung
     'account.resting.adopt' => 'ausnahme',   // Anmeldung, nur mit Link aus der Mitteilung
+    'account.resting.complete' => 'ausnahme',   // Anmeldung, nur mit Link an die eigene Adresse
     'account.resting.delete' => 'ausnahme',   // eigenes Konto, nur mit Link aus der Mitteilung
     'password.email' => 'ausnahme',   // Anmeldung
     'password.update' => 'ausnahme',   // Anmeldung

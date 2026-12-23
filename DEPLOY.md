@@ -233,7 +233,8 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
    verlangt deren Anzahl. Eine Organisation umhängen geht nur über `--entfernen`. Den Befehl führt aus, wer Zugang zum
    Server hat; dafür gilt der zweite Faktor des Serverzugangs. Ohne Zuordnung weist das Glossary Anmeldungen für diese Schule ab.
 7. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
-   nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend.
+   nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend. Auch die Löschfrist ruhender Konten steht still, bis der
+   Schalter wieder ein ist; soll er aus bleiben, löscht die Verwaltung sie von Hand.
 
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 

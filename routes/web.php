@@ -203,6 +203,8 @@ Route::post('anmelden/ident/konto', [IdentController::class, 'confirmNewAccount'
 Route::middleware(['signed', 'throttle:10,1,account.resting'])->prefix('konto-ruht/{user}/{hash}')->whereUuid('user')->group(function () {
     Route::get('/', [RestingAccountController::class, 'show'])->name('account.resting');
     Route::post('uebernehmen', [RestingAccountController::class, 'adopt'])->name('account.resting.adopt');
+    Route::get('uebernehmen', [RestingAccountController::class, 'confirmed'])->name('account.resting.confirmed');
+    Route::post('abschliessen', [RestingAccountController::class, 'complete'])->name('account.resting.complete');
     Route::post('loeschen', [RestingAccountController::class, 'destroy'])->name('account.resting.delete');
 });
 Route::get('anmelden/microsoft', [SsoController::class, 'redirect'])->middleware('throttle:20,1,sso.microsoft')->name('sso.microsoft');

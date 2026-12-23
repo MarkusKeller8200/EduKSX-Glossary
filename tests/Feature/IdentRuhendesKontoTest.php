@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Audit;
 use App\Access\Sso\RestingAccounts;
 use App\Mail\AccountResting;
+use App\Mail\ConfirmEmailChange;
 use App\Mail\InactivityNotice;
 use App\Mail\SecurityNotice;
 use App\Models\Organization;
@@ -82,6 +84,21 @@ final class IdentRuhendesKontoTest extends TestCase
         return html_entity_decode($match[1]);
     }
 
+    /** Eigene Adresse angeben, Link öffnen; Ziel des Formulars zum Abschliessen. */
+    private function own(string $url): string
+    {
+        $this->post($this->form($url, 'uebernehmen'), ['email' => 'Mia@privat.example'])->assertRedirect('/anmelden')->assertSessionHas('status');
+        $link = '';
+        Mail::assertSent(ConfirmEmailChange::class, function (ConfirmEmailChange $mail) use (&$link): bool {
+            $link = $mail->url;
+
+            return $mail->hasTo('mia@privat.example');
+        });
+        $this->assertStringNotContainsString('privat.example', $link);
+
+        return $this->form($link, 'abschliessen');
+    }
+
     public function test_konto_ruht_und_wird_geloescht(): void
     {
         $user = $this->fromIdent();
@@ -151,7 +168,12 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->assertStringNotContainsString('schule.example', $url);
         $this->get(str_replace('konto-ruht/', 'konto-ruht/x', $url))->assertNotFound();
         $this->get($url.'x')->assertForbidden();
-        $adopt = $this->form($url, 'uebernehmen');
+        $request = $this->form($url, 'uebernehmen');
+        $this->post($request, ['email' => $user->email])->assertSessionHasErrors('email');   // nie allein mit der Adresse aus Ident
+        $this->person('noe@privat.example');
+        $this->post($request, ['email' => 'noe@privat.example'])->assertSessionHas('status');   // vergeben: gleiche Antwort, kein Link
+        Mail::assertNotSent(ConfirmEmailChange::class);
+        $adopt = $this->own($url);
         $this->assertSame('blocked', $user->fresh()->status);   // der Aufruf allein ändert nichts
 
         $data = ['first_name' => 'Mia', 'last_name' => 'Muster', 'password' => 'Ein-langes-Kennwort-2026', 'password_confirmation' => 'Ein-langes-Kennwort-2026'];
@@ -163,7 +185,8 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->assertSame([null, Proposal::ANONYMOUS], [$proposal->fresh()->author_id, $proposal->fresh()->author_label]);
         $this->assertCount(1, $this->securityEvents('account.ident_adopted'));
         $this->post($adopt, $data + ['datenschutz' => '1'])->assertSessionHasErrors('email');   // nur einmal
-        $this->post('/anmelden', ['email' => $user->email, 'password' => 'Ein-langes-Kennwort-2026']);
+        $this->assertSame('mia@privat.example', $fresh->email);
+        $this->post('/anmelden', ['email' => 'mia@privat.example', 'password' => 'Ein-langes-Kennwort-2026']);
         $this->assertAuthenticatedAs($fresh);
         $this->travel(40)->days();
         $this->artisan('glossary:loeschfristen');
@@ -179,7 +202,7 @@ final class IdentRuhendesKontoTest extends TestCase
         $url = $this->link();
         $this->get($url)->assertOk()->assertDontSee('Als eigenes Konto übernehmen');
         config(['glossary.registration_open' => true]);
-        $this->post($this->form($url, 'uebernehmen'), ['first_name' => 'Mia', 'last_name' => 'Muster', 'password' => 'Ein-langes-Kennwort-2026',
+        $this->post($this->own($url), ['first_name' => 'Mia', 'last_name' => 'Muster', 'password' => 'Ein-langes-Kennwort-2026',
             'password_confirmation' => 'Ein-langes-Kennwort-2026', 'datenschutz' => '1', 'beitraege' => '1'])->assertSessionHas('status');
         $this->assertSame($user->id, $proposal->fresh()->author_id);
     }
@@ -295,9 +318,9 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->travel(1)->minutes();
         $this->removed();
         $this->travel(1)->minutes();
-        $this->assertTrue(RestingAccounts::adopt($user->fresh(), 'Mia', 'Muster', 'Ein-langes-Kennwort-2026', false));
+        $this->assertTrue(RestingAccounts::adopt($user->fresh(), 'mia@privat.example', 'Mia', 'Muster', 'Ein-langes-Kennwort-2026', false));
         $this->assertNull($user->fresh()->inactivity_notice_sent_at);
-        $this->assertFalse(RestingAccounts::adopt($user->fresh(), 'Eva', 'Muster', 'Ein-langes-Kennwort-2027', false));
+        $this->assertFalse(RestingAccounts::adopt($user->fresh(), 'eva@privat.example', 'Eva', 'Muster', 'Ein-langes-Kennwort-2027', false));
 
         // Stand der Sicherung
         $user->fresh()->forceFill(['is_from_ident' => true, 'has_password' => false])->save();
@@ -308,6 +331,30 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->assertFalse($user->fresh()->is_from_ident);
         $this->assertNull($proposal->fresh()->author_id);
         $this->assertSame(0, DB::table(Federation::TABLE)->count());
+    }
+
+    /** Auch wer sich nach dem Lösen neu verknüpft hat und dann austritt, behält das eigene Konto. */
+    public function test_eigenes_konto_bleibt_eigenes_nach_dem_zurueckspielen(): void
+    {
+        $user = $this->fromIdent();
+        $since = CarbonImmutable::now();
+        Audit::log($user, $user, 'identity.unlinked', ['provider' => 'ident']);
+        $this->travel(1)->minutes();
+        Audit::log(null, $user, 'account.ident_ended', null, 'ok', 'EduKSX-Ident');
+        CoreBackup::reconcileAccountState($since);
+        $fresh = $user->fresh();
+        $this->assertSame([false, 'active'], [$fresh->is_from_ident, $fresh->status]);
+        $this->assertNotNull($fresh->ident_ended_at);
+    }
+
+    public function test_ohne_rollen_aus_ident_ruht_die_frist(): void
+    {
+        $user = $this->fromIdent();
+        $this->removed();
+        $this->travel(31)->days();
+        config(['eduksx.access_state.local_with_ident' => false]);
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNotNull($user->fresh());
     }
 
     public function test_sperre_der_verwaltung_haelt_nach_dem_zurueckspielen(): void

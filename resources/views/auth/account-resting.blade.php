@@ -7,10 +7,19 @@
     @endif
     @if($adoptable)
         <h2>Als eigenes Konto übernehmen</h2>
-        <p>Danach gehört das Konto Ihnen, ohne EduKSX-Ident. Sie melden sich mit {{ $user->email }} und
-            einem eigenen Passwort an. Haben Sie bald keinen Zugriff mehr auf dieses Postfach, ändern Sie die Adresse danach unter «Mein
-            Konto». Das Glossary meldet die Übernahme Ihrer Schule nicht. Im Sicherheitsprotokoll steht die Schule Ihrer früheren
-            Anmeldungen noch höchstens 1 Jahr.</p>
+        <p>Danach gehört das Konto Ihnen, ohne EduKSX-Ident. Sie melden sich mit einer eigenen E-Mail-Adresse und einem eigenen
+            Passwort an. Das Glossary meldet die Übernahme Ihrer Schule nicht. Im Sicherheitsprotokoll steht die Schule Ihrer
+            früheren Anmeldungen noch höchstens 1 Jahr.</p>
+        @if($email === null)
+        <form method="post" action="{{ $adoptUrl }}">
+            @csrf
+            <label for="email">Ihre eigene E-Mail-Adresse</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="190" required aria-describedby="email-hint">
+            <p id="email-hint" class="hint">Nicht die Adresse Ihrer Schule. Wir schicken Ihnen dorthin einen Link; damit schliessen Sie die Übernahme ab.</p>
+            <button type="submit">Link schicken</button>
+        </form>
+        @else
+        <p>Bestätigte Adresse: <strong>{{ $email }}</strong></p>
         <form method="post" action="{{ $adoptUrl }}">
             @csrf
             <label for="first_name">Vorname</label>
@@ -27,6 +36,7 @@
                 <span>Ich habe die <a href="{{ route('privacy') }}">Datenschutzerklärung</a> zur Kenntnis genommen.</span></label>
             <button type="submit">Konto übernehmen</button>
         </form>
+        @endif
     @endif
     <h2>Sofort löschen</h2>
     <p>Das lässt sich nicht rückgängig machen. Ihre Vorschläge bleiben ohne Angaben zu Ihrer Person erhalten.</p>
