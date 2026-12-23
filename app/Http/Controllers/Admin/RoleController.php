@@ -52,7 +52,7 @@ class RoleController extends Controller
             'rechte' => $permissions,
             'developer' => $actor->isDeveloper(),
             // Rollenmodell aus Core (#682, S5): nur Anzeige, vergeben wird unter «Rechte»
-            'rechte_core' => CoreAccess::active() ? '/'.CoreAccess::ADMIN_PATH : null,
+            'rechte_core' => CoreAccess::rightsNotice(),
         ]);
     }
 

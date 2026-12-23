@@ -335,6 +335,29 @@ final class CoreAccess
         return $out;
     }
 
+    /**
+     * Hinweis in der Benutzerverwaltung, wo Rechte vergeben werden (S5): `pfad` nennt die erste Seite «Rechte», die das
+     * angemeldete Konto öffnen kann, null ohne eine solche. `/rechte` selbst gilt für die Rollen einer Organisation, der
+     * Plattformbetrieb arbeitet unter `/rechte/plattform`. Null: Das Rollenmodell ist aus.
+     *
+     * @return array{pfad: string|null, ident: bool}|null
+     */
+    public static function rightsNotice(): ?array
+    {
+        if (! self::active()) {
+            return null;
+        }
+        $pages = AccessAdmin::navigation(request());
+        $path = match (true) {
+            $pages['platform'] => '/'.self::ADMIN_PATH.'/plattform',
+            $pages['index'] => '/'.self::ADMIN_PATH,
+            $pages['assignments'] => '/'.self::ADMIN_PATH.'/zuweisungen',
+            default => null,
+        };
+
+        return ['pfad' => $path, 'ident' => IdentRoles::enabled()];
+    }
+
     /** @return array<string, DateTimeInterface|null> wirksame lokale Rollen mit ihrem Ablauf */
     private static function localRolesOf(User $user): array
     {

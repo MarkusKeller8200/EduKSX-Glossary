@@ -10,7 +10,6 @@ use App\Access\RoleManager;
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
-use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
@@ -146,8 +145,7 @@ class UserController extends Controller
 
         return Inertia::render('admin/users', ['benutzer' => $users,
             // mit dem Rollenmodell des Core geben die Rollen der Liste ausser den Grundrechten nichts frei (#838)
-            'rechte_core' => CoreAccess::active() ? '/'.CoreAccess::ADMIN_PATH : null,
-            'ident_rollen' => IdentRoles::enabled()]);
+            'rechte_core' => CoreAccess::rightsNotice()]);
     }
 
     /**
@@ -284,7 +282,7 @@ class UserController extends Controller
             // Verknüpfung mit Ident lösen und freigeben (Core #453); die Kennung bei Ident steht nirgends
             'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user)] : null,
             'rollen' => $roles,
-            'rechte_core' => CoreAccess::active() ? '/'.CoreAccess::ADMIN_PATH : null,
+            'rechte_core' => CoreAccess::rightsNotice(),
             'protokoll' => $audit,
             // Verlauf (#417): Änderungen an den Angaben und Aktionen, unten aufklappbar
             'verlauf' => History::forUser($user),

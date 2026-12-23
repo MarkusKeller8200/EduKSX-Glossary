@@ -10,7 +10,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { confirmAction } from '@/components/confirm-dialog';
-import CoreRightsNotice from '@/components/core-rights-notice';
+import CoreRightsNotice, {
+    type CoreRights,
+} from '@/components/core-rights-notice';
 
 type Benutzer = {
     id: string;
@@ -90,7 +92,7 @@ export default function UserShow({
     rollen: Rolle[];
     verlauf: VerlaufEintrag[];
     ident_verknuepfung?: IdentStand | null;
-    rechte_core?: string | null;
+    rechte_core?: CoreRights | null;
 }) {
     const form = useForm<{ rollen: string[] }>({
         rollen: rollen.filter((r) => r.zugewiesen).map((r) => r.key),
@@ -294,7 +296,7 @@ export default function UserShow({
             ) : null}
 
             <h2 className="mt-8 text-lg font-semibold">Rollen</h2>
-            <CoreRightsNotice pfad={rechteCore} />
+            <CoreRightsNotice rechte={rechteCore} />
             <p className="mt-1 text-sm text-muted-foreground">
                 Ohne Rolle kann das Konto nur lesen (wie Gast). Grau: ausserhalb
                 der eigenen Befugnis (Developer nur durch Developer oder den
