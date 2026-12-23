@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Access\RoleDisplay;
 use App\Access\RoleRequests;
 use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
@@ -37,7 +38,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user?->only(['id', 'name', 'email']),
                 // Rechte für die Anzeige (Knöpfe, Navigation); geprüft wird immer serverseitig (#36)
                 'can' => $user !== null ? array_fill_keys($user->permissions(), true) : (object) [],
-                'roles' => $user?->roleKeys() ?? [],
+                // Bezeichnung der höchsten Rolle für die Kopfzeile, mit dem Rollenmodell des Core die wirksame (#838)
+                'rolle' => $user !== null ? RoleDisplay::highest($user) : 'Gast',
                 // einmal nach der Anmeldung fragen, ob News erwünscht sind (#169)
                 'newsFrage' => $user !== null && $user->isActive() && $user->news_answered_at === null,
             ],

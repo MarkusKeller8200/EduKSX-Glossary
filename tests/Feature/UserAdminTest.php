@@ -111,6 +111,9 @@ class UserAdminTest extends TestCase
     {
         $this->actingAs($this->admin());
 
+        // ohne Rollenmodell des Core bleibt die Anzeige wie bisher (#838)
+        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('rechte_core', null)->where('auth.rolle', 'Admin'));
+        $this->get('/konto')->assertOk()->assertInertia(fn (Assert $p) => $p->where('konto.rollen_wirksam', null)->where('konto.rollen', [Role::ADMIN]));
         $this->get('/admin/rollen')->assertOk()->assertInertia(fn (Assert $p) => $p->component('admin/roles')->has('rollen', 6)->has('rechte', 14));
 
         $this->post('/admin/rollen', ['name' => 'Redaktion Schule'])->assertRedirect();

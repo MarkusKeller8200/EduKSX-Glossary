@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import CoreRightsNotice from '@/components/core-rights-notice';
 import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
 import { Pencil } from '@eduksx/ui/lucide';
@@ -32,7 +33,16 @@ type Konto = {
 const GRUPPIERT = 'glossary.admin.users.gruppiert';
 
 /** Benutzerverwaltung (#38): Liste mit Suche und Filter, Konto anlegen. */
-export default function Users({ benutzer }: { benutzer: Konto[] }) {
+export default function Users({
+    benutzer,
+    rechte_core: rechteCore,
+    ident_rollen: identRollen,
+}: {
+    benutzer: Konto[];
+    /** Seiten «Rechte» des Core; null: Die Rollen des Glossary gelten */
+    rechte_core: string | null;
+    ident_rollen: boolean;
+}) {
     const [suche, setSuche] = useState('');
     // Vorgabe «Aktive»: gesperrte Konten nur auf Wunsch
     const [filter, setFilter] = useState<
@@ -116,6 +126,12 @@ export default function Users({ benutzer }: { benutzer: Konto[] }) {
                 Sperren im Detail eines Kontos; jede Änderung steht im
                 Protokoll.
             </p>
+
+            <CoreRightsNotice pfad={rechteCore}>
+                {identRollen
+                    ? 'Rollen aus EduKSX-Ident kennt das Glossary nur, solange die Person angemeldet ist; sie stehen nicht in dieser Liste.'
+                    : null}
+            </CoreRightsNotice>
 
             {neu ? <NeuesKonto onDone={() => setNeu(false)} /> : null}
 
@@ -226,7 +242,7 @@ export default function Users({ benutzer }: { benutzer: Konto[] }) {
                         },
                         {
                             id: 'rollen',
-                            header: 'Rollen',
+                            header: rechteCore ? 'Bisherige Rollen' : 'Rollen',
                             width: 220,
                             sortValue: (b) => b.rollen.join(', '),
                             cell: (b) => (

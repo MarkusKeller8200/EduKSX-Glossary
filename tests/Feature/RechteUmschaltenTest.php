@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Access\AccessDenied;
 use App\Access\CoreAccess;
 use App\Access\Permission;
+use App\Access\RoleDisplay;
 use App\Access\RoleManager;
 use App\Access\Schema2\AccessSwitchMail;
 use App\Access\Schema2\Manifest;
@@ -34,6 +35,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -136,6 +138,34 @@ class RechteUmschaltenTest extends TestCase
             $this->assertFalse(Gate::forUser($admin)->allows($permission), $permission);
         }
         $this->assertTrue(Gate::forUser($admin)->allows('propose'));
+    }
+
+    public function test_anzeige_nennt_die_wirksame_rolle_statt_der_bisherigen(): void
+    {
+        $this->travelTo('2026-12-23 12:00:00');
+        // #838: «Developer» heisst nach dem Umschalten nur noch, was der Core zuweist
+        $person = $this->userWithRoles([Role::DEVELOPER, Role::USER], 'betrieb1@plattform.example');
+        $this->einschalten();
+        $person = $person->fresh() ?? $person;
+        $this->assertSame('Benutzer', RoleDisplay::highest($person));
+        $this->assertSame([], RoleDisplay::effective($person));
+
+        PlatformAssignments::installOperator((string) $person->id, self::AUFTRAG);
+        $now = CarbonImmutable::now('UTC');
+        DB::table('access_platform_assignments')->insert(['id' => (string) Str::uuid7(), 'actor' => 'person', 'subject' => (string) $person->id,
+            'role' => 'user_manager', 'valid_from' => $now->format('Y-m-d H:i:s'), 'valid_until' => '2027-07-31 22:00:00', 'state' => 'active', 'tier' => 'standard',
+            'requested_by_id' => 'konto-a', 'decided_by_id' => 'konto-b', 'decided_at' => $now->format('Y-m-d H:i:s'), 'reviewed_at' => $now->format('Y-m-d H:i:s'),
+            'created_at' => $now, 'updated_at' => $now]);
+
+        $this->assertSame('Betrieb', RoleDisplay::highest($person));
+        $roles = RoleDisplay::effective($person);
+        $this->assertSame(['Betrieb', 'Benutzerverwaltung'], array_column($roles, 'name'));
+        $this->assertSame([false, false], array_column($roles, 'ident'));
+        $this->assertSame('2027-07-31', $roles[1]['bis']);   // endet am 1.8. um Mitternacht in Zürich: letzter Tag 31.7.
+
+        $this->actingAs($person->fresh() ?? $person);
+        $this->frischBestaetigt();
+        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Betrieb')->where('rechte_core', '/rechte')->where('ident_rollen', false));
     }
 
     public function test_nach_uebernahme_und_bestaetigung_dieselben_rechte_wie_vorher(): void

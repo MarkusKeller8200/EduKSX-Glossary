@@ -24,7 +24,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   dort vergebenen Rollen und bestätigt heikle Schritte auch dort. Mit Passwort angemeldet hat ein verknüpftes Konto nur die
   Grundrechte; ein Hinweis nennt den Grund. Bisherige Rollen im Glossary ruhen nach dem Verknüpfen, auch jene als
   Organisations-Admin, und kommen nach dem Lösen erst mit einer Bestätigung zurück. Ab Werk aus (`GLOSSARY_IDENT_ROLLEN`),
-  Ablauf in `DEPLOY.md`. **Sechs Migrationen** ergänzen leere
+  Ablauf in `DEPLOY.md`. Kopfzeile und «Mein Konto» nennen die Rolle, die gerade gilt, woher sie kommt und bis wann; die Benutzerliste weist die
+  bisherigen Rollen als solche aus (#838). **Sechs Migrationen** ergänzen leere
   Tabellen und Spalten.
 - **Organisationen aus EduKSX-Ident (#186):** Der Betrieb kann eine Organisation einer Schule in EduKSX-Ident zuordnen. Wer
   sich für diese Schule anmeldet, sieht deren Darstellung der Begriffe, und die Kopfzeile nennt die Schule. Das Glossary

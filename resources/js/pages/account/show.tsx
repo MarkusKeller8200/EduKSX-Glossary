@@ -26,9 +26,21 @@ type Konto = {
     passwort_gesetzt: boolean;
     identitaeten: Identitaet[];
     rollen: string[];
+    /** wirksame Rollen dieser Sitzung (#838); null: Rollen des Glossary gelten */
+    rollen_wirksam: WirksameRolle[] | null;
     news: boolean;
     news_seit: string | null;
 };
+
+type WirksameRolle = { name: string; ident: boolean; bis: string | null };
+
+/** «Moderation (aus EduKSX-Ident, bis 23.3.2027)» */
+const rolleText = (r: WirksameRolle) =>
+    `${r.name} (${r.ident ? 'aus EduKSX-Ident' : 'im Glossary vergeben'}, ${
+        r.bis
+            ? `bis ${new Date(r.bis).toLocaleDateString('de-CH')}`
+            : 'unbefristet'
+    })`;
 
 type Identitaet = {
     id: number;
@@ -95,9 +107,11 @@ export default function AccountShow({
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         {konto.email} ·{' '}
-                        {konto.rollen.length === 0
-                            ? 'ohne Rolle'
-                            : konto.rollen.join(', ')}
+                        {konto.rollen_wirksam?.map(rolleText).join(', ') ||
+                            konto.rollen.join(', ') ||
+                            (konto.rollen_wirksam
+                                ? 'keine besondere Rolle'
+                                : 'ohne Rolle')}
                     </p>
                 </div>
                 <Button
