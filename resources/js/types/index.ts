@@ -35,6 +35,7 @@ export type SharedData = {
         newsFrage: boolean;
     };
     /** einmaliger Hinweis «Als Moderator/in bewerben» (#460); null = nicht zeigen */
+    identHinweis: 'linked' | 'renew' | 'provider' | null;
     moderatorHinweis: { fehlt: string[] } | null;
     appVersion: AppVersion;
     /** Kapitel der Anleitung zur aktuellen Seite (#671); null = Anfang der Anleitung */

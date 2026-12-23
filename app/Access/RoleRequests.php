@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Sso\IdentRoles;
 use App\Mail\RoleRequestDecided;
 use App\Mail\RoleRequestSubmitted;
 use App\Models\Role;
@@ -61,6 +62,9 @@ final class RoleRequests
         if (! $user->isActive() || $user->moderator_notice_seen_at !== null) {
             return false;
         }
+        if (IdentRoles::linked($user)) {
+            return false;   // Rollen kommen aus Ident
+        }
         $user->forceFill(['moderator_notice_seen_at' => now()])->saveQuietly();
 
         return ! $this->isModeratorOrMore($user);
@@ -71,6 +75,9 @@ final class RoleRequests
         $reason = trim($reason);
         if ($this->isModeratorOrMore($user)) {
             throw new AccessDenied('Sie haben die Rechte der Moderation bereits.');
+        }
+        if (IdentRoles::linked($user)) {
+            throw new AccessDenied('Ihr Konto ist mit EduKSX-Ident verknüpft. Weitere Rechte erhalten Sie dort über Ihre Organisation.');
         }
         if (($missing = $this->missing($user)) !== []) {
             throw new AccessDenied('Für die Bewerbung fehlt: '.implode(', ', $missing).'.');

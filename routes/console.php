@@ -1,11 +1,15 @@
 <?php
 
+use App\Access\Sso\IdentLinkEffects;
 use Illuminate\Support\Facades\Schedule;
 
 // Geplante Aufgaben; im Betrieb ausgeführt vom Dienst «scheduler» (docker/compose.prod.yaml)
 
 // Löschfristen (#41, #42): täglich nachts
 Schedule::command('glossary:loeschfristen')->dailyAt('03:15')->withoutOverlapping();
+
+// Organisations-Admins mit Ident-Konto ruhen (#186): auch Konten, die schon vor dem Einschalten verknüpft waren
+Schedule::call(fn (): int => IdentLinkEffects::restAll())->dailyAt('04:12')->name('glossary-ident-admins')->withoutOverlapping();
 
 // Fehlgeschlagene Mail-Aufträge nach 30 Tagen entfernen (Löschkonzept)
 Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('03:30');

@@ -2,14 +2,19 @@
 
 namespace App\Access;
 
+use App\Access\Service\ResponsibleLostNotice;
 use App\Access\Sso\FederatedAccounts;
+use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\PlatformEventReceived;
+use EduKSX\Core\Federation\Events\IdentityLinkChanged;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Problem\ProblemException;
+use EduKSX\Core\Service\ServiceAccountResponsibleLost;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -28,10 +33,12 @@ final class IdentEvents
     {
         Federation::accountsUsing(new FederatedAccounts);
         // Eine Bestätigung bei Ident zählt nie als eigener zweiter Faktor (Auflage 119, Core #427): Das Glossary verlangt
-        // ihn immer selbst, auch wenn das Konto noch keinen eingerichtet hat.
+        // ihn immer selbst, auch wenn das Konto noch keinen eingerichtet hat. Mit den Rollen aus Ident gilt der dort belegte (#186).
         config(['eduksx.step_up.own_factor' => true]);
-        StepUp::ownFactorUsing(fn (): bool => true);
+        StepUp::ownFactorUsing(fn (): bool => ! IdentRoles::enabled());
         Federation::completeUsing(fn (Request $request, Identity $identity) => IdentLogin::complete($request, $identity));
+        Event::listen(IdentityLinkChanged::class, [IdentLinkEffects::class, 'handle']);
+        Event::listen(ServiceAccountResponsibleLost::class, [ResponsibleLostNotice::class, 'handle']);
         Event::listen('eduksx:'.IdentAccountEvents::USER_DISABLED, self::refuseWhileOff(...));
         Event::listen('eduksx:'.IdentAccountEvents::USER_DELETED, self::refuseWhileOff(...));
     }

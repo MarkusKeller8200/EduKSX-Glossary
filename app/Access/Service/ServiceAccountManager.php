@@ -184,7 +184,7 @@ final class ServiceAccountManager
     {
         $member = $this->organizations->membershipOf($user);
 
-        return $member !== null && $member->isAdmin() && $member->isActive() ? $member->organization_id : null;
+        return $member !== null && $this->organizations->isAdmin($user, $member->organization) ? $member->organization_id : null;
     }
 
     /**

@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Access\Sso\IdentRoles;
+use App\Models\User;
+use Closure;
+use EduKSX\Core\Access\IdentClaims;
+use EduKSX\Core\Auth\StepUp;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Rollen aus Ident je Anfrage bereitstellen (#186): Der Core prüft und erneuert das Token. Die Bestätigung mit dem zweiten
+ * Faktor zählt ab dem Zeitpunkt im Token, nicht ab einer eigenen Eingabe im Glossary.
+ */
+final class ResolveIdentRoles
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+        if (! $user instanceof User || ! IdentRoles::enabled()) {
+            return $next($request);
+        }
+        IdentClaims::resolve($request);
+        if (! Auth::check()) {
+            // Der Core hat die Sitzung beendet (anderes Konto oder andere Organisation im neuen Token)
+            return redirect('/anmelden')->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident ist nicht mehr gültig. Bitte neu anmelden.']);
+        }
+        if (IdentRoles::session()) {
+            $at = IdentRoles::secondFactorAt();
+            StepUp::forget($request);
+            if ($at !== null) {
+                $request->session()->put(StepUp::SESSION, $at);
+            }
+        }
+        $user->flushPermissions();
+        if ($request->is('admin', 'admin/*') && IdentRoles::hint($request) !== null) {
+            return redirect('/konto');   // dort steht, warum die Rechte fehlen, statt einer blossen Ablehnung (MX5)
+        }
+
+        return $next($request);
+    }
+}

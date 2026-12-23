@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Access\Sso;
+
+use App\Access\Audit;
+use App\Models\OrganizationMember;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\DormantAssignments;
+use EduKSX\Core\Federation\Events\IdentityLinkChanged;
+use EduKSX\Core\Federation\IdentAccounts;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Was beim Verknüpfen mit Ident im Glossary ruht (#186, MX5, MX6). Zuweisungen führt der Core ({@see DormantAssignments});
+ * den Organisations-Admin führt das Glossary in der Mitgliedschaft.
+ */
+final class IdentLinkEffects
+{
+    /** Die Aufgabe als Organisations-Admin ruht ab jetzt; Ziel ist das Konto, ohne Kennung aus Ident. */
+    public const DORMANT = 'organization.admin_dormant';
+
+    public static function handle(IdentityLinkChanged $event): void
+    {
+        if ($event->linked && IdentRoles::enabled() && IdentAccounts::isIdentIssuer($event->issuer)) {
+            self::rest([$event->accountId]);
+        }
+    }
+
+    /**
+     * Täglicher Lauf: auch Konten, die schon vor dem Einschalten der Rollen aus Ident verknüpft waren.
+     *
+     * @return int Anzahl neu ruhender Organisations-Admins
+     */
+    public static function restAll(): int
+    {
+        $issuer = IdentRoles::enabled() ? IdentAccounts::issuer() : null;
+
+        return $issuer === null ? 0 : self::rest(array_values(DB::table('identity_links')->where('issuer', $issuer)->pluck('account_id')->map(strval(...))->all()));
+    }
+
+    /**
+     * Nach dem Zurückspielen: Was seit der Sicherung laut Sicherheitsprotokoll ruht, ruht wieder, auch wenn die Verknüpfung
+     * inzwischen gelöst oder der Schalter aus ist (Auflage 131). Wurde jemand seither neu ernannt, bestätigt ein anderer erneut.
+     */
+    public static function restSince(CarbonImmutable $since): int
+    {
+        $accounts = DB::table('security_events')->where('action', self::DORMANT)->whereNotNull('target_id')
+            ->where('occurred_at', '>=', $since->utc()->toDateTimeString())->distinct()->pluck('target_id')->map(strval(...));
+
+        return self::rest(array_values($accounts->all()));
+    }
+
+    /**
+     * Einziger wirksamer Organisations-Admin? Dann zuerst die Nachfolge regeln, sonst könnte niemand mehr die
+     * Organisation verwalten.
+     */
+    public static function blocksLinking(User $user): ?string
+    {
+        if (! IdentRoles::enabled()) {
+            return null;
+        }
+        $member = OrganizationMember::query()->where('user_id', $user->id)->first();
+        if ($member === null || ! $member->isAdmin() || ! $member->isActive()
+            || OrganizationMember::query()->effectiveAdmins()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists()) {
+            return null;
+        }
+
+        return 'Sie sind der einzige Organisations-Admin Ihrer Organisation. Nach dem Verknüpfen ruht diese Aufgabe. Ernennen Sie zuerst ein anderes Mitglied oder löschen Sie die Organisation.';
+    }
+
+    /** @param  list<string>  $accounts */
+    private static function rest(array $accounts): int
+    {
+        $count = 0;
+        foreach (array_chunk($accounts, 500) as $chunk) {
+            $members = OrganizationMember::query()->with('user')->whereIn('user_id', $chunk)->where('role', OrganizationMember::ADMIN)->whereNull('admin_dormant_at')->get();
+            foreach ($members as $member) {
+                DB::transaction(function () use ($member): void {
+                    OrganizationMember::query()->whereKey($member->id)->update(['admin_dormant_at' => now()]);
+                    Audit::log(null, $member->user, self::DORMANT, ['organization_id' => $member->organization_id], 'ok', 'System');   // MX16
+                });
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+}

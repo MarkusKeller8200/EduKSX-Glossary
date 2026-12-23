@@ -32,7 +32,7 @@ class OrganizationAdminController extends Controller
         $organizations = Organization::query()->withCount([
             'members as mitglieder' => fn ($q) => $q->where('status', 'active'),
             'invitations as einladungen' => fn ($q) => $q->where('expires_at', '>', now()),
-        ])->with(['members' => fn ($q) => $q->where('role', 'admin')->where('status', 'active')->with('user:id,first_name,last_name,name')])
+        ])->with(['members' => fn ($q) => $q->effectiveAdmins()->with('user:id,first_name,last_name,name')])
             ->orderBy('name')->get()
             ->map(fn (Organization $o): array => [
                 'id' => $o->id,
@@ -70,7 +70,7 @@ class OrganizationAdminController extends Controller
                         'user_id' => $m->user_id,
                         'name' => $m->user->is_processing_restricted ? 'Bearbeitung eingeschränkt' : $m->user->name,
                         'email' => $m->user->is_processing_restricted ? '' : $m->user->email,
-                        'rolle' => $m->isAdmin() ? 'Organisations-Admin' : 'Mitglied',
+                        'rolle' => $m->roleLabel(),
                         'status' => $m->status,
                         'zweiter_faktor' => $m->user->hasTwoFactor(),
                         'seit' => $m->created_at?->toDateString(),

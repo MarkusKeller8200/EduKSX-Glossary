@@ -27,6 +27,11 @@
     <h1>Konto verknüpfen</h1>
     <p>Sie sind bei EduKSX-Ident angemeldet, aber noch mit keinem Konto im Glossary verknüpft. Bestätigen Sie einmal Ihr
         bestehendes Konto mit der E-Mail-Adresse und dem Passwort vom Glossary. Danach genügt die Anmeldung bei EduKSX-Ident.</p>
+    @if(\App\Access\Sso\IdentRoles::enabled())
+        <p>Danach gelten bei der Anmeldung mit EduKSX-Ident nur die Rollen von dort. Rechte, die Sie heute im Glossary haben,
+            ruhen und kommen nach dem Lösen nicht von selbst zurück. Sind Sie der einzige Organisations-Admin Ihrer
+            Organisation, melden Sie sich zuerst mit E-Mail und Passwort an und ernennen ein anderes Mitglied.</p>
+    @endif
     <form method="post" action="{{ $action }}">
         @csrf
         @if($errors->any())

@@ -45,7 +45,7 @@ class TwoFactorResetController extends Controller
         if ($user === null || ! $user->isActive() || ! $user->hasTwoFactor()) {
             return redirect('/anmelden');
         }
-        if ($user->needsTwoFactor()) {
+        if ($user->countsAsPrivileged()) {
             Audit::log($user, $user, 'mfa.reset_requested', ['reason' => 'erhöhte Rechte'], 'denied');
 
             throw ValidationException::withMessages(['code' => 'Für dieses Konto setzt die Administration den zweiten Faktor zurück (erhöhte Rechte).']);
@@ -118,7 +118,7 @@ class TwoFactorResetController extends Controller
     /** Link gilt nur, solange das Konto aktiv ist, keine erhöhten Rechte hat und den gleichen zweiten Faktor hat. */
     private function valid(User $user, string $hash): bool
     {
-        return $user->isActive() && $user->hasTwoFactor() && ! $user->needsTwoFactor()
+        return $user->isActive() && $user->hasTwoFactor() && ! $user->countsAsPrivileged()
             && hash_equals(self::fingerprint($user), $hash);
     }
 

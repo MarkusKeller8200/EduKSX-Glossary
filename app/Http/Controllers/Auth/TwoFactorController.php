@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\Audit;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
 use App\Glossary\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Mail\RecoveryCodesRenewed;
@@ -80,6 +81,7 @@ class TwoFactorController extends Controller
         $request->session()->forget('login.id');
         Auth::login($user);
         $request->session()->regenerate();
+        IdentRoles::signedInLocally($user);
         // Anmeldung mit zweitem Faktor zählt als erste Bestätigung (Step-up des Core; Claim der Rechte, #682 Auflage 74)
         StepUp::confirmed($request);
         IdentLogin::completed($request, $user);
@@ -101,7 +103,7 @@ class TwoFactorController extends Controller
         }
 
         return Inertia::render('account/two-factor', [
-            'pflicht' => $user->needsTwoFactor(),
+            'pflicht' => $user->needsTwoFactor() && ! IdentRoles::session($user),
             'eingerichtet' => $user->hasTwoFactor(),
             'schluessel' => $secret !== null ? trim(chunk_split($secret, 4, ' ')) : null,
             'uri' => $secret !== null ? Totp::uri($secret, $user->email) : null,
@@ -120,7 +122,9 @@ class TwoFactorController extends Controller
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht. Uhrzeit des Handys prüfen und den aktuellen Code eingeben.']);
         }
 
-        IdentLogin::dropClaims($request);   // ab jetzt gilt nur der eigene zweite Faktor (P23)
+        if (! IdentRoles::enabled()) {
+            IdentLogin::dropClaims($request);   // ab jetzt gilt nur der eigene zweite Faktor (P23)
+        }
         Audit::log($user, $user, 'mfa.enabled');
         // Hinweis per Mail (#351, ASVS 2.2.3)
         SecurityNotice::sendTo($user, SecurityNotice::TWO_FACTOR_ENABLED);

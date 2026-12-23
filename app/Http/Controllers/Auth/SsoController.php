@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Access\Audit;
 use App\Access\RoleManager;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
 use App\Access\Sso\MicrosoftLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -147,6 +148,7 @@ class SsoController extends Controller
         }
         Auth::login($user);
         $request->session()->regenerate();
+        IdentRoles::signedInLocally($user);
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();
 
         return $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect('/');

@@ -2,6 +2,8 @@
 
 namespace App\Access;
 
+use App\Access\Sso\IdentRoles;
+use App\Access\Sso\IdentSessions;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
@@ -11,6 +13,7 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 /**
  * Konten sperren, entsperren und den zweiten Faktor zurücksetzen (#37, docs/KONZEPT-BENUTZER.md 5.3 und 5.4).
@@ -188,7 +191,7 @@ final class AccountManager
     public function endSessions(User $user): void
     {
         if (config('session.driver') === 'database') {
-            DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+            IdentSessions::end((string) $user->id);
         }
         $user->forceFill(['remember_token' => null])->save();
     }
@@ -237,6 +240,10 @@ final class AccountManager
         if ($target->isDeveloper() && ! $actor->isDeveloper()) {
             throw new AccessDenied('Developer-Konten verwaltet nur ein Developer oder der Serverbefehl.');
         }
+        // Rechte aus Ident sind ohne Sitzung der Person nicht bekannt: Es gilt der strengere Weg (#186, MX14, Auflage 129)
+        if (IdentRoles::linked($target) && ! $actor->isDeveloper()) {
+            throw new AccessDenied('Dieses Konto ist mit EduKSX-Ident verknüpft. Verwalten kann es hier nur, wer auch zum Plattformbetrieb gehört, oder der Serverbefehl.');
+        }
         if (array_diff($target->permissions(), $actor->permissions()) !== []) {
             throw new AccessDenied('Das Konto hat Rechte ausserhalb der eigenen Befugnis.');
         }
@@ -263,10 +270,14 @@ final class AccountManager
     /** Schutzregel: Es bleibt immer ein anderes aktives Konto, das verwalten kann. */
     private function assertNotLast(User $target, string $verb): void
     {
-        if ($target->isDeveloper() && ! $this->othersActive(fn (User $u): bool => $u->isDeveloper(), $target)) {
+        // nur, was ohne Ident gilt: Ob andere über Ident verwalten können, ist ohne deren Sitzung nicht bekannt (#186)
+        $core = CoreAccess::active();
+        $developer = fn (User $u): bool => $core ? CoreAccess::isLocalOperator($u) : $u->isDeveloper();
+        $manages = fn (User $u): bool => $core ? in_array('manage-users', CoreAccess::localPermissionsOf($u), true) : $u->hasPermission('manage-users');
+        if ($developer($target) && ! $this->othersActive($developer, $target)) {
             throw new AccessDenied("Das letzte aktive Developer-Konto kann nicht {$verb} werden.");
         }
-        if ($target->hasPermission('manage-users') && ! $this->othersActive(fn (User $u): bool => $u->hasPermission('manage-users'), $target)) {
+        if ($manages($target) && ! $this->othersActive($manages, $target)) {
             throw new AccessDenied("Das letzte aktive Konto mit «Benutzer und Rollen verwalten» kann nicht {$verb} werden.");
         }
     }
@@ -274,6 +285,12 @@ final class AccountManager
     /** @param  callable(User): bool  $match */
     private function othersActive(callable $match, User $except): bool
     {
+        if (CoreAccess::active()) {
+            $holders = DB::table('access_platform_assignments')->select('subject')->union(DB::table('access_assignments')->select('subject'))->pluck('subject')->all();
+
+            return User::query()->whereIn('id', array_filter($holders, Str::isUuid(...)))->where('id', '!=', $except->id)->where('status', 'active')
+                ->get()->contains(fn (User $u): bool => $match($u));
+        }
         $ids = DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')
             ->whereIn('roles.key', [Role::DEVELOPER])
             ->orWhereIn('user_roles.role_id', DB::table('role_permissions')->where('permission', 'manage-users')->select('role_id'))

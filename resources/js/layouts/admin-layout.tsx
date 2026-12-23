@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import IdentNotice from '@/components/ident-notice';
 import ConfirmHost from '@/components/confirm-dialog';
 import CookieNotice from '@/components/cookie-notice';
 import UpdateNotice from '@/components/update-notice';
@@ -66,6 +67,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     pageWidthClass(view, 'max-w-6xl', component),
                 )}
             >
+                <IdentNotice />
                 {flash.status ? (
                     <Alert className="mb-6" role="status">
                         <AlertDescription>{flash.status}</AlertDescription>

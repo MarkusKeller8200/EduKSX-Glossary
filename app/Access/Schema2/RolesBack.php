@@ -133,7 +133,7 @@ final class RolesBack
                 }
             }
             $org = DB::table('organization_members')->where('user_id', $user->id)->where('status', 'active')
-                ->where('role', 'admin')->value('organization_id');
+                ->where('role', 'admin')->whereNull('admin_dormant_at')->value('organization_id');
             if ($org !== null) {
                 foreach (LocalClaim::forAccount(strtolower((string) $org), (string) $user->id)->entriesAt($now) as $entry) {
                     $organization[] = $entry->role;

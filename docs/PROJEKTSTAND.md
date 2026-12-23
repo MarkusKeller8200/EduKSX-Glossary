@@ -7,7 +7,10 @@
 > Release 0.23.0 nach Freigabe. Einzelheiten in docs/UEBERGABE.md «0.23.0 – Meilenstein 29».
 >
 > 2026-12-22: Anmeldung mit EduKSX-Ident für bestehende Konten und Abmelden über Ident gebaut (#185, #202, #342), ab Werk
-> aus, im Test. Neue Konten, Rollen und Zugriffstoken warten auf das Rollenmodell und Ident, siehe docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md.
+> aus, im Test. Zugriffstoken folgen mit Etappe 4, siehe docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md.
+>
+> 2026-12-23: Rollen und zweiter Faktor aus EduKSX-Ident gebaut (#185, #186, Etappe 2 Pakete A und D), ab Werk aus, im Test.
+> Neue Konten (C) und Organisationen (B) folgen, siehe docs/plan/PLAN-185-ETAPPE-2-2026-12.md.
 >
 > Davor: siehe docs/UEBERGABE.md (neueste Einträge oben; ältere gelegentlich nach PROJEKTSTAND-ARCHIV.md verschieben)
 

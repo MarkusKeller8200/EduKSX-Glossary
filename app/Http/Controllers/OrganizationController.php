@@ -30,8 +30,6 @@ use InvalidArgumentException;
  */
 class OrganizationController extends Controller
 {
-    private const ROLLEN = [OrganizationMember::ADMIN => 'Organisations-Admin', OrganizationMember::MEMBER => 'Mitglied'];
-
     public function __construct(private readonly OrganizationService $organizations) {}
 
     public function show(Request $request): Response
@@ -39,7 +37,7 @@ class OrganizationController extends Controller
         $user = $this->currentUser($request);
         $member = $this->organizations->membershipOf($user);
         $organization = $member?->organization;
-        $admin = $member !== null && $member->isAdmin() && $member->isActive();
+        $admin = $member !== null && $this->organizations->isAdmin($user, $member->organization);
 
         $props = [
             'organisation' => null,
@@ -78,9 +76,11 @@ class OrganizationController extends Controller
 
         $props['organisation'] = [
             'name' => $organization->name,
-            'rolle' => self::ROLLEN[$member->role] ?? $member->role,
+            'rolle' => $member->roleLabel(),
             'gesperrt' => ! $member->isActive(),
             'admin' => $admin,
+            // ruhender Organisations-Admin ohne weitere Mitglieder: Der Austritt löscht die Organisation (#186)
+            'austritt_loescht' => $this->organizations->leavingDissolves($member),
             'zwei_faktor' => $user->hasTwoFactor(),
             'gegruendet' => $organization->created_at?->toDateString(),
             // RO14 SG6: Kennzeichen und Sperre durch die Plattform
@@ -114,14 +114,14 @@ class OrganizationController extends Controller
                 'name' => $m->user->name,
                 // E-Mail und Status nur für Organisations-Admins
                 'email' => $admin ? $m->user->email : null,
-                'rolle' => self::ROLLEN[$m->role] ?? $m->role,
+                'rolle' => $m->roleLabel(),
                 'admin' => $m->isAdmin(),
                 'gesperrt' => ! $m->isActive(),
                 'ich' => $m->user_id === $user->id,
                 'seit' => $m->created_at?->toDateString(),
                 // Zweiten Faktor löschen (#404): nur einfache Mitglieder ohne weitere Rechte, die einen haben
                 'zweiter_faktor_loeschbar' => $admin && ! $m->isAdmin() && $m->user_id !== $user->id
-                    && $m->user->hasTwoFactor() && ! $m->user->needsTwoFactor(),
+                    && $m->user->hasTwoFactor() && ! $m->user->countsAsPrivileged(),
             ])->all();
         $props['anpassungen'] = OrganizationTermOverride::query()->where('organization_id', $organization->id)->with('term')->get()
             ->map(fn (OrganizationTermOverride $o): array => [

@@ -7,6 +7,7 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
 use App\Access\RoleManager;
+use App\Access\Sso\IdentRoles;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
 use App\Glossary\TwoFactor;
@@ -97,7 +98,7 @@ final class OrganizationService
     {
         $member = $this->membershipOf($user);
 
-        return $member !== null && $member->organization_id === $organization->id && $member->isAdmin() && $member->isActive();
+        return $member !== null && $member->organization_id === $organization->id && $member->isAdmin() && $member->isActive() && ! IdentRoles::linked($user);
     }
 
     public function create(User $actor, string $name): Organization
@@ -138,6 +139,9 @@ final class OrganizationService
      */
     public function foundingBlockedReason(User $user): ?string
     {
+        if (IdentRoles::linked($user)) {
+            return 'Ihr Konto ist mit EduKSX-Ident verknüpft. Ihre Organisation legt dort die Verwaltung an.';
+        }
         if (Organization::query()->where('created_by_id', $user->id)->exists()) {
             return 'Ein Konto gründet höchstens eine Organisation.';
         }
@@ -371,7 +375,7 @@ final class OrganizationService
     /** @return list<User> aktive Konten der aktiven Organisations-Admins */
     private function activeAdmins(Organization $organization): array
     {
-        return array_values($organization->members()->where('role', OrganizationMember::ADMIN)->where('status', 'active')->with('user')->get()
+        return array_values($organization->members()->effectiveAdmins()->with('user')->get()
             ->map(fn (OrganizationMember $m): User => $m->user)->filter(fn (User $u): bool => $u->isActive())->all());
     }
 
@@ -601,7 +605,7 @@ final class OrganizationService
             if ($member->isAdmin()) {
                 throw new AccessDenied('Den zweiten Faktor von Organisations-Admins setzt die Administration zurück.');
             }
-            if ($target->needsTwoFactor()) {
+            if ($target->countsAsPrivileged()) {
                 throw new AccessDenied('Dieses Konto braucht den zweiten Faktor für weitere Rechte – zurücksetzen nur über die Administration.');
             }
             if (! $target->hasTwoFactor()) {
@@ -634,6 +638,9 @@ final class OrganizationService
     {
         $this->guard($actor, $member->user, $admin ? 'organization.admin_granted' : 'organization.admin_revoked', function () use ($actor, $member, $admin): void {
             $this->requireAdmin($actor, $member->organization);
+            if ($admin && IdentRoles::linked($member->user)) {
+                throw new AccessDenied('Dieses Konto ist mit EduKSX-Ident verknüpft und kann hier nicht Organisations-Admin werden.');
+            }
             if ($admin && ! $member->isActive()) {
                 throw new AccessDenied('Gesperrte Mitglieder können nicht Organisations-Admin werden.');
             }
@@ -642,10 +649,10 @@ final class OrganizationService
             }
         }, ['organization_id' => $member->organization_id]);
 
-        if ($admin === $member->isAdmin()) {
+        if ($admin === $member->isAdmin() && ! $member->isDormantAdmin()) {
             return;
         }
-        $member->forceFill(['role' => $admin ? OrganizationMember::ADMIN : OrganizationMember::MEMBER])->save();
+        $member->forceFill(['role' => $admin ? OrganizationMember::ADMIN : OrganizationMember::MEMBER, 'admin_dormant_at' => null])->save();
         $admin ? $this->grantRole($member) : $this->revokeRole($member);
     }
 
@@ -664,7 +671,19 @@ final class OrganizationService
                     : 'Als einziges Mitglied die Organisation löschen statt austreten.');
             }
         }, ['organization_id' => $member->organization_id]);
+        if ($this->leavingDissolves($member)) {
+            Audit::log($user, null, 'organization.deleted', ['organization_id' => $member->organization_id]);
+            $this->dissolve($member->organization);
+
+            return;
+        }
         $this->drop($member);
+    }
+
+    /** Ein ruhender Organisations-Admin ohne weitere Mitglieder nimmt die Organisation mit: Niemand könnte sie mehr löschen (#186). */
+    public function leavingDissolves(OrganizationMember $member): bool
+    {
+        return $member->isDormantAdmin() && ! OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists();
     }
 
     /**
@@ -709,9 +728,21 @@ final class OrganizationService
             return;
         }
         $service = app(self::class);
+        if ($service->leavingDissolves($member)) {
+            $service->dissolve($member->organization);
+
+            return;
+        }
         if ($member->isAdmin() && ! $service->otherAdminRemains($member)) {
-            $successor = OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)
-                ->orderByRaw("case when status = 'active' then 0 else 1 end")->orderBy('created_at')->orderBy('id')->first();
+            $others = OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->with('user')
+                ->orderByRaw("case when status = 'active' then 0 else 1 end")->orderBy('created_at')->orderBy('id')->get();
+            // ein mit Ident verknüpftes Konto oder ein ruhender Organisations-Admin rückt nicht nach (#186, MX6)
+            $successor = $others->first(fn (OrganizationMember $m): bool => ! $m->isDormantAdmin() && ! IdentRoles::linked($m->user));
+            if ($successor === null && $others->isNotEmpty()) {
+                $member->delete();   // die Systemseite nennt Organisationen ohne wirksamen Admin
+
+                return;
+            }
             if ($successor === null) {
                 $service->dissolve($member->organization);
 
@@ -896,7 +927,7 @@ final class OrganizationService
         if (! $actor->isActive() || ! $actor->hasPermission('manage-users')) {
             throw new AccessDenied('Das darf nur die Rechteverwaltung der Plattform (Recht «Benutzer und Rollen verwalten»).');
         }
-        if (! $actor->hasTwoFactor()) {
+        if (! CoreAccess::hasFactor($actor)) {
             throw new AccessDenied('Dafür zuerst den zweiten Faktor einrichten.');
         }
     }
@@ -972,6 +1003,9 @@ final class OrganizationService
                 $member = OrganizationMember::query()->create([
                     'organization_id' => $organization->id, 'user_id' => $by->id, 'role' => MemberRole::Admin->value, 'status' => MemberStatus::Active->value,
                 ]);
+                if (IdentRoles::linked($by)) {
+                    $member->forceFill(['admin_dormant_at' => now()])->save();
+                }
                 $this->grantRole($member);
             }
         });
@@ -1002,8 +1036,7 @@ final class OrganizationService
 
     private function otherAdminRemains(OrganizationMember $member): bool
     {
-        return OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)
-            ->where('role', OrganizationMember::ADMIN)->where('status', 'active')->exists();
+        return OrganizationMember::query()->effectiveAdmins()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists();
     }
 
     private function requireAdmin(User $actor, Organization $organization): void

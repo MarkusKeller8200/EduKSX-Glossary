@@ -11,6 +11,7 @@ use App\Http\Middleware\NoIndexUnlessPublic;
 use App\Http\Middleware\NoStoreWhenAuthenticated;
 use App\Http\Middleware\RedirectFormerHost;
 use App\Http\Middleware\RequirePrivacyAcknowledgement;
+use App\Http\Middleware\ResolveIdentRoles;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Http\Middleware\SessionTimeout;
 use EduKSX\Core\Http\Problem;
@@ -57,6 +58,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // 8 Std. sonst, absolut 12 Std.
             SessionTimeout::class,
             EnsureAccountActive::class,
+            // Rollen aus EduKSX-Ident (#186), nur mit GLOSSARY_IDENT_ROLLEN
+            ResolveIdentRoles::class,
             RequirePrivacyAcknowledgement::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

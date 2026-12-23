@@ -55,6 +55,8 @@ final class DataModel
         'roles' => 'Rollen',
         'access_states' => 'Rollenmodell aus Core: Sicherheitsversion je Organisation',
         'access_state_entries' => 'Rollenmodell aus Core: Sperren und Entzüge (nur Kennungen)',
+        'access_rest_register' => 'Rollenmodell aus Core: Stand des Ruheregisters (ohne Konten)',
+        'access_ident_transitions' => 'Rollenmodell aus Core: Organisationen im Übergang zu EduKSX-Ident',
         'access_assignments' => 'Rollenmodell aus Core: Zuweisungen in einer Organisation',
         'access_mappings' => 'Rollenmodell aus Core: Versionen der Zuordnung je Organisation',
         'access_manifest_releases' => 'Rollenmodell aus Core: freigegebener Stand der Rechte je Organisation',

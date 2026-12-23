@@ -26,6 +26,8 @@ type Organisation = {
     rolle: string;
     gesperrt: boolean;
     admin: boolean;
+    /** ruhender Organisations-Admin ohne weitere Mitglieder (#186) */
+    austritt_loescht: boolean;
     zwei_faktor: boolean;
     gegruendet: string | null;
     /** RO14 SG6: durch die Plattform verifiziert bzw. gesperrt */
@@ -234,7 +236,7 @@ export default function OrganizationShow(props: Props) {
                             domain={org.domain}
                         />
                     ) : null}
-                    <Austreten />
+                    <Austreten loescht={org.austritt_loescht} />
                 </>
             )}
             {props.verlauf ? <HistoryPanel eintraege={props.verlauf} /> : null}
@@ -1089,10 +1091,12 @@ function Verwaltung({
     );
 }
 
-function Austreten() {
+function Austreten({ loescht }: { loescht: boolean }) {
     const austreten = async () => {
         const ok = await confirmAction(
-            'Organisation verlassen? Sie sehen danach die gemeinsame Darstellung.',
+            loescht
+                ? 'Organisation verlassen? Sie sind das einzige Mitglied, die Organisation wird damit gelöscht.'
+                : 'Organisation verlassen? Sie sehen danach die gemeinsame Darstellung.',
             { confirmLabel: 'Austreten', destructive: true },
         );
         if (ok) {
@@ -1103,8 +1107,9 @@ function Austreten() {
     return (
         <Abschnitt titel="Austreten">
             <p className="text-sm text-muted-foreground">
-                Der letzte Organisations-Admin kann erst austreten, wenn ein
-                anderes Mitglied Admin ist.
+                {loescht
+                    ? 'Ihre Aufgabe als Organisations-Admin ruht, und Sie sind das einzige Mitglied. Mit dem Austritt wird die Organisation gelöscht.'
+                    : 'Der letzte Organisations-Admin kann erst austreten, wenn ein anderes Mitglied Admin ist.'}
             </p>
             <Button variant="outline" className="mt-2" onClick={austreten}>
                 Organisation verlassen

@@ -91,6 +91,8 @@ class UserController extends Controller
         'rights.refused' => 'Grundrecht abgeschaltet, abgewiesen',
         'rights.limit_exceeded' => 'Tagesgrenze überschritten',
         'organization.admin_granted' => 'Organisations-Admin vergeben',
+        'organization.admin_dormant' => 'Organisations-Admin ruht (EduKSX-Ident)',
+        'auth.local_login_linked' => 'Mit Passwort angemeldet (mit EduKSX-Ident verknüpft)',
         'organization.admin_revoked' => 'Organisations-Admin entzogen',
         'organization.member_blocked' => 'In der Organisation gesperrt',
         'organization.member_unblocked' => 'In der Organisation entsperrt',
@@ -155,7 +157,7 @@ class UserController extends Controller
                 $out[$m->user_id] = [
                     'id' => $m->organization->id,
                     'name' => $m->organization->name,
-                    'rolle' => $m->isAdmin() ? 'Organisations-Admin' : 'Mitglied',
+                    'rolle' => $m->roleLabel(),
                 ];
             });
 

@@ -56,7 +56,10 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         $user = self::user($account);
 
         // während einer Einschränkung der Bearbeitung entsteht keine neue Verknüpfung (gleiche Rechenzeit, gleicher Text)
-        return Hash::check($password, $user->password) && $user->has_password && ! $user->is_processing_restricted;
+        // Wer die Organisation als einzige Person verwaltet, regelt zuerst die Nachfolge (#186); wie alles hier ohne eigene
+        // Meldung, sonst verriete die Antwort etwas über das Konto (Core-Auflage P7). Die Seite nennt den Fall allgemein.
+        return Hash::check($password, $user->password) && $user->has_password && ! $user->is_processing_restricted
+            && ! (request()->routeIs('eduksx.federation.link.confirm') && IdentLinkEffects::blocksLinking($user) !== null);
     }
 
     public function verifySecondFactor(Authenticatable $account, #[\SensitiveParameter] string $code): bool
@@ -80,19 +83,27 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         if ($confirmed) {
             SecurityNotice::sendTo($user, SecurityNotice::IDENT_LINKED);
         }
-        if ($user->hasTwoFactor() && ! $confirmed) {
+        $roles = IdentRoles::enabled();
+        // mit Rollen aus Ident gilt der dort belegte zweite Faktor (MX4); wer hier schon angemeldet ist, hat den eigenen gezeigt
+        $proven = $confirmed || ($roles && ($identity->providerFactor || Auth::id() === $user->id));
+        if ($user->hasTwoFactor() && ! $proven) {
             $request->session()->put('login.id', $user->id);
             IdentLogin::awaitSecondFactor($request);
 
             return redirect('/anmelden/code');
         }
         Auth::login($user);
-        if ($user->hasTwoFactor()) {
+        if ($user->hasTwoFactor() && ! $roles) {
             StepUp::confirmed($request);
         }
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
-        return redirect()->intended($user->needsTwoFactor() ? '/admin' : '/');
+        if ($confirmed && $roles) {
+            // Zum Bestätigen lag kein Token vor: einmal zurück zu Ident, wo die Sitzung offen ist, damit dessen Rollen gelten
+            return redirect()->route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]);
+        }
+
+        return redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');
     }
 
     public function lock(string $accountId): void

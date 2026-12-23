@@ -7,6 +7,7 @@ use App\Models\User;
 use EduKSX\Core\Data\DataClass;
 use EduKSX\Core\Data\DataClasses as CoreDataClasses;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Alle Daten einer Person (DB-Standard B8, #312): findet über den Personenbezug (Spalten, die auf ein Konto verweisen)
@@ -24,7 +25,7 @@ final class PersonalData
     public const OTHER = 'andere Person';
 
     /** Spaltennamen, die auf ein Konto verweisen. */
-    private const REFERENCE = '/^(user_id|actor_id|author_id|target_user_id|responsible_user_id)$|_by_id$/';
+    private const REFERENCE = '/^(user_id|actor_id|author_id|target_user_id|responsible_user_id|responsible_proposed_id)$|_by_id$/';
 
     /**
      * Tabellen mit eigener Auswahl: Im Sicherheitsprotokoll des Core steht das Ziel als Art und ID (`target_type`,
@@ -77,6 +78,13 @@ final class PersonalData
         // Verknüpfungen mit EduKSX-Ident (#185): Core nennt den Verweis `account_id`
         $tables['identity_links'] = $this->rows('identity_links', DB::table('identity_links')->where('account_id', (string) $user->id)->get()->all(), $user);
         $tables['identity_link_blocks'] = $this->rows('identity_link_blocks', DB::table('identity_link_blocks')->where('account_id', (string) $user->id)->get()->all(), $user);
+        // Zuweisungen aus dem Rollenmodell des Core, auch ruhende (#186, MX6): Der Core nennt den Verweis `subject`
+        foreach (['access_assignments', 'access_platform_assignments'] as $table) {
+            if (Schema::hasTable($table)) {
+                $tables[$table] = $this->rows($table, DB::table($table)->where('subject', (string) $user->id)->get()->all(), $user,
+                    ['substitute_for', 'requested_by_id', 'decided_by_id', 'ended_by_id', 'sighted_by_id', 'created_by_id', 'updated_by_id']);
+            }
+        }
         $ident = IdentLogin::references($user);
         $tables = array_filter($tables, fn (array $t): bool => $t['rows'] !== []);
         ksort($tables);

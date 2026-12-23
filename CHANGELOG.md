@@ -19,6 +19,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   EduKSX-Ident. Die Benutzerverwaltung kann eine Verknüpfung lösen und eine neue für 7 Tage freigeben, bestätigt mit dem
   eigenen zweiten Faktor; die Person erhält eine E-Mail. **Zwei Migrationen.** Vor dem Ausrollen prüfen, ob Konten mehrere
   Verknüpfungen haben, und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`.
+- **Rollen und zweiter Faktor aus EduKSX-Ident (#185, #186):** Wer sich über EduKSX-Ident anmeldet, hat im Glossary die
+  dort vergebenen Rollen und bestätigt heikle Schritte auch dort. Mit Passwort angemeldet hat ein verknüpftes Konto nur die
+  Grundrechte; ein Hinweis nennt den Grund. Bisherige Rollen im Glossary ruhen nach dem Verknüpfen, auch jene als
+  Organisations-Admin, und kommen nach dem Lösen erst mit einer Bestätigung zurück. Ab Werk aus (`GLOSSARY_IDENT_ROLLEN`),
+  Ablauf in `DEPLOY.md`. **Vier Migrationen** ergänzen leere Tabellen und Spalten.
 - **Alle Sitzungen beenden (#774):** Im Notfall meldet der Betrieb mit `glossary:sitzungen-beenden` alle Personen auf
   einmal ab und macht offene Links zum Zurücksetzen des Passworts ungültig. Der Befehl zeigt zuerst nur die Anzahl und
   schreibt weder Namen noch Adressen in Ausgabe oder Protokoll.
