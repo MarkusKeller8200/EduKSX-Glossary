@@ -92,7 +92,7 @@ final class CoreBackup
             foreach (array_chunk($ids, self::CHUNK) as $chunk) {
                 foreach (DB::table(Federation::TABLE)->where('issuer', rtrim(trim($issuer), '/'))->whereIn('subject', $chunk)->get(['account_id', 'linked_at']) as $link) {
                     // vor der Löschung in Ident gelöst: Die Meldung galt nicht mehr für dieses Konto
-                    if (self::dissolved((string) $link->account_id, (string) $link->linked_at)) {
+                    if (self::dissolved((string) $link->account_id, CarbonImmutable::parse((string) $link->linked_at))) {
                         self::$held[] = (string) $link->account_id;
                     } else {
                         $userIds[] = (string) $link->account_id;
@@ -201,7 +201,7 @@ final class CoreBackup
         self::$review = array_values(array_unique([...self::$review, ...$ambiguous]));
 
         $links = DB::table(Federation::TABLE)->whereNotIn('account_id', $ambiguous)->get(['id', 'account_id', 'linked_at'])
-            ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, max((string) $link->linked_at, $since->utc()->toDateTimeString())));
+            ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, CarbonImmutable::parse((string) $link->linked_at)->max($since)));   // `linked_at` steht in der Zeitzone der Anwendung
         foreach ($links as $link) {
             DB::table(Federation::TABLE)->where('id', $link->id)->delete();
         }
@@ -227,9 +227,9 @@ final class CoreBackup
      * Wurde diese Verknüpfung laut Sicherheitsprotokoll gelöst (`identity.unlinked` nach dem Verknüpfen)? Das Protokoll
      * bleibt beim Zurückspielen auf dem laufenden Stand, die Verknüpfungen kommen aus der Sicherung.
      */
-    private static function dissolved(string $accountId, string $since): bool
+    private static function dissolved(string $accountId, CarbonImmutable $since): bool
     {
-        return self::linkEvents(CarbonImmutable::parse($since, 'UTC'))->where('action', 'identity.unlinked')->where('target_id', $accountId)->pluck('details')
+        return self::linkEvents($since)->where('action', 'identity.unlinked')->where('target_id', $accountId)->pluck('details')
             ->contains(fn ($details): bool => str_contains((string) $details, '"'.IdentLogin::PROVIDER.'"'));
     }
 

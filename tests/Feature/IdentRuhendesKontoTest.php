@@ -317,7 +317,6 @@ final class IdentRuhendesKontoTest extends TestCase
         config(['glossary.registration_open' => true]);
         $user = $this->fromIdent();
         $user->forceFill(['inactivity_notice_sent_at' => now()])->save();
-        DB::table(Federation::TABLE)->update(['linked_at' => now()->subWeek()]);
         $links = DB::table(Federation::TABLE)->get()->map(fn (object $row): array => (array) $row)->all();
         $since = CarbonImmutable::now();
         $this->travel(1)->minutes();
