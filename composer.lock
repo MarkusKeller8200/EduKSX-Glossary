@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "36f79a930fb64fa722d080f282aaaf8c",
+    "content-hash": "8edef4577e6d93eba8b9c9a306eb000a",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.11.0-beta.5",
+            "version": "v0.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "dbb5a56f58b04d5da828580e16e6b31a5a5f9f85"
+                "reference": "8fefb1a34b1e657feadff9baecff496d421ac12f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/dbb5a56f58b04d5da828580e16e6b31a5a5f9f85",
-                "reference": "dbb5a56f58b04d5da828580e16e6b31a5a5f9f85",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/8fefb1a34b1e657feadff9baecff496d421ac12f",
+                "reference": "8fefb1a34b1e657feadff9baecff496d421ac12f",
                 "shasum": ""
             },
             "require": {
@@ -517,7 +517,7 @@
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
             "support": {
                 "issues": "https://github.com/MarkusKeller8200/EduKSX-Core/issues",
-                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.11.0-beta.5"
+                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.11.0"
             },
             "funding": [
                 {
@@ -529,7 +529,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-23T00:09:42+00:00"
+            "time": "2026-12-23T01:50:49+00:00"
         },
         {
             "name": "egulias/email-validator",
@@ -10069,9 +10069,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "eduksx/core": 10
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
