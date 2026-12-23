@@ -32,6 +32,12 @@ trait WithIdentRoles
     {
         CoreAccess::refresh();
         $this->setUpIdent();
+        if (DB::getDriverName() === 'pgsql') {
+            // Beim Start vermerkt die Anwendung den eingeschalteten Schalter ausserhalb der Testtransaktion (CoreAccess::remember).
+            // Unter SQLite gibt es dann noch keine Tabellen; hier wäre der Vermerk für alle weiteren Tests gespeichert.
+            $this->forgetSwitch();
+            $this->beforeApplicationDestroyed($this->forgetSwitch(...));   // nach dem Zurückrollen, also endgültig
+        }
         CoreAccess::boot();
         $this->ident->mfa = true;
         $this->synced(AccessState::PLATFORM);
@@ -44,6 +50,13 @@ trait WithIdentRoles
         AccessAdmin::using(null);
         AccessAudit::using(null);
         $this->tearDownIdent();
+    }
+
+    private function forgetSwitch(): void
+    {
+        DB::table('security_events')->delete();
+        DB::table('settings')->where('key', 'like', 'access.core%')->delete();
+        CoreAccess::refresh();
     }
 
     /** Sperrstand von Ident als eben abgeglichen eintragen. */
