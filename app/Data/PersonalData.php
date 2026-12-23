@@ -77,7 +77,7 @@ final class PersonalData
         $tables['security_events'] = $this->securityEvents($user);
         // Verknüpfungen mit EduKSX-Ident (#185): Core nennt den Verweis `account_id`
         $tables['identity_links'] = $this->rows('identity_links', DB::table('identity_links')->where('account_id', (string) $user->id)->get()->all(), $user);
-        $tables['identity_link_blocks'] = $this->rows('identity_link_blocks', DB::table('identity_link_blocks')->where('account_id', (string) $user->id)->get()->all(), $user);
+        $tables['identity_link_blocks'] = $this->rows('identity_link_blocks', DB::table('identity_link_blocks')->where('account_id', (string) $user->id)->get()->all(), $user, ['triggered_by_ids']);
         $tables['ident_reconciliation_marks'] = $this->rows('ident_reconciliation_marks', DB::table('ident_reconciliation_marks')->where('account_id', (string) $user->id)->get()->all(), $user);
         // Zuweisungen aus dem Rollenmodell des Core, auch ruhende (#186, MX6): Der Core nennt den Verweis `subject`
         foreach (['access_assignments', 'access_platform_assignments'] as $table) {

@@ -54,6 +54,24 @@ final class IdentRollenTest extends TestCase
     }
 
     /** MX2, MX4: nie die lokale Rolle, auch nicht ohne Rolle im Token oder ohne Token. */
+    public function test_token_mit_name_und_adresse_bleibt_nicht_fuer_das_abmelden(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->assertIsString(IdentClaims::take(request())['id_token'] ?? null, 'ohne Angaben zur Person bleibt es für das Abmelden');
+
+        $this->post('/abmelden');
+        $this->freshRequest();
+        $this->ident->extraClaims = ['email' => 'lea@schule.example', 'email_verified' => true, 'given_name' => 'Lea', 'family_name' => 'Muster'];
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->assertAuthenticatedAs($user);
+
+        $state = IdentClaims::take(request());
+        $this->assertNotNull($state);
+        $this->assertNull($state['id_token'] ?? null);
+    }
+
     public function test_ueber_ident_gilt_nie_eine_lokale_rolle(): void
     {
         $user = $this->person(twoFactor: true);

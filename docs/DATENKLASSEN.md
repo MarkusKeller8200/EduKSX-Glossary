@@ -91,6 +91,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `ended_by_id` | personenbezogen |
 | `ended_at` | intern |
 | `reviewed_at` | intern |
+| `resumed_at` | intern |
 | `review_reported_at` | intern |
 | `dormant_at` | intern |
 | `dormant_reason` | intern |
@@ -182,6 +183,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `ended_by_id` | personenbezogen |
 | `ended_at` | intern |
 | `reviewed_at` | intern |
+| `resumed_at` | intern |
 | `review_reported_at` | intern |
 | `tier` | intern |
 | `sighted_at` | intern |
@@ -1041,6 +1043,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `issuer` | intern |
 | `blocked_at` | intern |
 | `released_until` | intern |
+| `triggered_by_ids` | personenbezogen |
 | `unclear_since` | intern |
 
 ## `identity_links`
