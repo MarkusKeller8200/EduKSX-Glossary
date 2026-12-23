@@ -14,8 +14,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       einer Authenticator-App.
     - Etappe 2 (neue Konten, Rollen, #185, #186): Plan `docs/plan/PLAN-185-ETAPPE-2-2026-12.md` (freigegeben). Pakete A und D
       (Rollen und zweiter Faktor aus Ident, `GLOSSARY_IDENT_ROLLEN`, ab Werk aus, PR #816): Im Test. Pakete C (neue Konten)
-      und B (Organisationen): Im Test (PR #818). Restpunkte: #819 bis #822, #826 (Name und Adresse erst nach
-      der Hinweisseite; bis dahin nur test, und erst mit einem Core, der das ID-Token mit diesen Angaben nicht aufbewahrt). Der Abgleich mit Ident
+      und B (Organisationen): Im Test (PR #818). Restpunkte: #819 bis #822, #828 (Verknüpfung lösen beim Zurücksetzen des zweiten Faktors), #826 (Name und Adresse erst nach
+      der Hinweisseite, freigegeben für 0.25.0, nach EduKSX-Core #489; bis dahin nur test). Der Abgleich mit Ident
       (#820, Plan Abschnitt 11) ist im Glossary vorbereitet und findet verpasste Austritte und Löschungen erst nach EduKSX-Architektur #363: Offen,
       vor prod Pflicht. Vor dem Einschalten: Rollenmodell auf test (#682),
       Schritte in `DEPLOY.md` «Rollen aus EduKSX-Ident einschalten».

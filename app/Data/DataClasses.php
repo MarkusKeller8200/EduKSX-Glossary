@@ -85,6 +85,7 @@ final class DataClasses
             'ended_by_id' => DataClass::Personal,
             'ended_at' => DataClass::Internal,
             'reviewed_at' => DataClass::Internal,
+            'resumed_at' => DataClass::Internal,
             'review_reported_at' => DataClass::Internal,
             'dormant_at' => DataClass::Internal,
             'dormant_reason' => DataClass::Internal,
@@ -164,6 +165,7 @@ final class DataClasses
             'ended_by_id' => DataClass::Personal,
             'ended_at' => DataClass::Internal,
             'reviewed_at' => DataClass::Internal,
+            'resumed_at' => DataClass::Internal,
             'review_reported_at' => DataClass::Internal,
             'tier' => DataClass::Internal,
             'sighted_at' => DataClass::Internal,
@@ -875,6 +877,7 @@ final class DataClasses
             'issuer' => DataClass::Internal,
             'blocked_at' => DataClass::Internal,
             'released_until' => DataClass::Internal,
+            'triggered_by_ids' => DataClass::Personal,
             'unclear_since' => DataClass::Internal,
         ],
         'identity_links' => [

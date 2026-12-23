@@ -60,7 +60,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Rollen aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Mit `GLOSSARY_IDENT_ROLLEN` hält das Glossary je
   Sitzung über Ident dieselben Angaben wie in der Erprobung verschlüsselt im Cache, höchstens für die eingestellte
   Sitzungsdauer: Kennung, Zeitangaben, Ergebnis des zweiten Faktors, Rollen für das Glossary mit Kennung der Zuweisung,
-  Kennung der Organisation, Refresh-Token und ID-Token. Zweck ist nur, die Rechte in dieser Sitzung zu bestimmen. Endet die
+  Kennung der Organisation und Refresh-Token; das ID-Token nicht, solange es Name und Adresse nennt. Zweck ist nur, die Rechte in dieser Sitzung zu bestimmen. Endet die
   Sitzung an anderer Stelle (Verwaltung, Passwortwechsel, Löschfrist, Notfall), widerruft das Glossary das Token bei Ident und
   löscht den Eintrag danach. Von Ident holt es den Sperrstand (Kennungen und Zeitpunkte gesperrter Konten und Zuweisungen),
   nie Namen. Ruhende lokale Rollen und der Zeitpunkt, seit dem die Aufgabe als Organisations-Admin ruht, stehen in der
@@ -72,8 +72,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Ident entsteht ein Konto. Dafür fordert das Glossary Vorname, Name und E-Mail-Adresse an: Vorname und Name als Anzeige des
   Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Ident
   liefert sie bei jeder Anmeldung mit. Dauerhaft gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben
-  nichts. Das ID-Token enthält sie ebenfalls, auch bei bestehenden Konten, und liegt je Sitzung verschlüsselt im Cache, nur
-  zum Abmelden und höchstens für die Dauer der Sitzung. **Abweichung, Status: Offen:** Nach KONZEPT-ANMELDUNG FA8 kommen Name und Adresse künftig erst in einer zweiten Anfrage nach der bestätigten Hinweisseite (#826). Bis dahin ist das Anfordern bei jeder Anmeldung nur auf test mit erfundenen Personen zulässig, und das ID-Token darf dort nicht für das Abmelden aufbewahrt werden; diese Änderung im Core muss vor dem Einschalten vorliegen. Vor dem Anlegen zeigt eine Seite diese Angaben und den Zweck; Abbrechen legt nichts an. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
+  nichts. Das ID-Token enthält sie ebenfalls, auch bei bestehenden Konten; ein solches Token bewahrt der Core seit 0.12.0-beta.5 nie auf. Das Abmelden bei Ident führt dann über eine Seite mit Hinweis. **Abweichung, Status: Offen:** Nach KONZEPT-ANMELDUNG FA8 kommen Name und Adresse künftig erst in einer zweiten Anfrage nach der bestätigten Hinweisseite (#826). Bis dahin ist das Anfordern bei jeder Anmeldung nur auf test mit erfundenen Personen zulässig. Vor dem Anlegen zeigt eine Seite diese Angaben und den Zweck; Abbrechen legt nichts an. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
   löscht und in Ident zugewiesen bleibt, erhält bei der nächsten Anmeldung ein neues, leeres Konto. Soll jemand keinen
   Zugang mehr haben, entzieht die Schule zusätzlich die Zuweisung in Ident; eine Sperre im Glossary gilt nur für das
   bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte
