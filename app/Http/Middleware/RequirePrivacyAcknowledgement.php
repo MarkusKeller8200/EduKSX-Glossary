@@ -22,6 +22,8 @@ final class RequirePrivacyAcknowledgement
         $user = $request->user();
         if ($version !== '' && $user instanceof User && $user->privacy_notice_version !== $version
             && ! $request->routeIs(...self::EXCEPT) && $request->isMethod('GET')) {
+            $request->session()->reflash();   // z. B. die Begrüssung nach der ersten Anmeldung
+
             return redirect()->guest(route('privacy.acknowledge'));
         }
 

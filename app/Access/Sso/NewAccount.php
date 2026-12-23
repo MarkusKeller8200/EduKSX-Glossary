@@ -15,6 +15,10 @@ use Illuminate\Support\Str;
  */
 final class NewAccount
 {
+    public const WELCOME = 'Willkommen! Ihr Konto im Glossary ist angelegt. Bitte Vorname und Name unter «Mein Konto» prüfen. '
+        .'Hatten Sie schon ein Konto mit einer anderen E-Mail-Adresse? Dann löschen Sie dieses neue Konto, melden sich mit dem '
+        .'bisherigen an und verknüpfen es dort mit EduKSX-Ident.';
+
     /** @param  array<string, ?string>  $profile */
     public static function possible(#[\SensitiveParameter] array $profile, ?ModuleAssignment $assignment): bool
     {

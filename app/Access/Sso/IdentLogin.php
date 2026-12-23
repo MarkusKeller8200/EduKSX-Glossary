@@ -226,8 +226,8 @@ final class IdentLogin
 
         try {
             return FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'), $profile, $assignment);
-        } catch (UniqueConstraintViolationException) {
-            // zwei Anmeldungen derselben Person gleichzeitig: Das Konto besteht jetzt, die nächste Anmeldung gelingt
+        } catch (AccountRaced|UniqueConstraintViolationException) {
+            // zwei erste Anmeldungen gleichzeitig: Das Konto besteht jetzt, die nächste Anmeldung gelingt
             return redirect('/anmelden')->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen.']);
         }
     }

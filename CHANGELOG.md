@@ -24,7 +24,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Grundrechte; ein Hinweis nennt den Grund. Bisherige Rollen im Glossary ruhen nach dem Verknüpfen, auch jene als
   Organisations-Admin, und kommen nach dem Lösen erst mit einer Bestätigung zurück. Ab Werk aus (`GLOSSARY_IDENT_ROLLEN`),
   Ablauf in `DEPLOY.md`. **Vier Migrationen** ergänzen leere Tabellen und Spalten.
-- **Neues Konto bei der ersten Anmeldung mit EduKSX-Ident (#185):** Mit einer Rolle für das Glossary in EduKSX-Ident entsteht das
+- **Neues Konto bei der ersten Anmeldung mit EduKSX-Ident (#185):** Wer an einer Schule arbeitet und dort in EduKSX-Ident eine Rolle hat, erhält das
   Konto von selbst, mit Vorname, Name und bestätigter E-Mail-Adresse von dort. Ein eigenes Passwort braucht es nicht. Gibt es
   schon ein Konto mit dieser Adresse, wird es nie von selbst übernommen, sondern einmal mit dem bisherigen Passwort bestätigt.
   Wirkt nur mit `GLOSSARY_IDENT_ROLLEN`.

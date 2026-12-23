@@ -2,10 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Access\Schema2\Manifest;
 use App\Data\PersonalData;
+use App\Mail\SecurityNotice;
 use App\Models\User;
 use EduKSX\Core\Federation\Federation;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 use Tests\WithIdentRoles;
@@ -65,7 +72,60 @@ final class IdentNeuesKontoTest extends TestCase
         $this->assertSame('neu@schule.example', $existing->fresh()->email);
     }
 
-    /** Auflage 135: Ohne Passwort bleiben Auskunft, Adresse, Passwort setzen und Löschen möglich. */
+    /** Mit einer Rolle bei der Schule genügt die Grundrolle: Konto mit Grundrechten, ohne weitere Rechte. */
+    public function test_grundrolle_der_mitarbeitenden(): void
+    {
+        $mapped = array_keys(Manifest::definition()['function_roles'], ['member'], true);
+        $this->assertContains('pedagogy.teacher', $mapped);
+        $this->assertContains('administration.clerk', $mapped);
+        $this->assertSame([], array_filter($mapped, fn (string $key): bool => preg_match('/^(pupil|parent|external|partner|provider|transition|board|governance|org_admin)/', $key) === 1));
+
+        $this->ident->extraClaims = self::PROFILE;
+        $this->ident->roles['glossary'] = [['role' => 'member', 'scopes' => ['organization' => $this->ident->organization], 'inherited' => false,
+            'assignment' => (string) Str::uuid7(), 'source_role' => 'pedagogy.teacher', 'valid_until' => now('UTC')->addMonths(3)->format('Y-m-d\TH:i:s\Z')]];
+        $this->organization($this->person('noe@schule.example'), $this->ident->organization);
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/konto');
+        $user = User::query()->where('email', 'neu@schule.example')->firstOrFail();
+        $this->freshRequest();
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('auth.can.propose', true)->missing('auth.can.moderate')->missing('auth.can.service-tokens'));
+        $this->assertSame(['user'], $user->roles()->pluck('key')->all());
+    }
+
+    /** Die Begrüssung bleibt über die Kenntnisnahme der Datenschutzerklärung hinweg sichtbar; ein Hinweis geht per Mail. */
+    public function test_begruessung_und_mail(): void
+    {
+        config(['glossary.privacy_version' => '1.1', 'mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example']);
+        Mail::fake();
+        $this->ident->extraClaims = ['given_name' => str_repeat('ä', 100), 'family_name' => ''] + self::PROFILE;
+        $this->platformRoles('moderator');
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/konto');
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_CREATED && $m->hasTo('neu@schule.example'));
+        $this->assertSame([str_repeat('ä', 80), ''], [User::query()->firstOrFail()->first_name, User::query()->firstOrFail()->last_name]);
+
+        $this->freshRequest();
+        $this->get('/konto')->assertRedirect(route('privacy.acknowledge'));
+        $this->get(route('privacy.acknowledge'))->assertInertia(fn (Assert $p) => $p->where('flash.status', fn (string $text): bool => str_starts_with($text, 'Willkommen!')));
+    }
+
+    /** Zwei erste Anmeldungen gleichzeitig: die langsamere versucht es nochmals, statt nach einem Passwort zu fragen. */
+    public function test_gleichzeitige_erste_anmeldung(): void
+    {
+        $this->ident->extraClaims = self::PROFILE;
+        $this->platformRoles('moderator');
+        $done = false;
+        Event::listen(TransactionBeginning::class, function () use (&$done): void {
+            if (! $done) {
+                $done = true;
+                $this->person('neu@schule.example');
+            }
+        });
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/anmelden')->assertSessionHasErrors('email');
+        $this->assertTrue($done);
+        $this->assertGuest();
+        $this->assertSame(0, DB::table(Federation::TABLE)->count());
+    }
+
+    /** Auflage 135: Ohne Passwort bleiben Auskunft, Passwort setzen und Löschen möglich (Löschlink: KontoLoeschenOhnePasswortTest). */
     public function test_konto_ohne_passwort(): void
     {
         $this->ident->extraClaims = self::PROFILE;
@@ -79,6 +139,15 @@ final class IdentNeuesKontoTest extends TestCase
         $this->freshRequest();
         $this->delete('/konto/anmeldedienste/ident/'.$link, ['password' => 'x'])->assertSessionHasErrors('ident');
         $this->assertSame(1, DB::table(Federation::TABLE)->count());
+
+        // eigenes Passwort über den Link per Mail; der Hinweis nennt die Verknüpfung
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example']);
+        Mail::fake();
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->post('/passwort-zuruecksetzen', ['token' => Password::createToken($user), 'email' => 'neu@schule.example', 'password' => 'Ein-langes-Kennwort-2026', 'password_confirmation' => 'Ein-langes-Kennwort-2026'])->assertRedirect('/anmelden');
+        $this->assertTrue($user->fresh()->has_password);
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::PASSWORD_RESET_LINKED);
 
         $user->delete();
         $this->assertSame(0, DB::table(Federation::TABLE)->count());

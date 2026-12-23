@@ -12,6 +12,7 @@ use EduKSX\Core\Federation\AccountLifecycle;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Federation\ProvisionsWithProfile;
@@ -80,7 +81,16 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
     {
-        return NewAccount::possible($profile, $assignment) ? NewAccount::create($profile) : null;
+        if (NewAccount::possible($profile, $assignment)) {
+            return NewAccount::create($profile);
+        }
+        // Eben noch möglich ({@see IdentLogin::complete()}) oder schon verknüpft: Eine andere Anmeldung war schneller. Zum
+        // Verknüpfen führt nur eine neue Anmeldung bei Ident (Auflage 113).
+        if (! $identity->freshFactor || IdentityLinks::accountFor($identity) !== null) {
+            throw new AccountRaced;
+        }
+
+        return null;
     }
 
     public function login(Request $request, Authenticatable $account, Identity $identity): Response
@@ -113,7 +123,10 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
 
         if ($user->wasRecentlyCreated) {
             // die Kenntnisnahme der Datenschutzerklärung verlangt die Middleware beim nächsten Aufruf (#42)
-            return redirect('/konto')->with('status', 'Willkommen! Ihr Konto im Glossary ist angelegt. Bitte die Angaben prüfen.');
+            SecurityNotice::sendTo($user, SecurityNotice::IDENT_CREATED);
+            $invitation = $request->session()->get('status');   // Hinweis auf eine Einladung, gesetzt beim Anmelden
+
+            return redirect('/konto')->with('status', trim(NewAccount::WELCOME.' '.(is_string($invitation) ? $invitation : '')));
         }
 
         return redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');

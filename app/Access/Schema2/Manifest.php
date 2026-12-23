@@ -4,6 +4,7 @@ namespace App\Access\Schema2;
 
 use App\Access\CoreAccess;
 use App\Access\Permission;
+use EduKSX\Core\Access\RoleCatalog;
 
 /**
  * Entwurf des Berechtigungsmanifests nach Schema 2 (Rollenkonzept des Core, Etappe 6b, Modus `hybrid`; #682).
@@ -77,6 +78,9 @@ final class Manifest
         'user_manager' => ['users.manage'],
         'service_manager' => ['service_accounts.manage'],
         'org_service_manager' => ['org_service_accounts.manage'],
+        // Grundrolle ohne Rechte (#185): Zuweisung aus einer Rolle bei der Schule, damit bei der ersten Anmeldung über
+        // EduKSX-Ident ein Konto entsteht; es gelten nur die Grundrechte (RO12)
+        self::MEMBER_ROLE => [],
         'proposal_service' => ['proposals.create'],   // nur Servicekonten (GK5, FP8: Vergabe nach E41)
         // Betriebsrolle der Plattform (`eduksx.access_platform.operator_role`, #682 S2): nur von Hand nach E41, nie
         // übernommen (R8). Ihr Recht steht stellvertretend für «Allgemeine Einstellungen» und «System und Sicherheit»
@@ -96,6 +100,9 @@ final class Manifest
      * ({@see self::OPERATOR_PERMISSIONS}).
      */
     public const OPERATOR_ABILITY = 'platform.operate';
+
+    /** Modulrolle ohne Rechte für alle Mitarbeitenden einer Schule, nie für Lernende, Eltern oder Externe. */
+    public const MEMBER_ROLE = 'member';
 
     /** Bisherige Rechte, die nur die Betriebsrolle hat (Rechte 13 und 14, Schutzklasse `system` im Glossary). */
     public const OPERATOR_PERMISSIONS = ['settings', 'system'];
@@ -143,8 +150,16 @@ final class Manifest
             'roles' => self::ROLES,
             'functional_platform_roles' => self::PROFESSIONAL_PLATFORM_ROLES,
             // Organisations-Admin des Katalogs (Plan U3); Plattformrollen stehen hier nie (R45)
-            'function_roles' => ['org_admin' => ['org_service_manager']],
+            'function_roles' => ['org_admin' => ['org_service_manager'], ...self::memberRoles()],
         ];
+    }
+
+    /** @return array<string, list<string>> alle zuweisbaren Funktionsrollen unter «Mitarbeitende» (`staff`) */
+    private static function memberRoles(): array
+    {
+        $staff = array_filter(RoleCatalog::assignable(), fn (string $key): bool => in_array('staff', RoleCatalog::ancestors($key), true));
+
+        return array_fill_keys($staff, [self::MEMBER_ROLE]);
     }
 
     /**

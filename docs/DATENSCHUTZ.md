@@ -26,7 +26,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Anmeldung über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Gespeichert werden Aussteller, Kennung,
   Konto-ID und Zeitpunkt der Verknüpfung, bis zum Lösen oder zur Kontolöschung. An- und Abmeldungen stehen 1 Jahr im
   Sicherheitsprotokoll, nur zur Informationssicherheit, nicht zur Kontrolle des Verhaltens. Name, E-Mail-Adresse
-  und Rollen werden nicht abgerufen. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
+  und Rollen werden ohne den Schalter `GLOSSARY_IDENT_ROLLEN` nicht abgerufen; mit ihm gelten die zwei folgenden Punkte. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
   technischen Angaben des Browsers (z. B. IP-Adresse). Vor der Bestätigung einer Verknüpfung liegt die Kennung höchstens
   10 Minuten verschlüsselt in der Sitzung. Beim Verknüpfen und Lösen geht ein Hinweis per E-Mail an das Konto.
   Meldet sich jemand bei Ident ab, endet die Sitzung im Glossary mit der nächsten Anfrage (#342); eine offene Seite bleibt
@@ -64,7 +64,13 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Neues Konto über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Bei der ersten Anmeldung mit Zuweisung in
   Ident entsteht ein Konto. Dafür fordert das Glossary Vorname, Name und E-Mail-Adresse an: Vorname und Name als Anzeige des
   Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Ident
-  liefert sie bei jeder Anmeldung mit; gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben nichts. Ohne
+  liefert sie bei jeder Anmeldung mit. Dauerhaft gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben
+  nichts. Das ID-Token enthält sie ebenfalls, auch bei bestehenden Konten, und liegt je Sitzung verschlüsselt im Cache, nur
+  zum Abmelden und höchstens für die Dauer der Sitzung. Beim Anlegen geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
+  löscht und in Ident zugewiesen bleibt, erhält bei der nächsten Anmeldung ein neues, leeres Konto. Soll jemand keinen
+  Zugang mehr haben, entzieht die Schule zusätzlich die Zuweisung in Ident; eine Sperre im Glossary gilt nur für das
+  bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte
+  (`member`) erhalten nur Mitarbeitende der Schule, nie Lernende, Eltern oder Externe. Ohne
   Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts, und die Antwort ist immer dieselbe. Endet die
   Zuweisung, bleibt das Konto mit Grundrechten, bis die Person es löscht oder die Frist für inaktive Konten abläuft.
 
