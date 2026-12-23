@@ -80,7 +80,7 @@ main() {
     echo "Container ersetzen …"
     if ! "${compose[@]}" up -d --no-build --force-recreate --remove-orphans --wait --wait-timeout 300; then
         "${compose[@]}" logs --tail=40 app >&2 || true
-        fehler "Start fehlgeschlagen, Protokoll oben. Ist der Port belegt: in docker/.env GLOSSARY_PORT=8090 setzen."
+        fehler "Start fehlgeschlagen, Protokoll oben. Ist der Port belegt: in docker/.env GLOSSARY_PORT=8091 setzen."
     fi
 
     # nur das eigene, abgelöste Image entfernen

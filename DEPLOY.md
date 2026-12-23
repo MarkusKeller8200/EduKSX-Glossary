@@ -61,7 +61,7 @@ Rechner: dev, test und prod verwenden diese Dateien nicht.
 | `docker-lokal.bat --ohne-pull` | `docker/lokal.sh --ohne-pull` | ausgecheckten Stand bauen, auch mit nicht Committetem |
 
 - Container: `eduksx-glossary` (Website), dazu `eduksx-glossary-worker` und `eduksx-glossary-scheduler`; Adresse
-  http://localhost:8080. Anderer Port: `GLOSSARY_PORT=8090` in `docker/.env`.
+  http://localhost:8090. Anderer Port: `GLOSSARY_PORT=8091` in `docker/.env`.
 - Ersten Admin anlegen: `docker exec -it eduksx-glossary php artisan glossary:admin`.
 - Die Daten liegen in den Volumes `eduksx-glossary_…` und bleiben beim Ersetzen erhalten. Schlägt das Bauen fehl, läuft
   der bisherige Container weiter.
