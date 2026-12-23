@@ -99,6 +99,7 @@ final class IdentOrganisationenTest extends TestCase
         $this->school($this->ident->organization);
         $this->school(self::OTHER, 'Schule Zwei');
         $this->linked();
+        $this->platformRoles();
         $this->roles();
         $this->viaIdent('/anmelden/extern/ident');
         $this->ident->organization = self::OTHER;

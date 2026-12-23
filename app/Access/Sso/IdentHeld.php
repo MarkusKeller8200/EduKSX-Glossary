@@ -6,6 +6,7 @@ use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Models\User;
+use EduKSX\Core\Events\IdentReconciliation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -20,6 +21,12 @@ final class IdentHeld
     public const LOCK = 'sperre';
 
     public const DELETE = 'loeschung';
+
+    /** Sperre aus dem täglichen Abgleich (#820): Der Lauf wiederholt sie, solange der Grund besteht */
+    public const RUN = 'abgleich';
+
+    /** So lange nach dem letzten Lauf, der ein Konto nennt, gilt es als offen */
+    private const RUN_HOURS = 72;
 
     /** Zurückgehaltene Meldung festhalten, höchstens einmal je Konto, Art und Tag (Ident wiederholt die Zustellung). */
     public static function report(string $accountId, string $kind): void
@@ -38,7 +45,7 @@ final class IdentHeld
         }
         Log::error('glossary.ident.held', ['anlass' => $kind]);
         $known = DB::table('security_events')->where('action', self::ACTION)->where('target_id', $accountId)
-            ->where('occurred_at', '>=', now()->subDay()->utc()->toDateTimeString())->pluck('details')
+            ->where('occurred_at', '>=', now()->subHours($kind === self::RUN ? 20 : 24)->utc()->toDateTimeString())->pluck('details')
             ->contains(fn ($details): bool => self::kind($details) === $kind);
         if (! $known) {
             Audit::log(null, $user, self::ACTION, ['anlass' => $kind, 'grund' => $user->is_processing_restricted ? 'eingeschraenkt' : 'letztes_konto'], 'denied');
@@ -46,13 +53,15 @@ final class IdentHeld
     }
 
     /**
-     * Konten, bei denen eine Meldung noch offen ist: Löschung bei bestehendem Konto, Sperre bei aktivem Konto.
+     * Konten, bei denen eine Meldung noch offen ist: Löschung bei bestehendem Konto, Sperre bei aktivem Konto; aus dem Abgleich nur,
+     * was ein Lauf eben wieder genannt hat.
      *
      * @return array<string, string> Konto-ID → Art (Löschung vor Sperre)
      */
     public static function open(): array
     {
-        $rows = DB::table('security_events')->where('action', self::ACTION)->whereNotNull('target_id')->get(['target_id', 'details']);
+        $rows = DB::table('security_events')->where('action', self::ACTION)->whereNotNull('target_id')->get(['target_id', 'details', 'occurred_at']);
+        $recent = now()->subHours(self::RUN_HOURS)->utc()->toDateTimeString();
         $status = User::query()->toBase()->whereIn('id', $rows->pluck('target_id')->unique()->all())->pluck('status', 'id');
 
         $open = [];
@@ -62,7 +71,7 @@ final class IdentHeld
             $state = $status[$id] ?? null;
             if ($state !== null && $kind === self::DELETE) {
                 $open[$id] = self::DELETE;
-            } elseif ($state === 'active' && $kind === self::LOCK) {
+            } elseif ($state === 'active' && ($kind === self::LOCK || ($kind === self::RUN && (string) $row->occurred_at >= $recent && ! IdentReconciliation::isSuspended($id)))) {
                 $open[$id] ??= self::LOCK;
             }
         }

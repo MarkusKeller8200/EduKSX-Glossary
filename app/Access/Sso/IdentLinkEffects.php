@@ -3,14 +3,18 @@
 namespace App\Access\Sso;
 
 use App\Access\Audit;
+use App\Mail\SecurityNotice;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\DormantAssignments;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Events\IdentityLinkChanged;
 use EduKSX\Core\Federation\IdentAccounts;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Was beim Verknüpfen mit Ident im Glossary ruht (#186, MX5, MX6). Zuweisungen führt der Core ({@see DormantAssignments});
@@ -24,6 +28,9 @@ final class IdentLinkEffects
     public static function handle(IdentityLinkChanged $event): void
     {
         if (IdentAccounts::isIdentIssuer($event->issuer)) {
+            if (! $event->linked) {
+                self::unlinkedByRun($event->accountId);
+            }
             // Eine neue oder gelöste Verknüpfung erledigt eine offene Meldung. Nach dem Lösen ist das Konto ein eigenes; ein
             // ruhendes bleibt bis zum Löschen oder Übernehmen, wie es ist (GR8).
             User::query()->toBase()->where('id', $event->accountId)->where(fn ($q) => $q->where('is_from_ident', false)->orWhereNull('ident_ended_at'))
@@ -32,6 +39,24 @@ final class IdentLinkEffects
         if ($event->linked && IdentRoles::enabled() && IdentAccounts::isIdentIssuer($event->issuer)) {
             self::rest([$event->accountId]);
         }
+    }
+
+    /**
+     * Der Abgleich löst nach der Frist die Verknüpfung eines eigenen Kontos (#820, GR8): Die Person erfährt es wie beim Löschlauf des
+     * Glossary. Ist die Bearbeitung eingeschränkt, bleibt die Verknüpfung; der Fehler hält den Schritt zurück.
+     */
+    private static function unlinkedByRun(string $accountId): void
+    {
+        $due = IdentReconciliation::enabled() && Auth::id() === null && DB::table(IdentReconciliation::MARKS)->where('account_id', $accountId)->where('organization_id', IdentReconciliation::LINK_SCOPE)
+            ->where('first_seen_at', '<=', now('UTC')->subDays(IdentReconciliation::REST_DAYS)->toDateTimeString())->exists();
+        $user = $due ? User::query()->find($accountId) : null;
+        if ($user === null) {
+            return;
+        }
+        if ($user->is_processing_restricted) {
+            throw new RuntimeException('Eingeschränkte Bearbeitung: Die Verknüpfung bleibt.');
+        }
+        DB::afterCommit(fn () => SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED_ENDED));
     }
 
     /**

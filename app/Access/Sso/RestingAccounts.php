@@ -13,12 +13,14 @@ use App\Support\Registration;
 use Carbon\CarbonImmutable;
 use Closure;
 use EduKSX\Core\Events\IdentReconciliation;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -130,7 +132,7 @@ final class RestingAccounts
      */
     public static function adopt(User $user, string $email, string $firstName, string $lastName, #[\SensitiveParameter] string $password, bool $keepContributions): bool
     {
-        return self::locked($user, function (User $user) use ($email, $firstName, $lastName, $password, $keepContributions): bool {
+        $adopt = function (User $user) use ($email, $firstName, $lastName, $password, $keepContributions): bool {
             if (! self::adoptable($user) || self::taken($email)) {
                 return false;
             }
@@ -148,7 +150,14 @@ final class RestingAccounts
             Audit::log($user, $user, 'account.ident_adopted', ['anonymisiert' => ! $keepContributions]);
 
             return true;
-        }) === true;
+        };
+
+        return DB::transaction(function () use ($user, $adopt): bool {
+            // zuerst die Vermerke, wie der Core: Beendet der Abgleich das Ruhen gerade, wartet die Übernahme auf sein Ergebnis
+            DB::table(IdentReconciliation::MARKS)->where('account_id', (string) $user->id)->lockForUpdate()->get(['id']);
+
+            return self::locked($user, $adopt) === true;
+        });
     }
 
     /** Gehört die Adresse schon zu einem Konto, auch zu diesem? */
@@ -178,13 +187,69 @@ final class RestingAccounts
 
     /**
      * Konten, deren Frist abgelaufen ist. Ohne Rollen aus Ident keine: Dann holt auch eine gültige Anmeldung kein Konto
-     * zurück; die Frist wirkt wieder nach dem Einschalten.
+     * zurück; die Frist wirkt wieder nach dem Einschalten. Was der Abgleich als ausgetreten vermerkt, löscht der Core selbst nach
+     * derselben Frist: Nur er kennt seine Notbremse ({@see self::reconciled()}).
      *
      * @return Builder<User>
      */
     public static function due(): Builder
     {
-        return User::query()->when(! IdentRoles::enabled(), fn (Builder $q) => $q->whereRaw('1 = 0'))->where('is_from_ident', true)->where('is_processing_restricted', false)->where('ident_ended_at', '<', now()->subDays(self::DAYS));
+        return User::query()->when(! IdentRoles::enabled(), fn (Builder $q) => $q->whereRaw('1 = 0'))->where('is_from_ident', true)->where('is_processing_restricted', false)->where('ident_ended_at', '<', now()->subDays(self::DAYS))
+            ->whereNotIn('id', self::reconciled(IdentReconciliation::REST_SCOPE));
+    }
+
+    /**
+     * Konten, deren Frist der eingeschaltete Abgleich führt. Gibt es ein Konto aus Ident dort gar nicht mehr, bestätigt er den
+     * Austritt nicht weiter: Dann führt sie wieder das Glossary, sonst bliebe es für immer im Ruhen. Hält die Notbremse, wartet
+     * alles. Ein eigenes Konto behält in diesem Fall die Verknüpfung, sonst fiele mit ihr auch die Sperre weg.
+     *
+     * @return list<string>
+     */
+    private static function reconciled(string $scope): array
+    {
+        if (! IdentReconciliation::enabled()) {
+            return [];
+        }
+        $marked = fn (string $scope): array => DB::table(IdentReconciliation::MARKS)->where('organization_id', $scope)->pluck('account_id')->map(strval(...))->filter(fn (string $id): bool => Str::isUuid($id))->all();
+        $unknown = $marked(IdentReconciliation::ACCOUNT_SCOPE);
+
+        return array_values(match (true) {
+            $scope === IdentReconciliation::LINK_SCOPE => [...$marked($scope), ...$unknown],
+            IdentReconciliation::openHolds() > 0 => $marked($scope),
+            default => array_diff($marked($scope), $unknown),
+        });
+    }
+
+    /**
+     * Austritt gemeldet, aber der letzte Abgleich bestätigt das Konto als aktiv: Die Person arbeitet an einer anderen Schule. Der Core
+     * weckt nur, was er selbst vermerkt hat; ohne diesen Schritt würde ein aktives Konto nach der Frist gelöscht.
+     *
+     * @return int Anzahl geweckter Konten
+     */
+    public static function wakeConfirmed(): int
+    {
+        $run = IdentRoles::enabled() && IdentReconciliation::enabled()
+            ? DB::table(IdentReconciliation::RUNS)->whereIn('result', ['ok', 'held', 'state_changed'])->orderByDesc('started_at')->first(['started_at', 'result', 'failed']) : null;
+        // bei eingeschränkter Bearbeitung scheitert Schritt 2 absichtlich; jeder andere Fehler kann einen Vermerk verhindert haben
+        $restricted = User::query()->where('is_processing_restricted', true)->pluck('id')->map(strval(...))->all();
+        $expected = DB::table(IdentReconciliation::MARKS)->whereIn('organization_id', [IdentReconciliation::REST_SCOPE, IdentReconciliation::LINK_SCOPE])->whereIn('account_id', $restricted)
+            ->where('first_seen_at', '<=', now('UTC')->subDays(IdentReconciliation::REST_DAYS)->toDateTimeString())->count();
+        if ($run === null || $run->result === 'state_changed' || (int) $run->failed > $expected) {
+            return 0;   // Antworten nicht oder nur zum Teil angewendet: Ein fehlender Vermerk sagt dann nichts
+        }
+        $started = CarbonImmutable::parse((string) $run->started_at, 'UTC');
+        $count = 0;
+        foreach (User::query()->whereNotNull('ident_ended_at')->get() as $user) {
+            $link = IdentLogin::current($user);
+            if ($link !== null && $user->ident_ended_at?->lessThan($started) === true
+                && DB::table(Federation::TABLE)->where('id', $link)->where('linked_at', '<', $started->setTimezone((string) config('app.timezone'))->toDateTimeString())->exists()
+                && DB::table(IdentReconciliation::MARKS)->where('account_id', (string) $user->id)->doesntExist()) {
+                self::resume($user);
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     /** Eigene Konten verlieren nach der Frist die Verknüpfung; Anzahl. */
@@ -193,7 +258,8 @@ final class RestingAccounts
         if (! IdentRoles::enabled()) {
             return 0;   // wie bei due()
         }
-        $due = fn (): Builder => User::query()->where('is_from_ident', false)->where('is_processing_restricted', false)->where('ident_ended_at', '<', now()->subDays(self::DAYS));
+        $due = fn (): Builder => User::query()->where('is_from_ident', false)->where('is_processing_restricted', false)->where('ident_ended_at', '<', now()->subDays(self::DAYS))
+            ->whereNotIn('id', self::reconciled(IdentReconciliation::LINK_SCOPE));
         $users = $due()->get();
         foreach ($dry ? [] : $users as $user) {
             self::locked($user, function (User $user) use ($due): null {

@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Organizations\OrganizationService;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
-use EduKSX\Core\Federation\AccountReconciliation;
+use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Identity;
@@ -19,6 +19,7 @@ use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Federation\ProvisionsWithProfile;
+use EduKSX\Core\Federation\RestsAccounts;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
  * Zuweisung dort ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountReconciliation, AccountResolver, ManagesIdentityLinks, ProvisionsWithProfile
+final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, ProvisionsWithProfile, RestsAccounts
 {
     public function find(string $accountId): ?User
     {
@@ -154,6 +155,10 @@ final class FederatedAccounts implements AccountReconciliation, AccountResolver,
         if ($user === null) {
             return;
         }
+        if ($user->is_processing_restricted && RestingAccounts::rests($user) && IdentReconciliation::isResting($accountId)) {
+            // Ende der Frist: Die eingeschränkte Bearbeitung hält sie nur an, ohne Sperre und ohne Meldung an den Betrieb
+            throw new RuntimeException('Eingeschränkte Bearbeitung: Das ruhende Konto bleibt.');
+        }
         try {
             app(AccountManager::class)->delete(null, $user, 'source');
         } catch (AccessDenied) {
@@ -191,11 +196,8 @@ final class FederatedAccounts implements AccountReconciliation, AccountResolver,
     }
 
     /**
-     * Bestandsabgleich (#820): Das Glossary kennt die Schulen seiner Konten nicht (KONZEPT-ROLLEN §8j GR6) und nennt darum
-     * keine. Damit fragt der Abgleich noch kein Konto an; das ändert sich, sobald Ident je Konto statt je Schule antwortet
-     * (EduKSX-Architektur #363). Eine Schule zu vermuten, auch bei nur einer zugeordneten, liesse Konten mit einer
-     * Plattformrolle zu Unrecht ruhen. Vermerke je Schule soll es hier nie geben: Sie hielten die Schule beim Konto fest, und
-     * {@see User::maySignIn()} beachtet nur solche zum ganzen Konto.
+     * Der Abgleich (#820) fragt je Konto ohne Schule, weil das Glossary sie nicht speichert (KONZEPT-ROLLEN §8j GR6). Diese und die
+     * nächste Methode ruft der Core dann nicht auf. Vermerke je Schule darf es hier nie geben: Sie hielten die Schule beim Konto fest.
      */
     public function memberships(array $accountIds): array
     {
@@ -208,21 +210,52 @@ final class FederatedAccounts implements AccountReconciliation, AccountResolver,
         return false;
     }
 
-    /** Alle Sitzungen enden; die Anmeldung verhindert danach der Vermerk des Core ({@see User::maySignIn()}). */
-    public function suspend(string $accountId, ?string $organizationId): void
+    public function createdFromIdent(array $accountIds): array
+    {
+        return array_values(User::query()->whereIn('id', array_filter($accountIds, Str::isUuid(...)))->where('is_from_ident', true)->pluck('id')->map(strval(...))->all());
+    }
+
+    /** Austritt, den der Abgleich findet: wie eine Meldung von Ident (GR8). Ein inzwischen übernommenes Konto bleibt, wie es ist. */
+    public function rest(string $accountId): void
+    {
+        $user = $this->find($accountId);
+        if ($user !== null && $user->is_from_ident) {
+            RestingAccounts::end($user);
+        }
+    }
+
+    /** Vor jeder Anmeldung mit gültiger Zuweisung (Schule, die das Glossary führt, oder Plattform) und wenn Ident wieder `active` meldet. */
+    public function wake(string $accountId): void
     {
         $user = $this->find($accountId);
         if ($user !== null) {
-            app(AccountManager::class)->endSessions($user);
+            RestingAccounts::resume($user);
         }
+    }
+
+    /**
+     * Das Konto gibt es in Ident nicht mehr: Alle Sitzungen enden; die Anmeldung verhindert danach der Vermerk des Core
+     * ({@see User::maySignIn()}). Das letzte Konto der Verwaltung bleibt wie bei einer gemeldeten Sperre zugänglich: Der Fehler
+     * verhindert den Vermerk, und der Betrieb sieht das Konto, bis eine andere Person verwaltet.
+     */
+    public function suspend(string $accountId, ?string $organizationId): void
+    {
+        $user = $this->find($accountId);
+        if ($user === null) {
+            return;
+        }
+        if (app(AccountManager::class)->isLastAdministrator($user)) {
+            $this->hold($user, IdentHeld::RUN);
+        }
+        app(AccountManager::class)->endSessions($user);
     }
 
     /** Nichts zu tun: Der Vermerk steht nur im Core, Sperren des Glossary und das Ruhen bleiben. */
     public function release(string $accountId, ?string $organizationId): void {}
 
     /**
-     * Eine Schutzregel hält die Meldung zurück. Der Fehler sorgt dafür, dass Ident es erneut versucht; er rollt die
-     * Transaktion des Empfangs zurück, darum folgt der Vermerk erst nach der Antwort.
+     * Eine Schutzregel hält die Meldung zurück. Der Fehler sorgt dafür, dass Ident bzw. der nächste Abgleich es erneut versucht;
+     * er rollt die laufende Transaktion zurück, darum folgt der Vermerk erst nach der Antwort.
      */
     private function hold(User $user, string $kind): never
     {

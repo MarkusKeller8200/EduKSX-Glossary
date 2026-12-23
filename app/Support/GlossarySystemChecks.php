@@ -14,6 +14,7 @@ use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\ProfileClaims;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\System\SystemCheck;
 use EduKSX\Core\System\SystemChecks;
@@ -132,6 +133,10 @@ final class GlossarySystemChecks
         $checks = [AccessState::besideRefused()
             ? SystemCheck::error('Dienste', $name, 'Lokale Rollen gelten nicht, solange für den Betrieb etwas fehlt: '.implode('; ', AccessState::besideProblems()).'.')
             : SystemCheck::ok('Dienste', $name, 'eingeschaltet')];
+        $claims = ProfileClaims::misconfiguration(Federation::provider(IdentLogin::PROVIDER));
+        if ($claims !== null) {
+            $checks[] = SystemCheck::error('Dienste', $name, 'Niemand kann sich über EduKSX-Ident anmelden. '.$claims);
+        }
         $waiting = Organization::query()->whereNotNull('platform_id')->pluck('id')->filter(fn ($id): bool => IdentTransitions::ledSince((string) $id) === null)->count();
         if ($waiting > 0) {
             $checks[] = SystemCheck::warning('Dienste', 'Zuordnung zu EduKSX-Ident unvollständig', $waiting.': vor dem Einschalten zugeordnet. `glossary:plattform-id` für diese Organisationen nochmals ausführen, damit eigene Aufgaben dort ruhen.');
@@ -154,25 +159,16 @@ final class GlossarySystemChecks
     }
 
     /**
-     * Bestandsabgleich mit EduKSX-Ident (#820), Befunde aus dem Core. Dessen Hinweis, Konten ohne Zugehörigkeit zu löschen, gilt
-     * hier nicht: Das Glossary nennt dem Abgleich keine Schulen und sagt stattdessen, was er noch nicht findet.
+     * Bestandsabgleich mit EduKSX-Ident (#820), Befunde aus dem Core; ohne Befund die Zeit des letzten Laufs in Ortszeit.
      *
      * @return list<SystemCheck>
      */
     private static function reconciliation(): array
     {
         $name = 'Abgleich der Konten mit EduKSX-Ident';
-        $rows = array_filter(IdentReconciliation::health(), fn (array $row): bool => $row[0] !== 'ok' && ! str_starts_with($row[1], 'Verknüpfte Konten ohne Zugehörigkeit'));
-        $checks = array_values(array_map(fn (array $row): SystemCheck => new SystemCheck('Dienste', $name, $row[0], $row[1]), $rows));
-        if (! IdentReconciliation::enabled() || IdentReconciliation::misconfiguration() !== null) {
-            return $checks;
-        }
-        $last = IdentReconciliation::lastSuccess();
-        // im Betrieb mit echten Personen fehlt damit eine Voraussetzung (Auflage 160)
-        $checks[] = new SystemCheck('Dienste', $name, config('glossary.sync_role') === 'master' ? SystemCheck::ERROR : SystemCheck::WARNING, ($last !== null ? 'Letzter Lauf '.$last->setTimezone((string) config('app.timezone'))->format('d.m.Y H:i').'. ' : '')
-            .'Verpasste Austritte und Löschungen findet er noch nicht: Das Glossary kennt die Schule der Konten nicht, und EduKSX-Ident beantwortet die Frage ohne Schule noch nicht. Der Lauf prüft darum auch das Dienst-Token nicht. Meldungen aus EduKSX-Ident wirken weiterhin sofort.');
+        $last = IdentReconciliation::lastSuccess()?->setTimezone((string) config('app.timezone'))->format('d.m.Y H:i');
 
-        return $checks;
+        return array_map(fn (array $row): SystemCheck => new SystemCheck('Dienste', $name, $row[0], $row[0] === SystemCheck::OK && $last !== null ? 'Letzter Lauf '.$last.'.' : $row[1]), IdentReconciliation::health());
     }
 
     /**

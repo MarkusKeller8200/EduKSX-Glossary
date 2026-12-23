@@ -9,6 +9,7 @@ use App\Models\User;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Testing\ReleasedState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -41,6 +42,7 @@ trait WithIdentRoles
         CoreAccess::boot();
         $this->ident->mfa = true;
         $this->ident->roles = null;   // ohne Rolle in einer Organisation nennt Ident keine
+        $this->platformRoles('fake_role');   // ohne Rolle stellt Ident kein Token aus (OA4); diese kennt das Manifest nicht, sie gibt kein Recht
         $this->synced(AccessState::PLATFORM);
         $this->synced($this->ident->organization);
     }
@@ -65,7 +67,7 @@ trait WithIdentRoles
     {
         $now = now('UTC')->format('Y-m-d H:i:s');
         DB::table('access_states')->updateOrInsert(['organization_id' => $organization, 'source' => 'ident'],
-            ['id' => (string) Str::uuid7(), 'security_version' => 1, 'configuration_version' => 'v1', 'synced_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+            ['id' => (string) Str::uuid7(), 'security_version' => 1, 'configuration_version' => 'v1', 'released' => (string) json_encode(ReleasedState::of()['roles']), 'released_version' => 'v1', 'synced_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
     }
 
     /** Plattformrollen im Token. */

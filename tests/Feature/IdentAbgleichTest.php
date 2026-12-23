@@ -4,18 +4,26 @@ namespace Tests\Feature;
 
 use App\Access\AccountManager;
 use App\Access\Sso\FederatedAccounts;
+use App\Access\Sso\IdentHeld;
 use App\Access\Sso\MicrosoftLogin;
+use App\Access\Sso\RestingAccounts;
 use App\Data\PersonalData;
+use App\Mail\AccountResting;
+use App\Mail\SecurityNotice;
 use App\Models\User;
 use App\Support\GlossarySystemChecks;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\System\SystemCheck;
+use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use Tests\WithIdentRoles;
 
@@ -25,6 +33,7 @@ class IdentAbgleichTest extends TestCase
     use RefreshDatabase;
     use WithIdentRoles {
         identEnvironment as private rolesEnvironment;
+        setUp as private setUpIdentRoles;
     }
 
     private const PASSWORD = 'ein-langes-Test-Passwort-1';
@@ -33,30 +42,271 @@ class IdentAbgleichTest extends TestCase
 
     private const CHECK = 'Abgleich der Konten mit EduKSX-Ident';
 
+    /** @var array<string, string> */
+    private array $status = [];
+
+    private ?string $refuse = null;
+
+    protected function setUp(): void
+    {
+        $this->setUpIdentRoles();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example']);
+        Mail::fake();
+        Http::fake(['https://ident-api.example/api/v1/accounts/status' => fn (Request $request) => $this->refuse !== null
+            ? Http::response(['title' => 'Fehler', 'code' => $this->refuse], 422)
+            : Http::response(['issuer' => FakeIdent::ISSUER, 'state_id' => '0193a1b2-0000-7000-8000-00000000d001', 'generated_at' => now('UTC')->format('Y-m-d\TH:i:s\Z'),
+                'accounts' => array_map(fn (array $a): array => $a + ['status' => $this->status[$a['subject']] ?? 'active'], $request->data()['accounts'])])]);
+    }
+
     /** @return array<string, string> */
     protected function identEnvironment(): array
     {
         return [...$this->rolesEnvironment(), 'EDUKSX_IDENT_RECONCILIATION' => 'true'];
     }
 
-    public function test_run_succeeds_without_guessing_a_school(): void
+    /** Gefragt wird je Konto, nie mit einer Schule, auch wenn das Glossary nur eine führt (GR6). */
+    public function test_run_asks_per_account_without_a_school(): void
     {
         $admin = $this->person('admin@schule.example');
-        $this->organization($admin, $this->ident->organization);   // auch eine einzige Schule wird nicht vermutet
+        $this->organization($admin, $this->ident->organization);
         $lea = $this->person();
         $this->linkIdent($lea);
+        $this->answers(['fake-sub-0001' => 'active']);
 
         $this->assertNull(IdentReconciliation::misconfiguration());
         $result = IdentReconciliation::run();
 
-        $this->assertSame(['ok', 0, 0], [$result['result'], $result['pairs'], $result['suspended']]);
-        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/accounts/status'));
+        $this->assertSame(['ok', 1, 0], [$result['result'], $result['pairs'], $result['suspended']]);
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/accounts/status') && $request->data()['accounts'] === [['subject' => 'fake-sub-0001']]);
         $this->assertTrue($lea->refresh()->maySignIn());
         $this->assertNotContains('Bestandsabgleich mit Ident (EDUKSX_IDENT_RECONCILIATION)', AccessState::besideProblems());
+        $this->assertCount(1, array_filter($this->hints(), fn (string $h): bool => str_starts_with($h, 'Letzter Lauf ')) ?: $this->hints());
+    }
 
-        $hints = $this->hints();
-        $this->assertCount(1, array_filter($hints, fn (string $h): bool => str_starts_with($h, 'Letzter Lauf ') && str_contains($h, 'findet er noch nicht')));
-        $this->assertStringNotContainsString('löschen (K2', implode(' ', $hints));   // der allgemeine Hinweis des Core wäre hier falsch
+    /** Verpasster Austritt: Ein Konto aus Ident ruht wie nach einer Meldung, der Abgleich löscht es nach der Frist. */
+    #[DataProvider('left')]
+    public function test_missed_exit_rests_and_deletes_an_account_from_ident(string $status): void
+    {
+        $lea = $this->fromIdent();
+        $this->answers(['fake-sub-0001' => $status]);
+        IdentReconciliation::run();
+        IdentReconciliation::run();
+
+        $this->assertSame('blocked', $lea->refresh()->status);
+        $this->assertTrue(RestingAccounts::rests($lea));
+        $this->assertCount(1, $this->securityEvents('account.ident_ended'));
+        Mail::assertQueued(AccountResting::class, 1);
+        $this->post('/anmelden', ['email' => $lea->email, 'password' => self::PASSWORD]);
+        $this->assertGuest();
+        $this->assertSame([IdentReconciliation::REST_SCOPE], DB::table(IdentReconciliation::MARKS)->pluck('organization_id')->all());   // nie die Schule
+
+        // der Löschlauf des Glossary überlässt es dem Abgleich: Nur dieser kennt die Notbremse
+        $this->travel(31)->days();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNotNull($lea->fresh());
+        IdentReconciliation::run();
+        $this->assertNull($lea->fresh());
+        $this->assertDatabaseCount('identity_links', 0);
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function left(): array
+    {
+        return ['ausgetreten' => ['removed'], 'ohne Zuweisung' => ['unassigned']];
+    }
+
+    public function test_resting_account_wakes_with_a_run_or_a_login_but_keeps_a_block(): void
+    {
+        $lea = $this->fromIdent();
+        $this->answers(['fake-sub-0001' => 'removed']);
+        IdentReconciliation::run();
+        $this->answers(['fake-sub-0001' => 'active']);
+        IdentReconciliation::run();
+        $this->assertSame(['active', null], [$lea->refresh()->status, $lea->ident_ended_at]);
+
+        $this->answers(['fake-sub-0001' => 'removed']);
+        IdentReconciliation::run();
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->assertAuthenticatedAs($lea);
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+        $this->post('/abmelden');
+
+        IdentReconciliation::run();
+        app(AccountManager::class)->block(null, $lea->refresh());
+        $this->answers(['fake-sub-0001' => 'active']);
+        IdentReconciliation::run();
+        $this->assertSame(['blocked', null], [$lea->refresh()->status, $lea->ident_ended_at]);
+    }
+
+    /** Ein eigenes Konto bleibt nutzbar; nach der Frist endet nur die Verknüpfung, mit Nachricht. */
+    public function test_own_account_loses_only_the_link(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $this->answers(['fake-sub-0001' => 'removed']);
+        IdentReconciliation::run();
+        $this->assertTrue($lea->refresh()->maySignIn());
+        Mail::assertNotQueued(AccountResting::class);
+
+        $lea->forceFill(['is_processing_restricted' => true])->save();
+        $this->travel(31)->days();
+        IdentReconciliation::run();
+        $this->assertDatabaseCount('identity_links', 1);   // eingeschränkte Bearbeitung
+        Mail::assertNotQueued(SecurityNotice::class);
+
+        $lea->forceFill(['is_processing_restricted' => false])->save();
+        IdentReconciliation::run();
+        $this->assertDatabaseCount('identity_links', 0);
+        $this->assertSame('active', $lea->fresh()?->status);
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_ENDED);
+        Mail::assertQueued(SecurityNotice::class, 1);
+    }
+
+    /** Austritt an einer Schule gemeldet, an einer anderen aktiv: Konto und Verknüpfung bleiben auch ohne neue Anmeldung. */
+    public function test_exit_at_one_school_does_not_end_an_active_account(): void
+    {
+        $lea = $this->fromIdent();
+        $noe = $this->person('noe@schule.example');
+        $this->linkIdent($noe, 'fake-sub-0002');
+        foreach ([$lea, $noe] as $user) {
+            RestingAccounts::end($user);
+        }
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNotNull($lea->fresh()?->ident_ended_at);   // noch kein Lauf
+
+        $this->travel(1)->hours();
+        $this->answers(['fake-sub-0001' => 'active', 'fake-sub-0002' => 'active']);
+        IdentReconciliation::run();
+        DB::table(IdentReconciliation::RUNS)->update(['failed' => 1]);   // nicht alles angewendet: Ein fehlender Vermerk sagt nichts
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNotNull($lea->fresh()?->ident_ended_at);
+        DB::table(IdentReconciliation::RUNS)->update(['failed' => 0]);
+
+        $this->travel(31)->days();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertSame(['active', null], [$lea->fresh()?->status, $lea->fresh()?->ident_ended_at]);
+        $this->assertNull($noe->fresh()?->ident_ended_at);
+        $this->assertDatabaseCount('identity_links', 2);
+    }
+
+    /** Eingeschränkte Bearbeitung hält die Frist nur an: keine Löschung, keine zusätzliche Sperre. */
+    public function test_restricted_resting_account_waits_and_can_return(): void
+    {
+        $lea = $this->fromIdent();
+        $this->answers(['fake-sub-0001' => 'removed']);
+        IdentReconciliation::run();
+        $lea->refresh()->forceFill(['is_processing_restricted' => true])->save();
+        $this->travel(31)->days();
+        IdentReconciliation::run();
+        $this->app->terminate();
+        $this->assertNull($lea->refresh()->blocked_at);
+        $this->assertSame([], IdentHeld::open());
+
+        // der absichtlich zurückgehaltene Schritt hindert andere nicht am Aufwachen
+        $noe = $this->fromIdent('noe@schule.example', 'fake-sub-0002');
+        RestingAccounts::end($noe);
+        $this->travel(1)->hours();
+        $this->assertSame(1, IdentReconciliation::run()['failed']);
+        $this->artisan('glossary:loeschfristen');
+        $this->assertSame('active', $noe->refresh()->status);
+
+        $this->answers(['fake-sub-0001' => 'active']);
+        IdentReconciliation::run();
+        $this->assertSame('active', $lea->refresh()->status);
+    }
+
+    /** Gemeldeter Austritt, danach in Ident gelöscht: Mit der Verknüpfung fiele auch die Sperre weg. */
+    public function test_own_unknown_account_keeps_link_and_lock(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        RestingAccounts::end($lea);
+        $this->answers(['fake-sub-0001' => 'removed']);
+        IdentReconciliation::run();
+        $this->answers(['fake-sub-0001' => 'unknown']);
+        IdentReconciliation::run();
+        $this->travel(31)->days();
+        $this->artisan('glossary:loeschfristen');
+        IdentReconciliation::run();
+        $this->assertDatabaseCount('identity_links', 1);
+        $this->assertFalse($lea->refresh()->maySignIn());
+        Mail::assertNotQueued(SecurityNotice::class);
+
+        // das Konto selbst lässt sich löschen, auch eingeschränkt; niemand erfährt fälschlich, dass es bestehen bleibt
+        $lea->forceFill(['is_processing_restricted' => true])->save();
+        $lea->delete();
+        $this->assertDatabaseCount('identity_links', 0);
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+        Mail::assertNotQueued(SecurityNotice::class);
+    }
+
+    /** Übernimmt die Person das Konto, wirkt der Vermerk nicht weiter. */
+    public function test_adopted_account_stays(): void
+    {
+        config(['glossary.registration_open' => true]);
+        $lea = $this->fromIdent();
+        $this->answers(['fake-sub-0001' => 'removed']);
+        IdentReconciliation::run();
+        $this->assertTrue(RestingAccounts::adopt($lea->refresh(), 'lea@privat.example', 'Lea', 'Muster', self::PASSWORD, true));
+        $this->assertDatabaseCount(IdentReconciliation::MARKS, 0);
+
+        (new FederatedAccounts)->rest((string) $lea->id);   // ein Lauf, der vor der Übernahme begonnen hat
+        $this->travel(31)->days();
+        IdentReconciliation::run();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertSame(['active', null], [$lea->fresh()?->status, $lea->fresh()?->ident_ended_at]);
+    }
+
+    /** In Ident gelöscht: sofort gesperrt; ein schon ruhendes Konto löscht das Glossary nach der mitgeteilten Frist. */
+    public function test_unknown_account_is_locked_and_a_resting_one_still_ends(): void
+    {
+        $lea = $this->fromIdent();
+        $noe = $this->fromIdent('noe@schule.example', 'fake-sub-0002');
+        $this->answers(['fake-sub-0001' => 'removed', 'fake-sub-0002' => 'unknown']);
+        IdentReconciliation::run();
+        $this->assertFalse($noe->refresh()->maySignIn());
+        $this->assertSame('active', $noe->status);
+
+        $this->answers(['fake-sub-0001' => 'unknown', 'fake-sub-0002' => 'unknown']);
+        IdentReconciliation::run();
+        $this->travel(31)->days();
+        $run = (string) Str::uuid7();
+        DB::table(IdentReconciliation::RUNS)->insert(['id' => $run, 'started_at' => now('UTC'), 'result' => 'held', 'mandatory' => false]);
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNotNull($lea->fresh());   // die Notbremse hält
+        DB::table(IdentReconciliation::RUNS)->where('id', $run)->delete();
+        $this->artisan('glossary:loeschfristen');
+        $this->assertNull($lea->fresh());
+        $this->assertNotNull($noe->fresh());
+    }
+
+    /** Ohne Rollen aus Ident kann auch ein verknüpftes Konto das letzte der Verwaltung sein: Es bleibt zugänglich, bis jemand anderes verwaltet. */
+    public function test_last_administrator_is_held_back(): void
+    {
+        $lea = $this->person();
+        $this->linkIdent($lea);
+        $this->answers(['fake-sub-0001' => 'unknown']);
+        $this->localPlatformRole($lea, 'user_manager');
+        config(['eduksx.access_state.local_with_ident' => false, 'eduksx.access_state.ident_url' => null, 'eduksx.access_state.token' => null,
+            'eduksx.federation.login_only' => true, 'eduksx.ident_reconciliation.token' => 'fake-token-0002']);
+        $this->assertSame(1, IdentReconciliation::run()['failed']);
+        $this->app->terminate();
+        $this->assertTrue($lea->refresh()->maySignIn());
+        $this->assertSame([(string) $lea->id => IdentHeld::LOCK], IdentHeld::open());
+
+        $this->localPlatformRole($this->person('noe@schule.example'), 'user_manager');
+        IdentReconciliation::run();
+        $this->assertFalse($lea->refresh()->maySignIn());
+        $this->assertSame([], IdentHeld::open());
+    }
+
+    public function test_system_page_names_a_form_ident_does_not_allow(): void
+    {
+        $this->linkIdent($this->person());
+        $this->refuse = 'account_form_not_allowed';
+        $this->assertSame('form_not_allowed', IdentReconciliation::run()['reason']);
+        $this->assertStringContainsString('BA17', implode(' ', $this->hints()));
     }
 
     public function test_marked_account_loses_access_until_the_mark_is_lifted(): void
@@ -118,14 +368,6 @@ class IdentAbgleichTest extends TestCase
         $this->assertDatabaseCount('identity_links', 0);
     }
 
-    public function test_incomplete_run_is_an_error_on_the_master(): void
-    {
-        $status = fn (): array => array_values(array_map(fn (SystemCheck $c): string => $c->status, array_filter(GlossarySystemChecks::run(), fn (SystemCheck $c): bool => $c->name === self::CHECK && str_contains($c->hint, 'findet er noch nicht'))));
-        $this->assertSame([SystemCheck::WARNING], $status());
-        config(['glossary.sync_role' => 'master']);
-        $this->assertSame([SystemCheck::ERROR], $status());
-    }
-
     public function test_suspend_ends_sessions_and_release_keeps_other_locks(): void
     {
         config(['session.driver' => 'database']);
@@ -178,6 +420,16 @@ class IdentAbgleichTest extends TestCase
         $this->assertSame([], $this->hints());
     }
 
+    /** Name und Adresse bei jeder Anmeldung sind im Betrieb nicht erlaubt (FA8, #826); der Core weist dann jede Anmeldung ab. */
+    public function test_system_page_names_refused_profile_claims(): void
+    {
+        $all = fn (): string => implode(' ', array_map(fn (SystemCheck $c): string => $c->hint, GlossarySystemChecks::run()));
+        $this->assertStringNotContainsString('Niemand kann sich', $all());
+        config(['eduksx.federation.providers.ident.issuer' => 'https://ident.example']);
+        $this->app['env'] = 'production';
+        $this->assertStringContainsString('Niemand kann sich über EduKSX-Ident anmelden', $all());
+    }
+
     private function pendingRestore(): void
     {
         DB::table(IdentReconciliation::SETTINGS)->insert(['id' => 1, ...IdentReconciliation::DEFAULT_THRESHOLDS, 'restore_pending_at' => now('UTC')]);
@@ -188,6 +440,21 @@ class IdentAbgleichTest extends TestCase
         $now = now('UTC')->format('Y-m-d H:i:s');
         DB::table(IdentReconciliation::MARKS)->insert(['id' => (string) Str::uuid7(), 'account_id' => (string) $user->id, 'organization_id' => IdentReconciliation::ACCOUNT_SCOPE,
             'status' => 'unknown', 'state_id' => (string) Str::uuid7(), 'run_id' => (string) Str::uuid7(), 'first_seen_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+    }
+
+    private function fromIdent(string $email = 'neu@schule.example', string $subject = 'fake-sub-0001'): User
+    {
+        $user = $this->person($email);
+        $user->forceFill(['is_from_ident' => true, 'last_login_on' => today()])->save();
+        $this->linkIdent($user, $subject);
+
+        return $user;
+    }
+
+    /** @param  array<string, string>  $status  Kennung in Ident → Status */
+    private function answers(array $status): void
+    {
+        $this->status = $status;
     }
 
     /** @return list<string> */
