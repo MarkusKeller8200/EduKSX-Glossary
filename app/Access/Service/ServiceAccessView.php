@@ -11,6 +11,7 @@ use EduKSX\Core\Service\ServiceAccessLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 /**
  * Zugriffe im Protokoll der Servicekonten lesen (#852, Auflage 213): jene der Dienste mit Zugriffstoken von EduKSX-Ident und
@@ -24,6 +25,12 @@ final class ServiceAccessView
 {
     /** Einträge ohne Servicekonto, die der Core für Dienste von EduKSX-Ident schreibt. */
     private const IDENT_ACTIONS = [ServiceAccessLog::ACCESS, ServiceAccessLog::SENSITIVE, ServiceAccessLog::USED, 'ident_token.used', 'ident_token.rejected'];
+
+    /** Änderungen der Verwaltung an einem Servicekonto (Glossary und Core). */
+    private const CHANGES = [
+        'service.created', 'service.enabled', 'service.disabled', 'service.scopes', 'token.created', 'token.revoked', 'token.rotated',
+        'service.responsible_proposed', 'service.responsible_accepted', 'service.responsible_lost', 'service.responsible_restored', 'service.responsible_suspended',
+    ];
 
     /** Zeitraum der Übersicht je Dienst in Tagen. */
     public const DAYS = 30;
@@ -50,7 +57,7 @@ final class ServiceAccessView
     }
 
     /**
-     * Übersicht der letzten {@see DAYS} Tage: je Dienst, Organisation, Scope und Ergebnis die Anzahl und der letzte Zugriff.
+     * Übersicht der letzten {@see DAYS} Tage: je Dienst und Organisation die Anzahl und der letzte Zugriff.
      *
      * @return list<array{dienst: string|null, organisation: string|null, zugriffe: int, abgewiesen: int, zuletzt: string}>
      */
@@ -64,7 +71,7 @@ final class ServiceAccessView
 
         return array_values($rows->groupBy(fn (object $r): string => $r->dienst.'|'.$r->organisation)->map(fn (Collection $group): array => [
             'dienst' => self::text($group->first()->dienst),
-            'organisation' => $names[$group->first()->organisation ?? ''] ?? null,
+            'organisation' => $this->organizationLabel($names, $group->first()->organisation, $user),
             'zugriffe' => (int) $group->where('result', 'ok')->sum('anzahl'),
             'abgewiesen' => (int) $group->where('result', '!=', 'ok')->sum('anzahl'),
             'zuletzt' => CarbonImmutable::parse((string) $group->max('zuletzt'))->toIso8601String(),
@@ -84,7 +91,7 @@ final class ServiceAccessView
         return array_values($entries->map(fn (ServiceAccountAudit $e): array => [
             'am' => $e->created_at->toIso8601String(),
             'dienst' => self::text($e->details['service'] ?? null),
-            'organisation' => $names[self::text($e->details['organization'] ?? null) ?? ''] ?? null,
+            'organisation' => $this->organizationLabel($names, $e->details['organization'] ?? null, $user),
             'scopes' => array_values(array_filter((array) ($e->details['scopes'] ?? $e->details['scope'] ?? []), is_string(...))),
             'ergebnis' => $e->result,
             'grund' => self::reason($e),
@@ -92,18 +99,16 @@ final class ServiceAccessView
     }
 
     /**
-     * Zugriffe und Abweisungen eines eigenen Servicekontos; alles andere in seinem Protokoll sind Änderungen der Verwaltung.
+     * Protokoll eines eigenen Servicekontos: Änderungen der Verwaltung oder alles andere (Zugriffe, MCP, Entwicklungs-Sync,
+     * Abweisungen). Eine neue, hier unbekannte Art steht damit bei den Zugriffen und geht nie verloren.
      *
      * @return Builder<ServiceAccountAudit>
      */
-    public static function accesses(string $accountId, bool $accesses): Builder
+    public static function accountLog(string $accountId, bool $changes): Builder
     {
         $query = ServiceAccountAudit::query()->where('service_account_id', $accountId);
-        // Änderungen beginnen mit «service.» oder «token.»; Zugriffe sind die Arten des Core, MCP und Entwicklungs-Sync
-        $match = fn (Builder $q): Builder => $q->whereIn('action', [ServiceAccessLog::ACCESS, ServiceAccessLog::SENSITIVE, ServiceAccessLog::USED, 'token.used'])
-            ->orWhere('action', 'like', 'mcp.%')->orWhere('action', 'like', 'sync.%');
 
-        return $accesses ? $query->where($match) : $query->whereNot($match);
+        return $changes ? $query->whereIn('action', self::CHANGES) : $query->whereNotIn('action', self::CHANGES);
     }
 
     /** @return Builder<ServiceAccountAudit> */
@@ -134,15 +139,27 @@ final class ServiceAccessView
     }
 
     /**
-     * @param  Collection<int, mixed>  $ids  Kennungen bei EduKSX-Ident
+     * @param  Collection<int, mixed>  $ids  Kennungen bei EduKSX-Ident; was keine UUID ist, wiese PostgreSQL mit einem Fehler ab
      * @return array<string, string>
      */
     private function organizationNames(Collection $ids): array
     {
-        $ids = $ids->filter(fn (mixed $id): bool => is_string($id) && $id !== '')->unique()->values()->all();
+        $ids = $ids->filter(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))->unique()->values()->all();
 
         /** @var array<string, string> */
         return $ids === [] ? [] : Organization::withTrashed()->whereIn('platform_id', $ids)->pluck('name', 'platform_id')->all();
+    }
+
+    /**
+     * Name der Organisation; eine hier unbekannte Kennung sieht nur der Betrieb, damit er Fehlzugriffe zuordnen kann.
+     *
+     * @param  array<string, string>  $names
+     */
+    private function organizationLabel(array $names, mixed $id, User $user): ?string
+    {
+        $id = self::text($id);
+
+        return $id === null ? null : ($names[$id] ?? ($this->all($user) ? "nicht zugeordnet ({$id})" : 'nicht zugeordnet'));
     }
 
     private static function text(mixed $value): ?string

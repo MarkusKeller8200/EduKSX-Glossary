@@ -45,6 +45,7 @@ final class DienstZugriffeTest extends TestCase
         $this->entry('service.access', ['service' => 'fake-dienst-1', 'organization' => $own->platform_id, 'scopes' => ['glossary:terms.read']]);
         $this->entry('ident_token.used', ['service' => 'fake-dienst-1', 'organization' => $own->platform_id, 'scope' => 'glossary:terms.read', 'reason' => 'Scope fehlt'], 'denied');
         $this->entry('service.access', ['service' => 'fake-dienst-2', 'organization' => $other->platform_id, 'scopes' => ['glossary:terms.read']]);
+        $this->entry('ident_token.rejected', ['service' => 'fake-dienst-3', 'organization' => 'fake-unbekannt', 'reason' => 'service_organization'], 'denied');
         $this->entry('ident_token.rejected', ['reason' => 'token_expired'], 'denied');
 
         $this->actingAs($admin)->get(self::URL)->assertOk()->assertDontSee('fake-dienst-2')->assertDontSee('Schule Muster')->assertInertia(fn (Assert $p) => $p
@@ -56,7 +57,7 @@ final class DienstZugriffeTest extends TestCase
 
         // der Betrieb sieht alle, auch Abweisungen ohne geprüftes Token
         $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'dev@glossary.example'))->get(self::URL)->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->where('alle', true)->has('uebersicht', 3)->has('eintraege', 5)->where('eintraege.0.dienst', null)->where('eintraege.0.grund', 'Token ungültig'));
+            ->where('alle', true)->has('uebersicht', 4)->has('eintraege', 6)->where('eintraege.1.organisation', 'nicht zugeordnet (fake-unbekannt)')->where('eintraege.0.dienst', null)->where('eintraege.0.grund', 'Token ungültig'));
         $this->get('/admin/servicekonten')->assertInertia(fn (Assert $p) => $p->where('dienste', true));
     }
 

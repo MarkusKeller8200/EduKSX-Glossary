@@ -28,8 +28,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
-    - Zugriffe von Diensten und Servicekonten einsehbar (#852, Auflagen 213, 215): Im Test, für 0.25.0, baut auf #188 auf. Eigene
-      Servicekonten halten jeden Zugriff mit einem Fachrecht einzeln fest; eine Migration (Index).
+    - Zugriffe von Diensten und Servicekonten einsehbar (#852, Auflagen 213, 215 bis 218): Im Test, für 0.25.0, baut auf #188 auf. Eigene
+      Servicekonten halten jeden Zugriff mit einem Fachrecht einzeln fest; zwei Migrationen (je ein Index).
     - Etappe 4 (#188): gebaut, ab Werk aus, für 0.25.0; Plan und Schritte auf test in
       [PLAN-188](plan/PLAN-188-DIENSTE-MIT-IDENT-TOKEN-2026-12.md). Etappe 5: EduKSX-Core #352.
 

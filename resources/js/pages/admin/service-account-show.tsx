@@ -164,7 +164,8 @@ export default function ServiceAccountShow({
             <h2 className="mt-8 text-lg font-semibold">Zugriffe</h2>
             <p className="mt-1 max-w-prose text-sm text-muted-foreground">
                 Die letzten 50 Zugriffe und Abweisungen. Einträge werden nach
-                der Aufbewahrungsfrist gelöscht.
+                der Aufbewahrungsfrist gelöscht. Nur zur Sicherheit und
+                Nachvollziehbarkeit, nicht zur Kontrolle von Personen.
             </p>
             <Eintraege eintraege={zugriffe} leer="Noch keine Zugriffe." />
 

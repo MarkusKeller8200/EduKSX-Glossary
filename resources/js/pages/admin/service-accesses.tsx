@@ -62,12 +62,17 @@ export default function ServiceAccesses({
                 steht seine Kennung.{' '}
                 {alle
                     ? 'Sie sehen die Zugriffe aller Organisationen.'
-                    : 'Sie sehen nur die Zugriffe auf Ihre Organisation.'}
+                    : 'Sie sehen nur die Zugriffe auf Ihre Organisation.'}{' '}
+                Nur zur Sicherheit und Nachvollziehbarkeit, nicht zur Kontrolle
+                von Personen.
             </p>
 
             <h2 className="mt-8 text-lg font-semibold">
                 Übersicht der letzten {tage} Tage
             </h2>
+            <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+                Gleiche Abweisungen zählen innert fünf Minuten nur einmal.
+            </p>
             {uebersicht.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     In den letzten {tage} Tagen hat kein Dienst zugegriffen.
@@ -77,10 +82,11 @@ export default function ServiceAccesses({
                     <DataGrid
                         id="admin.service-accesses.summary"
                         caption={`Zugriffe je Dienst in den letzten ${tage} Tagen`}
-                        rows={uebersicht}
-                        getRowId={(z: Zeile) =>
-                            `${z.dienst ?? ''}|${z.organisation ?? ''}`
-                        }
+                        rows={uebersicht.map((z, i) => ({
+                            ...z,
+                            id: String(i),
+                        }))}
+                        getRowId={(z) => z.id}
                         columns={[
                             {
                                 id: 'dienst',
@@ -94,8 +100,7 @@ export default function ServiceAccesses({
                                 header: 'Organisation',
                                 width: 240,
                                 sortValue: (z) => z.organisation,
-                                cell: (z) =>
-                                    z.organisation ?? 'nicht zugeordnet',
+                                cell: (z) => z.organisation ?? 'keine Angabe',
                             },
                             {
                                 id: 'zugriffe',
@@ -125,8 +130,7 @@ export default function ServiceAccesses({
 
             <h2 className="mt-8 text-lg font-semibold">Einzelne Zugriffe</h2>
             <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-                Höchstens die letzten {hoechstens}. Gleiche Abweisungen stehen
-                innert fünf Minuten nur einmal da. Einträge werden nach der
+                Höchstens die letzten {hoechstens}. Einträge werden nach der
                 Aufbewahrungsfrist gelöscht.
             </p>
             {eintraege.length === 0 ? (
@@ -163,8 +167,7 @@ export default function ServiceAccesses({
                                 header: 'Organisation',
                                 width: 240,
                                 sortValue: (e) => e.organisation,
-                                cell: (e) =>
-                                    e.organisation ?? 'nicht zugeordnet',
+                                cell: (e) => e.organisation ?? 'keine Angabe',
                             },
                             {
                                 id: 'scopes',

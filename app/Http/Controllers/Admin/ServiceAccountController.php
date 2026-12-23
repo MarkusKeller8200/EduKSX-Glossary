@@ -102,7 +102,10 @@ class ServiceAccountController extends Controller
         $actor = $this->currentUser($request);
         abort_unless($this->manager->canManage($actor, $account), 403);
 
-        $names = User::query()->whereIn('id', ServiceAccountAudit::query()->where('service_account_id', $account->id)->whereNotNull('actor_id')->select('actor_id'))->pluck('name', 'id');
+        // Zugriffe getrennt: Seit #852 steht jeder einzeln im Protokoll und verdrängte sonst die Änderungen
+        $changes = ServiceAccessView::accountLog($account->id, true)->latest('id')->limit(50)->get();
+        $accesses = ServiceAccessView::accountLog($account->id, false)->latest('id')->limit(50)->get();
+        $names = User::query()->whereIn('id', $changes->concat($accesses)->pluck('actor_id')->filter()->unique())->pluck('name', 'id');
         $entry = fn (ServiceAccountAudit $e): array => [
             // Namen einmal laden statt je Eintrag (#137)
             'am' => $e->created_at->toIso8601String(),
@@ -133,9 +136,8 @@ class ServiceAccountController extends Controller
             ])->all(),
             // Klartext nur direkt nach dem Erstellen (Flash, einmalig)
             'neuesToken' => $request->session()->get('neues_token'),
-            // Zugriffe getrennt: Seit #852 steht jeder einzeln im Protokoll und verdrängte sonst die Änderungen
-            'protokoll' => ServiceAccessView::accesses($account->id, false)->latest('id')->limit(50)->get()->map($entry)->all(),
-            'zugriffe' => ServiceAccessView::accesses($account->id, true)->latest('id')->limit(50)->get()->map($entry)->all(),
+            'protokoll' => $changes->map($entry)->all(),
+            'zugriffe' => $accesses->map($entry)->all(),
             'scopeNamen' => ServiceAccountManager::SCOPES,
             'maxTage' => ServiceAccountManager::MAX_DAYS,
         ]);
