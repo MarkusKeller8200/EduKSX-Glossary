@@ -61,7 +61,9 @@ class PasswordLinkTest extends TestCase
         $this->post('/konto/passwort-link')->assertSessionHasErrors('passwort_link');
         Notification::assertSentToTimes($user, ResetPasswordNotification::class, 1);
 
-        $this->get("/passwort-zuruecksetzen/{$token}?email=C@example.org")->assertOk();
+        config(['glossary.privacy_version' => '9.9-test']);   // offene Kenntnisnahme: Der Link landet nicht als Rücksprung in der Sitzung
+        $this->get("/passwort-zuruecksetzen/{$token}?email=C@example.org")->assertOk()->assertSessionMissing('url.intended');
+        config(['glossary.privacy_version' => '']);
         $new = ['password' => 'neues-langes-Passwort-3', 'password_confirmation' => 'neues-langes-Passwort-3'];
         $this->post('/passwort-zuruecksetzen', ['token' => $token, 'email' => 'c@example.org'] + $new)->assertRedirect('/anmelden');
         $this->assertGuest();   // auch die eigene Sitzung endet
@@ -92,6 +94,24 @@ class PasswordLinkTest extends TestCase
         $this->actingAs($this->withoutPassword());
         $this->post('/konto/passwort-link')->assertSessionHasErrors('passwort_link');
         Notification::assertNothingSent();
+    }
+
+    public function test_eigener_link_hoechstens_dreimal_je_stunde_und_nicht_bei_einschraenkung(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example']);
+        Notification::fake();
+        $user = $this->withoutPassword();
+        $this->actingAs($user);
+        foreach (range(1, 4) as $ignored) {
+            $this->post('/konto/passwort-link');
+            $this->travel(2)->minutes();
+        }
+        Notification::assertSentToTimes($user, ResetPasswordNotification::class, 3);
+
+        $this->travel(2)->hours();
+        $user->forceFill(['is_processing_restricted' => true])->save();
+        $this->actingAs($user->fresh())->post('/konto/passwort-link')->assertStatus(423);
+        Notification::assertSentToTimes($user, ResetPasswordNotification::class, 3);
     }
 
     private function withoutPassword(): User

@@ -91,15 +91,17 @@ class PasswordResetController extends Controller
             throw ValidationException::withMessages(['email' => 'Der Link ist ungültig oder abgelaufen. Bitte einen neuen anfordern.']);
         }
 
+        $status = 'Passwort gesetzt. Sie können sich jetzt anmelden.';
         if (Auth::guard('web')->check()) {
             // angemeldet über «Mein Konto» gekommen (#837): Auch diese Sitzung endet, wie alle anderen
             IdentLogin::forget($request);
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+            $status = 'Passwort gesetzt, alle Sitzungen im Glossary sind beendet. Sie können sich jetzt anmelden. Bei Ihrem Anmeldedienst sind Sie vielleicht noch angemeldet: Melden Sie sich an einem gemeinsam genutzten Gerät auch dort ab.';
         }
 
-        return redirect('/anmelden')->with('status', 'Passwort gesetzt. Sie können sich jetzt anmelden.');
+        return redirect('/anmelden')->with('status', $status);
     }
 
     /** Angemeldet gilt der Link nur für das eigene Konto; ob es ein anderes gibt, verrät die Antwort nicht. */

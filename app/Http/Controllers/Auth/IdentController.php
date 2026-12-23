@@ -41,7 +41,7 @@ class IdentController extends Controller
         abort_if($user->is_processing_restricted, 423, 'Die Bearbeitung dieses Kontos ist eingeschränkt.');
         $data = $request->validate(['password' => ['required', 'string', 'max:1000'], 'code' => ['nullable', 'string', 'max:20']]);
         if (! $user->has_password) {
-            throw ValidationException::withMessages(['ident' => 'Zum Verknüpfen zuerst ein eigenes Passwort setzen («Passwort vergessen»).']);
+            throw ValidationException::withMessages(['ident' => 'Zum Verknüpfen zuerst ein eigenes Passwort setzen (Abschnitt «Passwort»).']);
         }
         if ($user->needsTwoFactor() && ! $user->hasTwoFactor()) {
             throw ValidationException::withMessages(['ident' => 'Zum Verknüpfen zuerst den zweiten Faktor einrichten.']);
@@ -127,7 +127,7 @@ class IdentController extends Controller
         abort_unless($own->exists(), 404);
         $data = $request->validate(['password' => ['required', 'string', 'max:1000'], 'code' => ['nullable', 'string', 'max:20']]);
         if (! $user->has_password) {
-            throw ValidationException::withMessages(['ident' => 'Das ist die letzte Anmeldemethode. Zuerst ein Passwort setzen («Passwort vergessen»).']);
+            throw ValidationException::withMessages(['ident' => 'Das ist die letzte Anmeldemethode. Zuerst ein Passwort setzen (Abschnitt «Passwort»).']);
         }
         if ($user->needsTwoFactor() && ! $user->hasTwoFactor()) {
             throw ValidationException::withMessages(['ident' => 'Zum Lösen zuerst den zweiten Faktor einrichten.']);

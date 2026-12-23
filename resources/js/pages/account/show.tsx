@@ -474,6 +474,16 @@ function Angaben({
     );
 }
 
+/** Verweis auf den Abschnitt, der den Weg zum eigenen Passwort nennt (#837) */
+const PasswortVerweis = () => (
+    <a
+        href="#passwort"
+        className="text-link underline-offset-4 hover:underline"
+    >
+        «Passwort»
+    </a>
+);
+
 /** Konto aus einem Anmeldedienst ohne eigenes Passwort (#837): Link zum Setzen an die eigene Adresse. */
 function PasswortSetzen({ mailversand }: { mailversand: boolean }) {
     const form = useForm({});
@@ -486,15 +496,16 @@ function PasswortSetzen({ mailversand }: { mailversand: boolean }) {
                 Ihr Konto hat kein eigenes Passwort, Sie melden sich über einen
                 Anmeldedienst an.{' '}
                 {mailversand
-                    ? 'Möchten Sie eines setzen, schicken wir einen Link an die E-Mail-Adresse Ihres Kontos. Danach enden alle Sitzungen, und Sie melden sich neu an.'
+                    ? 'Möchten Sie eines setzen, schicken wir einen Link an die E-Mail-Adresse Ihres Kontos. Nach dem Setzen enden alle Sitzungen im Glossary, und Sie melden sich neu an. Bei EduKSX-Ident oder Microsoft können Sie angemeldet bleiben.'
                     : 'Möchten Sie eines setzen, wenden Sie sich bitte an die Administration. Der Mailversand ist nicht eingerichtet.'}
             </p>
             {mailversand ? (
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
+                        // die Bestätigung steht zuoberst auf der Seite, ein Fehler beim Knopf
                         form.post('/konto/passwort-link', {
-                            preserveScroll: true,
+                            preserveScroll: 'errors',
                         });
                     }}
                     className="mt-3 grid gap-2"
@@ -508,7 +519,7 @@ function PasswortSetzen({ mailversand }: { mailversand: boolean }) {
                             Link zum Setzen eines Passworts senden
                         </Button>
                     </div>
-                    <InputError message={fehler} />
+                    <InputError role="alert" message={fehler} />
                 </form>
             ) : null}
         </Abschnitt>
@@ -645,7 +656,12 @@ function Anmeldedienste({
                                 ({i.art}) · seit {i.seit ?? '–'} · zuletzt{' '}
                                 {i.zuletzt ?? '–'}
                             </span>
-                            {loesenId === i.id ? null : (
+                            {!konto.passwort_gesetzt ? (
+                                <span className="text-muted-foreground">
+                                    Lösen geht erst mit einem eigenen Passwort,
+                                    siehe <PasswortVerweis />.
+                                </span>
+                            ) : loesenId === i.id ? null : (
                                 <Button
                                     size="sm"
                                     variant="outline"
@@ -715,7 +731,7 @@ function Anmeldedienste({
                 </ul>
             ) : (
                 <p className="text-sm text-muted-foreground">
-                    Noch kein Anmeldedienst verknüpft.
+                    Microsoft ist nicht verknüpft.
                 </p>
             )}
             <InputError className="mt-2" message={errors.identitaet} />
@@ -766,7 +782,9 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
         <Abschnitt titel="EduKSX-Ident">
             <p className="text-sm text-muted-foreground">
                 {!ident.moeglich
-                    ? 'Die Anmeldung mit EduKSX-Ident ist ausgeschaltet. Sie können die bestehende Verknüpfung lösen; danach melden Sie sich neu an.'
+                    ? !konto.passwort_gesetzt
+                        ? 'Die Anmeldung mit EduKSX-Ident ist ausgeschaltet. Die bestehende Verknüpfung bleibt gespeichert.'
+                        : 'Die Anmeldung mit EduKSX-Ident ist ausgeschaltet. Sie können die bestehende Verknüpfung lösen; danach melden Sie sich neu an.'
                     : aktuell && !konto.passwort_gesetzt
                       ? 'Sie melden sich mit EduKSX-Ident an. Ein eigenes Passwort für das Glossary hat Ihr Konto nicht.'
                       : aktuell
@@ -786,17 +804,13 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
             ) : null}
             {!konto.passwort_gesetzt ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                    {verknuepft
-                        ? 'Möchten Sie die Verknüpfung lösen, brauchen Sie zuerst ein eigenes Passwort, sonst könnten Sie sich nicht mehr anmelden.'
-                        : 'Zum Verknüpfen braucht Ihr Konto zuerst ein eigenes Passwort.'}{' '}
-                    Sie setzen es oben im Abschnitt{' '}
-                    <a
-                        href="#passwort"
-                        className="text-link underline-offset-4 hover:underline"
-                    >
-                        «Passwort»
-                    </a>
-                    .
+                    {aktuell || !ident.moeglich
+                        ? 'Zum Lösen der Verknüpfung'
+                        : verknuepft
+                          ? 'Zum Verknüpfen und zum Lösen der früheren Verknüpfung'
+                          : 'Zum Verknüpfen'}{' '}
+                    braucht Ihr Konto zuerst ein eigenes Passwort. Wie Sie dazu
+                    kommen, steht oben im Abschnitt <PasswortVerweis />.
                 </p>
             ) : (
                 ident.verknuepfungen.map((v) => (

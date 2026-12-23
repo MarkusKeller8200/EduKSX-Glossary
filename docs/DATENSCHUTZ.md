@@ -89,6 +89,9 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte
   (`member`) erhalten nur Mitarbeitende der Schule, nie Lernende, Eltern oder Externe. Ohne
   Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts. Bei einer vergebenen Adresse bleibt das Verknüpfen des bestehenden Kontos. Führt die Schule die Person nicht mehr, enden die Sitzungen und das Konto ruht. Eine E-Mail nennt die Frist von 30 Tagen, die Übernahme als eigenes Konto und die sofortige Löschung. Meldet sich die Person innert der Frist mit einer Rolle einer anderen Schule an, gilt das Konto weiter, sonst wird es gelöscht. Ohne Anmeldung löscht der tägliche Lauf Konten aus Ident nach 12 Monaten, mit Ankündigung. Ein eigenes Konto verliert nur die Verknüpfung.
+- **Eigenes Passwort für Konten ohne eines (#837), Status: Im Test:** Unter «Mein Konto» fordert die Person einen Link an die Adresse ihres
+  Kontos an, 60 Minuten gültig und einmal verwendbar, höchstens dreimal je Stunde. Die Anforderung steht mit Konto-ID und Zeitpunkt
+  1 Jahr im Sicherheitsprotokoll. Nach dem Setzen enden alle Sitzungen im Glossary, nicht jene beim Anmeldedienst; die Seite sagt das.
 - **Schule aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Hat der Betrieb eine Organisation von Hand einer
   Schule in Ident zugeordnet, gelten in der Sitzung mit einer Rolle dieser Schule deren Darstellung und Rollen. Das Glossary
   liest die Schule nur aus dem geprüften Token und speichert sie weder beim Konto noch bei Vorschlägen. Der
