@@ -2,6 +2,7 @@
 
 namespace App\Data;
 
+use App\Access\AccountManager;
 use App\Access\Sso\IdentLogin;
 use App\Models\User;
 use EduKSX\Core\Data\DataClass;
@@ -81,6 +82,10 @@ final class PersonalData
         // ohne den Prüfwert, er sagt der Person nichts (#834)
         $tables['identity_link_block_identities'] = $this->rows('identity_link_block_identities', DB::table('identity_link_block_identities')->where('account_id', (string) $user->id)->get(['account_id', 'issuer', 'expires_at'])->all(), $user);
         $tables['identity_link_requests'] = $this->rows('identity_link_requests', DB::table('identity_link_requests')->where('account_id', (string) $user->id)->get(['account_id', 'issuer', 'decision', 'requested_at', 'expires_at'])->all(), $user);
+        // Zustimmung zu diesem Konto (VK4 d), ohne Angaben zum bisherigen
+        foreach (DB::table('identity_link_requests')->where('target_id', (string) $user->id)->get(['target_id', 'issuer', 'decision', 'requested_at', 'expires_at']) as $row) {
+            $tables['identity_link_requests']['rows'] = [...$tables['identity_link_requests']['rows'], ...$this->rows('identity_link_requests', [$row], $user, ['target_id'])['rows']];
+        }
         $tables['ident_reconciliation_marks'] = $this->rows('ident_reconciliation_marks', DB::table('ident_reconciliation_marks')->where('account_id', (string) $user->id)->get()->all(), $user, ['confirmed_by_ids']);
         // Zuweisungen aus dem Rollenmodell des Core, auch ruhende (#186, MX6): Der Core nennt den Verweis `subject`
         foreach (['access_assignments', 'access_platform_assignments'] as $table) {
@@ -100,7 +105,8 @@ final class PersonalData
             'subject' => ['id' => $user->id, 'email' => $user->email],
             'note' => 'Alle Daten des Kontos im Glossary (Auskunft und Datenherausgabe). Verweise auf andere Personen sind ersetzt.'
                 .($ident['unlinked'] ? ' Einträge des Sicherheitsprotokolls aus einer früheren, gelösten Verknüpfung mit EduKSX-Ident können fehlen.' : '')
-                .($ident['ambiguous'] ? ' Das Konto war zeitweise mit mehreren Konten bei EduKSX-Ident verknüpft. Handlungen aus dieser Zeit lassen sich nicht eindeutig einer Person zuordnen.' : ''),
+                .($ident['ambiguous'] ? ' Das Konto war zeitweise mit mehreren Konten bei EduKSX-Ident verknüpft. Handlungen aus dieser Zeit lassen sich nicht eindeutig einer Person zuordnen.' : '')
+                .(AccountManager::isReplaced($user) ? ' Das Konto wurde durch ein neues ersetzt; seine E-Mail-Adresse ist darum gelöscht und durch einen Platzhalter ersetzt. Einladungen an die frühere Adresse fehlen hier.' : ''),
             'tables' => $tables,
         ];
     }

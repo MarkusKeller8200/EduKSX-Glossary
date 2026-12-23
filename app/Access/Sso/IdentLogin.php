@@ -157,18 +157,50 @@ final class IdentLogin
     /**
      * Hat die Benutzerverwaltung die Verknüpfung gelöst (Core #453, VK4)? Dann braucht eine neue ihre Freigabe.
      *
-     * @return array{freigegeben_bis: ?string}|null null: nichts gesperrt
+     * @return array{freigegeben_bis: ?string, anderes_konto: bool, entschieden: bool}|null null: nichts gesperrt; `anderes_konto`: Die
+     *                                                                                      Freigabe gilt nicht für dieses Konto (#836), das sieht nur die Verwaltung
      */
     public static function relinkBlock(User $user): ?array
     {
         $issuer = self::enabled() ? Federation::provider(self::PROVIDER)?->issuer : null;
-        $row = $issuer !== null ? DB::table(IdentityLinks::BLOCKS)->where('issuer', $issuer)->where('account_id', (string) $user->id)->first(['released_until']) : null;
+        $row = $issuer !== null ? DB::table(IdentityLinks::BLOCKS)->where('issuer', $issuer)->where('account_id', (string) $user->id)->first(['released_until', 'released_to_id']) : null;
         if ($row === null) {
             return null;
         }
         $until = $row->released_until !== null ? CarbonImmutable::parse((string) $row->released_until, 'UTC') : null;
 
-        return ['freigegeben_bis' => $until !== null && $until->isFuture() ? $until->toIso8601String() : null];
+        return [
+            'freigegeben_bis' => $until !== null && $until->isFuture() ? $until->toIso8601String() : null,
+            'anderes_konto' => $row->released_to_id !== null,
+            'entschieden' => array_filter(IdentityLinks::blocksOf((string) $user->id), fn (array $block): bool => $block['issuer'] === $issuer && $block['decision'] !== null) !== [],
+        ];
+    }
+
+    /**
+     * Dasselbe für die Person: Von einem anderen Konto erfährt sie nichts (VK4 d).
+     *
+     * @return array{freigegeben_bis: ?string}|null
+     */
+    public static function ownRelinkBlock(User $user): ?array
+    {
+        $block = self::relinkBlock($user);
+
+        return $block === null ? null : ['freigegeben_bis' => $block['anderes_konto'] ? null : $block['freigegeben_bis']];
+    }
+
+    /** Mit einem eigenen Passwort bestätigt nur noch die Person selbst (VK4 b): Eine Bestätigung der Verwaltung entfällt (#836). */
+    public static function dropConfirmation(User $user): void
+    {
+        DB::table('identity_link_requests')->where('account_id', (string) $user->id)->where('decision', 'account')->delete();
+    }
+
+    /** Seit wann die Verknüpfung gelöst ist und eine neue die Freigabe braucht; null, wenn nichts gesperrt ist. */
+    public static function blockedSince(User $user): ?CarbonImmutable
+    {
+        $issuer = self::enabled() ? Federation::provider(self::PROVIDER)?->issuer : null;
+        $at = $issuer !== null ? DB::table(IdentityLinks::BLOCKS)->where('issuer', $issuer)->where('account_id', (string) $user->id)->value('blocked_at') : null;
+
+        return is_string($at) ? CarbonImmutable::parse($at, (string) config('app.timezone')) : null;   // Core schreibt den Zeitpunkt in Ortszeit (Core #462)
     }
 
     /** Verknüpfen aus «Mein Konto» erlauben, nachdem die Person ihr Konto bestätigt hat; gilt nur für dieses Konto. */
@@ -266,7 +298,7 @@ final class IdentLogin
     /** Käme die Verknüpfung zustande? Sonst gleich abweisen, ohne die Adresse zu zeigen. */
     private static function linkable(User $user, Identity $identity): bool
     {
-        $block = self::relinkBlock($user);
+        $block = self::ownRelinkBlock($user);
 
         return IdentityLinks::accountFor($identity) === null && self::current($user) === null
             && ($block === null || $block['freigegeben_bis'] !== null) && IdentLinkEffects::blocksLinking($user) === null;

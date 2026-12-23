@@ -4,9 +4,11 @@ namespace App\Access\Sso;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Audit;
 use App\Glossary\TwoFactor;
 use App\Mail\SecurityNotice;
 use App\Models\Organization;
+use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use Carbon\CarbonImmutable;
@@ -22,7 +24,9 @@ use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Federation\OffersAccount;
+use EduKSX\Core\Federation\RedirectsLinks;
 use EduKSX\Core\Federation\RestsAccounts;
+use EduKSX\Core\Federation\RetiresAccounts;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
  * Rolle an einer Schule, die das Glossary führt ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, OffersAccount, RestsAccounts
+final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, OffersAccount, RedirectsLinks, RestsAccounts, RetiresAccounts
 {
     public function find(string $accountId): ?User
     {
@@ -88,7 +92,14 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
     {
-        if (NewAccount::possible($profile)) {
+        // von der Benutzerverwaltung freigegeben (#836): Die Adresse darf nur noch am bisherigen Konto stehen
+        $replaced = IdentityLinks::replacedAccount($identity);
+        if (NewAccount::possible($profile, $replaced)) {
+            $previous = $replaced !== null ? $this->find($replaced) : null;
+            if ($previous !== null) {
+                app(AccountManager::class)->releaseEmail($previous);
+            }
+
             return NewAccount::create($profile);
         }
         if (IdentityLinks::accountFor($identity) !== null) {
@@ -299,6 +310,41 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         return self::user($account)->has_password;
     }
 
+    /**
+     * Das neue Konto ist angelegt (#836). Lässt sich das bisherige inzwischen nicht mehr ersetzen, entsteht keines; der Eintrag dazu
+     * folgt nach der Antwort, weil der Fehler die Transaktion zurückrollt.
+     */
+    public function retireAccount(string $accountId): void
+    {
+        $user = $this->find($accountId);
+        if ($user === null) {
+            return;
+        }
+        try {
+            app(AccountManager::class)->replace($user);
+        } catch (AccessDenied $e) {
+            $id = (string) $user->id;
+            app()->terminating(fn () => Audit::log(null, User::query()->find($id), 'account.deletion_scheduled', ['reason' => $e->getMessage()], 'denied', IdentLogin::LABEL));
+
+            throw FederationFailed::because('account_locked');
+        }
+    }
+
+    /**
+     * Zulässig nur innerhalb derselben Organisation des Glossary (VK4 d). Konten ohne Mitgliedschaft kommen nicht in Frage, solange das
+     * Konzept «dieselbe Organisation» für Module ohne gespeicherte Schule nicht regelt. Ein nie benutztes Konto auch nicht: Dessen
+     * Passwort kennt, wer es angelegt hat.
+     */
+    public function mayRedirectLink(Authenticatable $previous, Authenticatable $target): bool
+    {
+        $target = self::user($target);
+        $organization = fn (User $user): ?string => ($member = OrganizationMember::query()->where('user_id', $user->id)->first())?->isActive() === true ? (string) $member->organization_id : null;
+        $own = $organization($target);
+
+        return $target->maySignIn() && $target->last_login_on !== null && ! $target->is_processing_restricted && $target->deletion_scheduled_at === null
+            && IdentLinkEffects::blocksLinking($target) === null && $own !== null && $own === $organization(self::user($previous));
+    }
+
     public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool
     {
         return AccountManager::mayManage(self::user($manager), self::user($account));
@@ -321,6 +367,10 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
     {
         SecurityNotice::sendTo(self::user($account), match (true) {
             $change === 'released' => SecurityNotice::IDENT_RELEASED,
+            $change === 'confirmed' => SecurityNotice::IDENT_CONFIRMED,
+            $change === 'new_account' => SecurityNotice::IDENT_NEW_ACCOUNT,
+            $change === 'corrected' => SecurityNotice::IDENT_CORRECTED,
+            $change === 'target' => SecurityNotice::IDENT_TARGET,
             Auth::id() === null => SecurityNotice::IDENT_UNLINKED_ENDED,
             default => SecurityNotice::IDENT_UNLINKED_BY_ADMIN,
         });

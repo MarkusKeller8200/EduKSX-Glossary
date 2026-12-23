@@ -40,6 +40,14 @@ class SecurityNotice extends Mailable implements ShouldQueue
 
     public const IDENT_RELEASED = 'ident_released';
 
+    public const IDENT_CONFIRMED = 'ident_confirmed';
+
+    public const IDENT_NEW_ACCOUNT = 'ident_new_account';
+
+    public const IDENT_CORRECTED = 'ident_corrected';
+
+    public const IDENT_TARGET = 'ident_target';
+
     /** Folge des Lösens durch die Verwaltung oder den Abgleich (KONZEPT-ANMELDUNG VK4) */
     private const UNTIL_RELEASE = 'Bis die Benutzerverwaltung eine neue Verknüpfung freigibt, lässt sich das Konto nicht neu verknüpfen. So lange, höchstens 12 Monate, entsteht bei einer Anmeldung mit diesem Konto von EduKSX-Ident auch kein neues Konto im Glossary. Welche Angaben dazu gespeichert sind, zeigt die Datenherausgabe unter «Mein Konto».';
 
@@ -54,6 +62,10 @@ class SecurityNotice extends Mailable implements ShouldQueue
         self::IDENT_UNLINKED_BY_ADMIN => ['Verknüpfung mit EduKSX-Ident gelöst', 'Die Benutzerverwaltung hat die Verknüpfung Ihres Kontos mit EduKSX-Ident gelöst. '.self::UNTIL_RELEASE],
         self::IDENT_UNLINKED_ENDED => ['Verknüpfung mit EduKSX-Ident gelöst', 'Ihre Schule führt Sie in EduKSX-Ident nicht mehr. Ihr Konto im Glossary bleibt bestehen, die Verknüpfung mit EduKSX-Ident ist gelöst. Sie melden sich mit den übrigen Methoden an. Haben Sie kein Passwort, setzen Sie eines über «Passwort vergessen». '.self::UNTIL_RELEASE],
         self::IDENT_RELEASED => ['Neue Verknüpfung mit EduKSX-Ident freigegeben', 'Die Benutzerverwaltung hat eine neue Verknüpfung Ihres Kontos mit EduKSX-Ident freigegeben. Sie können sie innert 7 Tagen unter «Mein Konto» einrichten.'],
+        self::IDENT_CONFIRMED => ['Konto für EduKSX-Ident bestätigt', 'Die Benutzerverwaltung hat auf Anfrage bestätigt, dass dieses Konto Ihnen gehört. Es wird verknüpft, sobald Sie sich mit EduKSX-Ident anmelden. Die Bestätigung gilt höchstens 7 Tage. Haben Sie das nicht verlangt, wenden Sie sich sofort an die Benutzerverwaltung.'],
+        self::IDENT_NEW_ACCOUNT => ['Neues Konto im Glossary erlaubt', 'Die Benutzerverwaltung hat auf Anfrage erlaubt, dass bei der nächsten Anmeldung mit EduKSX-Ident ein neues Konto entsteht. Das gilt höchstens 7 Tage. Danach ist Ihr bisheriges Konto gesperrt, lässt sich nicht wiederherstellen und wird nach Ablauf der Löschfrist gelöscht; Rollen und Beiträge gehen nicht auf das neue über. Möchten Sie die Daten des bisherigen Kontos, laden Sie sie vorher unter «Mein Konto» herunter oder verlangen Sie bis zur Löschung eine Auskunft bei der Benutzerverwaltung. Haben Sie das nicht verlangt, wenden Sie sich sofort an sie.'],
+        self::IDENT_CORRECTED => ['Verknüpfung mit EduKSX-Ident berichtigt', 'Die gelöste Verknüpfung mit EduKSX-Ident gehörte nicht zu Ihrem Konto. Ihr Konto und Ihre Angaben bleiben, wie sie sind. Möchten Sie es selbst mit EduKSX-Ident verknüpfen, bitten Sie die Benutzerverwaltung um die Freigabe.'],
+        self::IDENT_TARGET => ['Verknüpfung mit EduKSX-Ident erlaubt', 'Die Benutzerverwaltung hat auf Anfrage erlaubt, Ihr Konto mit EduKSX-Ident zu verknüpfen. Melden Sie sich dazu innert höchstens 7 Tagen mit EduKSX-Ident an und bestätigen Sie Ihr Konto mit E-Mail-Adresse und Passwort. Ohne Ihre Bestätigung geschieht nichts. Haben Sie das nicht verlangt, wenden Sie sich sofort an die Benutzerverwaltung.'],
     ];
 
     public int $tries = 3;

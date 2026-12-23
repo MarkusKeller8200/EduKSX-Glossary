@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\IdentSessions;
@@ -23,6 +24,9 @@ use Illuminate\Support\Str;
  */
 final class AccountManager
 {
+    /** Ende der Adresse eines ersetzten Kontos: nie zustellbar (RFC 2606), der Teil davor ist Zufall */
+    private const REPLACED = '@ersetzt.invalid';
+
     public function __construct(private readonly TwoFactor $twoFactor) {}
 
     public function block(?User $actor, User $target): void
@@ -196,6 +200,43 @@ final class AccountManager
         $this->endSessions($target);
     }
 
+    /** Darf ein neues Konto dieses ersetzen (#836)? Niemand soll dadurch ohne Verwaltung bleiben. */
+    public function isReplaceable(User $target): bool
+    {
+        return ! $this->isProtected($target) && IdentLinkEffects::blocksLinking($target) === null;
+    }
+
+    /**
+     * Für die Person ist auf Entscheid der Benutzerverwaltung ein neues Konto entstanden (#836, KONZEPT-ANMELDUNG VK4 a): Dieses ist
+     * gesperrt und zum Löschen vorgemerkt. Seine Adresse weicht immer einem Platzhalter: Sie gehört jetzt zum neuen Konto, und niemand
+     * holt dieses zurück. Rechte und Einträge gehen nicht über.
+     */
+    public function replace(User $target): void
+    {
+        if (! $this->isReplaceable($target)) {
+            throw new AccessDenied('Das bisherige Konto lässt sich nicht ersetzen.');
+        }
+        if ($target->deletion_scheduled_at === null) {
+            $this->scheduleDeletion(null, $target);
+        }
+        $this->releaseEmail($target);
+    }
+
+    /** Adresse freigeben; Links zum Zurücksetzen gehen an die Adresse und gälten sonst für das neue Konto. */
+    public function releaseEmail(User $target): void
+    {
+        if (self::isReplaced($target)) {
+            return;
+        }
+        DB::table('password_reset_tokens')->where('email', $target->email)->delete();
+        $target->forceFill(['email' => Str::lower(Str::random(32)).self::REPLACED, 'email_verified_at' => null])->save();
+    }
+
+    public static function isReplaced(User $user): bool
+    {
+        return str_ends_with($user->email, self::REPLACED);
+    }
+
     /** Vorgemerktes Konto wiederherstellen (#626): nur Super-Admins bzw. Server; das Konto bleibt gesperrt. */
     public function restoreDeletion(?User $actor, User $target): void
     {
@@ -205,6 +246,9 @@ final class AccountManager
             }
             if ($target->deletion_scheduled_at === null) {
                 throw new AccessDenied('Das Konto ist nicht zum Löschen vorgemerkt.');
+            }
+            if (self::isReplaced($target)) {
+                throw new AccessDenied('Die Person hat ein neues Konto erhalten; dieses lässt sich nicht wiederherstellen.');
             }
         } catch (AccessDenied $e) {
             Audit::log($actor, $target, 'account.deletion_restored', ['reason' => $e->getMessage()], 'denied');

@@ -20,6 +20,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   eigenen zweiten Faktor; die Person erhält eine E-Mail. Bis zur Freigabe entsteht für das gelöste Konto von EduKSX-Ident auch
   kein neues Konto im Glossary (#834). Hat ein Konto kein eigenes Passwort, setzt die Person zuerst eines. **Fünf Migrationen.** Vor dem Ausrollen prüfen, ob Konten mehrere
   Verknüpfungen haben, und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`.
+- **Zugang nach dem Lösen über die Benutzerverwaltung (#836):** Wer sein bisheriges Konto nach dem Lösen nicht selbst bestätigen kann, fordert
+  bei der Anmeldung mit EduKSX-Ident einen Code an. Damit bestätigt eine zweite Person der Benutzerverwaltung das Konto oder erlaubt ein
+  neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
+  Konto derselben Organisation frei. Die Betroffenen erhalten eine E-Mail.
 - **Sperren und Fristen von Konten aus EduKSX-Ident (#185, #186):** Eine Sperre aus EduKSX-Ident steht getrennt von einer
   Sperre der Verwaltung und endet, sobald sich die Person dort wieder anmelden kann. Ein in EduKSX-Ident gelöschtes Konto lässt
   sich nicht mehr übernehmen, nur noch löschen. Endet eine eingeschränkte Bearbeitung, beginnt die Frist eines ruhenden Kontos
