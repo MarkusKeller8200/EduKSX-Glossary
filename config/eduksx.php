@@ -45,7 +45,7 @@ return [
         'scopes_required' => [],
         'roles' => [],
         'events_emitted' => [],
-        'events_consumed' => ['ident.user.deleted', 'ident.user.disabled'],
+        'events_consumed' => ['ident.membership.removed', 'ident.organization.deleted', 'ident.user.deleted', 'ident.user.disabled'],
         'classification' => 'internal',
         'data_license' => 'CC-BY-4.0',
         // Plugins für Gastgeber (#338, KONZEPT-PLUGINS): Web-Komponenten, Kachel «Suche», Suche für die Gastgeber-Suche
@@ -121,7 +121,8 @@ return [
         'backchannel_logout' => $ident,
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
-        'profile_claims' => [],
+        // nur mit Rollen aus Ident und nur beim Anlegen eines Kontos (#185, Auflage 134); Zweck je Feld in docs/DATENSCHUTZ.md
+        'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         'link_view' => 'auth.ident-link',
         'logout_view' => 'auth.ident-logout',
         'ident_provider' => $ident ? 'ident' : null,
@@ -130,7 +131,7 @@ return [
                 'kind' => $identTrial || $identRoles ? 'ident' : 'generic',
                 'issuer' => env('EDUKSX_IDENT_ISSUER'),
                 'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
-                'scopes' => ['openid'],
+                'scopes' => $identRoles ? ['openid', 'profile', 'email'] : ['openid'],
                 'second_factor' => $identTrial || $identRoles,
                 'label' => 'EduKSX-Ident',
             ],
@@ -267,6 +268,7 @@ return [
             ['EDUKSX_IDENT_CLIENT_ID', 'Anmeldung', false, 'Client-ID des Glossary bei Ident'],
             ['EDUKSX_FEDERATION_IDENT_SECRET', 'Anmeldung', true, 'Geheimnis des Glossary bei Ident'],
             ['GLOSSARY_IDENT_ROLLEN', 'Anmeldung', false, 'Rollen und zweiter Faktor aus Ident für Sitzungen über Ident'],
+            ['GLOSSARY_IDENT_ZUGANGSROLLE', 'Anmeldung', false, 'Zugangsrolle für alle Mitarbeitenden einer Schule im Manifest'],
             ['EDUKSX_IDENT_URL', 'Anmeldung', false, 'Adresse von Ident für Sperren und Entzüge'],
             ['EDUKSX_IDENT_TOKEN', 'Anmeldung', true, 'Dienst-Token des Glossary bei Ident'],
             ['EDUKSX_IDENT_ERPROBUNG', 'Anmeldung', false, 'Nur test: zweiten Faktor und Refresh-Token von Ident erproben'],

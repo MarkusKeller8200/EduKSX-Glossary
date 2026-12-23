@@ -27,7 +27,7 @@ final class PlattformTest extends TestCase
             'name' => 'EduKSX-Glossary',
             'version' => config('glossary.version'),
             'operation_mode' => 'central',
-            'events_consumed' => ['ident.user.deleted', 'ident.user.disabled'],
+            'events_consumed' => ['ident.membership.removed', 'ident.organization.deleted', 'ident.user.deleted', 'ident.user.disabled'],
             'urls' => ['up' => '/up', 'health' => '/health', 'openapi' => '/api/openapi.json', 'docs' => '/api/docs'],
             'data_license' => 'CC-BY-4.0',
         ]);

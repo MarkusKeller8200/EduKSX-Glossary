@@ -24,7 +24,7 @@ trait WithIdentRoles
     /** @return array<string, string> */
     protected function identEnvironment(): array
     {
-        return [...self::IDENT_ENVIRONMENT, 'GLOSSARY_IDENT_ROLLEN' => 'true', 'GLOSSARY_ACCESS_CORE' => 'true',
+        return [...self::IDENT_ENVIRONMENT, 'GLOSSARY_IDENT_ROLLEN' => 'true', 'GLOSSARY_IDENT_ZUGANGSROLLE' => 'true', 'GLOSSARY_ACCESS_CORE' => 'true',
             'EDUKSX_IDENT_URL' => 'https://ident-api.example', 'EDUKSX_IDENT_TOKEN' => 'fake-token-0001'];
     }
 
@@ -40,6 +40,7 @@ trait WithIdentRoles
         }
         CoreAccess::boot();
         $this->ident->mfa = true;
+        $this->ident->roles = null;   // ohne Rolle in einer Organisation nennt Ident keine
         $this->synced(AccessState::PLATFORM);
         $this->synced($this->ident->organization);
     }
@@ -88,6 +89,14 @@ trait WithIdentRoles
     protected function viaIdent(string $path): TestResponse
     {
         return $this->get($this->ident->authorize((string) $this->get($path)->headers->get('Location')));
+    }
+
+    /** Erste Anmeldung über Ident: Hinweis bestätigen, damit das Konto entsteht (GR6). */
+    protected function firstViaIdent(): TestResponse
+    {
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('ident.new-account'));
+
+        return $this->get($this->ident->authorize((string) $this->post(route('ident.new-account.confirm'))->headers->get('Location')));
     }
 
     protected function person(string $email = 'lea@schule.example', bool $twoFactor = false): User

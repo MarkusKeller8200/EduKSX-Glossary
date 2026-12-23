@@ -6,13 +6,19 @@ use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Glossary\TwoFactor;
 use App\Mail\SecurityNotice;
+use App\Models\Organization;
 use App\Models\User;
+use App\Organizations\OrganizationService;
+use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Federation\AccountLifecycle;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
+use EduKSX\Core\Federation\ModuleAssignment;
+use EduKSX\Core\Federation\ProvisionsWithProfile;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,9 +30,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Konten des Glossary für die Anmeldung über eduksx/core (#185) und für Sperren und Löschungen aus Ident (#187).
- * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
+ * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
+ * Zuweisung dort ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks
+final class FederatedAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks, ProvisionsWithProfile
 {
     public function find(string $accountId): ?User
     {
@@ -75,6 +82,20 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         return null;
     }
 
+    public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
+    {
+        if (NewAccount::possible($profile, $assignment)) {
+            return NewAccount::create($profile);
+        }
+        // Eben noch möglich ({@see IdentLogin::complete()}) oder schon verknüpft: Eine andere Anmeldung war schneller. Zum
+        // Verknüpfen führt nur eine neue Anmeldung bei Ident (Auflage 113).
+        if (! $identity->freshFactor || IdentityLinks::accountFor($identity) !== null) {
+            throw new AccountRaced;
+        }
+
+        return null;
+    }
+
     public function login(Request $request, Authenticatable $account, Identity $identity): Response
     {
         $user = self::user($account);
@@ -101,6 +122,14 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         if ($confirmed && $roles) {
             // Zum Bestätigen lag kein Token vor: einmal zurück zu Ident, wo die Sitzung offen ist, damit dessen Rollen gelten
             return redirect()->route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]);
+        }
+
+        if ($user->wasRecentlyCreated) {
+            // die Kenntnisnahme der Datenschutzerklärung verlangt die Middleware beim nächsten Aufruf (#42)
+            SecurityNotice::sendTo($user, SecurityNotice::IDENT_CREATED);
+            $invitation = $request->session()->get('status');   // Hinweis auf eine Einladung, gesetzt beim Anmelden
+
+            return redirect('/konto')->with('status', trim(NewAccount::WELCOME.' '.(is_string($invitation) ? $invitation : '')));
         }
 
         return redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');
@@ -132,16 +161,33 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         }
     }
 
-    /** Nicht abonniert, solange das Glossary die Organisationen selbst führt (#186). */
+    /**
+     * Die Person gehört nicht mehr zu dieser Schule (R5, GR8): überall abmelden; ein Konto aus Ident ruht. Welche Schule das Konto
+     * bisher nutzte, weiss das Glossary nicht. Arbeitet die Person an einer anderen, holt die nächste Anmeldung das Konto
+     * zurück. Eine Meldung zu einer Schule, die das Glossary nicht führt, bewirkt nichts.
+     *
+     * Ohne Rollen aus Ident enden nur die Sitzungen: Keine Anmeldung nennt dann eine Zuweisung, die Frist liesse sich nicht aufheben.
+     */
     public function removeMembership(string $accountId, string $organizationId): void
     {
-        throw new LogicException('Zugehörigkeiten aus Ident sind noch nicht angebunden.');
+        $user = $this->find($accountId);
+        if ($user === null) {
+            return;
+        }
+        if (! IdentRoles::enabled()) {
+            app(AccountManager::class)->endSessions($user);
+        } elseif (Organization::query()->where('platform_id', strtolower($organizationId))->exists()) {
+            RestingAccounts::end($user);
+        }
     }
 
-    /** Nicht abonniert, siehe {@see removeMembership()}. */
     public function removeOrganization(string $organizationId): void
     {
-        throw new LogicException('Organisationen aus Ident sind noch nicht angebunden.');
+        $local = Organization::query()->where('platform_id', strtolower($organizationId))->value('id');
+        app(OrganizationService::class)->removeIdent($organizationId);
+        if (is_string($local) && IdentTransitions::installed()) {
+            IdentTransitions::release($local);
+        }
     }
 
     /**

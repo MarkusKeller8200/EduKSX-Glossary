@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Access\RoleRequests;
+use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Models\User;
 use App\Support\AppVersion;
@@ -42,6 +43,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Warum fehlen Rechte? `linked` oder `renew` (#186, MX5); null: nichts zu sagen
             'identHinweis' => $user !== null ? IdentRoles::hint($request) : null,
+            // Organisation, für die diese Sitzung über Ident gilt (#186, OA9); null ohne
+            'identOrganisation' => $user !== null ? IdentOrganizations::ofSession($user)?->name : null,
             // Hinweis «Als Moderator/in bewerben» genau einmal (#460); erst beim Anzeigen als gesehen vermerkt
             'moderatorHinweis' => fn (): ?array => $user !== null && app(RoleRequests::class)->consumeNotice($user)
                 ? ['fehlt' => app(RoleRequests::class)->missing($user)]

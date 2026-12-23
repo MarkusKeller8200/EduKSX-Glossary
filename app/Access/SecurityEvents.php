@@ -50,6 +50,11 @@ final class SecurityEvents
         // der Antwort von Ident); von Ident gemeldete Sperre oder Löschung, die eine Schutzregel zurückhält
         'login.second_factor' => 'account',
         'account.ident_held' => 'account',
+        // Konto aus der ersten Anmeldung (GR9) und sein Ende (GR8)
+        'account.ident_created' => 'account',
+        'account.ident_ended' => 'account',
+        'account.ident_resumed' => 'account',
+        'account.ident_adopted' => 'account',
         // Rollen
         'role.assigned' => 'account',
         'role.revoked' => 'account',
@@ -85,6 +90,9 @@ final class SecurityEvents
         'organization.tenant' => 'organization',
         'organization.deleted' => 'organization',
         'organization.restored' => 'organization',
+        // Zuordnung zu EduKSX-Ident von Hand, mit Anzahl betroffener Konten (#186, MX19)
+        'organization.ident_assigned' => 'organization',
+        'organization.ident_released' => 'organization',
         // System
         'system.dump' => null,
         'system.restore' => null,

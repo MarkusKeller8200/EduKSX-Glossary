@@ -6,6 +6,7 @@ use App\Access\AccountManager;
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\NewAccount;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
@@ -134,6 +135,26 @@ class IdentController extends Controller
     public function signedOut(Request $request): Response
     {
         return IdentLogin::signedOut($request);
+    }
+
+    /** Hinweis vor dem Anlegen eines Kontos bei der ersten Anmeldung (#185, GR6). */
+    public function newAccount(Request $request): Response
+    {
+        return $request->user() === null && NewAccount::asking($request)
+            ? response()->view('auth.ident-new-account')->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'no-store, private')
+            : redirect('/anmelden');
+    }
+
+    public function confirmNewAccount(Request $request): Response
+    {
+        if ($request->user() !== null || ! NewAccount::asking($request)) {
+            return redirect('/anmelden')->withErrors(['email' => 'Die Bestätigung ist abgelaufen. Bitte neu mit EduKSX-Ident anmelden.']);
+        }
+        try {
+            return NewAccount::confirm($request);
+        } catch (FederationFailed) {
+            return redirect('/anmelden')->withErrors(['email' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);
+        }
     }
 
     /** Auf der Bestätigungsseite abbrechen: nichts verknüpfen und bei Ident abmelden (geteiltes Gerät). */

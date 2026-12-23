@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Organization;
 use App\Models\User;
 use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Settings\Settings;
@@ -130,7 +131,11 @@ final class GlossarySystemChecks
         $checks = [AccessState::besideRefused()
             ? SystemCheck::error('Dienste', $name, 'Lokale Rollen gelten nicht, solange für den Betrieb etwas fehlt: '.implode('; ', AccessState::besideProblems()).'.')
             : SystemCheck::ok('Dienste', $name, 'eingeschaltet')];
-        $orphaned = Organization::query()->whereDoesntHave('members', fn ($q) => $q->effectiveAdmins())->count();
+        $waiting = Organization::query()->whereNotNull('platform_id')->pluck('id')->filter(fn ($id): bool => IdentTransitions::ledSince((string) $id) === null)->count();
+        if ($waiting > 0) {
+            $checks[] = SystemCheck::warning('Dienste', 'Zuordnung zu EduKSX-Ident unvollständig', $waiting.': vor dem Einschalten zugeordnet. `glossary:plattform-id` für diese Organisationen nochmals ausführen, damit eigene Aufgaben dort ruhen.');
+        }
+        $orphaned = Organization::query()->whereNull('platform_id')->whereDoesntHave('members', fn ($q) => $q->effectiveAdmins())->count();
         if ($orphaned > 0) {
             $checks[] = SystemCheck::warning('Dienste', 'Organisationen ohne Organisations-Admin', $orphaned.': Die Organisations-Admins sind mit EduKSX-Ident verknüpft, ihre Aufgabe im Glossary ruht. Die Organisation lässt sich zurzeit nicht verwalten.');
         }

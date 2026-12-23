@@ -359,7 +359,8 @@ final class IdentRollenTest extends TestCase
 
         $organization->forceFill(['platform_id' => null])->save();
         $this->freshRequest();
-        $this->get('/')->assertInertia(fn (Assert $p) => $p->missing('auth.can.service-tokens'));
+        $this->get('/')->assertRedirect('/anmelden');   // nicht mehr zugeordnet: Die Sitzung endet (OA5)
+        $this->assertGuest();
     }
 
     /** Auflagen 88, 132: Im Notfall zuerst alles beenden, dann widerrufen. */

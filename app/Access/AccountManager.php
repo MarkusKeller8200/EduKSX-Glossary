@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\IdentSessions;
+use App\Access\Sso\RestingAccounts;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
@@ -32,21 +33,26 @@ final class AccountManager
             $this->assertNotLast($target, 'gesperrt');
         });
 
-        $target->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
+        RestingAccounts::locked($target, fn (User $user): bool => $user->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save());
         $this->endSessions($target);
     }
 
     /**
      * Von Ident gemeldete Sperre (#185): gilt auch bei eingeschränkter Bearbeitung, sonst bliebe der Zugang offen. Nur das
-     * letzte Konto der Verwaltung ist geschützt. Ein schon gesperrtes Konto bleibt, wie es ist.
+     * letzte Konto der Verwaltung ist geschützt. Ein schon gesperrtes Konto bleibt, wie es ist; ein ruhendes erhält die Sperre
+     * zusätzlich, sonst liesse es sich noch übernehmen (GR8).
      */
     public function blockByIdent(User $target): void
     {
-        if ($target->status !== 'blocked') {
-            $this->assertNotLast($target, 'gesperrt');
-            Audit::log(null, $target, 'account.blocked');
-            $target->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
-        }
+        RestingAccounts::locked($target, function (User $user): bool {
+            if ($user->status !== 'blocked' || (RestingAccounts::rests($user) && $user->blocked_at === null)) {
+                $this->assertNotLast($user, 'gesperrt');
+                Audit::log(null, $user, 'account.blocked');
+                $user->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save();
+            }
+
+            return true;
+        });
         $this->endSessions($target);
     }
 
@@ -67,6 +73,9 @@ final class AccountManager
         $this->authorize($actor, $target, 'account.unblocked', function () use ($target): void {
             if ($target->deletion_scheduled_at !== null) {
                 throw new AccessDenied('Das Konto ist zum Löschen vorgemerkt; zuerst wiederherstellen.');
+            }
+            if (RestingAccounts::rests($target)) {
+                throw new AccessDenied('Das Konto ruht, weil die Schule die Person in EduKSX-Ident nicht mehr führt. Nur die Person selbst kann es übernehmen oder sich neu anmelden.');
             }
         });
         $target->forceFill(['status' => 'active', 'blocked_at' => null])->save();

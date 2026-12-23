@@ -55,6 +55,14 @@ class OrganizationMember extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Zugehörigkeit aus dem Token von EduKSX-Ident (#186): gilt für die laufende Anfrage und wird nie gespeichert. */
+    public static function fromIdent(User $user, Organization $organization): self
+    {
+        $member = new self(['organization_id' => $organization->id, 'user_id' => $user->id, 'role' => self::MEMBER, 'status' => 'active']);
+
+        return $member->setRelation('organization', $organization)->setRelation('user', $user);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === self::ADMIN && $this->admin_dormant_at === null;

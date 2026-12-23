@@ -24,7 +24,11 @@ class SecurityNotice extends Mailable implements ShouldQueue
 
     public const PASSWORD_RESET = 'password_reset';
 
+    public const PASSWORD_RESET_LINKED = 'password_reset_linked';
+
     public const TWO_FACTOR_ENABLED = 'two_factor_enabled';
+
+    public const IDENT_CREATED = 'ident_created';
 
     public const IDENT_LINKED = 'ident_linked';
 
@@ -32,15 +36,20 @@ class SecurityNotice extends Mailable implements ShouldQueue
 
     public const IDENT_UNLINKED_BY_ADMIN = 'ident_unlinked_by_admin';
 
+    public const IDENT_UNLINKED_ENDED = 'ident_unlinked_ended';
+
     public const IDENT_RELEASED = 'ident_released';
 
     private const TEXTS = [
         self::PASSWORD_CHANGED => ['Passwort geändert', 'Das Passwort Ihres Kontos wurde geändert. Andere Sitzungen wurden abgemeldet.'],
         self::PASSWORD_RESET => ['Passwort zurückgesetzt', 'Das Passwort Ihres Kontos wurde über den Link per Mail neu gesetzt. Alle Sitzungen wurden abgemeldet.'],
+        self::PASSWORD_RESET_LINKED => ['Passwort zurückgesetzt', 'Das Passwort Ihres Kontos wurde über den Link per Mail neu gesetzt. Alle Sitzungen wurden abgemeldet. Ihr Konto ist ausserdem mit einem Konto bei EduKSX-Ident verknüpft, das sich weiterhin anmelden kann. Kennen Sie dieses nicht, lösen Sie die Verknüpfung unter «Mein Konto».'],
         self::TWO_FACTOR_ENABLED => ['Zweiter Faktor eingerichtet', 'Für Ihr Konto wurde ein zweiter Faktor (Authenticator-App) eingerichtet.'],
+        self::IDENT_CREATED => ['Konto angelegt', 'Bei der ersten Anmeldung mit EduKSX-Ident ist für diese E-Mail-Adresse ein Konto im Glossary entstanden. Waren das nicht Sie, setzen Sie ein eigenes Passwort und lösen danach unter «Mein Konto» die Verknüpfung mit EduKSX-Ident.'],
         self::IDENT_LINKED => ['EduKSX-Ident verknüpft', 'Ihr Konto wurde mit einem Konto bei EduKSX-Ident verknüpft. Die Anmeldung ist damit auch über EduKSX-Ident möglich.'],
         self::IDENT_UNLINKED => ['Verknüpfung mit EduKSX-Ident gelöst', 'Die Verknüpfung Ihres Kontos mit EduKSX-Ident wurde gelöst. Die Anmeldung ist nur noch mit den übrigen Methoden möglich.'],
         self::IDENT_UNLINKED_BY_ADMIN => ['Verknüpfung mit EduKSX-Ident gelöst', 'Die Benutzerverwaltung hat die Verknüpfung Ihres Kontos mit EduKSX-Ident gelöst. Eine neue Verknüpfung ist erst möglich, wenn die Benutzerverwaltung sie freigibt.'],
+        self::IDENT_UNLINKED_ENDED => ['Verknüpfung mit EduKSX-Ident gelöst', 'Ihre Schule führt Sie in EduKSX-Ident nicht mehr. Ihr Konto im Glossary bleibt bestehen, die Verknüpfung mit EduKSX-Ident ist gelöst. Sie melden sich mit den übrigen Methoden an. Haben Sie kein Passwort, setzen Sie eines über «Passwort vergessen».'],
         self::IDENT_RELEASED => ['Neue Verknüpfung mit EduKSX-Ident freigegeben', 'Die Benutzerverwaltung hat eine neue Verknüpfung Ihres Kontos mit EduKSX-Ident freigegeben. Sie können sie innert 7 Tagen unter «Mein Konto» einrichten.'],
     ];
 

@@ -8,6 +8,7 @@ use App\Access\PasswordPolicy;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,7 +73,7 @@ class PasswordResetController extends Controller
                 $accounts->endSessions($user);
                 Audit::log($user, $user, 'account.password_reset');
                 // Hinweis per Mail (#351, ASVS 2.2.3)
-                SecurityNotice::sendTo($user, SecurityNotice::PASSWORD_RESET);
+                SecurityNotice::sendTo($user, IdentityLinks::isLinked((string) $user->id) ? SecurityNotice::PASSWORD_RESET_LINKED : SecurityNotice::PASSWORD_RESET);
             },
         );
         if ($status !== Password::PASSWORD_RESET) {

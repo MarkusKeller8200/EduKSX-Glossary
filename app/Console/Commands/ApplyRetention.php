@@ -6,6 +6,7 @@ use App\Access\Audit;
 use App\Access\Permission;
 use App\Access\RoleRequests;
 use App\Access\Sso\IdentSessions;
+use App\Access\Sso\RestingAccounts;
 use App\Http\Idempotency;
 use App\Mail\InactivityNotice;
 use App\Models\Category;
@@ -39,6 +40,7 @@ use Throwable;
  * - Durch die Verwaltung gelöschte Konten (#626): nach `retention.account_deletion_days` endgültig löschen.
  * - Inaktive Community-Konten (nur Grundrechte, z. B. Gast oder Benutzer): nach 23 Monaten ohne Anmeldung Hinweis per Mail, 30 Tage danach löschen.
  *   Ohne Mailversand kein Hinweis und darum auch keine Löschung.
+ * - Konten aus EduKSX-Ident ({@see RestingAccounts}): 30 Tage nach dem Ende bei der Schule löschen; ohne Anmeldung nach 12 Monaten.
  * - Audit-Protokoll: Einträge älter als die Aufbewahrungsfrist (vorläufig 5 Jahre) löschen.
  * - Vorschläge (#113): 24 Monate nach Abschluss ohne Personenbezug («Community»).
  * - Beitrittsanfragen an eine Organisation: nach 14 Tagen verfallen.
@@ -79,19 +81,27 @@ class ApplyRetention extends Command
             $this->deleteUser($user, "Durch die Verwaltung gelöscht ({$deletionDays} Tage)", $dry);
         }
 
-        // 2. Inaktive Community-Konten
+        // 1c. Konten aus EduKSX-Ident ohne Schule (#186, GR8): 30 Tage nach der Meldung; eigene verlieren nur die Verknüpfung
+        $rested = RestingAccounts::due()->get();
+        foreach ($dry ? [] : $rested as $user) {
+            RestingAccounts::deleteIfDue($user, fn (User $user) => $this->deleteUser($user, 'Gehört laut EduKSX-Ident zu keiner Schule mehr ('.RestingAccounts::DAYS.' Tage)', false));
+        }
+        $unlinked = RestingAccounts::unlinkDue($dry);
+
+        // 2. Inaktive Community-Konten; solche aus EduKSX-Ident nach 12 Monaten (GR8)
         $notified = 0;
         $deleted = 0;
         if (MailConnections::configured() && ! $this->option('ohne-inaktivitaet')) {
-            $inactiveSince = now()->subMonths($months)->addDays($noticeDays);
-            foreach ($this->inactiveCommunity($inactiveSince) as $user) {
+            $identMonths = min($months, RestingAccounts::INACTIVE_MONTHS);
+            foreach ([...$this->inactiveCommunity(now()->subMonths($months)->addDays($noticeDays), false), ...$this->inactiveCommunity(now()->subMonths($identMonths)->addDays($noticeDays), true)] as $user) {
+                $after = $user->is_from_ident ? $identMonths : $months;
                 if ($user->inactivity_notice_sent_at === null) {
                     if (! $dry) {
-                        $this->notify($user, now()->addDays($noticeDays)->toDateString());
+                        $this->notify($user, now()->addDays($noticeDays)->toDateString(), $after);
                     }
                     $notified++;
                 } elseif ($user->inactivity_notice_sent_at->lt(now()->subDays($noticeDays))) {
-                    $this->deleteUser($user, "Inaktiv seit {$months} Monaten (Hinweis gesendet)", $dry);
+                    $this->deleteUser($user, "Inaktiv seit {$after} Monaten (Hinweis gesendet)", $dry);
                     $deleted++;
                 }
             }
@@ -167,7 +177,7 @@ class ApplyRetention extends Command
         }
 
         $prefix = $dry ? 'Würde: ' : '';
-        $this->info("{$prefix}{$pending->count()} unbestätigte Registrierungen und {$scheduled->count()} vorgemerkte Konten gelöscht, {$notified} Hinweise gesendet, "
+        $this->info("{$prefix}{$pending->count()} unbestätigte Registrierungen und {$scheduled->count()} vorgemerkte Konten gelöscht, {$rested->count()} ruhende Konten aus EduKSX-Ident gelöscht, {$unlinked} Verknüpfungen gelöst, {$notified} Hinweise gesendet, "
             ."{$deleted} inaktive Konten gelöscht, {$audit} Protokolleinträge und {$imports} Import-Protokolle entfernt, "
             ."{$proposals} Vorschläge ohne Personenbezug, {$misses} Suchen ohne Treffer, {$keys} Idempotency-Keys, {$mails} Einträge im Mail-Protokoll, {$requests} Bewerbungen, {$joins} Beitrittsanfragen, {$trashed} Einträge aus dem Papierkorb."
             .($this->option('ohne-inaktivitaet') ? ' Inaktive Konten ausgelassen.' : ''));
@@ -181,10 +191,11 @@ class ApplyRetention extends Command
      *
      * @return iterable<User>
      */
-    private function inactiveCommunity(DateTimeInterface $since): iterable
+    private function inactiveCommunity(DateTimeInterface $since, bool $fromIdent): iterable
     {
         return User::query()
             ->where('status', 'active')
+            ->where('is_from_ident', $fromIdent)
             ->whereDoesntHave('roles', fn ($q) => $q->where(fn ($q) => $q->where('roles.key', Role::DEVELOPER)
                 ->orWhereIn('roles.id', DB::table('role_permissions')->whereIn('permission', Permission::privilegedArea())->select('role_id'))))
             ->where(function ($q) use ($since): void {
@@ -196,10 +207,10 @@ class ApplyRetention extends Command
             ->reject(fn (User $user): bool => IdentityLinks::ambiguousAnywhere((string) $user->id));
     }
 
-    private function notify(User $user, string $deleteOn): void
+    private function notify(User $user, string $deleteOn, int $months): void
     {
         try {
-            Mail::to($user->email)->send(new InactivityNotice(date('d.m.Y', (int) strtotime($deleteOn))));
+            Mail::to($user->email)->send(new InactivityNotice(date('d.m.Y', (int) strtotime($deleteOn)), $months));
             $user->forceFill(['inactivity_notice_sent_at' => now()])->save();
         } catch (Throwable $e) {
             Log::warning('Hinweis vor Löschung fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);

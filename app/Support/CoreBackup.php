@@ -6,6 +6,7 @@ use App\Access\AccountManager;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentSessions;
+use App\Access\Sso\RestingAccounts;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Backup\BackupRestore;
@@ -47,6 +48,8 @@ final class CoreBackup
         'block' => ['account.blocked' => true, 'account.unblocked' => false],
         'deletion' => ['account.deletion_scheduled' => true, 'account.deletion_restored' => false],
         'restriction' => ['account.processing_restricted' => true, 'account.processing_unrestricted' => false],
+        // Ende bei der Schule laut EduKSX-Ident (#186, GR8): Eine spätere Anmeldung oder Übernahme hebt es auf
+        'ident' => ['account.ident_ended' => true, 'account.ident_resumed' => false, 'account.ident_adopted' => false],
     ];
 
     private const CHUNK = 500;
@@ -89,7 +92,7 @@ final class CoreBackup
             foreach (array_chunk($ids, self::CHUNK) as $chunk) {
                 foreach (DB::table(Federation::TABLE)->where('issuer', rtrim(trim($issuer), '/'))->whereIn('subject', $chunk)->get(['account_id', 'linked_at']) as $link) {
                     // vor der Löschung in Ident gelöst: Die Meldung galt nicht mehr für dieses Konto
-                    if (self::dissolved((string) $link->account_id, (string) $link->linked_at)) {
+                    if (self::dissolved((string) $link->account_id, CarbonImmutable::parse((string) $link->linked_at))) {
                         self::$held[] = (string) $link->account_id;
                     } else {
                         $userIds[] = (string) $link->account_id;
@@ -198,7 +201,7 @@ final class CoreBackup
         self::$review = array_values(array_unique([...self::$review, ...$ambiguous]));
 
         $links = DB::table(Federation::TABLE)->whereNotIn('account_id', $ambiguous)->get(['id', 'account_id', 'linked_at'])
-            ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, max((string) $link->linked_at, $since->utc()->toDateTimeString())));
+            ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, CarbonImmutable::parse((string) $link->linked_at)->max($since)));   // `linked_at` steht in der Zeitzone der Anwendung
         foreach ($links as $link) {
             DB::table(Federation::TABLE)->where('id', $link->id)->delete();
         }
@@ -224,9 +227,9 @@ final class CoreBackup
      * Wurde diese Verknüpfung laut Sicherheitsprotokoll gelöst (`identity.unlinked` nach dem Verknüpfen)? Das Protokoll
      * bleibt beim Zurückspielen auf dem laufenden Stand, die Verknüpfungen kommen aus der Sicherung.
      */
-    private static function dissolved(string $accountId, string $since): bool
+    private static function dissolved(string $accountId, CarbonImmutable $since): bool
     {
-        return self::linkEvents(CarbonImmutable::parse($since, 'UTC'))->where('action', 'identity.unlinked')->where('target_id', $accountId)->pluck('details')
+        return self::linkEvents($since)->where('action', 'identity.unlinked')->where('target_id', $accountId)->pluck('details')
             ->contains(fn ($details): bool => str_contains((string) $details, '"'.IdentLogin::PROVIDER.'"'));
     }
 
@@ -272,8 +275,8 @@ final class CoreBackup
             }
         }
 
+        $review = self::reapplyOwnership($since);   // zuerst: Fristen und Ruhen hängen davon ab, wem das Konto gehört
         $changed = 0;
-        $review = [];
         foreach ($latest as $id => $groups) {
             if (! Str::isUuid($id)) {
                 continue;
@@ -285,7 +288,13 @@ final class CoreBackup
             $values = [];
             foreach ($groups as $group => $row) {
                 if (self::STATE_ACTIONS[$group][(string) $row->action] !== true) {
-                    if ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
+                    if ($group === 'ident') {
+                        if ($user->ident_ended_at !== null) {
+                            // sonst löschte der tägliche Lauf ein Konto, das die Person seither wieder nutzt; es bleibt gesperrt
+                            $values['ident_ended_at'] = null;
+                            $review[] = (string) $user->id;
+                        }
+                    } elseif ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
                         $values['deletion_scheduled_at'] = null;
                         $values['deletion_scheduled_by_id'] = null;
                     } elseif (($group === 'block' && $user->status === 'blocked') || ($group === 'restriction' && $user->is_processing_restricted)) {
@@ -295,7 +304,15 @@ final class CoreBackup
                     continue;
                 }
                 $at = CarbonImmutable::parse((string) $row->occurred_at, 'UTC');
-                if ($group !== 'restriction' && $user->status !== 'blocked') {
+                if ($group === 'ident') {
+                    if ($user->ident_ended_at === null) {
+                        $values = ['ident_ended_at' => $at] + ($user->is_from_ident ? ['status' => 'blocked'] : []) + $values;
+                    }
+
+                    continue;
+                }
+                // ein ruhendes Konto ist schon gesperrt, aber übernehmbar: die Sperre der Verwaltung kommt dazu
+                if ($group !== 'restriction' && ($user->status !== 'blocked' || (RestingAccounts::rests($user) && $user->blocked_at === null))) {
                     $values['status'] = 'blocked';
                     $values['blocked_at'] = $user->blocked_at ?? $at;
                 }
@@ -315,6 +332,52 @@ final class CoreBackup
         }
 
         return ['changed' => $changed, 'review' => array_values(array_unique($review))];
+    }
+
+    /**
+     * Konten aus Ident, die seit der Sicherung eigene geworden sind (GR8): übernommen, oder ausserhalb des Ruhens von Ident
+     * gelöst. Sonst löschte sie der tägliche Lauf nach den Fristen für Konten aus Ident. Was seither sonst geschah, etwa
+     * eine neue Verknüpfung, ändert daran nichts; darum zählt der ganze Verlauf, nicht nur der neueste Eintrag.
+     *
+     * @return list<string> IDs zur Prüfung
+     */
+    private static function reapplyOwnership(CarbonImmutable $since): array
+    {
+        $events = self::linkEvents($since)->whereIn('action', [...array_keys(self::STATE_ACTIONS['ident']), 'identity.unlinked'])
+            ->orderBy('occurred_at')->orderBy('id')->get(['action', 'target_id', 'details'])->groupBy('target_id');
+        $own = [];
+        foreach ($events as $id => $rows) {
+            $user = Str::isUuid((string) $id) ? User::query()->where('is_from_ident', true)->find($id) : null;
+            if ($user === null) {
+                continue;
+            }
+            $rests = $user->ident_ended_at !== null;
+            $adopted = false;
+            $anonymous = false;
+            $taken = false;
+            foreach ($rows as $row) {
+                $details = json_decode((string) $row->details, true);
+                $details = is_array($details) ? $details : [];
+                if ($row->action === 'account.ident_adopted') {
+                    $adopted = $taken = true;
+                    $anonymous = $anonymous || ($details['anonymisiert'] ?? false) === true;
+                } elseif ($row->action === 'identity.unlinked' && ! $rests && ($details['provider'] ?? null) === IdentLogin::PROVIDER) {
+                    $adopted = true;
+                }
+                $rests = $row->action === 'account.ident_ended' || ($rests && $row->action === 'identity.unlinked');
+            }
+            if ($adopted) {
+                if ($anonymous) {
+                    RestingAccounts::forgetContributions($user);
+                }
+                // Übernommen: Die Sicherung trägt noch die Adresse aus Ident, meist ein Postfach der Schule. Gesperrt, bis die
+                // Verwaltung geprüft hat; sonst öffnete «Passwort vergessen» dort das Konto (Auflage 161).
+                $user->forceFill(['is_from_ident' => false] + ($taken ? ['status' => 'blocked', 'blocked_at' => $user->blocked_at ?? now()] : []))->save();
+                $own[] = (string) $user->id;
+            }
+        }
+
+        return $own;
     }
 
     /**

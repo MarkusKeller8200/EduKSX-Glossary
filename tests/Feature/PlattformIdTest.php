@@ -32,7 +32,9 @@ final class PlattformIdTest extends TestCase
         $this->artisan('glossary:plattform-id', ['art' => 'konto', 'glossary_id' => $other->id, 'platform_id' => 'keine-uuid'])->assertExitCode(2);
 
         $organization = Organization::query()->create(['name' => 'Schule Muster', 'created_by_id' => $user->id]);
-        $this->artisan('glossary:plattform-id', ['art' => 'organisation', 'glossary_id' => $organization->id, 'platform_id' => self::ID])->assertSuccessful();
+        $this->artisan('glossary:plattform-id', ['art' => 'organisation', 'glossary_id' => $organization->id, 'platform_id' => self::ID])->assertFailed();   // erst mit den Rollen aus Ident (#186, IdentOrganisationenTest)
+        $this->assertNull($organization->fresh()?->platform_id);
+        $organization->forceFill(['platform_id' => self::ID])->save();
         $this->artisan('glossary:plattform-id', ['art' => 'organisation', 'glossary_id' => $organization->id, '--entfernen' => true])->assertSuccessful();
         $this->assertNull($organization->fresh()?->platform_id);
     }

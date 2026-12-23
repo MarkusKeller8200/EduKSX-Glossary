@@ -1,7 +1,7 @@
 <x-mail::message>
 # Ihr Konto wird gelöscht
 
-Sie haben sich seit fast zwei Jahren nicht mehr bei {{ config('app.name') }} angemeldet. Nach unserem Löschkonzept
+Sie haben sich seit fast {{ $months === 24 ? 'zwei Jahren' : $months.' Monaten' }} nicht mehr bei {{ config('app.name') }} angemeldet. Nach unserem Löschkonzept
 löschen wir das Konto am **{{ $deleteOn }}**.
 
 Möchten Sie es behalten? Dann melden Sie sich bis dahin einmal an.

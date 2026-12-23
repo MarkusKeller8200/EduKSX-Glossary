@@ -1044,6 +1044,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `blocked_at` | personenbezogen |
 | `deletion_scheduled_at` | intern |
 | `deletion_scheduled_by_id` | intern |
+| `is_from_ident` | intern |
+| `ident_ended_at` | personenbezogen |
 | `organization_founding_blocked_until` | intern |
 | `community_name` | personenbezogen |
 | `function` | personenbezogen |

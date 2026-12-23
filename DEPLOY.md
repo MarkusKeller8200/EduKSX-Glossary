@@ -219,16 +219,22 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 
 **Rollen aus EduKSX-Ident einschalten** (#186, Status: Offen, zuerst auf test):
 
-1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Manifest des Glossary und Zuweisungen in Ident. Mindestens
+1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Mailversand (sonst fehlt
+   die Mitteilung, dass ein Konto ruht und wann es gelöscht wird), Manifest des Glossary und Zuweisungen in Ident. Mindestens
    zwei Personen der Verwaltung haben ihre Rolle dort und sind verknüpft: Lokale Rollen, die nur Ident vergibt, enden 30 Tage
    nach dem Einschalten.
-2. Jeder einzige Organisations-Admin mit verknüpftem Konto ernennt vorher ein anderes Mitglied; seine Aufgabe ruht danach.
-3. Mit `APP_ENV=production` zusätzlich Ruheregister, Bestandsabgleich und `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`; ohne sie
+2. In Zitadel bei der Anwendung «Glossary» «User Info inside ID Token» einschalten, sonst entstehen keine neuen Konten.
+3. Jeder einzige Organisations-Admin mit verknüpftem Konto ernennt vorher ein anderes Mitglied; seine Aufgabe ruht danach.
+4. Mit `APP_ENV=production` zusätzlich Ruheregister, Bestandsabgleich und `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`; ohne sie
    wirken lokale Rollen neben Ident nicht. `php artisan eduksx:zugriffsstand --status` nennt, was fehlt.
-4. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten, Systemseite prüfen, danach alle
+5. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten, Systemseite prüfen, danach alle
    Sitzungen beenden.
-5. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
-   nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend.
+6. Jede Schule mit `glossary:plattform-id organisation <ID> <ID in Ident>` zuordnen; der Befehl nennt betroffene Konten und
+   verlangt deren Anzahl. Eine Organisation umhängen geht nur über `--entfernen`. Den Befehl führt aus, wer Zugang zum
+   Server hat; dafür gilt der zweite Faktor des Serverzugangs. Ohne Zuordnung weist das Glossary Anmeldungen für diese Schule ab.
+7. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
+   nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend. Auch die Löschfrist ruhender Konten steht still, bis der
+   Schalter wieder ein ist; soll er aus bleiben, löscht die Verwaltung sie von Hand.
 
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 

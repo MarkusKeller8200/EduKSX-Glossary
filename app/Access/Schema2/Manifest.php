@@ -4,6 +4,7 @@ namespace App\Access\Schema2;
 
 use App\Access\CoreAccess;
 use App\Access\Permission;
+use EduKSX\Core\Access\RoleCatalog;
 
 /**
  * Entwurf des Berechtigungsmanifests nach Schema 2 (Rollenkonzept des Core, Etappe 6b, Modus `hybrid`; #682).
@@ -77,6 +78,7 @@ final class Manifest
         'user_manager' => ['users.manage'],
         'service_manager' => ['service_accounts.manage'],
         'org_service_manager' => ['org_service_accounts.manage'],
+        'org_manager' => [self::ORGANIZATION_ABILITY],
         'proposal_service' => ['proposals.create'],   // nur Servicekonten (GK5, FP8: Vergabe nach E41)
         // Betriebsrolle der Plattform (`eduksx.access_platform.operator_role`, #682 S2): nur von Hand nach E41, nie
         // übernommen (R8). Ihr Recht steht stellvertretend für «Allgemeine Einstellungen» und «System und Sicherheit»
@@ -97,11 +99,24 @@ final class Manifest
      */
     public const OPERATOR_ABILITY = 'platform.operate';
 
+    /**
+     * Zugangsrolle ohne Rechte für alle Mitarbeitenden einer Schule, nie für Lernende, Eltern oder Externe (#185): Mit ihr
+     * entsteht bei der ersten Anmeldung über EduKSX-Ident ein Konto mit Grundrechten (RO12). Erst mit
+     * `GLOSSARY_IDENT_ZUGANGSROLLE` im Manifest: Ident muss zuerst die Freigabe je Schule verlangen (EduKSX-Ident #161).
+     */
+    public const MEMBER_ROLE = 'member';
+
     /** Bisherige Rechte, die nur die Betriebsrolle hat (Rechte 13 und 14, Schutzklasse `system` im Glossary). */
     public const OPERATOR_PERMISSIONS = ['settings', 'system'];
 
     /** Bisherige Rolle, deren Recht 12 nur in der eigenen Organisation gilt (Plan U3). */
     public const ORGANIZATION_ROLE = 'org-admin';
+
+    /**
+     * Recht, die eigene Organisation im Glossary zu verwalten (#186): nur für Organisationen, die EduKSX-Ident führt. In allen
+     * anderen steht die Aufgabe in der Mitgliedschaft.
+     */
+    public const ORGANIZATION_ABILITY = 'organizations.manage';
 
     /** Funktionsrolle des Katalogs, über die `org_service_manager` in der Organisation zugewiesen wird. */
     public const ORGANIZATION_FUNCTION_ROLE = 'org_admin';
@@ -116,6 +131,8 @@ final class Manifest
      */
     public static function definition(): array
     {
+        $member = config('glossary.ident.member_role') === true;
+
         return [
             'schema' => 2,
             'mode' => 'hybrid',
@@ -132,19 +149,22 @@ final class Manifest
                 'settings.update' => self::platform('Allgemeine Einstellungen', 'technical', 'admin', protection: 'system'),
                 'system.manage' => self::platform('System und Sicherheit', 'technical', 'admin', ['person', 'service'], 'system'),
                 self::OPERATOR_ABILITY => self::platform('Plattformbetrieb: Einstellungen, System und Sicherheit', 'technical', 'admin'),
-                'org_service_accounts.manage' => [
-                    'context' => 'organization', 'label' => 'Servicekonten der Organisation verwalten',
-                    'category' => 'technical', 'protection' => 'privileged', 'actors' => ['person'],
-                    'scope_types' => ['organization'], 'scope_action' => 'admin',
-                    'inheritable' => false, 'delegable' => false, 'sensitive' => false, 'approval' => false,
-                    'step_up' => true, 'expiry_required' => false, 'audit' => true,
-                ],
+                self::ORGANIZATION_ABILITY => self::organization('Organisation verwalten (Mitglieder, Darstellung)', 'access'),
+                'org_service_accounts.manage' => self::organization('Servicekonten der Organisation verwalten', 'technical'),
             ],
-            'roles' => self::ROLES,
+            'roles' => $member ? self::ROLES + [self::MEMBER_ROLE => []] : self::ROLES,
             'functional_platform_roles' => self::PROFESSIONAL_PLATFORM_ROLES,
             // Organisations-Admin des Katalogs (Plan U3); Plattformrollen stehen hier nie (R45)
-            'function_roles' => ['org_admin' => ['org_service_manager']],
+            'function_roles' => ['org_admin' => ['org_service_manager', 'org_manager'], ...($member ? self::memberRoles() : [])],
         ];
+    }
+
+    /** @return array<string, list<string>> alle zuweisbaren Funktionsrollen unter «Mitarbeitende» (`staff`) */
+    private static function memberRoles(): array
+    {
+        $staff = array_filter(RoleCatalog::assignable(), fn (string $key): bool => in_array('staff', RoleCatalog::ancestors($key), true));
+
+        return array_fill_keys($staff, [self::MEMBER_ROLE]);
     }
 
     /**
@@ -231,6 +251,21 @@ final class Manifest
         }
 
         return $out;
+    }
+
+    /**
+     * Recht in der eigenen Organisation: privilegiert, mit Step-up.
+     *
+     * @return array<string, mixed>
+     */
+    private static function organization(string $label, string $category): array
+    {
+        return [
+            'context' => 'organization', 'label' => $label, 'category' => $category, 'protection' => 'privileged',
+            'actors' => ['person'], 'scope_types' => ['organization'], 'scope_action' => 'admin',
+            'inheritable' => false, 'delegable' => false, 'sensitive' => false, 'approval' => false,
+            'step_up' => true, 'expiry_required' => false, 'audit' => true,
+        ];
     }
 
     /**

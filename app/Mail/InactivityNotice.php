@@ -18,7 +18,7 @@ class InactivityNotice extends Mailable implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [60, 300];
 
-    public function __construct(public string $deleteOn) {}
+    public function __construct(public string $deleteOn, public int $months = 24) {}
 
     public function envelope(): Envelope
     {

@@ -2,9 +2,16 @@
 
 namespace App\Console\Commands;
 
+use App\Access\Audit;
+use App\Access\Sso\IdentLinkEffects;
+use App\Access\Sso\IdentRoles;
 use App\Models\Organization;
 use App\Models\User;
+use App\Organizations\OrganizationService;
+use EduKSX\Core\Access\AssignmentRefused;
+use EduKSX\Core\Access\IdentTransitions;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -17,7 +24,8 @@ class AssignPlatformId extends Command
         {art : organisation oder konto}
         {glossary_id : UUID der Organisation bzw. des Kontos im Glossary}
         {platform_id? : UUID aus EduKSX-Ident; leer = nur anzeigen}
-        {--entfernen : Zuordnung aufheben}';
+        {--entfernen : Zuordnung aufheben}
+        {--bestaetigt= : Organisation: bestätigte Anzahl der Konten ohne Weg über Ident}';
 
     protected $description = 'Plattform-ID einer Organisation oder eines Kontos zuordnen (#311)';
 
@@ -41,6 +49,10 @@ class AssignPlatformId extends Command
         $platformId = $this->argument('platform_id');
         if ($this->option('entfernen')) {
             $model->forceFill(['platform_id' => null])->save();
+            if ($model instanceof Organization && IdentTransitions::installed()) {
+                IdentTransitions::release((string) $model->id);   // Ruhendes ruht weiter (MX6)
+                Audit::log(null, null, 'organization.ident_released', ['organization_id' => $model->id], 'ok', 'Server');
+            }
             $this->info('Zuordnung aufgehoben.');
 
             return self::SUCCESS;
@@ -61,8 +73,63 @@ class AssignPlatformId extends Command
 
             return self::FAILURE;
         }
+        if ($model instanceof Organization) {
+            if (! IdentRoles::enabled()) {
+                $this->error('Zuerst die Rollen aus EduKSX-Ident einschalten (DEPLOY.md): Erst dann nennt der Befehl, wer mit der Zuordnung eine Aufgabe verliert.');
+
+                return self::FAILURE;
+            }
+            if ($model->platform_id !== null && $model->platform_id !== strtolower((string) $platformId)) {
+                $this->error('Diese Organisation ist schon zugeordnet. Zuerst mit --entfernen aufheben.');
+
+                return self::FAILURE;
+            }
+
+            return $this->lead($model, strtolower((string) $platformId));
+        }
         $model->forceFill(['platform_id' => strtolower((string) $platformId)])->save();
         $this->info('Zugeordnet.');
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * EduKSX-Ident führt die Organisation ab jetzt (MX9): Aufgaben, die das Glossary vergeben hat, ruhen. Zuerst nennt der
+     * Befehl die Konten, die noch keinen Weg über Ident haben, und verlangt deren Anzahl (MX19). Die Liste steht nur auf dem
+     * Bildschirm; im Protokoll steht die Anzahl.
+     */
+    private function lead(Organization $organization, string $platformId): int
+    {
+        $roles = IdentTransitions::withoutIdent((string) $organization->id);
+        $assigned = count($roles);
+        foreach ($organization->members()->effectiveAdmins()->with('user')->get() as $member) {
+            if (! IdentRoles::linked($member->user)) {
+                $roles[(string) $member->user_id] = ['Organisations-Admin', ...($roles[(string) $member->user_id] ?? [])];
+            }
+        }
+        $confirmed = $this->option('bestaetigt');
+        if ($roles !== [] && (string) count($roles) !== $confirmed) {
+            $names = User::query()->whereKey(array_keys($roles))->get()->mapWithKeys(fn (User $u): array => [(string) $u->id => $u->name]);
+            $this->warn(count($roles).' Konten haben eine Aufgabe in dieser Organisation, sind aber nicht mit EduKSX-Ident verknüpft. Mit der Zuordnung verlieren sie diese:');
+            $this->table(['Name', 'Aufgabe'], array_map(fn (string $id, array $r): array => [$names[$id] ?? 'gelöschtes Konto', implode(', ', $r)], array_keys($roles), array_values($roles)));
+            $this->line('Zum Bestätigen den Befehl mit --bestaetigt='.count($roles).' wiederholen. Diese Liste nicht speichern.');
+
+            return self::FAILURE;
+        }
+        try {
+            DB::transaction(function () use ($organization, $platformId, $assigned, $roles): void {
+                $organization->forceFill(['platform_id' => $platformId])->save();
+                IdentTransitions::lead((string) $organization->id, $platformId, $assigned);
+                IdentLinkEffects::restOrganization($organization);
+                app(OrganizationService::class)->handOverToIdent($organization);
+                Audit::log(null, null, 'organization.ident_assigned', ['organization_id' => $organization->id, 'count' => count($roles)], 'ok', 'Server');
+            });
+        } catch (AssignmentRefused $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+        $this->info('Zugeordnet. EduKSX-Ident führt diese Organisation ab jetzt.');
 
         return self::SUCCESS;
     }

@@ -875,6 +875,8 @@ final class DataClasses
             'blocked_at' => DataClass::Personal,
             'deletion_scheduled_at' => DataClass::Internal,
             'deletion_scheduled_by_id' => DataClass::Internal,
+            'is_from_ident' => DataClass::Internal,
+            'ident_ended_at' => DataClass::Personal,   // Ende der Zugehörigkeit laut EduKSX-Ident, höchstens 30 Tage
             'organization_founding_blocked_until' => DataClass::Internal,
             'community_name' => DataClass::Personal,
             'function' => DataClass::Personal,

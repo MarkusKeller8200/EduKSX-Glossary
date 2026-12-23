@@ -39,11 +39,11 @@ final class Purposes
         ],
         'accounts' => [
             'purpose' => 'Konten, Anmeldung und Rechte (Redaktion, Moderation, Verwaltung, Community)',
-            'basis' => 'Nutzungsbedingungen bei der Registrierung; Anmeldung mit Microsoft oder EduKSX-Ident nur nach Verknüpfung durch die Person',
+            'basis' => 'Nutzungsbedingungen bei der Registrierung; Anmeldung mit Microsoft oder EduKSX-Ident nur nach Verknüpfung durch die Person; mit `GLOSSARY_IDENT_ROLLEN` entsteht bei der ersten Anmeldung über EduKSX-Ident ein Konto, wenn die Schule dort eine Rolle zugewiesen hat',
             'scope' => 'Plattform/intern',
             'subjects' => 'registrierte Personen (Lehrpersonen, Schulverwaltung, Gemeinden, Fachpersonen)',
             'recipients' => 'Verwaltung des Glossary; Mail-Versand (Bestätigung, Hinweise)',
-            'retention' => 'unbestätigt 7 Tage; inaktiv ohne Rolle 24 Monate (Hinweis 30 Tage vorher); auf Wunsch endgültig nach 30 Tagen; Bewerbungen 24 Monate nach dem Entscheid; Verknüpfung mit EduKSX-Ident bis zum Lösen oder zur Kontolöschung; Sperre einer neuen Verknüpfung bis zu deren Abschluss, zur Klärung oder zur Kontolöschung; von Ident gemeldete Abmeldungen 24 Stunden',
+            'retention' => 'unbestätigt 7 Tage; inaktiv ohne Rolle 24 Monate, aus EduKSX-Ident 12 Monate (Hinweis 30 Tage vorher); aus EduKSX-Ident 30 Tage nach dem Ende bei der Schule; auf Wunsch endgültig nach 30 Tagen; Bewerbungen 24 Monate nach dem Entscheid; Verknüpfung mit EduKSX-Ident bis zum Lösen oder zur Kontolöschung; Sperre einer neuen Verknüpfung bis zu deren Abschluss, zur Klärung oder zur Kontolöschung; von Ident gemeldete Abmeldungen 24 Stunden',
             'tables' => ['users', 'user_identities', 'identity_links', 'identity_link_blocks', 'auth_mode_changes', 'federation_logout_marks', 'roles', 'user_roles', 'role_permissions', 'role_requests'],
             'operations' => [],
         ],

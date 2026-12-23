@@ -132,6 +132,8 @@ return [
         'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
         // Rollen aus Ident (#186): verlangt; ob sie gelten, steht in config/eduksx.php `access_state.local_with_ident`
         'roles' => filter_var(env('GLOSSARY_IDENT_ROLLEN', false), FILTER_VALIDATE_BOOL),
+        // Zugangsrolle für alle Mitarbeitenden einer Schule im Manifest (#185); erst nach EduKSX-Ident #161
+        'member_role' => filter_var(env('GLOSSARY_IDENT_ZUGANGSROLLE', false), FILTER_VALIDATE_BOOL),
         'url' => env('EDUKSX_IDENT_URL'),
         'has_token' => (string) env('EDUKSX_IDENT_TOKEN', '') !== '',
         'trial' => filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_VALIDATE_BOOL),

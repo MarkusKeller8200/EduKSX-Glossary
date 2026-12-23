@@ -29,6 +29,10 @@ type Organisation = {
     /** ruhender Organisations-Admin ohne weitere Mitglieder (#186) */
     austritt_loescht: boolean;
     zwei_faktor: boolean;
+    /** Zugehörigkeit nur aus der Anmeldung mit EduKSX-Ident (#186) */
+    aus_ident: boolean;
+    /** EduKSX-Ident führt die Organisation (#186) */
+    gefuehrt: boolean;
     gegruendet: string | null;
     /** RO14 SG6: durch die Plattform verifiziert bzw. gesperrt */
     verifiziert: boolean;
@@ -212,10 +216,21 @@ export default function OrganizationShow(props: Props) {
                             </Link>
                         </p>
                     ) : null}
-                    <Mitglieder
-                        mitglieder={props.mitglieder}
-                        admin={org.admin}
-                    />
+                    {org.gefuehrt ? (
+                        <p className="mt-6 max-w-prose text-sm text-muted-foreground">
+                            Diese Organisation führt EduKSX-Ident. Wer
+                            dazugehört und wer sie verwaltet, bestimmt die
+                            Schule dort. Die Liste zeigt nur, wer hier selbst
+                            beigetreten ist.
+                        </p>
+                    ) : null}
+                    {org.gefuehrt && props.mitglieder.length === 0 ? null : (
+                        <Mitglieder
+                            mitglieder={props.mitglieder}
+                            admin={org.admin}
+                            gefuehrt={org.gefuehrt}
+                        />
+                    )}
                     {org.admin ? <Anfragen anfragen={props.anfragen} /> : null}
                     {org.admin ? (
                         <Vorschlaege vorschlaege={props.vorschlaege} />
@@ -236,7 +251,9 @@ export default function OrganizationShow(props: Props) {
                             domain={org.domain}
                         />
                     ) : null}
-                    <Austreten loescht={org.austritt_loescht} />
+                    {org.aus_ident ? null : (
+                        <Austreten loescht={org.austritt_loescht} />
+                    )}
                 </>
             )}
             {props.verlauf ? <HistoryPanel eintraege={props.verlauf} /> : null}
@@ -387,9 +404,11 @@ function MeineEinladungen({
 function Mitglieder({
     mitglieder,
     admin,
+    gefuehrt,
 }: {
     mitglieder: Mitglied[];
     admin: boolean;
+    gefuehrt: boolean;
 }) {
     const aktion = async (
         m: Mitglied,
@@ -504,7 +523,7 @@ function Mitglieder({
                                                 >
                                                     Admin entziehen
                                                 </Button>
-                                            ) : (
+                                            ) : gefuehrt ? null : (
                                                 <Button
                                                     size="sm"
                                                     variant="outline"

@@ -26,7 +26,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Anmeldung über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Gespeichert werden Aussteller, Kennung,
   Konto-ID und Zeitpunkt der Verknüpfung, bis zum Lösen oder zur Kontolöschung. An- und Abmeldungen stehen 1 Jahr im
   Sicherheitsprotokoll, nur zur Informationssicherheit, nicht zur Kontrolle des Verhaltens. Name, E-Mail-Adresse
-  und Rollen werden nicht abgerufen. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
+  und Rollen werden ohne den Schalter `GLOSSARY_IDENT_ROLLEN` nicht abgerufen; mit ihm gelten die zwei folgenden Punkte. Ident erhält beim An- und Abmelden die Client-ID, die Rücksprungadresse und die
   technischen Angaben des Browsers (z. B. IP-Adresse). Vor der Bestätigung einer Verknüpfung liegt die Kennung höchstens
   10 Minuten verschlüsselt in der Sitzung. Beim Verknüpfen und Lösen geht ein Hinweis per E-Mail an das Konto.
   Meldet sich jemand bei Ident ab, endet die Sitzung im Glossary mit der nächsten Anfrage (#342); eine offene Seite bleibt
@@ -61,6 +61,29 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Mail ohne deren Namen an den Plattformbetrieb. Beginn des Ruhens und lokale Anmeldung verknüpfter Konten stehen ohne
   Kennung aus Ident 1 Jahr im Sicherheitsprotokoll. Vor dem Ausschalten enden alle Sitzungen, damit die Token widerrufen sind. Die laufende Replikation der ganzen Datei (Litestream) bleibt vor dem Einschalten
   auf prod zu klären, **OFFEN**.
+- **Neues Konto über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Bei der ersten Anmeldung mit Zuweisung in
+  Ident entsteht ein Konto. Dafür fordert das Glossary Vorname, Name und E-Mail-Adresse an: Vorname und Name als Anzeige des
+  Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Ident
+  liefert sie bei jeder Anmeldung mit. Dauerhaft gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben
+  nichts. Das ID-Token enthält sie ebenfalls, auch bei bestehenden Konten, und liegt je Sitzung verschlüsselt im Cache, nur
+  zum Abmelden und höchstens für die Dauer der Sitzung. Vor dem Anlegen zeigt eine Seite diese Angaben und den Zweck; Abbrechen legt nichts an. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
+  löscht und in Ident zugewiesen bleibt, erhält bei der nächsten Anmeldung ein neues, leeres Konto. Soll jemand keinen
+  Zugang mehr haben, entzieht die Schule zusätzlich die Zuweisung in Ident; eine Sperre im Glossary gilt nur für das
+  bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte
+  (`member`) erhalten nur Mitarbeitende der Schule, nie Lernende, Eltern oder Externe. Ohne
+  Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts, und die Antwort ist immer dieselbe. Führt die Schule die Person nicht mehr, enden die Sitzungen und das Konto ruht. Eine E-Mail nennt die Frist von 30 Tagen, die Übernahme als eigenes Konto und die sofortige Löschung. Meldet sich die Person innert der Frist mit einer Rolle einer anderen Schule an, gilt das Konto weiter, sonst wird es gelöscht. Ohne Anmeldung löscht der tägliche Lauf Konten aus Ident nach 12 Monaten, mit Ankündigung. Ein eigenes Konto verliert nur die Verknüpfung.
+- **Schule aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Hat der Betrieb eine Organisation von Hand einer
+  Schule in Ident zugeordnet, gelten in der Sitzung mit einer Rolle dieser Schule deren Darstellung und Rollen. Das Glossary
+  liest die Schule nur aus dem geprüften Token und speichert sie weder beim Konto noch bei Vorschlägen. Der
+  Organisations-Admin sieht nur Mitglieder, die im Glossary selbst beigetreten sind (Name, E-Mail-Adresse, Beitritt), nie wer
+  sich über Ident anmeldet. Vor der Zuordnung zeigt der Befehl dem
+  Betrieb die betroffenen Konten nur auf dem Bildschirm; im Protokoll steht die Anzahl. Abgewiesene Anmeldungen stehen ohne
+  Kennung und ohne Organisation 1 Jahr im Sicherheitsprotokoll. Einträge zu An- und Abmeldung, Verknüpfung und Ende der
+  Zugehörigkeit nennen dort Konto und Schule, ebenfalls 1 Jahr (EduKSX-Architektur KONZEPT-ROLLEN §8g AI1). Die Hinweise vor dem Anlegen und beim Übernehmen nennen es.
+- **Übernahme eines ruhenden Kontos (#186), Status: Im Test, vor prod ZU PRÜFEN:** Die Mitteilung geht an die Adresse aus
+  Ident, meist ein Postfach der Schule. Die Übernahme verlangt darum eine eigene Adresse, die
+  das Glossary mit einem Link bestätigt. Wer das Postfach der Schule liest, könnte dafür eine fremde angeben (Auflage 161). Nach einer
+  Wiederherstellung trägt ein übernommenes Konto wieder die Adresse aus Ident; es bleibt gesperrt, bis die Verwaltung es geprüft hat.
 
 ## 2. Aufbewahrung und Löschung
 

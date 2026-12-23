@@ -35,6 +35,8 @@ export type SharedData = {
         newsFrage: boolean;
     };
     /** einmaliger Hinweis «Als Moderator/in bewerben» (#460); null = nicht zeigen */
+    /** Organisation, für die eine Sitzung über EduKSX-Ident gilt */
+    identOrganisation: string | null;
     identHinweis: 'linked' | 'renew' | 'provider' | null;
     moderatorHinweis: { fehlt: string[] } | null;
     appVersion: AppVersion;

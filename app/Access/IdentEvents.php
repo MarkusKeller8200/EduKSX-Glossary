@@ -13,6 +13,7 @@ use EduKSX\Core\Events\PlatformEventReceived;
 use EduKSX\Core\Federation\Events\IdentityLinkChanged;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\Identity;
+use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Problem\ProblemException;
 use EduKSX\Core\Service\ServiceAccountResponsibleLost;
 use Illuminate\Http\Request;
@@ -36,11 +37,12 @@ final class IdentEvents
         // ihn immer selbst, auch wenn das Konto noch keinen eingerichtet hat. Mit den Rollen aus Ident gilt der dort belegte (#186).
         config(['eduksx.step_up.own_factor' => true]);
         StepUp::ownFactorUsing(fn (): bool => ! IdentRoles::enabled());
-        Federation::completeUsing(fn (Request $request, Identity $identity) => IdentLogin::complete($request, $identity));
+        Federation::completeUsing(fn (Request $request, Identity $identity, #[\SensitiveParameter] array $profile = [], ?ModuleAssignment $assignment = null) => IdentLogin::complete($request, $identity, $profile, $assignment));
         Event::listen(IdentityLinkChanged::class, [IdentLinkEffects::class, 'handle']);
         Event::listen(ServiceAccountResponsibleLost::class, [ResponsibleLostNotice::class, 'handle']);
-        Event::listen('eduksx:'.IdentAccountEvents::USER_DISABLED, self::refuseWhileOff(...));
-        Event::listen('eduksx:'.IdentAccountEvents::USER_DELETED, self::refuseWhileOff(...));
+        foreach ([IdentAccountEvents::USER_DISABLED, IdentAccountEvents::USER_DELETED, IdentAccountEvents::MEMBERSHIP_REMOVED, IdentAccountEvents::ORGANIZATION_DELETED] as $type) {
+            Event::listen('eduksx:'.$type, self::refuseWhileOff(...));
+        }
     }
 
     public static function refuseWhileOff(PlatformEventReceived $event): void
