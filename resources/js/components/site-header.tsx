@@ -14,16 +14,6 @@ import { useViewWidth, widthClass } from '@/hooks/use-view-width';
 import { hasAdminArea } from '@/lib/access';
 import { cn } from '@/lib/utils';
 
-/** Rollen (Schlüssel) → Bezeichnung; angezeigt wird die höchste (#146). */
-const ROLLEN: [string, string][] = [
-    ['developer', 'Developer'],
-    ['admin', 'Admin'],
-    ['moderator', 'Moderator'],
-    ['org-admin', 'Organisations-Admin'],
-    ['user', 'Benutzer'],
-    ['guest', 'Gast'],
-];
-
 /**
  * Kopfzeile für Website und Administration, überall gleich (#146): Titel, Wechsel Website/Administration, Ansicht,
  * Farbschema, angemeldete Person mit Rolle bzw. «Gast», Anmelden/Abmelden. Die Administration ergänzt darunter ihr
@@ -42,10 +32,7 @@ export default function SiteHeader({
     const hilfe = `/hilfe/anleitung${hilfeKapitel ? `#${hilfeKapitel}` : ''}`;
     const { view } = useViewWidth();
     const admin = hasAdminArea(auth);
-    const rolle = auth.user
-        ? (ROLLEN.find(([key]) => auth.roles.includes(key))?.[1] ??
-          'ohne Rolle')
-        : 'Gast';
+    const rolle = auth.rolle;
 
     const kopf = useRef<HTMLElement>(null);
 

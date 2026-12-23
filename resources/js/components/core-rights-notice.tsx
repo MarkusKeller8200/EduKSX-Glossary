@@ -1,10 +1,17 @@
+import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 /**
  * Hinweis, wenn die Rechte aus dem Rollenmodell des Core kommen (#682): Die Rollen des Glossary sind dann nur Anzeige,
  * vergeben wird auf den Seiten «Rechte». Ohne Pfad nichts anzeigen.
  */
-export default function CoreRightsNotice({ pfad }: { pfad: string | null }) {
+export default function CoreRightsNotice({
+    pfad,
+    children,
+}: {
+    pfad: string | null;
+    children?: ReactNode;
+}) {
     if (pfad === null) {
         return null;
     }
@@ -25,6 +32,7 @@ export default function CoreRightsNotice({ pfad }: { pfad: string | null }) {
                     </a>
                     .
                 </p>
+                {children ? <p>{children}</p> : null}
             </AlertDescription>
         </Alert>
     );

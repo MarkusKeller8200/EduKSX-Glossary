@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\RoleDisplay;
+use App\Access\Schema2\Manifest;
 use App\Access\Service\ServiceAccountManager;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentRoles;
@@ -11,6 +13,7 @@ use App\Data\PersonalData;
 use App\Mail\ServiceResponsibleLostNotice;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\Role;
 use App\Organizations\OrganizationService;
 use App\Support\GlossarySystemChecks;
 use Carbon\CarbonImmutable;
@@ -52,6 +55,49 @@ final class IdentRollenTest extends TestCase
         $this->freshRequest();
         $this->get('/admin/vorschlaege')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.can.moderate', true)->where('identHinweis', null)->missing('auth.can.manage-users'));
         $this->get('/admin/benutzer')->assertForbidden();
+    }
+
+    /** #838: Kopfzeile und «Mein Konto» nennen die Rolle aus Ident, nie die ruhende lokale oder eine bisherige. */
+    public function test_anzeige_der_wirksamen_rolle_ueber_ident(): void
+    {
+        $user = $this->userWithRoles([Role::DEVELOPER], 'lea@schule.example', false);
+        $this->linkIdent($user);
+        $this->localPlatformRole($user, 'operator');
+        $this->platformRoles('moderator');
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->freshRequest();
+
+        $this->get('/konto')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Moderation')->where('konto.rollen', [])
+            ->where('konto.rollen_wirksam', [['name' => 'Moderation', 'ident' => true, 'bis' => now('UTC')->addMonths(3)->subSecond()->setTimezone((string) config('app.timezone'))->toDateString()]]));
+    }
+
+    /** Ohne Rolle mit Rechten: nur die Grundrechte, auch in der Anzeige. */
+    public function test_anzeige_ohne_rolle_ueber_ident(): void
+    {
+        $user = $this->userWithRoles([Role::MODERATOR], 'lea@schule.example', false);
+        $this->linkIdent($user);
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->freshRequest();
+
+        $this->get('/konto')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Benutzer')->where('konto.rollen_wirksam', []));
+    }
+
+    /** #838: Lokal zeigt die Anzeige die wirksame Zuweisung, nicht die bisherige Rolle. */
+    public function test_anzeige_der_wirksamen_rolle_lokal(): void
+    {
+        $user = $this->userWithRoles([Role::DEVELOPER], 'betrieb@schule.example', true);
+        $this->localPlatformRole($user, 'moderator');
+        $this->localPlatformRole($user, 'editor');   // Redaktion vergibt neben Ident nur Ident (MX8)
+        $this->actingAs($user)->withSession([StepUp::SESSION => now()->getTimestamp()]);
+
+        $this->get('/konto')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Moderation')
+            ->has('konto.rollen_wirksam', 1)->where('konto.rollen_wirksam.0.name', 'Moderation')->where('konto.rollen_wirksam.0.ident', false));
+    }
+
+    /** Jede Modulrolle mit Rechten für Personen hat eine Bezeichnung. */
+    public function test_jede_rolle_hat_eine_bezeichnung(): void
+    {
+        $this->assertEqualsCanonicalizing(array_values(array_diff(array_keys(Manifest::ROLES), ['proposal_service'])), array_keys(RoleDisplay::LABELS));
     }
 
     /** FA5, FA8: Die gewöhnliche Anmeldung fordert weder Name noch Adresse an; das Token fürs Abmelden nennt sie nicht. */

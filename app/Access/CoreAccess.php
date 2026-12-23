@@ -16,6 +16,7 @@ use App\Mail\AccessSwitchNotice;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Access\AccessGates;
@@ -23,9 +24,11 @@ use EduKSX\Core\Access\AccessManifest;
 use EduKSX\Core\Access\AccessSession;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignment;
+use EduKSX\Core\Access\ClaimEntry;
 use EduKSX\Core\Access\LocalClaim;
 use EduKSX\Core\Access\PlatformAssignments;
 use EduKSX\Core\Access\PlatformClaim;
+use EduKSX\Core\Access\PlatformEntry;
 use EduKSX\Core\Access\RoleClaim;
 use EduKSX\Core\Access\RoleProposals;
 use EduKSX\Core\Access\RoleTakeoverSource;
@@ -282,26 +285,10 @@ final class CoreAccess
         if (! $user->isActive()) {
             return [];
         }
-        $roles = [];
-        try {
-            foreach (PlatformAssignments::effective((string) $user->id) as $entry) {
-                if ($entry['actor'] === Assignment::PERSON) {
-                    $roles[] = $entry['role'];
-                }
-            }
-            $organization = self::organizationOf($user);
-            if ($organization !== null) {
-                foreach (LocalClaim::forAccount($organization, (string) $user->id)->entriesAt(CarbonImmutable::now('UTC')) as $entry) {
-                    $roles[] = $entry->role;
-                }
-            }
-        } catch (Throwable) {
-            return [];   // im Zweifel keine Rechte (R34)
-        }
         $abilities = [];
         /** @var array<string, list<string>> $manifestRoles */
         $manifestRoles = (array) config('eduksx.access.roles', Manifest::ROLES);
-        foreach (array_unique($roles) as $role) {
+        foreach (array_keys(self::localRolesOf($user)) as $role) {
             array_push($abilities, ...($manifestRoles[$role] ?? []));
         }
         $out = [];
@@ -315,6 +302,75 @@ final class CoreAccess
         }
 
         return $out;
+    }
+
+    /**
+     * Wirksame Rollen der laufenden Sitzung mit ihrem Ablauf (exklusiv, null = unbefristet), nur für die Anzeige (#838).
+     * Über Ident nur Rollen, deren Rechte alle gelten: Sperren und Freigaben sind so berücksichtigt.
+     *
+     * @return array<string, DateTimeInterface|null>
+     */
+    public static function rolesInEffect(User $user): array
+    {
+        if (! $user->isActive()) {
+            return [];
+        }
+        if (! IdentRoles::session($user)) {
+            return self::localRolesOf($user);
+        }
+        /** @var array<string, list<string>> $manifestRoles */
+        $manifestRoles = (array) config('eduksx.access.roles', Manifest::ROLES);
+        $shown = [];
+        $out = [];
+        foreach (self::entriesInToken() as $entry) {
+            $abilities = $manifestRoles[$entry->role] ?? [];
+            foreach ($abilities as $ability) {
+                $shown[$ability] ??= AccessGates::shows($ability);
+            }
+            if ($abilities !== [] && ! in_array(false, array_intersect_key($shown, array_flip($abilities)), true)) {
+                $out = self::latest($out, $entry->role, $entry->validUntil);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, DateTimeInterface|null> wirksame lokale Rollen mit ihrem Ablauf */
+    private static function localRolesOf(User $user): array
+    {
+        $out = [];
+        try {
+            foreach (PlatformAssignments::effective((string) $user->id) as $entry) {
+                if ($entry['actor'] === Assignment::PERSON) {
+                    $out = self::latest($out, $entry['role'], $entry['fixed'] ? null : $entry['valid_until']);
+                }
+            }
+            $organization = self::organizationOf($user);
+            if ($organization !== null) {
+                foreach (LocalClaim::forAccount($organization, (string) $user->id)->entriesAt(CarbonImmutable::now('UTC')) as $entry) {
+                    $out = self::latest($out, $entry->role, $entry->validUntil);
+                }
+            }
+        } catch (Throwable) {
+            return [];   // im Zweifel keine Rechte (R34)
+        }
+
+        return $out;
+    }
+
+    /**
+     * Rolle aufnehmen; bei mehreren Zuweisungen zählt der späteste Ablauf.
+     *
+     * @param  array<string, DateTimeInterface|null>  $roles
+     * @return array<string, DateTimeInterface|null>
+     */
+    private static function latest(array $roles, string $role, ?DateTimeInterface $until): array
+    {
+        if (! array_key_exists($role, $roles) || ($roles[$role] !== null && ($until === null || $until > $roles[$role]))) {
+            $roles[$role] = $until;
+        }
+
+        return $roles;
     }
 
     /**
@@ -346,14 +402,25 @@ final class CoreAccess
         /** @var array<string, list<string>> $roles */
         $roles = (array) config('eduksx.access.roles', Manifest::ROLES);
         $out = [];
-        foreach ([AccessGates::ROLE_CLAIM, AccessGates::PLATFORM_CLAIM] as $key) {
-            $claim = request()->attributes->get($key);
-            foreach ($claim instanceof RoleClaim || $claim instanceof PlatformClaim ? $claim->entries : [] as $entry) {
-                array_push($out, ...($roles[$entry->role] ?? []));
-            }
+        foreach (self::entriesInToken() as $entry) {
+            array_push($out, ...($roles[$entry->role] ?? []));
         }
 
         return array_values(array_unique($out));
+    }
+
+    /** @return list<ClaimEntry|PlatformEntry> gültige Einträge im Token, vor jeder Prüfung */
+    private static function entriesInToken(): array
+    {
+        $out = [];
+        foreach ([AccessGates::ROLE_CLAIM, AccessGates::PLATFORM_CLAIM] as $key) {
+            $claim = request()->attributes->get($key);
+            if ($claim instanceof RoleClaim || $claim instanceof PlatformClaim) {
+                array_push($out, ...$claim->entriesAt(CarbonImmutable::now('UTC')));
+            }
+        }
+
+        return $out;
     }
 
     /** Zweiter Faktor vorhanden: in einer Sitzung über Ident der dort belegte, sonst der eigene. */

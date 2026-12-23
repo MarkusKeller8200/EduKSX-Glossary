@@ -10,6 +10,7 @@ use App\Access\RoleManager;
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
@@ -143,7 +144,10 @@ class UserController extends Controller
             'ident_gemeldet' => $held[(string) $u->id] ?? null,
         ])->all();
 
-        return Inertia::render('admin/users', ['benutzer' => $users]);
+        return Inertia::render('admin/users', ['benutzer' => $users,
+            // mit dem Rollenmodell des Core geben die Rollen der Liste ausser den Grundrechten nichts frei (#838)
+            'rechte_core' => CoreAccess::active() ? '/'.CoreAccess::ADMIN_PATH : null,
+            'ident_rollen' => IdentRoles::enabled()]);
     }
 
     /**

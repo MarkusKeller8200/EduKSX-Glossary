@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\CoreAccess;
 use App\Access\PasswordPolicy;
+use App\Access\RoleDisplay;
 use App\Access\RoleRequests;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
@@ -64,7 +66,9 @@ class AccountController extends Controller
                     'seit' => $i->created_at?->toDateString(),
                     'zuletzt' => $i->last_used_at?->toDateString(),
                 ])->all(),
-                'rollen' => $user->roleKeys(),
+                'rollen' => CoreAccess::active() ? [] : $user->roleKeys(),
+                // mit dem Rollenmodell des Core: wirksame Rollen dieser Sitzung mit Herkunft und Ablauf (#838)
+                'rollen_wirksam' => CoreAccess::active() ? RoleDisplay::effective($user) : null,
                 'news' => $user->has_news_opt_in,
                 'news_seit' => $user->news_answered_at?->toDateString(),
             ],

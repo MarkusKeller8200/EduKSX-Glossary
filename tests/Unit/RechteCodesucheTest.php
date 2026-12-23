@@ -17,6 +17,7 @@ class RechteCodesucheTest extends TestCase
 {
     /** Dokumentierte Ausnahmen: lesen die Rollen des Glossary, entscheiden aber kein Recht ausser den Grundrechten. */
     private const ROLE_KEYS_ALLOWED = [
+        'app/Access/RoleDisplay.php' => 'Anzeige in Kopfzeile und «Mein Konto»; eingeschaltet aus CoreAccess::rolesInEffect()',
         'app/Access/RoleManager.php' => 'ändert die Rollen selbst; eingeschaltet nur noch Rollen mit Grundrechten',
         'app/Access/RoleRequests.php' => 'Bewerbung als Moderator/in: wer schon die Rolle hat, bewirbt sich nicht',
         'app/Glossary/Journal.php' => 'Art des Akteurs im Journal (Anzeige)',
@@ -24,7 +25,6 @@ class RechteCodesucheTest extends TestCase
         'app/Http/Controllers/Admin/RoleController.php' => 'Anzeige der Rollenseite',
         'app/Http/Controllers/Admin/UserController.php' => 'Anzeige und Rollen setzen über den RoleManager',
         'app/Http/Controllers/PageController.php' => 'Reiter der Hilfe (Anzeige)',
-        'app/Http/Middleware/HandleInertiaRequests.php' => 'Anzeige; Rechte kommen aus permissions()',
         'app/Models/User.php' => 'Grundrechte aus den Rollen (S4); eingeschaltet übrige Rechte nur aus CoreAccess',
         'app/Organizations/OrganizationService.php' => 'alte Rolle «Organisations-Admin»; eingeschaltet übersprungen',
     ];

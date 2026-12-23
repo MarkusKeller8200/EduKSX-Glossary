@@ -30,7 +30,8 @@ export type SharedData = {
         user: AuthUser | null;
         /** Rechte des Kontos (#36); nur für die Anzeige */
         can: Record<string, true>;
-        roles: string[];
+        /** Bezeichnung der höchsten Rolle, «Gast» ohne Anmeldung */
+        rolle: string;
         /** einmal nach der Anmeldung nach News fragen (#169) */
         newsFrage: boolean;
     };
