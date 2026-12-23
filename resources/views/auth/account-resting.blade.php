@@ -38,10 +38,12 @@
         </form>
         @endif
     @endif
+    @if($email === null)
     <h2>Sofort löschen</h2>
     <p>Das lässt sich nicht rückgängig machen. Ihre Vorschläge bleiben ohne Angaben zu Ihrer Person erhalten.</p>
     <form method="post" action="{{ $deleteUrl }}">
         @csrf
         <button type="submit" class="quiet">Konto jetzt löschen</button>
     </form>
+    @endif
 </x-ident-page>

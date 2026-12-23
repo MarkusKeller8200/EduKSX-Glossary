@@ -6,7 +6,7 @@ use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Sso\RestingAccounts;
 use App\Http\Controllers\Controller;
-use App\Mail\ConfirmEmailChange;
+use App\Mail\ConfirmAdoption;
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
@@ -51,13 +51,13 @@ class RestingAccountController extends Controller
         if (! RestingAccounts::taken($new)) {
             $url = URL::temporarySignedRoute('account.resting.confirmed', now()->addMinutes(60), ['user' => $user, 'hash' => $hash, 'neu' => Crypt::encryptString($new)]);
             try {
-                Mail::to($new)->send(new ConfirmEmailChange($url));
+                Mail::to($new)->send(new ConfirmAdoption($url));
             } catch (Throwable $e) {
                 report($e);
             }
         }
 
-        return redirect('/anmelden')->with('status', 'Wir haben einen Link an Ihre eigene Adresse geschickt. Damit übernehmen Sie das Konto (60 Minuten).');
+        return redirect('/anmelden')->with('status', 'Lässt sich das Konto mit dieser Adresse übernehmen, erhalten Sie dort in Kürze einen Link (60 Minuten gültig).');
     }
 
     /** Schritt 2: über den Link an die eigene Adresse. */

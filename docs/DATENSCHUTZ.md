@@ -82,7 +82,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Zugehörigkeit nennen dort Konto und Schule, ebenfalls 1 Jahr (EduKSX-Architektur KONZEPT-ROLLEN §8g AI1). Die Hinweise vor dem Anlegen und beim Übernehmen nennen es.
 - **Übernahme eines ruhenden Kontos (#186), Status: Im Test, vor prod ZU PRÜFEN:** Die Mitteilung geht an die Adresse aus
   Ident, meist ein Postfach der Schule. Die Übernahme verlangt darum eine eigene Adresse, die
-  das Glossary mit einem Link bestätigt. Wer das Postfach der Schule liest, könnte dafür eine fremde angeben (Auflage 161).
+  das Glossary mit einem Link bestätigt. Wer das Postfach der Schule liest, könnte dafür eine fremde angeben (Auflage 161). Nach einer
+  Wiederherstellung trägt ein übernommenes Konto wieder die Adresse aus Ident; es bleibt gesperrt, bis die Verwaltung es geprüft hat.
 
 ## 2. Aufbewahrung und Löschung
 

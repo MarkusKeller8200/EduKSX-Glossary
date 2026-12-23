@@ -7,7 +7,7 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\Sso\RestingAccounts;
 use App\Mail\AccountResting;
-use App\Mail\ConfirmEmailChange;
+use App\Mail\ConfirmAdoption;
 use App\Mail\InactivityNotice;
 use App\Mail\SecurityNotice;
 use App\Models\Organization;
@@ -89,12 +89,14 @@ final class IdentRuhendesKontoTest extends TestCase
     {
         $this->post($this->form($url, 'uebernehmen'), ['email' => 'Mia@privat.example'])->assertRedirect('/anmelden')->assertSessionHas('status');
         $link = '';
-        Mail::assertSent(ConfirmEmailChange::class, function (ConfirmEmailChange $mail) use (&$link): bool {
+        Mail::assertQueued(ConfirmAdoption::class, function (ConfirmAdoption $mail) use (&$link): bool {
             $link = $mail->url;
 
             return $mail->hasTo('mia@privat.example');
         });
         $this->assertStringNotContainsString('privat.example', $link);
+
+        $this->get($link)->assertOk()->assertDontSee('Konto jetzt löschen');
 
         return $this->form($link, 'abschliessen');
     }
@@ -172,7 +174,7 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->post($request, ['email' => $user->email])->assertSessionHasErrors('email');   // nie allein mit der Adresse aus Ident
         $this->person('noe@privat.example');
         $this->post($request, ['email' => 'noe@privat.example'])->assertSessionHas('status');   // vergeben: gleiche Antwort, kein Link
-        Mail::assertNotSent(ConfirmEmailChange::class);
+        Mail::assertNotQueued(ConfirmAdoption::class);
         $adopt = $this->own($url);
         $this->assertSame('blocked', $user->fresh()->status);   // der Aufruf allein ändert nichts
 
@@ -263,13 +265,16 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->disabled();
         $this->removed();
         $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
+        Mail::assertQueued(AccountResting::class, 1);   // gesperrt: kein Angebot, das nicht gilt
     }
 
-    /** Eine Schule, die das Glossary nicht führt, beendet keinen Zugang; ohne Rollen aus Ident enden nur die Sitzungen. */
+    /** Eine Schule, die das Glossary nicht führt, lässt kein Konto ruhen; dann und ohne Rollen aus Ident enden nur die Sitzungen. */
     public function test_fremde_schule_und_ohne_rollen(): void
     {
         $user = $this->fromIdent();
+        DB::table('sessions')->insert(['id' => 's0', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
         $this->removed((string) Str::uuid7());
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
         $this->assertSame(['active', null], [$user->fresh()->status, $user->fresh()->ident_ended_at]);
 
         config(['eduksx.access_state.local_with_ident' => false]);
@@ -328,7 +333,7 @@ final class IdentRuhendesKontoTest extends TestCase
         $proposal = app(ProposalService::class)->submit(null, ['official_abbreviation' => 'XY', 'official_name' => 'Beispiel'], 'Test', $user->fresh());
         $this->assertSame([(string) $user->id], CoreBackup::reconcileAccountState($since)['review']);
         CoreBackup::dropDissolvedLinks($since);
-        $this->assertFalse($user->fresh()->is_from_ident);
+        $this->assertSame([false, 'blocked'], [$user->fresh()->is_from_ident, $user->fresh()->status]);   // Adresse aus Ident, bis die Verwaltung geprüft hat
         $this->assertNull($proposal->fresh()->author_id);
         $this->assertSame(0, DB::table(Federation::TABLE)->count());
     }

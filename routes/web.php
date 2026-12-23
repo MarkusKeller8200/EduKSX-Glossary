@@ -200,7 +200,7 @@ Route::get('anmelden/ident/abbrechen', [IdentController::class, 'abort'])->middl
 Route::get('anmelden/ident/konto', [IdentController::class, 'newAccount'])->middleware('throttle:20,1,ident.new-account')->name('ident.new-account');
 Route::post('anmelden/ident/konto', [IdentController::class, 'confirmNewAccount'])->middleware('throttle:10,1,ident.new-account.confirm')->name('ident.new-account.confirm');
 // Ruhendes Konto aus Ident übernehmen oder löschen (#186, GR8): nur mit dem Link aus der Mitteilung
-Route::middleware(['signed', 'throttle:10,1,account.resting'])->prefix('konto-ruht/{user}/{hash}')->whereUuid('user')->group(function () {
+Route::middleware(['signed', 'throttle:20,1,account.resting'])->prefix('konto-ruht/{user}/{hash}')->whereUuid('user')->group(function () {
     Route::get('/', [RestingAccountController::class, 'show'])->name('account.resting');
     Route::post('uebernehmen', [RestingAccountController::class, 'adopt'])->name('account.resting.adopt');
     Route::get('uebernehmen', [RestingAccountController::class, 'confirmed'])->name('account.resting.confirmed');

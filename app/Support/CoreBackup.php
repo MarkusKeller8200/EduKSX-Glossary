@@ -354,11 +354,12 @@ final class CoreBackup
             $rests = $user->ident_ended_at !== null;
             $adopted = false;
             $anonymous = false;
+            $taken = false;
             foreach ($rows as $row) {
                 $details = json_decode((string) $row->details, true);
                 $details = is_array($details) ? $details : [];
                 if ($row->action === 'account.ident_adopted') {
-                    $adopted = true;
+                    $adopted = $taken = true;
                     $anonymous = $anonymous || ($details['anonymisiert'] ?? false) === true;
                 } elseif ($row->action === 'identity.unlinked' && ! $rests && ($details['provider'] ?? null) === IdentLogin::PROVIDER) {
                     $adopted = true;
@@ -369,7 +370,9 @@ final class CoreBackup
                 if ($anonymous) {
                     RestingAccounts::forgetContributions($user);
                 }
-                $user->forceFill(['is_from_ident' => false])->save();
+                // Übernommen: Die Sicherung trägt noch die Adresse aus Ident, meist ein Postfach der Schule. Gesperrt, bis die
+                // Verwaltung geprüft hat; sonst öffnete «Passwort vergessen» dort das Konto (Auflage 161).
+                $user->forceFill(['is_from_ident' => false] + ($taken ? ['status' => 'blocked', 'blocked_at' => $user->blocked_at ?? now()] : []))->save();
                 $own[] = (string) $user->id;
             }
         }

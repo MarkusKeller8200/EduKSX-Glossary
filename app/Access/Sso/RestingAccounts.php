@@ -139,6 +139,7 @@ final class RestingAccounts
             if (IdentityLinks::forgetAccount((string) $user->id) > 0) {
                 Audit::log($user, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER]);   // hält nach dem Zurückspielen einer Sicherung
             }
+            DB::table('user_identities')->where('user_id', $user->id)->delete();   // auch ein Microsoft-Konto der Schule öffnet es nicht mehr
             $user->forceFill(['email' => $email, 'first_name' => $firstName, 'last_name' => $lastName, 'password' => $password, 'has_password' => true,
                 'status' => 'active', 'is_from_ident' => false, 'ident_ended_at' => null, 'email_verified_at' => now(), 'last_login_on' => today(), 'inactivity_notice_sent_at' => null,
                 'privacy_notice_version' => (string) config('glossary.privacy_version'), 'privacy_notice_acknowledged_at' => now()])->save();
@@ -219,8 +220,8 @@ final class RestingAccounts
 
     private static function notify(User $user): void
     {
-        if (! MailConnections::configured()) {
-            return;
+        if (! self::available($user) || ! MailConnections::configured()) {
+            return;   // gesperrt oder eingeschränkt: Weder Übernahme noch Frist gelten
         }
         try {
             Mail::to($user->email)->send(new AccountResting(self::url($user), (string) self::until($user)?->format('d.m.Y'), Registration::open()));
