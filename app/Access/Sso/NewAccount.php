@@ -24,6 +24,15 @@ final class NewAccount
     /** Attribut der Anfrage: Die zweite Anfrage führt zu keinem Konto, es bleibt nur das Verknüpfen eines bestehenden. */
     public const LINK = 'ident.link_instead';
 
+    /** Attribut der Anfrage: Ident nennt keine bestätigte Adresse, darum entsteht kein Konto */
+    public const NO_EMAIL = 'ident.no_email';
+
+    /** Fester Code im Sicherheitsprotokoll, ohne Angaben zur Person; die Systemseite zählt damit */
+    public const NO_EMAIL_REASON = 'account_not_allowed';
+
+    /** An wen sich die Person wendet (FA8) */
+    public const NO_EMAIL_TEXT = 'Es wurde kein Konto angelegt: EduKSX-Ident nennt für Sie keine bestätigte E-Mail-Adresse. Bitte wenden Sie sich an die Stelle Ihrer Schule, die Ihr Konto bei EduKSX-Ident führt. Haben Sie im Glossary schon ein Konto, melden Sie sich mit E-Mail und Passwort an.';
+
     /** Die Person will ihr bestehendes Konto verknüpfen: Ablauf; bis dahin erscheint die Hinweisseite nicht nochmals */
     private const SESSION = 'ident.link_existing';
 
@@ -49,6 +58,12 @@ final class NewAccount
         $email = self::email($profile);
 
         return IdentRoles::enabled() && $email !== null && ! User::query()->where('email', $email)->exists();
+    }
+
+    /** @param  array<string, ?string>  $profile */
+    public static function hasEmail(#[\SensitiveParameter] array $profile): bool
+    {
+        return self::email($profile) !== null;
     }
 
     /** @param  array<string, ?string>  $profile */

@@ -48,6 +48,9 @@ final class IdentLinkFailure
         if ($request->attributes->get(NewAccount::LINK) === true) {
             return $this->linkInstead($request);
         }
+        if ($request->attributes->get(NewAccount::NO_EMAIL) === true) {
+            $request->session()->flash(Federation::FAILURE, NewAccount::NO_EMAIL_TEXT);
+        }
         if ($confirming === true && Auth::check()) {
             // Erprobung auf test (Core #402, #405): Ergebnis immer in «Mein Konto» zeigen
             // gelungen, zählt aber nie als eigener zweiter Faktor (Auflage 119, `step_up.own_factor`)

@@ -127,7 +127,7 @@ final class Manifest
     /**
      * Manifest nach Schema 2 (Aufbau: `EduKSX\Core\Access\AccessManifest`).
      *
-     * @return array{schema: int, mode: string, abilities: array<string, array<string, mixed>>, roles: array<string, list<string>>, functional_platform_roles: list<string>, function_roles: array<string, list<string>>}
+     * @return array{schema: int, mode: string, abilities: array<string, array<string, mixed>>, roles: array<string, list<string>>, access_role?: string, functional_platform_roles: list<string>, function_roles: array<string, list<string>>}
      */
     public static function definition(): array
     {
@@ -153,6 +153,7 @@ final class Manifest
                 'org_service_accounts.manage' => self::organization('Servicekonten der Organisation verwalten', 'technical'),
             ],
             'roles' => $member ? self::ROLES + [self::MEMBER_ROLE => []] : self::ROLES,
+            ...($member ? ['access_role' => self::MEMBER_ROLE] : []),   // Zugangsrolle (GR1, EduKSX-Core #493)
             'functional_platform_roles' => self::PROFESSIONAL_PLATFORM_ROLES,
             // Organisations-Admin des Katalogs (Plan U3); Plattformrollen stehen hier nie (R45)
             'function_roles' => ['org_admin' => ['org_service_manager', 'org_manager'], ...($member ? self::memberRoles() : [])],

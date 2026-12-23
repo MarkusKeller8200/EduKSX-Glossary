@@ -37,8 +37,14 @@ final class RestingAccounts
     /** Frist in Tagen bis zum Löschen des Kontos bzw. der Verknüpfung */
     public const DAYS = 30;
 
+    /** Anlass im Protokoll, wenn das Glossary die Verknüpfung nach der Frist selbst löst */
+    public const CAUSE = 'period_ended';
+
     /** Konto aus Ident ohne Anmeldung: Löschung nach so vielen Monaten, mit Vorankündigung */
     public const INACTIVE_MONTHS = 12;
+
+    /** Keine Meldung offen */
+    public const NONE = ['ident_ended_at' => null, 'ident_last_ended_at' => null];
 
     public static function rests(User $user): bool
     {
@@ -50,15 +56,17 @@ final class RestingAccounts
         return $user->ident_ended_at?->addDays(self::DAYS);
     }
 
-    /** Meldung von Ident: Sitzungen enden sofort; ein Konto aus Ident ruht. Eine Wiederholung verlängert die Frist nicht. */
+    /** Meldung von Ident: Sitzungen enden sofort; ein Konto aus Ident ruht. Eine Wiederholung verlängert die Frist nicht, nur ihr Zeitpunkt zählt ({@see self::wake()}). */
     public static function end(User $user): void
     {
         $rests = self::locked($user, function (User $user): bool {
             if ($user->ident_ended_at !== null) {
+                $user->forceFill(['ident_last_ended_at' => now()])->save();
+
                 return false;
             }
             // `blocked_at` bleibt leer: So bleibt unterscheidbar, ob zusätzlich die Verwaltung oder Ident gesperrt hat
-            $user->forceFill(['ident_ended_at' => now()] + ($user->is_from_ident ? ['status' => 'blocked'] : []))->save();
+            $user->forceFill(['ident_ended_at' => now(), 'ident_last_ended_at' => now()] + ($user->is_from_ident ? ['status' => 'blocked'] : []))->save();
             Audit::log(null, $user, 'account.ident_ended', null, 'ok', IdentLogin::LABEL);
 
             return $user->is_from_ident;
@@ -78,9 +86,7 @@ final class RestingAccounts
     {
         return self::locked($user, function (User $user): bool {
             if ($user->ident_ended_at !== null) {
-                $wakes = self::rests($user) && $user->blocked_at === null && $user->deletion_scheduled_at === null;
-                $user->forceFill(['ident_ended_at' => null] + ($wakes ? ['status' => 'active'] : []))->save();
-                Audit::log(null, $user, 'account.ident_resumed', null, 'ok', IdentLogin::LABEL);
+                self::clear($user);
             }
 
             return true;
@@ -145,8 +151,8 @@ final class RestingAccounts
             IdentReconciliation::forgetAccount((string) $user->id);
             DB::table('user_identities')->where('user_id', $user->id)->delete();   // auch ein Microsoft-Konto der Schule öffnet es nicht mehr
             $user->forceFill(['email' => $email, 'first_name' => $firstName, 'last_name' => $lastName, 'password' => $password, 'has_password' => true,
-                'status' => 'active', 'is_from_ident' => false, 'ident_ended_at' => null, 'email_verified_at' => now(), 'last_login_on' => today(), 'inactivity_notice_sent_at' => null,
-                'privacy_notice_version' => (string) config('glossary.privacy_version'), 'privacy_notice_acknowledged_at' => now()])->save();
+                'status' => 'active', 'is_from_ident' => false, 'email_verified_at' => now(), 'last_login_on' => today(), 'inactivity_notice_sent_at' => null,
+                'privacy_notice_version' => (string) config('glossary.privacy_version'), 'privacy_notice_acknowledged_at' => now()] + self::NONE)->save();
             Audit::log($user, $user, 'account.ident_adopted', ['anonymisiert' => ! $keepContributions]);
 
             return true;
@@ -221,38 +227,38 @@ final class RestingAccounts
     }
 
     /**
-     * Austritt gemeldet, aber der letzte Abgleich bestätigt das Konto als aktiv: Die Person arbeitet an einer anderen Schule. Der Core
-     * weckt nur, was er selbst vermerkt hat; ohne diesen Schritt würde ein aktives Konto nach der Frist gelöscht.
+     * Der Abgleich bestätigt die Konten als aktiv: Die Person arbeitet an einer anderen Schule (EduKSX-Core #495). Wer seit `$before`
+     * noch einmal gemeldet wurde, ruht weiter, die Antwort könnte älter sein. Die Zeilen sind dabei gesperrt, eine gleichzeitige
+     * Meldung wartet. Ein eigenes Konto ruht nicht; bei ihm endet nur die Frist bis zum Lösen der Verknüpfung.
      *
-     * @return int Anzahl geweckter Konten
+     * @param  list<string>  $ids
+     * @return list<string> Konten, die wieder nutzbar sind; eine Sperre oder Löschung der Verwaltung bleibt
      */
-    public static function wakeConfirmed(): int
+    public static function wake(array $ids, CarbonImmutable $before): array
     {
-        $run = IdentRoles::enabled() && IdentReconciliation::enabled()
-            ? DB::table(IdentReconciliation::RUNS)->whereIn('result', ['ok', 'held', 'state_changed'])->orderByDesc('started_at')->first(['started_at', 'result', 'failed']) : null;
-        // bei eingeschränkter Bearbeitung scheitert Schritt 2 absichtlich; jeder andere Fehler kann einen Vermerk verhindert haben
-        $restricted = User::query()->where('is_processing_restricted', true)->pluck('id')->map(strval(...))->all();
-        $expected = DB::table(IdentReconciliation::MARKS)->whereIn('organization_id', [IdentReconciliation::REST_SCOPE, IdentReconciliation::LINK_SCOPE])->whereIn('account_id', $restricted)
-            ->where('first_seen_at', '<=', now('UTC')->subDays(IdentReconciliation::REST_DAYS)->toDateTimeString())->count();
-        if ($run === null || $run->result === 'state_changed' || (int) $run->failed > $expected) {
-            return 0;   // Antworten nicht oder nur zum Teil angewendet: Ein fehlender Vermerk sagt dann nichts
-        }
-        $started = CarbonImmutable::parse((string) $run->started_at, 'UTC');
-        $count = 0;
-        foreach (User::query()->whereNotNull('ident_ended_at')->get() as $user) {
-            $link = IdentLogin::current($user);
-            if ($link !== null && $user->ident_ended_at?->lessThan($started) === true
-                && DB::table(Federation::TABLE)->where('id', $link)->where('linked_at', '<', $started->setTimezone((string) config('app.timezone'))->toDateTimeString())->exists()
-                && DB::table(IdentReconciliation::MARKS)->where('account_id', (string) $user->id)->doesntExist()) {
-                self::resume($user);
-                $count++;
-            }
-        }
+        return DB::transaction(function () use ($ids, $before): array {
+            $before = $before->setTimezone((string) config('app.timezone'))->toDateTimeString();   // `users` steht in der Zeitzone der Anwendung
+            $users = User::query()->whereIn('id', array_filter($ids, Str::isUuid(...)))->whereNotNull('ident_ended_at')
+                ->whereRaw('coalesce(ident_last_ended_at, ident_ended_at) < ?', [$before])->orderBy('id')->lockForUpdate()->get();
 
-        return $count;
+            return array_values($users->filter(self::clear(...))->map(fn (User $user): string => (string) $user->id)->all());
+        });
     }
 
-    /** Eigene Konten verlieren nach der Frist die Verknüpfung; Anzahl. */
+    /** Offene Meldung aufheben, bei gesperrter Zeile. true: Das Konto ruhte und ist wieder nutzbar. */
+    private static function clear(User $user): bool
+    {
+        $wakes = self::rests($user) && $user->blocked_at === null && $user->deletion_scheduled_at === null;
+        $user->forceFill(self::NONE + ($wakes ? ['status' => 'active'] : []))->save();
+        Audit::log(null, $user, 'account.ident_resumed', null, 'ok', IdentLogin::LABEL);
+
+        return $wakes;
+    }
+
+    /**
+     * Eigene Konten verlieren nach der Frist die Verknüpfung; Anzahl. Wie nach dem Abgleich verknüpft erst eine Freigabe neu, und für
+     * diese Identität entsteht bis dahin kein neues Konto (KONZEPT-ANMELDUNG VK14 d, #834).
+     */
     public static function unlinkDue(bool $dry): int
     {
         if (! IdentRoles::enabled()) {
@@ -267,11 +273,13 @@ final class RestingAccounts
                     return null;
                 }
                 $link = IdentLogin::current($user);
-                if ($link !== null && IdentityLinks::drop($link)) {
-                    Audit::log(null, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER], 'ok', 'Löschfrist');
+                $identity = $link !== null ? DB::table(Federation::TABLE)->where('id', $link)->first(['issuer', 'subject']) : null;
+                if ($identity !== null && IdentityLinks::drop((string) $link)) {
+                    IdentityLinks::block((string) $identity->issuer, (string) $user->id, subject: (string) $identity->subject);
+                    Audit::log(null, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER, 'anlass' => self::CAUSE], 'ok', 'Löschfrist');
                     SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED_ENDED);
                 }
-                $user->forceFill(['ident_ended_at' => null])->save();
+                $user->forceFill(self::NONE)->save();
 
                 return null;
             });

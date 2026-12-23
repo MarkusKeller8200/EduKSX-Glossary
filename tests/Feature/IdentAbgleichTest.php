@@ -12,8 +12,10 @@ use App\Mail\AccountResting;
 use App\Mail\SecurityNotice;
 use App\Models\User;
 use App\Support\GlossarySystemChecks;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Events\IdentReconciliation;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\System\SystemCheck;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,9 +123,10 @@ class IdentAbgleichTest extends TestCase
         $lea = $this->fromIdent();
         $this->answers(['fake-sub-0001' => 'removed']);
         IdentReconciliation::run();
+        $this->travel(1)->hours();
         $this->answers(['fake-sub-0001' => 'active']);
         IdentReconciliation::run();
-        $this->assertSame(['active', null], [$lea->refresh()->status, $lea->ident_ended_at]);
+        $this->assertSame(['active', null, null], [$lea->refresh()->status, $lea->ident_ended_at, $lea->ident_last_ended_at]);
 
         $this->answers(['fake-sub-0001' => 'removed']);
         IdentReconciliation::run();
@@ -134,6 +137,7 @@ class IdentAbgleichTest extends TestCase
 
         IdentReconciliation::run();
         app(AccountManager::class)->block(null, $lea->refresh());
+        $this->travel(1)->hours();
         $this->answers(['fake-sub-0001' => 'active']);
         IdentReconciliation::run();
         $this->assertSame(['blocked', null], [$lea->refresh()->status, $lea->ident_ended_at]);
@@ -161,6 +165,9 @@ class IdentAbgleichTest extends TestCase
         $this->assertSame('active', $lea->fresh()?->status);
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_ENDED);
         Mail::assertQueued(SecurityNotice::class, 1);
+        // bis zur Freigabe weder neu verknüpfen noch ein neues Konto (VK14 d)
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $lea->id, 'released_until' => null]);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $lea->id]);
     }
 
     /** Austritt an einer Schule gemeldet, an einer anderen aktiv: Konto und Verknüpfung bleiben auch ohne neue Anmeldung. */
@@ -178,16 +185,38 @@ class IdentAbgleichTest extends TestCase
         $this->travel(1)->hours();
         $this->answers(['fake-sub-0001' => 'active', 'fake-sub-0002' => 'active']);
         IdentReconciliation::run();
-        DB::table(IdentReconciliation::RUNS)->update(['failed' => 1]);   // nicht alles angewendet: Ein fehlender Vermerk sagt nichts
-        $this->artisan('glossary:loeschfristen');
-        $this->assertNotNull($lea->fresh()?->ident_ended_at);
-        DB::table(IdentReconciliation::RUNS)->update(['failed' => 0]);
-
         $this->travel(31)->days();
         $this->artisan('glossary:loeschfristen');
         $this->assertSame(['active', null], [$lea->fresh()?->status, $lea->fresh()?->ident_ended_at]);
         $this->assertNull($noe->fresh()?->ident_ended_at);
         $this->assertDatabaseCount('identity_links', 2);
+    }
+
+    /** Endet auch die zweite Schule, während der Lauf fragt, ist dessen Antwort überholt; die Frist läuft ab der ersten Meldung (Core #495). */
+    public function test_a_newer_report_outweighs_the_run(): void
+    {
+        $lea = $this->fromIdent();
+        RestingAccounts::end($lea);
+        $first = $lea->refresh()->ident_ended_at;
+        $this->travel(1)->hours();
+        $run = CarbonImmutable::now('UTC');
+        $this->travel(5)->seconds();
+        RestingAccounts::end($lea);
+
+        $accounts = new FederatedAccounts;
+        $this->assertSame([], $accounts->wakeResting([(string) $lea->id], $run));
+        $this->assertTrue(RestingAccounts::rests($lea->refresh()));
+        $this->assertEquals($first, $lea->ident_ended_at);
+        Mail::assertQueued(AccountResting::class, 1);
+
+        // eine Sperre der Verwaltung bleibt, das Konto gilt nicht als geweckt
+        $noe = $this->fromIdent('noe@schule.example', 'fake-sub-0002');
+        RestingAccounts::end($noe);
+        app(AccountManager::class)->block(null, $noe->refresh());
+        $this->travel(1)->minutes();
+        $this->assertSame([(string) $lea->id], $accounts->wakeResting([(string) $lea->id, (string) $noe->id, 'keine-kennung'], CarbonImmutable::now('UTC')));
+        $this->assertSame(['active', 'blocked'], [$lea->refresh()->status, $noe->refresh()->status]);
+        $this->assertSame([], $accounts->wakeResting([(string) $lea->id], CarbonImmutable::now('UTC')));
     }
 
     /** Eingeschränkte Bearbeitung hält die Frist nur an: keine Löschung, keine zusätzliche Sperre. */

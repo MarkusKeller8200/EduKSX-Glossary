@@ -60,6 +60,7 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $blocked_at
  * @property bool $is_from_ident Konto aus der ersten Anmeldung über EduKSX-Ident (#185)
  * @property CarbonImmutable|null $ident_ended_at Ident meldet: gehört nicht mehr zur Schule (#186)
+ * @property CarbonImmutable|null $ident_last_ended_at letzte solche Meldung; zählt für den Abgleich (Core #495)
  * @property CarbonImmutable|null $deletion_scheduled_at zum Löschen vorgemerkt (#626)
  * @property string|null $deletion_scheduled_by_id
  * @property CarbonImmutable|null $organization_founding_blocked_until Sperrfrist für eine neue Gründung (RO14 SG2,
@@ -133,6 +134,7 @@ class User extends Authenticatable
             'deletion_scheduled_at' => 'immutable_datetime',
             'is_from_ident' => 'boolean',
             'ident_ended_at' => 'immutable_datetime',
+            'ident_last_ended_at' => 'immutable_datetime',
             'organization_founding_blocked_until' => 'immutable_datetime',
             'last_login_on' => 'immutable_date',
         ];

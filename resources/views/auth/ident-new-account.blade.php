@@ -20,8 +20,8 @@
             (neues Fenster)</a> und im Datenschutzhinweis Ihrer Schule.</dd>
     </dl>
     <p class="hint">Bitte entscheiden Sie innert 10 Minuten. Danach melden Sie sich neu an. Ein Konto entsteht nur, wenn
-        Ihre E-Mail-Adresse in EduKSX-Ident bestätigt ist und hier noch kein Konto damit besteht. Sonst melden Sie sich nochmals an und
-        verknüpfen Ihr bestehendes Konto.</p>
+        Ihre E-Mail-Adresse in EduKSX-Ident bestätigt ist. Ist sie das nicht, wenden Sie sich an die Stelle Ihrer Schule, die Ihr Konto
+        dort führt. Besteht hier schon ein Konto mit dieser Adresse, melden Sie sich nochmals an und verknüpfen es.</p>
     <form method="post" action="{{ $action }}">
         @csrf
         <button type="submit">Konto anlegen und anmelden</button>

@@ -219,7 +219,8 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 
 **Rollen aus EduKSX-Ident einschalten** (#186, Status: Offen, zuerst auf test):
 
-1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Mailversand (sonst fehlt
+1. Voraussetzungen: EduKSX-Ident ab 0.4.0-beta.10 (kennt die Kennzeichnung der Zugangsrolle, danach dort das Manifest neu genehmigen),
+   Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Mailversand (sonst fehlt
    die Mitteilung, dass ein Konto ruht und wann es gelöscht wird), Manifest des Glossary und Zuweisungen in Ident. Mindestens
    zwei Personen der Verwaltung haben ihre Rolle dort und sind verknüpft: Lokale Rollen, die nur Ident vergibt, enden 30 Tage
    nach dem Einschalten.

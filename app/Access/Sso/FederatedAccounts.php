@@ -9,6 +9,7 @@ use App\Mail\SecurityNotice;
 use App\Models\Organization;
 use App\Models\User;
 use App\Organizations\OrganizationService;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentReconciliation;
@@ -93,7 +94,13 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         if (IdentityLinks::accountFor($identity) !== null) {
             throw FederationFailed::because('account_not_saved');   // eine andere Anmeldung war schneller, die nächste gelingt
         }
-        // vergebene oder fehlende Adresse: IdentLinkFailure verlangt vor dem Verknüpfen eine neue Anmeldung bei Ident (Auflage 113)
+        if (! NewAccount::hasEmail($profile)) {
+            // Ohne bestätigte Adresse entsteht kein Konto (FA8, strengere Regel je Modul); die gelieferten Angaben sind damit verworfen
+            request()->attributes->set(NewAccount::NO_EMAIL, true);
+
+            throw FederationFailed::because(NewAccount::NO_EMAIL_REASON);
+        }
+        // vergebene Adresse: IdentLinkFailure verlangt vor dem Verknüpfen eine neue Anmeldung bei Ident (Auflage 113)
         request()->attributes->set(NewAccount::LINK, true);
 
         return null;
@@ -248,6 +255,11 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         }
     }
 
+    public function wakeResting(array $accountIds, CarbonImmutable $before): array
+    {
+        return RestingAccounts::wake($accountIds, $before);
+    }
+
     /**
      * Das Konto gibt es in Ident nicht mehr: Alle Sitzungen enden; die Anmeldung verhindert danach der Vermerk des Core
      * ({@see User::maySignIn()}). Das letzte Konto der Verwaltung bleibt wie bei einer gemeldeten Sperre zugänglich: Der Fehler
@@ -303,9 +315,14 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         }
     }
 
+    /** Freigegeben, von der Benutzerverwaltung gelöst oder, ohne angemeldete Person, vom Abgleich nach der Frist (GR8, VK14 d). */
     public function linkChanged(Authenticatable $account, string $provider, string $change): void
     {
-        SecurityNotice::sendTo(self::user($account), $change === 'released' ? SecurityNotice::IDENT_RELEASED : SecurityNotice::IDENT_UNLINKED_BY_ADMIN);
+        SecurityNotice::sendTo(self::user($account), match (true) {
+            $change === 'released' => SecurityNotice::IDENT_RELEASED,
+            Auth::id() === null => SecurityNotice::IDENT_UNLINKED_ENDED,
+            default => SecurityNotice::IDENT_UNLINKED_BY_ADMIN,
+        });
     }
 
     private static function user(Authenticatable $account): User

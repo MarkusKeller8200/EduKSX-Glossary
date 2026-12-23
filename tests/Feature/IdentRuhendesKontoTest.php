@@ -17,6 +17,7 @@ use App\Proposals\ProposalService;
 use App\Support\CoreBackup;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Testing\SendsPlatformEvents;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -232,6 +233,24 @@ final class IdentRuhendesKontoTest extends TestCase
         $this->assertNull($user->fresh()->ident_ended_at);
         $this->assertSame(0, DB::table(Federation::TABLE)->count());
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_ENDED);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);   // wie nach dem Abgleich (VK14 d)
+    }
+
+    /** Sicherung von vor dem Lösen nach der Frist: Verknüpfung und neues Konto brauchen weiter die Freigabe (VK14 d). */
+    public function test_wiederherstellung_behaelt_das_loesen_nach_der_frist(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $link = (array) DB::table(Federation::TABLE)->first();
+        $user->forceFill(['ident_ended_at' => now()->subDays(31)])->save();
+        $this->assertSame(1, RestingAccounts::unlinkDue(false));
+        DB::table(IdentityLinks::BLOCKS)->delete();
+        DB::table(IdentityLinks::BLOCKED_IDENTITIES)->delete();
+        DB::table(Federation::TABLE)->insert(['linked_at' => now()->subDays(40)] + $link);
+
+        $this->assertSame(1, CoreBackup::dropDissolvedLinks(CarbonImmutable::now()->subHour()));
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id]);
+        $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $user->id]);
     }
 
     public function test_ohne_anmeldung_nach_zwoelf_monaten(): void

@@ -200,18 +200,22 @@ final class CoreBackup
         $ambiguous = self::linkEvents($since)->where('action', 'identity.ambiguous')->pluck('target_id')->map(strval(...))->unique()->all();
         self::$review = array_values(array_unique([...self::$review, ...$ambiguous]));
 
-        $links = DB::table(Federation::TABLE)->whereNotIn('account_id', $ambiguous)->get(['id', 'account_id', 'linked_at'])
+        $links = DB::table(Federation::TABLE)->whereNotIn('account_id', $ambiguous)->get(['id', 'issuer', 'account_id', 'subject', 'linked_at'])
             ->filter(fn (object $link): bool => self::dissolved((string) $link->account_id, CarbonImmutable::parse((string) $link->linked_at)->max($since)));   // `linked_at` steht in der Zeitzone der Anwendung
         foreach ($links as $link) {
             DB::table(Federation::TABLE)->where('id', $link->id)->delete();
         }
 
         $issuer = IdentAccounts::issuer();
-        $byManagement = self::linkEvents($since)->where('action', 'identity.unlinked')->whereNotIn('target_id', $ambiguous)->get(['target_id', 'details'])
-            ->filter(fn (object $e): bool => preg_match('/"by":\s*"(management|operator)"/', (string) $e->details) === 1)->pluck('target_id')->unique();
-        foreach ($issuer !== null ? $byManagement : [] as $accountId) {
+        $subjects = $links->where('issuer', $issuer)->pluck('subject', 'account_id');   // fehlt die Verknüpfung in der Sicherung, bleibt nur die Sperre des Kontos; es kommt zur Prüfung
+        $byManagement = self::linkEvents($since)->where('action', 'identity.unlinked')->whereNotIn('target_id', $ambiguous)->orderBy('occurred_at')->get(['target_id', 'details', 'occurred_at'])
+            ->filter(fn (object $e): bool => preg_match('/"by":\s*"(management|operator)"|"cause":\s*"reconciliation"|"anlass":\s*"'.RestingAccounts::CAUSE.'"/', (string) $e->details) === 1)->pluck('occurred_at', 'target_id');
+        foreach ($issuer !== null ? $byManagement : [] as $accountId => $at) {
             if (User::query()->whereKey($accountId)->exists()) {
-                IdentityLinks::block($issuer, (string) $accountId);
+                IdentityLinks::block($issuer, (string) $accountId, subject: isset($subjects[$accountId]) ? (string) $subjects[$accountId] : null, unlinkedAt: CarbonImmutable::parse((string) $at, 'UTC'));
+                if (! isset($subjects[$accountId])) {
+                    self::$review = array_values(array_unique([...self::$review, (string) $accountId]));
+                }
             }
         }
 
@@ -291,7 +295,7 @@ final class CoreBackup
                     if ($group === 'ident') {
                         if ($user->ident_ended_at !== null) {
                             // sonst löschte der tägliche Lauf ein Konto, das die Person seither wieder nutzt; es bleibt gesperrt
-                            $values['ident_ended_at'] = null;
+                            $values += RestingAccounts::NONE;
                             $review[] = (string) $user->id;
                         }
                     } elseif ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
@@ -303,10 +307,10 @@ final class CoreBackup
 
                     continue;
                 }
-                $at = CarbonImmutable::parse((string) $row->occurred_at, 'UTC');
+                $at = CarbonImmutable::parse((string) $row->occurred_at, 'UTC')->setTimezone((string) config('app.timezone'));   // `users` steht in Ortszeit
                 if ($group === 'ident') {
                     if ($user->ident_ended_at === null) {
-                        $values = ['ident_ended_at' => $at] + ($user->is_from_ident ? ['status' => 'blocked'] : []) + $values;
+                        $values = ['ident_ended_at' => $at, 'ident_last_ended_at' => $at] + ($user->is_from_ident ? ['status' => 'blocked'] : []) + $values;
                     }
 
                     continue;

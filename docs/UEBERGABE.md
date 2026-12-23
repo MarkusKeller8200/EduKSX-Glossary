@@ -19,6 +19,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       (#820, Plan Abschnitt 11) fragt seit Core 0.12.0-beta.7 je Konto und findet verpasste Austritte und Löschungen: Im Test,
       vor prod Pflicht. **Reihenfolge:** zuerst EduKSX-Ident ab 0.4.0-beta.8 mit freigegebener Form je Konto, dann diese Version. Vor dem Einschalten: Rollenmodell auf test (#682),
       Schritte in `DEPLOY.md` «Rollen aus EduKSX-Ident einschalten».
+    - Core 0.12.0-beta.9 (#834, Plan Abschnitt 13): Im Test. **Erst veröffentlichen, wenn EduKSX-Ident ab 0.4.0-beta.10 auf test läuft**,
+      danach dort das Manifest neu genehmigen. Drei Migrationen.
     - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues

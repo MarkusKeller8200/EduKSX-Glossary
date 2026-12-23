@@ -6,6 +6,7 @@ use App\Access\CoreAccess;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
+use App\Access\Sso\NewAccount;
 use App\Models\Category;
 use App\Models\Organization;
 use App\Models\User;
@@ -216,6 +217,11 @@ final class GlossarySystemChecks
                 : SystemCheck::error('Dienste', 'Erprobung mit EduKSX-Ident', 'EDUKSX_IDENT_ERPROBUNG ist gesetzt, wirkt aber nur auf test (Anmeldedienst von test und GLOSSARY_SYNC_ROLE=test). Bitte entfernen.');
         }
         array_push($checks, ...self::reconciliation(), ...self::identRoles());
+        $refused = IdentRoles::enabled() ? DB::table('security_events')->where('action', 'login.failed')->where('occurred_at', '>=', now('UTC')->subDays(30)->toDateTimeString())
+            ->whereLike('details', '%"'.NewAccount::NO_EMAIL_REASON.'"%')->count() : 0;
+        if ($refused > 0) {
+            $checks[] = SystemCheck::warning('Dienste', 'Erste Anmeldungen ohne Konto', $refused.' in den letzten 30 Tagen, meist weil EduKSX-Ident keine bestätigte E-Mail-Adresse nennt. Bitte mit der Schule bzw. dem Betrieb von EduKSX-Ident klären.');
+        }
         $held = count(IdentHeld::open());
         if ($held > 0) {
             $checks[] = SystemCheck::error('Dienste', 'Zurückgehaltene Meldungen aus EduKSX-Ident', $held.' Konto bzw. Konten: Eine Schutzregel verhindert die Sperre oder Löschung. Die Konten sind unter «Benutzer» gekennzeichnet.');

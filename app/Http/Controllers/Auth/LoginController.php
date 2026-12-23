@@ -6,6 +6,7 @@ use App\Access\PasswordPolicy;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\MicrosoftLogin;
+use App\Access\Sso\NewAccount;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Registration;
@@ -40,7 +41,7 @@ class LoginController extends Controller
             // ruht die Verknüpfung, nennt der Core den Grund und die Stelle (Core #453, VK9); sonst gilt der allgemeine Text
             'identFehler' => $request->session()->has(Federation::FAILURE),
             // ebenso, wenn kein neues Konto entstand (#826): Mit E-Mail und Passwort käme diese Person nicht weiter
-            'identGrund' => collect(['eduksx::auth.federation_link_ambiguous', 'eduksx::auth.federation_account_failed'])->map(fn (string $key): string => (string) __($key))
+            'identGrund' => collect(['eduksx::auth.federation_link_ambiguous', 'eduksx::auth.federation_account_failed', 'eduksx::auth.federation_organization_refused'])->map(fn (string $key): string => (string) __($key))->push(NewAccount::NO_EMAIL_TEXT)
                 ->first(fn (string $text): bool => $text === $request->session()->get(Federation::FAILURE)),
         ]);
     }

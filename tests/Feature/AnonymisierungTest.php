@@ -7,7 +7,9 @@ use App\Models\Role;
 use App\Models\UserAudit;
 use App\Proposals\ProposalService;
 use App\Support\DatabaseDump;
+use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -63,6 +65,8 @@ final class AnonymisierungTest extends TestCase
     public function test_einspielen_nur_anonymisiert_und_mit_gleichen_zeilen(): void
     {
         $this->daten();
+        // Sperre nach dem Lösen einer Verknüpfung mit Ident: fehlt in der Kopie, sonst liesse sie sich nicht einspielen (#834)
+        IdentityLinks::block('https://login.example', (string) DB::table('users')->where('email', 'lea.muster@schule.example')->value('id'), (string) Str::uuid7(), 'sub-lea-123');
         $full = $this->dump(false);
         $anon = $this->dump(true);
         $counts = ['users' => DB::table('users')->count(), 'proposals' => DB::table('proposals')->count(), 'terms' => DB::table('terms')->count()];
@@ -72,6 +76,8 @@ final class AnonymisierungTest extends TestCase
         $this->assertSame(1, DB::table('users')->where('email', 'lea.muster@schule.example')->count());
 
         $this->artisan('glossary:dump-einspielen', ['datei' => $anon, '--ja' => true])->assertSuccessful();
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
+        $this->assertDatabaseEmpty(IdentityLinks::BLOCKED_IDENTITIES);
         foreach ($counts as $table => $count) {
             $this->assertSame($count, DB::table($table)->count(), $table);
         }
