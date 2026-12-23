@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\LinkCheck;
 use App\Models\User;
 use Closure;
 use EduKSX\Core\Federation\Federation;
@@ -26,6 +27,9 @@ final class IdentLinkFailure
             IdentLogin::dropLink($request);
 
             return redirect('/konto');
+        }
+        if ($request->routeIs('eduksx.federation.callback') && is_string($request->query('state'))) {
+            $request->attributes->set(LinkCheck::RETURN, $request->query('state'));   // nur im Speicher dieser Anfrage (#808)
         }
         $confirming = IdentLogin::trial() && $request->user() instanceof User && $request->routeIs('eduksx.federation.callback')
             ? $request->session()->pull(IdentLogin::SESSION_CONFIRMING) : null;

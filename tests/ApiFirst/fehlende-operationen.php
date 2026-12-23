@@ -72,6 +72,9 @@ return [
     'account.identities.destroy' => 'operation',
     'account.identities.ident' => 'ausnahme',   // Anmeldung (Weiterleitung zu EduKSX-Ident)
     'account.identities.ident.confirm' => 'ausnahme',   // Anmeldung (Weiterleitung zu EduKSX-Ident, nur Erprobung auf test)
+    'ident.link-check.confirm' => 'ausnahme',   // Anmeldung (Weiterleitung zu EduKSX-Ident)
+    'ident.link-check.other' => 'ausnahme',   // Anmeldung (Weiterleitung zu EduKSX-Ident)
+    'ident.link-check.cancel' => 'ausnahme',   // Anmeldung (Weiterleitung zu EduKSX-Ident abbrechen)
     'account.identities.ident.destroy' => 'operation',
     'account.two-factor.confirm' => 'operation',
     'account.two-factor.codes' => 'operation',

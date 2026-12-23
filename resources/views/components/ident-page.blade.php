@@ -20,9 +20,10 @@
         label.check input{width:1.2rem;height:1.2rem;flex:none;margin:.15rem 0 0}
         button{width:100%;min-height:2.75rem;margin-top:1.5rem;font:inherit;font-weight:600;border:1px solid #0272ad;border-radius:.375rem;color:#fff;background:#0272ad;cursor:pointer}
         button.quiet{color:#b42318;background:transparent;border-color:#b42318}
+        button.plain{margin-top:.75rem;color:#0272ad;background:transparent}.account{overflow-wrap:anywhere}
         a{color:#0272ad}:focus-visible{outline:3px solid #0272ad;outline-offset:2px}
         .hint{font-size:.9rem}.error{padding:.6rem .75rem;border-left:4px solid #b42318;color:#b42318}
-        @media (prefers-color-scheme:dark){body{color:#f2f5f8;background:#151b24}a{color:#32b8f2}:focus-visible{outline-color:#32b8f2}.error,button.quiet{color:#ffb4ab;border-color:#ffb4ab}}
+        @media (prefers-color-scheme:dark){body{color:#f2f5f8;background:#151b24}a,button.plain{color:#32b8f2;border-color:#32b8f2}:focus-visible{outline-color:#32b8f2}.error,button.quiet{color:#ffb4ab;border-color:#ffb4ab}}
     </style>
 </head>
 <body>

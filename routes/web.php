@@ -242,6 +242,11 @@ Route::middleware('auth')->prefix('konto')->group(function () {
     // EduKSX-Ident (#185): die Rückkehr läuft über die Routen von eduksx/core (/anmelden/extern/…)
     Route::post('anmeldedienste/ident', [IdentController::class, 'startLink'])->middleware('throttle:5,1,account.identities.ident')->name('account.identities.ident');
     Route::post('anmeldedienste/ident/bestaetigen', [IdentController::class, 'confirmAtIdent'])->middleware('throttle:10,1,account.identities.ident.confirm')->name('account.identities.ident.confirm');
+    // vor dem Verknüpfen zeigen, mit welchem Konto von Ident (#808)
+    Route::get('anmeldedienste/ident/pruefen', [IdentController::class, 'linkCheck'])->middleware('throttle:20,1,ident.link-check')->name('ident.link-check');
+    Route::post('anmeldedienste/ident/pruefen', [IdentController::class, 'confirmLinkCheck'])->middleware('throttle:10,1,ident.link-check.confirm')->name('ident.link-check.confirm');
+    Route::post('anmeldedienste/ident/anderes', [IdentController::class, 'otherLinkCheck'])->middleware('throttle:10,1,ident.link-check.other')->name('ident.link-check.other');
+    Route::post('anmeldedienste/ident/abbrechen', [IdentController::class, 'cancelLinkCheck'])->middleware('throttle:10,1,ident.link-check.cancel')->name('ident.link-check.cancel');
     Route::delete('anmeldedienste/ident/{link}', [IdentController::class, 'unlink'])->whereUuid('link')->middleware('throttle:5,1,account.identities.ident.destroy')->name('account.identities.ident.destroy');
     Route::delete('anmeldedienste/{identity}', [SsoController::class, 'unlink'])->whereNumber('identity')->middleware('throttle:5,1,account.identities.destroy')->name('account.identities.destroy');
 

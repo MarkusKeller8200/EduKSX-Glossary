@@ -181,8 +181,22 @@ final class IdentLogin
     /** Zu Ident zum Verknüpfen, immer mit neuer Anmeldung dort. Wirft FederationFailed, wenn Ident nicht antwortet. */
     public static function startLink(Request $request, User $user): string
     {
-        $location = (string) Federation::start($request, self::PROVIDER, freshLogin: true)->headers->get('Location');
+        $location = (string) Federation::start($request, self::PROVIDER, freshLogin: true, linkLabel: true)->headers->get('Location');
         self::allowLink($request, $user);
+
+        return $location;
+    }
+
+    /**
+     * Auf der Seite vor dem Verknüpfen ein anderes Konto wählen (#808): neue Anmeldung bei Ident, ohne dass eine Verknüpfung
+     * entsteht. Die Bestätigung mit dem Passwort gilt weiter bis zu ihrem Ablauf. Wirft FederationFailed.
+     */
+    public static function linkOther(Request $request, User $user): string
+    {
+        $until = LinkCheck::until($request) ?? throw FederationFailed::because('link_expired');
+        $location = (string) Federation::start($request, self::PROVIDER, freshLogin: true, linkLabel: true)->headers->get('Location');
+        LinkCheck::forget($request);
+        $request->session()->put(self::SESSION_LINK, ['user' => (string) $user->id, 'until' => $until]);
 
         return $location;
     }
@@ -199,6 +213,7 @@ final class IdentLogin
     public static function complete(Request $request, Identity $identity, #[\SensitiveParameter] array $profile = [], ?ModuleAssignment $assignment = null): Response
     {
         if (IdentOrganizations::refuses($identity)) {
+            LinkCheck::forget($request);
             if ($request->session()->pull(self::SESSION_LINK) !== null && $request->user() !== null && ! self::session($request)) {
                 // beim Verknüpfen abgewiesen: Bei Ident ist trotzdem eine Sitzung offen, das Abmelden beendet auch sie (Auflage 123)
                 FederatedSessions::begin($request, $identity);
@@ -213,8 +228,13 @@ final class IdentLogin
         if ($user instanceof User) {
             $valid = is_array($allowed) && ($allowed['user'] ?? null) === (string) $user->id && (int) ($allowed['until'] ?? 0) >= now()->getTimestamp() && $identity->freshFactor;
 
+            if (LinkCheck::confirmed($request, $user, $identity)) {
+                return self::link($request, $user, $identity);   // neue Anmeldung bei Ident war vor der Frage, dasselbe Konto dort
+            }
             if ($valid) {
-                return self::link($request, $user, $identity);
+                return LinkCheck::needed($request) && self::linkable($user, $identity)
+                    ? self::askLink($request, $user, $identity, (int) $allowed['until'])
+                    : self::link($request, $user, $identity);
             }
             if (! IdentRoles::enabled()) {
                 return redirect('/konto');
@@ -236,7 +256,7 @@ final class IdentLogin
                     return NewAccount::ask($request, $identity);
                 }
             } elseif (! $identity->freshFactor) {
-                return Federation::start($request, self::PROVIDER, freshLogin: true);
+                return Federation::start($request, self::PROVIDER, freshLogin: true, linkLabel: true);
             }
         } elseif ($assignment !== null && ($account = User::query()->find($linked)) !== null) {
             // gültige Zuweisung für eine geführte Organisation oder die Plattform (GR8)
@@ -251,6 +271,27 @@ final class IdentLogin
             // zwei erste Anmeldungen gleichzeitig: Das Konto besteht jetzt, die nächste Anmeldung gelingt
             return redirect('/anmelden')->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen.']);
         }
+    }
+
+    /** Käme die Verknüpfung zustande? Sonst gleich abweisen, ohne die Adresse zu zeigen. */
+    private static function linkable(User $user, Identity $identity): bool
+    {
+        $block = self::relinkBlock($user);
+
+        return IdentityLinks::accountFor($identity) === null && self::current($user) === null
+            && ($block === null || $block['freigegeben_bis'] !== null) && IdentLinkEffects::blocksLinking($user) === null;
+    }
+
+    /** Zuerst zeigen, mit welchem Konto von Ident verknüpft würde (#808). Die Sitzung dort beendet das Abmelden (Auflage 123). */
+    private static function askLink(Request $request, User $user, Identity $identity, int $until): Response
+    {
+        if (! self::session($request)) {
+            FederatedSessions::begin($request, $identity);
+            self::keepLocal($request, true);
+        }
+        LinkCheck::ask($request, $user, $identity, $until);
+
+        return redirect()->route('ident.link-check');
     }
 
     private static function link(Request $request, User $user, Identity $identity): Response
@@ -286,6 +327,9 @@ final class IdentLogin
             self::keepLocal($request, $local);
 
             return redirect('/konto')->withErrors(['ident' => $message]);
+        }
+        if ($local) {
+            $request->session()->forget(self::SESSION_OPEN);   // ab jetzt gilt die Sitzung selbst als eine über Ident
         }
         Audit::log($user, $user, 'identity.linked', ['provider' => self::PROVIDER]);
         SecurityNotice::sendTo($user, SecurityNotice::IDENT_LINKED);
@@ -349,6 +393,7 @@ final class IdentLogin
     public static function forget(Request $request): void
     {
         IdentClaims::forget($request);
+        LinkCheck::forget($request);
         $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_OPEN, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 
@@ -365,6 +410,7 @@ final class IdentLogin
     /** Offene Verknüpfungen verwerfen, die laufende Anmeldung bleibt. */
     public static function dropLink(Request $request): void
     {
+        LinkCheck::forget($request);
         $request->session()->forget([FederatedLogin::SESSION, self::SESSION_LINK]);
     }
 

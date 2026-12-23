@@ -34,6 +34,7 @@ final class SitemapTest extends TestCase
         '/registrieren/bestaetigen/{user}/{hash}',
         '/konto/email/bestaetigen/{user}/{hash}',
         // Schritte rund um EduKSX-Ident ohne eigenen Einstieg: Hinweis vor dem Anlegen, Link aus der Mitteilung (#185, #186)
+        '/konto/anmeldedienste/ident/pruefen',   // Zwischenschritt beim Verknüpfen (#808)
         '/anmelden/ident/konto', '/konto-ruht/{user}/{hash}', '/konto-ruht/{user}/{hash}/uebernehmen',
         // JSON für die Erweiterung und eine Seite
         '/erweiterung/ich', '/admin/system/sync/gegenstellen/{peer}/eintrag',
