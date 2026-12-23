@@ -23,6 +23,9 @@ final class IdentOrganizations
     /** Attribut der laufenden Anfrage: gefundene Organisation, damit nicht jede Prüfung neu liest */
     private const SERVED = 'glossary.ident.served';
 
+    /** Prüfwert der Organisation während einer offenen Verknüpfung (#858) */
+    private const SESSION_LINKING = 'ident.link_organization';
+
     /** Führt EduKSX-Ident diese Organisation? Dann vergibt nur Ident Aufgaben darin (MX9). */
     public static function leads(Organization $organization): bool
     {
@@ -78,6 +81,47 @@ final class IdentOrganizations
     public static function ofSession(User $user): ?Organization
     {
         return IdentRoles::session($user) ? self::served(self::sessionId()) : null;
+    }
+
+    /**
+     * Verweis auf die Organisation der eben geprüften Anmeldung, nur zum Vergleich beim Verknüpfen (VK4 e, #858): in der Sitzung als
+     * Prüfwert, bis die offene Verknüpfung endet, nie am Konto und nie als Kennung.
+     */
+    public static function rememberForLink(Request $request, Identity $identity): void
+    {
+        self::forgetForLink($request);
+        if ($identity->organizationId !== null) {
+            $request->session()->put(self::SESSION_LINKING, self::reference($identity->organizationId));
+        }
+    }
+
+    public static function forgetForLink(Request $request): void
+    {
+        $request->session()->forget(self::SESSION_LINKING);
+    }
+
+    /**
+     * Gilt die laufende Anfrage für diese Organisation (VK4 e)? Bestätigt die Person des Zielkontos selbst, zählt das Token ihrer Anmeldung,
+     * sonst die Sitzung der handelnden Person der Verwaltung. Ohne Organisation im Token oder mit einer anderen: nein.
+     */
+    public static function actsFor(Organization $organization, User $target): bool
+    {
+        $request = request();
+        $user = $request->user();
+        if ($organization->platform_id === null || self::served($organization->platform_id) === null) {
+            return false;
+        }
+        if ($user instanceof User && $user->id !== $target->id) {
+            return self::ofSession($user)?->is($organization) === true;
+        }
+        $known = $request->hasSession() ? $request->session()->get(self::SESSION_LINKING) : null;
+
+        return is_string($known) && hash_equals(self::reference($organization->platform_id), $known);
+    }
+
+    private static function reference(string $identId): string
+    {
+        return hash_hmac('sha256', 'link-organization|'.strtolower($identId), (string) config('app.key'));
     }
 
     /**

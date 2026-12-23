@@ -12,16 +12,16 @@ Identität mit dem falschen Konto verknüpft war.
 
 ## Ablauf
 
-| Nr. | Schritt                                                                                                                                                                                                                                            | Status  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Z1  | Seite «Konto verknüpfen»: Knopf «Code anfordern». Die Seite zeigt den Code einmal. Die Antwort sagt nichts über bestehende Konten. Gespeichert sind nur Prüfwerte, höchstens 7 Tage (Core)                                                         | Im Test |
-| Z2  | Benutzerverwaltung, Person A: Verknüpfung freigeben wie bisher, oder für ein anderes bestehendes Konto (E-Mail-Adresse des richtigen Kontos eingeben)                                                                                              | Im Test |
-| Z3  | Benutzerverwaltung, Person B: Code eingeben und prüfen. Die Seite nennt, ob die Anfrage von der gelösten Identität stammt, bis wann sie gilt und bei Z2 das andere Konto. Wer gelöst oder freigegeben hat, wird abgewiesen                         | Im Test |
-| Z4  | Person B entscheidet: bisheriges Konto bestätigen (nur ohne eigenes Passwort), neues Konto erlauben oder dem anderen Konto zustimmen. Stammt die Anfrage von einer anderen Identität, geht nur das Bestätigen und nur mit eigener Ankreuzung       | Im Test |
-| Z5  | Die Person meldet sich neu mit EduKSX-Ident an; erst dann wirkt der Entscheid                                                                                                                                                                      | Im Test |
-| Z6  | Neues Konto: In derselben Transaktion wird das bisherige gesperrt, seine Sitzungen enden, und es ist zum Löschen vorgemerkt (Frist wie bei jedem Konto, `retention.account_deletion_days`). Rollen, Mitgliedschaft und Beiträge gehen nicht über   | Im Test |
-| Z7  | Die E-Mail-Adresse des bisherigen Kontos wird immer durch einen Platzhalter ohne Personenbezug ersetzt. Ein so ersetztes Konto lässt sich nicht wiederherstellen; bis zum Löschen gibt es weiterhin die Auskunft über die Benutzerverwaltung       | Im Test |
-| Z8  | Anderes Konto: aktiv, nicht gesperrt, nicht ruhend, nicht eingeschränkt, nicht zum Löschen vorgemerkt, mit eigenem Passwort, schon einmal benutzt und in derselben Organisation des Glossary. Die Person bestätigt es dort selbst mit dem Passwort | Im Test |
+| Nr. | Schritt                                                                                                                                                                                                                                                                           | Status  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Z1  | Seite «Konto verknüpfen»: Knopf «Code anfordern». Die Seite zeigt den Code einmal. Die Antwort sagt nichts über bestehende Konten. Gespeichert sind nur Prüfwerte, höchstens 7 Tage (Core)                                                                                        | Im Test |
+| Z2  | Benutzerverwaltung, Person A: Verknüpfung freigeben wie bisher, oder für ein anderes bestehendes Konto (E-Mail-Adresse des richtigen Kontos eingeben)                                                                                                                             | Im Test |
+| Z3  | Benutzerverwaltung, Person B: Code eingeben und prüfen. Die Seite nennt, ob die Anfrage von der gelösten Identität stammt, bis wann sie gilt und bei Z2 das andere Konto. Wer gelöst oder freigegeben hat, wird abgewiesen                                                        | Im Test |
+| Z4  | Person B entscheidet: bisheriges Konto bestätigen (nur ohne eigenes Passwort und ohne verknüpftes Microsoft-Konto), neues Konto erlauben oder dem anderen Konto zustimmen. Stammt die Anfrage von einer anderen Identität, geht nur das Bestätigen und nur mit eigener Ankreuzung | Im Test |
+| Z5  | Die Person meldet sich neu mit EduKSX-Ident an; erst dann wirkt der Entscheid                                                                                                                                                                                                     | Im Test |
+| Z6  | Neues Konto: In derselben Transaktion wird das bisherige gesperrt, seine Sitzungen enden, und es ist zum Löschen vorgemerkt (Frist wie bei jedem Konto, `retention.account_deletion_days`). Rollen, Mitgliedschaft und Beiträge gehen nicht über                                  | Im Test |
+| Z7  | Die E-Mail-Adresse des bisherigen Kontos wird immer durch einen Platzhalter ohne Personenbezug ersetzt. Ein so ersetztes Konto lässt sich nicht wiederherstellen; bis zum Löschen gibt es weiterhin die Auskunft über die Benutzerverwaltung                                      | Im Test |
+| Z8  | Anderes Konto: aktiv, nicht gesperrt, nicht ruhend, nicht eingeschränkt, nicht zum Löschen vorgemerkt, mit eigenem Passwort, schon einmal benutzt und Mitglied der Organisation der Freigabe (siehe «Selbe Organisation»). Die Person bestätigt es dort selbst mit dem Passwort   | Im Test |
 
 ## Regeln
 
@@ -34,12 +34,25 @@ Identität mit dem falschen Konto verknüpft war.
   letzten zwei nennen nichts zum anderen Konto. Keine nennt die handelnde Person.
 - **«Mein Konto»:** Eine Freigabe für ein anderes Konto erscheint beim bisherigen nicht als Freigabe.
 - **Protokoll (VK7):** schreibt der Core mit beiden handelnden Personen; das Glossary ergänzt nur die Beschriftungen.
-- **«Selbe Organisation» (VK4 d):** Beide Konten sind aktive Mitglieder derselben Organisation im Glossary. Die meisten Konten haben keine
-  Mitgliedschaft, und die Schule steht nie beim Konto (KONZEPT-ROLLEN GR6). Für sie bleibt der Weg zu, bis das Konzept in
-  EduKSX-Architektur das regelt. Status: Offen.
+- **«Selbe Organisation» (VK4 e, #858), Status: Im Test:** siehe Abschnitt «Abgleich mit VK4 e bis h».
 - **Zweite Person:** Ihr Konto muss älter sein als das Lösen.
 - **Zurückspielen einer Sicherung:** Freigaben und Entscheide verfallen, ein ersetztes Konto bleibt ersetzt.
 - **Schalter:** `eduksx.federation.link_requests` gilt, sobald EduKSX-Ident eingeschaltet ist. Keine neue Einstellung, keine Migration.
+
+## Abgleich mit VK4 e bis h (#858)
+
+| Punkt                        | Umsetzung                                                                                                                                                                                                                                                                                                                                                                                  | Status  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| e, Organisation der Freigabe | Beide Personen der Verwaltung handeln in einer Sitzung über EduKSX-Ident für eine Organisation. Das Zielkonto ist im Glossary aktives Mitglied genau dieser Organisation. Da ein Konto höchstens eine Mitgliedschaft hat, steht die Organisation damit fest und wird nirgends zusätzlich gespeichert. Wechselt das Konto nach der Freigabe die Organisation, zählt die Freigabe nicht mehr | Im Test |
+| e, bestätigende Anmeldung    | Das Token dieser Anmeldung muss dieselbe Organisation nennen. Bis zur Bestätigung steht nur ein Prüfwert in der Sitzung                                                                                                                                                                                                                                                                    | Im Test |
+| e, bisheriges Konto          | Muss nicht Mitglied sein; das verlangt das Konzept nicht mehr                                                                                                                                                                                                                                                                                                                              | Im Test |
+| f, eigenes Anmeldemittel     | Ein Passwort oder ein verknüpftes Microsoft-Konto, solange das Glossary diese Anmeldung anbietet. Passkeys führt das Glossary nicht. Ein Entfernen durch die Verwaltung gibt es nicht                                                                                                                                                                                                      | Im Test |
+| g, keine zweite Person       | Es bleibt gesperrt; kein Weg über den Betrieb                                                                                                                                                                                                                                                                                                                                              | Im Test |
+| h, Bestandsabgleich          | Der Core nennt noch nicht, wie der Abgleich bestätigt wurde (EduKSX-Core #517). Bis dahin entscheidet bei diesen Konten niemand anstelle der Person, und niemand erlaubt ein neues Konto                                                                                                                                                                                                   | Im Test |
+
+**Folgen und Abweichungen:** Wer nur lokal angemeldet ist oder in Ident nur eine Plattformrolle hat, kann kein anderes Konto freigeben. Für
+Organisationen, die EduKSX-Ident nicht führt, gibt es diesen Weg nicht. Punkt h ist strenger als das Konzept: Auch nach einem Abgleich, der sich von selbst
+bestätigt hat, entscheidet niemand, bis der Core das festhält.
 
 ## Nicht in diesem Vorhaben
 
@@ -48,4 +61,4 @@ kein eigenes Passwort hat (VK5).
 
 ## Datenschutz
 
-Prüfung P38 vor dem Bau: mit Auflagen 197 bis 207 ([DATENSCHUTZ-AUFLAGEN.md](../DATENSCHUTZ-AUFLAGEN.md)), eingearbeitet. Offen bleiben 201 und 207 im Konzept.
+Prüfung P38 vor dem Bau: mit Auflagen 197 bis 207 ([DATENSCHUTZ-AUFLAGEN.md](../DATENSCHUTZ-AUFLAGEN.md)), eingearbeitet. Offen bleibt 207 im Konzept. Prüfung P42 zum Abgleich mit VK4 e bis h (#858).

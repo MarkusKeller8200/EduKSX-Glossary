@@ -9,6 +9,7 @@ use App\Access\CoreAccess;
 use App\Access\RoleManager;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
 use App\Enums\InstitutionKind;
@@ -297,7 +298,7 @@ class UserController extends Controller
                 'selbst' => $actor->id === $user->id,
             ],
             // Verknüpfung mit Ident lösen und freigeben (Core #453); die Kennung bei Ident steht nirgends
-            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session(), 'bestaetigt' => StepUp::isFresh($request), 'anfrage' => $this->requestResult($request, $user)] : null,
+            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session(), 'organisation' => IdentOrganizations::ofSession($actor)?->name, 'bestaetigt' => StepUp::isFresh($request), 'anfrage' => $this->requestResult($request, $user)] : null,
             'rollen' => $roles,
             'rechte_core' => CoreAccess::rightsNotice(),
             'protokoll' => $audit,
@@ -384,7 +385,7 @@ class UserController extends Controller
         } catch (FederationFailed $e) {
             throw ValidationException::withMessages([$e->reason === 'link_target_refused' ? 'ziel_email' : 'code' => match ($e->reason) {
                 'unlink_no_other_login' => 'Dieses Konto hat kein eigenes Passwort und könnte sich danach nicht mehr anmelden. Die Person setzt zuerst eines über «Passwort vergessen». Sperren können Sie das Konto sofort.',
-                'link_target_refused' => 'Dieses Konto kommt nicht in Frage. Es muss aktiv sein, ein eigenes Passwort haben, schon einmal benutzt worden sein, zur selben Organisation gehören und darf nicht Ihr eigenes oder schon mit EduKSX-Ident verknüpft sein.',
+                'link_target_refused' => 'Dieses Konto kommt nicht in Frage. Es muss aktiv sein, ein eigenes Passwort haben, schon einmal benutzt worden sein, Mitglied der Organisation sein, für die Sie über EduKSX-Ident angemeldet sind, und darf nicht Ihr eigenes oder schon mit EduKSX-Ident verknüpft sein.',
                 'release_by_other' => 'Diese Freigabe muss eine andere Person der Benutzerverwaltung erteilen.',
                 default => 'Das ist für dieses Konto nicht möglich.',
             }]);

@@ -55,8 +55,10 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Identität ausserhalb des Systems. Ein neues Konto entsteht nicht, wenn das bisherige gesperrt, zum Löschen
   vorgemerkt oder seit dem Lösen benutzt worden ist, und nur mit Mailversand, damit dessen Inhaber:in davon erfährt. Ob es seit dem Lösen benutzt wurde, ist nur auf den Tag genau (dazu offene Sitzungen) und nach dem Zurückspielen einer Sicherung nicht feststellbar; solche Konten kommen dann zur Prüfung. Sonst wird das bisherige gesperrt und nach der Löschfrist gelöscht; seine
   E-Mail-Adresse weicht sofort einem Platzhalter ohne Personenbezug. Rechte und Einträge gehen nie über. Nach dem Zurückspielen einer
-  Sicherung verfallen alle offenen Freigaben und Entscheide. ZU PRÜFEN: «selbe Organisation» für Konten ohne Mitgliedschaft, was als
-  eigenes Anmeldemittel zählt, und der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.
+  Sicherung verfallen alle offenen Freigaben und Entscheide. Ein anderes Konto kommt nur in Frage, wenn es Mitglied der
+  Organisation ist, für die beide Personen der Verwaltung über Ident angemeldet sind und die das Token der bestätigenden Anmeldung nennt (VK4 e). Die
+  Organisation aus dem Token wird nur verglichen; bis zur Bestätigung, höchstens bis zum Ende der Sitzung, steht ein Prüfwert davon in der Sitzung,
+  nie am Konto. Ein verknüpftes Microsoft-Konto zählt als eigenes Anmeldemittel (VK4 f). ZU PRÜFEN: der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.
 - **Konto von Ident vor dem Verknüpfen zeigen (#808, KONZEPT-ANMELDUNG VK13), Status: Im Test, vor prod ZU PRÜFEN:** Mit
   `GLOSSARY_IDENT_KONTO_ZEIGEN` zeigt das Glossary der Person vor dem Verknüpfen die bestätigte E-Mail-Adresse des eben
   angemeldeten Kontos bei Ident, damit sie nicht das falsche Konto verknüpft. Die Adresse liegt dafür höchstens 10 Minuten

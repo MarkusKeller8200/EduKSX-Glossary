@@ -7,6 +7,7 @@ use App\Mail\SecurityNotice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentClaims;
+use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Discovery;
 use EduKSX\Core\Federation\FederatedLogin;
@@ -167,7 +168,7 @@ final class IdentLogin
         if ($row === null) {
             return null;
         }
-        $until = $row->released_until !== null ? CarbonImmutable::parse((string) $row->released_until, 'UTC') : null;
+        $until = $row->released_until !== null ? CarbonImmutable::parse((string) $row->released_until, (string) config('app.timezone')) : null;   // Core schreibt in Ortszeit (Core #462)
 
         return [
             'freigegeben_bis' => $until !== null && $until->isFuture() ? $until->toIso8601String() : null,
@@ -186,6 +187,17 @@ final class IdentLogin
         $block = self::relinkBlock($user);
 
         return $block === null ? null : ['freigegeben_bis' => $block['anderes_konto'] ? null : $block['freigegeben_bis']];
+    }
+
+    /**
+     * Gilt die Freigabe für dieses andere Konto schon länger, als es Mitglied seiner Organisation ist (VK4 e, #858)? Dann galt sie für eine
+     * andere Organisation und zählt nicht. Eine neue Freigabe nach dem Wechsel braucht zuerst das Ende der alten.
+     */
+    public static function releasedBefore(User $previous, User $target, ?CarbonImmutable $memberSince): bool
+    {
+        $until = DB::table(IdentityLinks::BLOCKS)->where('account_id', (string) $previous->id)->where('released_to_id', (string) $target->id)->max('released_until');
+
+        return is_string($until) && ($memberSince === null || $memberSince->getTimestamp() > CarbonImmutable::parse($until, (string) config('app.timezone'))->subDays(LinkManagement::RELEASE_DAYS)->getTimestamp());
     }
 
     /** Mit einem eigenen Passwort bestätigt nur noch die Person selbst (VK4 b): Eine Bestätigung der Verwaltung entfällt (#836). */
@@ -260,6 +272,19 @@ final class IdentLogin
 
             return IdentOrganizations::refuse($request);   // vor dem Anlegen, Verknüpfen und Anmelden (OA5)
         }
+        IdentOrganizations::rememberForLink($request, $identity);
+        try {
+            return self::completeAccepted($request, $identity, $profile, $assignment);
+        } finally {
+            if (! $request->session()->has(FederatedLogin::SESSION)) {
+                IdentOrganizations::forgetForLink($request);   // nichts mehr offen
+            }
+        }
+    }
+
+    /** @param  array<string, ?string>  $profile */
+    private static function completeAccepted(Request $request, Identity $identity, #[\SensitiveParameter] array $profile, ?ModuleAssignment $assignment): Response
+    {
         $allowed = $request->session()->pull(self::SESSION_LINK);
         // Verknüpft wird nur nach einer neuen Anmeldung bei Ident, nie mit einer dort noch offenen Sitzung (Auflage 113)
         $user = $request->user();
@@ -428,6 +453,7 @@ final class IdentLogin
     {
         IdentClaims::forget($request);
         LinkCheck::forget($request);
+        IdentOrganizations::forgetForLink($request);
         $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_OPEN, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 

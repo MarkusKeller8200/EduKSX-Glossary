@@ -62,6 +62,8 @@ type Benutzer = {
 /** Verknüpfung mit EduKSX-Ident; die Kennung dort erscheint nie */
 type IdentStand = {
     verknuepft: boolean;
+    /** Organisation der eigenen Sitzung über Ident; nur für sie lässt sich ein anderes Konto freigeben (VK4 e) */
+    organisation: string | null;
     sperre: {
         freigegeben_bis: string | null;
         /** Freigabe gilt für ein anderes Konto (irrtümlich verknüpft) */
@@ -433,7 +435,14 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
                         : 'Die Verknüpfung wurde gelöst. Eine neue ist erst nach der Freigabe möglich. Die Person erhält eine Mail.'}
             </p>
             <form onSubmit={senden} className="mt-3 grid max-w-sm gap-3">
-                {ident.verknuepft ? null : (
+                {ident.verknuepft || ident.organisation ? null : (
+                    <p className="text-sm text-muted-foreground">
+                        War die Verknüpfung irrtümlich bei diesem Konto? Für ein
+                        anderes freigeben kann nur, wer über EduKSX-Ident für
+                        dessen Organisation angemeldet ist.
+                    </p>
+                )}
+                {ident.verknuepft || !ident.organisation ? null : (
                     <div className="grid gap-2">
                         <label className="flex items-start gap-2 text-sm">
                             <Checkbox
@@ -443,8 +452,8 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
                                     form.setData('ziel_email', '');
                                 }}
                             />
-                            Die Verknüpfung gehörte zu einem anderen Konto
-                            derselben Organisation
+                            Die Verknüpfung gehörte zu einem anderen Konto der
+                            Organisation «{ident.organisation}»
                         </label>
                         {anderes ? (
                             <>
@@ -570,7 +579,7 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
         : gefunden.ziel
           ? ['zustimmen']
           : [
-                ...(gefunden.passwort || !gefunden.nutzbar
+                ...(gefunden.passwort || gefunden.microsoft || !gefunden.nutzbar
                     ? []
                     : (['bestaetigen'] as const)),
                 ...(gefunden.bisherige && gefunden.ersetzbar
@@ -695,9 +704,11 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
                         ) : null}
                         {gefunden.microsoft && !gefunden.ziel ? (
                             <p className="text-sm">
-                                Dieses Konto ist mit Microsoft verknüpft. Fragen
-                                Sie zuerst, ob die Person sich dort noch
-                                anmelden kann.
+                                Dieses Konto ist mit Microsoft verknüpft. Die
+                                Person meldet sich damit an oder setzt über
+                                «Passwort vergessen» ein Passwort und bestätigt
+                                das Konto selbst. Kann sie beides nicht, bleibt
+                                nur ein neues Konto.
                             </p>
                         ) : null}
                         {moeglich.length > 1 ? (

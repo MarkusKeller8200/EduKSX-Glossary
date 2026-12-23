@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountManager;
+use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Http\Controllers\Controller;
@@ -65,6 +66,9 @@ class IdentRequestController extends Controller
                     if (IdentLinkEffects::blocksLinking($user) !== null) {
                         throw ValidationException::withMessages(['anfrage' => 'Die Person ist der einzige Organisations-Admin ihrer Organisation. Zuerst muss dort ein anderes Mitglied ernannt werden.']);
                     }
+                    if (FederatedAccounts::signsInElsewhere($user)) {
+                        throw ValidationException::withMessages(['anfrage' => 'Dieses Konto ist mit Microsoft verknüpft. Die Person meldet sich damit an oder setzt über «Passwort vergessen» ein Passwort und bestätigt das Konto selbst.']);
+                    }
                     LinkManagement::confirmLink($request, $id, IdentLogin::PROVIDER, $code, (bool) ($data['andere'] ?? false));
 
                     return back()->with('status', 'Konto bestätigt. Die Verknüpfung entsteht, wenn sich die Person das nächste Mal mit EduKSX-Ident anmeldet.');
@@ -106,8 +110,8 @@ class IdentRequestController extends Controller
             'passwort' => $found['own_login'],
             'nutzbar' => $user->maySignIn(),
             'ersetzbar' => MailConnections::configured() && app(AccountManager::class)->isReplaceable($user),
-            'microsoft' => $user->identities()->exists(),
-            'gueltig_bis' => CarbonImmutable::parse($found['expires_at'], 'UTC')->toIso8601String(),
+            'microsoft' => FederatedAccounts::signsInElsewhere($user),
+            'gueltig_bis' => CarbonImmutable::parse($found['expires_at'], (string) config('app.timezone'))->toIso8601String(),
             'ziel' => $target !== null ? (string) $target->id : null,
         ];
     }

@@ -6,6 +6,8 @@ use App\Access\AccountManager;
 use App\Data\PersonalData;
 use App\Http\Controllers\Admin\IdentRequestController;
 use App\Mail\SecurityNotice;
+use App\Models\Organization;
+use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\CoreBackup;
@@ -129,6 +131,7 @@ final class IdentAnfrageTest extends TestCase
         $this->als($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => 'AAAAA-AAAAA'])->assertSessionHasErrors('anfrage');
         $this->als($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => $code])->assertSessionHasNoErrors();
         $this->assertStringNotContainsString($code, (string) json_encode(session(IdentRequestController::RESULT)));
+        $this->assertEqualsWithDelta(now()->addDays(7)->getTimestamp(), CarbonImmutable::parse(session(IdentRequestController::RESULT)['gueltig_bis'])->getTimestamp(), 60);
         $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('ident_verknuepfung.anfrage.bisherige', true)
             ->where('ident_verknuepfung.anfrage.passwort', false)->where('ident_verknuepfung.anfrage.ziel', null)->where('ident_verknuepfung.bestaetigt', true));
 
@@ -227,48 +230,142 @@ final class IdentAnfrageTest extends TestCase
         $this->als($this->dritte, $user, 'ident-anfrage/bestaetigen', ['anfrage' => $code, 'geprueft' => true, 'andere' => true])->assertSessionHasNoErrors();
     }
 
-    public function test_irrtuemlich_verknuepftes_konto(): void
+    /** Bisheriges Konto, richtiges Konto als Mitglied der Schule und beide Personen der Verwaltung mit Rolle an dieser Schule (VK4 e). */
+    private function falschVerknuepft(): array
     {
         $user = $this->ohnePasswort();
         $richtig = $this->person('mia@schule.example');
-        $fremd = $this->person('ina@andere.example');
-        $chef = $this->person('chef@schule.example');
-        $organisation = $this->organization($chef);
-        foreach ([$user, $richtig] as $mitglied) {
-            $organisation->members()->create(['user_id' => $mitglied->id, 'role' => 'member', 'status' => 'active']);
-        }
-        $fremd->forceFill(['last_login_on' => today()])->save();
+        $richtig->forceFill(['last_login_on' => today()])->save();
+        $schule = Organization::query()->where('platform_id', $this->ident->organization)->sole();
+        $schule->members()->create(['user_id' => $richtig->id, 'role' => 'member', 'status' => 'active']);
         IdentityLinks::block(FakeIdent::ISSUER, (string) $user->id, subject: 'fake-sub-0001', involved: [(string) $this->erste->id]);
+        $this->linkIdent($this->zweite, 'fake-sub-0102');
+        $this->linkIdent($this->dritte, 'fake-sub-0103');
 
+        return [$user, $richtig, $schule];
+    }
+
+    /** Aktion einer Person der Verwaltung in einer Sitzung über Ident, für ihre Schule. */
+    private function ueberIdent(User $admin, User $user, string $pfad, array $data = []): TestResponse
+    {
+        [$subject, $platform, $claims] = [$this->ident->subject, $this->ident->platform, $this->ident->extraClaims];
+        $this->ident->subject = $admin->is($this->zweite) ? 'fake-sub-0102' : 'fake-sub-0103';
+        $this->ident->extraClaims = [];
+        $this->platformRoles('operator', 'editor', 'user_manager', 'service_manager', 'moderator');
+        $this->abgemeldet();
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->assertAuthenticatedAs($admin);
+        [$this->ident->subject, $this->ident->platform, $this->ident->extraClaims] = [$subject, $platform, $claims];
+        $this->freshRequest();
+
+        return $this->withSession([StepUp::SESSION => now()->getTimestamp()])->post("/admin/benutzer/{$user->id}/{$pfad}", $data);
+    }
+
+    public function test_irrtuemlich_verknuepftes_konto(): void
+    {
+        [$user, $richtig] = $this->falschVerknuepft();
+        $fremd = $this->person('ina@andere.example');
+        $fremd->forceFill(['last_login_on' => today()])->save();
+        $this->organization($this->person('chef@andere.example'), name: 'Verein Beispiel')->members()->create(['user_id' => $fremd->id, 'role' => 'member', 'status' => 'active']);
+
+        // lokal angemeldet handelt niemand für eine Organisation
+        $this->als($this->erste, $user, 'ident/freigeben', ['ziel_email' => 'mia@schule.example'])->assertSessionHasErrors('ziel_email');
+        $meldungen = [session('errors')->first('ziel_email')];
         // unbekannt, ausserhalb der Organisation und nie benutzt: gleiche Antwort
+        $richtig->forceFill(['last_login_on' => null])->save();
         foreach (['niemand@schule.example', 'ina@andere.example', 'mia@schule.example'] as $ziel) {
-            $this->als($this->zweite, $user, 'ident/freigeben', ['ziel_email' => $ziel])->assertSessionHasErrors('ziel_email');
+            $this->ueberIdent($this->zweite, $user, 'ident/freigeben', ['ziel_email' => $ziel])->assertSessionHasErrors('ziel_email');
             $meldungen[] = session('errors')->first('ziel_email');
         }
         $this->assertCount(1, array_unique($meldungen));
         $richtig->forceFill(['last_login_on' => today()])->save();
-        $this->als($this->zweite, $user, 'ident/freigeben', ['ziel_email' => 'Mia@schule.example'])->assertSessionHasNoErrors();
+        $this->ueberIdent($this->zweite, $user, 'ident/freigeben', ['ziel_email' => 'Mia@schule.example'])->assertSessionHasNoErrors();
+        $this->freshRequest();
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('ident_verknuepfung.organisation', 'Schule 0001'));
 
         $this->abgemeldet();
         $this->actingAs($user->fresh());
         $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.sperre', ['freigegeben_bis' => null]));   // kein Hinweis auf ein anderes Konto
 
         $code = $this->code();
-        $this->als($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => $code])->assertSessionHasNoErrors();
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => $code])->assertSessionHasNoErrors();
         $this->assertSame((string) $richtig->id, session(IdentRequestController::RESULT)['ziel']);
-        $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
-        $this->als($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $fremd->id])->assertSessionHasErrors('anfrage');
-        $this->als($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $richtig->id])->assertSessionHasNoErrors();
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $fremd->id])->assertSessionHasErrors('anfrage');
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $richtig->id])->assertSessionHasNoErrors();
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_CORRECTED && $m->hasTo($user->email) && ! str_contains($m->render(), 'mia@'));
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_TARGET && $m->hasTo('mia@schule.example') && ! str_contains($m->render(), 'lea@'));
         $auskunft = app(PersonalData::class)->export($richtig)['tables']['identity_link_requests'];
         $this->assertStringNotContainsString((string) $user->id, (string) json_encode($auskunft));
 
-        $this->abgemeldet();
-        $this->anmelden()->assertRedirect(route('eduksx.federation.link'));
-        $this->post(route('eduksx.federation.link.confirm'), ['login' => 'mia@schule.example', 'password' => self::PASSWORD]);
+        $this->bestaetigen();
         $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $richtig->id]);
         $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id, 'released_until' => null]);
+        $this->assertStringNotContainsString('link_organization', (string) json_encode(session()->all()));
+    }
+
+    /** Die Person des Zielkontos meldet sich bei Ident an und bestätigt dort mit ihrem Passwort. */
+    private function bestaetigen(): void
+    {
+        $this->travel(2)->minutes();   // Drosselung der Anmeldung
+        $this->abgemeldet();
+        $this->anmelden()->assertRedirect(route('eduksx.federation.link'));
+        $this->assertStringNotContainsString($this->ident->organization, (string) json_encode(session()->all()));
+        $this->post(route('eduksx.federation.link.confirm'), ['login' => 'mia@schule.example', 'password' => self::PASSWORD]);
+    }
+
+    /** Das Token der bestätigenden Anmeldung muss genau die Organisation der Freigabe nennen (VK4 e). */
+    public function test_anderes_konto_nur_mit_der_organisation_im_token(): void
+    {
+        [$user, $richtig, $schule] = $this->falschVerknuepft();
+        $this->ueberIdent($this->zweite, $user, 'ident/freigeben', ['ziel_email' => 'mia@schule.example'])->assertSessionHasNoErrors();
+        $code = $this->code();
+        $this->ueberIdent($this->dritte, $user, 'ident-anfrage/zustimmen', ['anfrage' => $code, 'geprueft' => true, 'ziel' => $richtig->id])->assertSessionHasNoErrors();
+        $rollen = $this->ident->roles;
+        $abgewiesen = fn () => $this->assertDatabaseMissing(Federation::TABLE, ['account_id' => $richtig->id]);
+
+        // nur eine Plattformrolle, keine Organisation im Token
+        $this->ident->roles = null;
+        $this->bestaetigen();
+        $abgewiesen();
+
+        // eine andere Schule, die das Glossary ebenfalls führt
+        $eigene = $this->ident->organization;
+        $this->ident->organization = '00000000-0000-4000-8000-000000000002';
+        $this->ident->roles = [];
+        $this->schoolRole();
+        $this->bestaetigen();
+        $abgewiesen();
+        $andere = Organization::query()->where('platform_id', $this->ident->organization)->sole();
+
+        // das Konto hat die Organisation seit der Freigabe gewechselt
+        OrganizationMember::query()->where('user_id', $richtig->id)->delete();
+        $this->travel(1)->minutes();
+        $andere->members()->create(['user_id' => $richtig->id, 'role' => 'member', 'status' => 'active']);
+        $this->bestaetigen();
+        $abgewiesen();
+
+        [$this->ident->organization, $this->ident->roles] = [$eigene, $rollen];
+        $this->bestaetigen();
+        $abgewiesen();
+        $this->assertDatabaseHas(IdentityLinks::BLOCKS, ['account_id' => $user->id, 'released_to_id' => $richtig->id]);
+        $this->assertSame(0, $schule->members()->count());
+    }
+
+    /** Auch ein verknüpftes Microsoft-Konto ist ein eigenes Anmeldemittel (VK4 f): Dann bestätigt nur die Person selbst. */
+    public function test_mit_microsoft_bestaetigt_nur_die_person(): void
+    {
+        $user = $this->ohnePasswort();
+        $user->identities()->create(['provider' => 'microsoft', 'issuer' => 'https://microsoft.example/fake', 'subject' => 'fake-ms-0001']);
+        $this->geloest($user);
+        $code = $this->code();
+        config(['services.microsoft.client_id' => 'fake-client-2', 'services.microsoft.client_secret' => 'fake-secret-0002']);
+        $this->als($this->dritte, $user, 'ident-anfrage/pruefen', ['anfrage' => $code])->assertSessionHasNoErrors();
+        $this->assertTrue(session(IdentRequestController::RESULT)['microsoft']);
+        $this->als($this->dritte, $user, 'ident-anfrage/bestaetigen', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasErrors('anfrage');
+        $this->assertStringContainsString('Microsoft', session('errors')->first('anfrage'));
+        $this->assertDatabaseHas(LinkRequests::TABLE, ['decision' => null]);
+        $this->als($this->dritte, $user, 'ident-anfrage/neu', ['anfrage' => $code, 'geprueft' => true])->assertSessionHasNoErrors();
     }
 
     public function test_nachtraeglich_angelegtes_konto_der_verwaltung_entscheidet_nicht(): void
@@ -391,6 +488,8 @@ final class IdentAnfrageTest extends TestCase
         $this->assertEqualsCanonicalizing(array_map(fn (User $u): string => (string) $u->id, $users), CoreBackup::review());
         $this->als($this->zweite, $users[1], 'ident/freigeben')->assertSessionHasNoErrors();
         $this->als($this->dritte, $users[1], 'ident-anfrage/pruefen', ['anfrage' => 'AAAAA-AAAAA'])->assertSessionHasErrors('anfrage');
+        $this->assertStringContainsString('nicht festgehalten', session('errors')->first('anfrage'));
+        $this->als($this->dritte, $users[1], 'ident-anfrage/neu', ['anfrage' => 'AAAAA-AAAAA', 'geprueft' => true])->assertSessionHasErrors('anfrage');   // auch kein neues Konto (VK4 h)
         $this->assertStringContainsString('nicht festgehalten', session('errors')->first('anfrage'));
     }
 }

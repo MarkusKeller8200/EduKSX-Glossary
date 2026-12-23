@@ -303,10 +303,22 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         throw new RuntimeException('Schutzregel hält die Meldung von Ident zurück.');
     }
 
-    /** Ohne eigenes Passwort bliebe keine Anmeldung, die das Glossary selbst bestätigen kann (Core #453, VK5). */
+    /**
+     * Ohne eigenes Passwort bliebe keine Anmeldung, die das Glossary selbst bestätigen kann (Core #453, VK5). Ob die Verwaltung anstelle der
+     * Person bestätigen darf, fragt zusätzlich {@see signsInElsewhere()}.
+     */
     public function hasOtherLogin(Authenticatable $account, string $provider): bool
     {
         return self::user($account)->has_password;
+    }
+
+    /**
+     * Eigenes Anmeldemittel ausser dem Passwort (VK4 f, #858): ein verknüpfter Dienst, den das Glossary zurzeit anbietet. Dann bestätigt nur
+     * die Person selbst; die blosse Angabe, es gehe nicht mehr, genügt nicht.
+     */
+    public static function signsInElsewhere(User $user): bool
+    {
+        return app(MicrosoftLogin::class)->enabled() && $user->identities()->where('provider', 'microsoft')->exists();
     }
 
     /**
@@ -330,18 +342,20 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
     }
 
     /**
-     * Zulässig nur innerhalb derselben Organisation des Glossary (VK4 d). Konten ohne Mitgliedschaft kommen nicht in Frage, solange das
-     * Konzept «dieselbe Organisation» für Module ohne gespeicherte Schule nicht regelt. Ein nie benutztes Konto auch nicht: Dessen
-     * Passwort kennt, wer es angelegt hat.
+     * Anderes Konto anstelle des bisherigen (VK4 d). «Selbe Organisation» heisst (VK4 e, #858): Das Zielkonto ist hier Mitglied genau der
+     * Organisation, für die beide Personen der Verwaltung in ihrer Sitzung über Ident handeln und die das Token der bestätigenden Anmeldung
+     * nennt. Ohne diese Angaben ist der Weg zu. Ein nie benutztes Konto kommt nicht in Frage: Dessen Passwort kennt, wer es angelegt hat.
      */
     public function mayRedirectLink(Authenticatable $previous, Authenticatable $target): bool
     {
         $target = self::user($target);
-        $organization = fn (User $user): ?string => ($member = OrganizationMember::query()->where('user_id', $user->id)->first())?->isActive() === true ? (string) $member->organization_id : null;
-        $own = $organization($target);
+        if (! $target->maySignIn() || $target->last_login_on === null || $target->is_processing_restricted || $target->deletion_scheduled_at !== null || IdentLinkEffects::blocksLinking($target) !== null) {
+            return false;
+        }
+        $member = OrganizationMember::query()->with('organization')->where('user_id', $target->id)->first();
 
-        return $target->maySignIn() && $target->last_login_on !== null && ! $target->is_processing_restricted && $target->deletion_scheduled_at === null
-            && IdentLinkEffects::blocksLinking($target) === null && $own !== null && $own === $organization(self::user($previous));
+        return $member !== null && $member->isActive() && IdentOrganizations::actsFor($member->organization, $target)
+            && ! IdentLogin::releasedBefore(self::user($previous), $target, $member->created_at);
     }
 
     public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool

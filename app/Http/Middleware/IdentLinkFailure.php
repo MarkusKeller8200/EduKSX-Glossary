@@ -3,10 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\LinkCheck;
 use App\Access\Sso\NewAccount;
 use App\Models\User;
 use Closure;
+use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\FederationFailed;
 use Illuminate\Http\Request;
@@ -45,6 +47,9 @@ final class IdentLinkFailure
         $confirming = IdentLogin::trial() && $request->user() instanceof User && $request->routeIs('eduksx.federation.callback')
             ? $request->session()->pull(IdentLogin::SESSION_CONFIRMING) : null;
         $response = $next($request);
+        if ($request->routeIs('eduksx.federation.link.confirm', 'eduksx.federation.link.cancel') && ! $request->session()->has(FederatedLogin::SESSION)) {
+            IdentOrganizations::forgetForLink($request);   // verknüpft, abgewiesen oder abgebrochen (#858)
+        }
         if ($request->attributes->get(NewAccount::LINK) === true) {
             return $this->linkInstead($request);
         }
