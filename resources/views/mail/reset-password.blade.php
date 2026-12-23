@@ -1,5 +1,5 @@
 <x-mail::message>
-# Passwort zurücksetzen
+# {{ $title }}
 
 Für dieses Konto bei {{ config('app.name') }} wurde ein neues Passwort angefordert. Der Link gilt 60 Minuten und
 lässt sich einmal verwenden.
@@ -8,5 +8,5 @@ lässt sich einmal verwenden.
 Neues Passwort setzen
 </x-mail::button>
 
-Haben Sie nichts angefordert? Dann ignorieren Sie diese Nachricht; Ihr Passwort bleibt unverändert.
+Haben Sie nichts angefordert? Dann ignorieren Sie diese Nachricht; an Ihrem Konto ändert sich nichts.
 </x-mail::message>

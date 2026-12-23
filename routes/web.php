@@ -185,9 +185,10 @@ Route::middleware('guest')->group(function () {
     Route::post('registrieren', [RegisterController::class, 'store'])->middleware('throttle:5,1,register.store')->name('register.store');
     Route::get('passwort-vergessen', [PasswordResetController::class, 'create'])->name('password.request');
     Route::post('passwort-vergessen', [PasswordResetController::class, 'store'])->middleware('throttle:5,1,password.email')->name('password.email');
-    Route::get('passwort-zuruecksetzen/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
-    Route::post('passwort-zuruecksetzen', [PasswordResetController::class, 'update'])->middleware('throttle:10,1,password.update')->name('password.update');
 });
+// Neues Passwort setzen: auch angemeldet, der Link kommt dann aus «Mein Konto» (#837)
+Route::get('passwort-zuruecksetzen/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+Route::post('passwort-zuruecksetzen', [PasswordResetController::class, 'update'])->middleware('throttle:10,1,password.update')->name('password.update');
 // Testkonten für die Bildschirmfotos der Anleitung (#671, E7): nur mit GLOSSARY_DOKU_LOGIN_TOKEN, sonst 404
 Route::post('doku/anmelden', [DokuLoginController::class, 'store'])
     ->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:10,1,doku.login')->name('doku.login');
@@ -232,6 +233,8 @@ Route::middleware('auth')->prefix('konto')->group(function () {
     Route::post('moderation', [AccountController::class, 'applyModeration'])->middleware('throttle:5,1,account.moderation')->name('account.moderation');
     Route::delete('moderation/{roleRequest}', [AccountController::class, 'withdrawModeration'])->whereNumber('roleRequest')->name('account.moderation.withdraw');
     Route::put('passwort', [AccountController::class, 'password'])->middleware('throttle:10,1,account.password')->name('account.password');
+    // Konto ohne eigenes Passwort (#837): Link zum Setzen an die eigene Adresse
+    Route::post('passwort-link', [AccountController::class, 'passwordLink'])->middleware('throttle:5,1,account.password-link')->name('account.password-link');
     // E-Mail-Adresse ändern mit Bestätigung (#416)
     Route::post('email', [EmailChangeController::class, 'request'])->middleware('throttle:5,1,account.email')->name('account.email');
     Route::post('loeschen', [AccountController::class, 'destroy'])->middleware('throttle:5,1,account.destroy')->name('account.destroy');

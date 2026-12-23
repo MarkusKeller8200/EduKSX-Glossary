@@ -65,6 +65,7 @@ return [
     'account.moderation' => 'operation',
     'account.moderation.withdraw' => 'operation',
     'account.password' => 'operation',
+    'account.password-link' => 'ausnahme',   // Anmeldung (Link an die eigene Adresse)
     'account.email' => 'operation',
     'account.destroy' => 'operation',
     'account.identities.microsoft' => 'ausnahme',   // Anmeldung (Weiterleitung zu Microsoft)

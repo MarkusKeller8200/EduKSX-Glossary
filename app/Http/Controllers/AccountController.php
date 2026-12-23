@@ -30,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -263,6 +264,31 @@ class AccountController extends Controller
         SecurityNotice::sendTo($user, SecurityNotice::PASSWORD_CHANGED);
 
         return back()->with('status', 'Passwort geändert. Andere Sitzungen wurden abgemeldet.');
+    }
+
+    /**
+     * Konto ohne eigenes Passwort (#837): Link zum Setzen an die Adresse des Kontos. Wer eines hat, ändert es mit dem bisherigen.
+     */
+    public function passwordLink(Request $request): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        if ($user->has_password) {
+            throw ValidationException::withMessages(['passwort_link' => 'Ihr Konto hat schon ein eigenes Passwort. Bitte laden Sie die Seite neu.']);
+        }
+        if (! MailConnections::configured()) {
+            throw ValidationException::withMessages(['passwort_link' => 'Der Mailversand ist nicht eingerichtet – bitte an die Administration wenden.']);
+        }
+        $key = 'konto-passwort-link|'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, 3)) {
+            throw ValidationException::withMessages(['passwort_link' => 'Es wurden schon Links verschickt. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
+        }
+        RateLimiter::hit($key, 3600);
+        if (Password::sendResetLink(['email' => $user->email]) !== Password::RESET_LINK_SENT) {
+            throw ValidationException::withMessages(['passwort_link' => 'Ein Link ist schon unterwegs. Bitte warten Sie eine Minute, bevor Sie einen neuen anfordern.']);
+        }
+        Audit::log($user, $user, 'account.password_link_requested');
+
+        return back()->with('status', 'Wir haben einen Link an Ihre E-Mail-Adresse geschickt (60 Minuten gültig). Nach dem Setzen des Passworts melden Sie sich neu an.');
     }
 
     /**

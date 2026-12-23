@@ -137,19 +137,7 @@ export default function AccountShow({
             {konto.passwort_gesetzt ? (
                 <Passwort />
             ) : (
-                <Abschnitt titel="Passwort">
-                    <p className="text-sm text-muted-foreground">
-                        Sie melden sich über einen Anmeldedienst an. Ein eigenes
-                        Passwort setzen Sie über{' '}
-                        <Link
-                            href="/passwort-vergessen"
-                            className="text-link underline-offset-4 hover:underline"
-                        >
-                            «Passwort vergessen»
-                        </Link>
-                        .
-                    </p>
-                </Abschnitt>
+                <PasswortSetzen mailversand={emailAenderbar} />
             )}
             <Anmeldedienste konto={konto} microsoft={microsoft} />
             <EduksxIdent konto={konto} ident={ident} />
@@ -290,13 +278,19 @@ function Export() {
 
 function Abschnitt({
     titel,
+    id,
     children,
 }: {
     titel: string;
+    /** Sprungmarke; die fixierte Kopfzeile verdeckt den Titel nicht */
+    id?: string;
     children: ReactNode;
 }) {
     return (
-        <section className="mt-8 max-w-2xl border-t border-border pt-6">
+        <section
+            id={id}
+            className="mt-8 max-w-2xl scroll-mt-[var(--kopf-hoehe,4rem)] border-t border-border pt-6"
+        >
             <h2 className="text-lg font-semibold">{titel}</h2>
             <div className="mt-3">{children}</div>
         </section>
@@ -476,6 +470,47 @@ function Angaben({
                     </Button>
                 </div>
             </form>
+        </Abschnitt>
+    );
+}
+
+/** Konto aus einem Anmeldedienst ohne eigenes Passwort (#837): Link zum Setzen an die eigene Adresse. */
+function PasswortSetzen({ mailversand }: { mailversand: boolean }) {
+    const form = useForm({});
+    const fehler = (form.errors as Record<string, string | undefined>)
+        .passwort_link;
+
+    return (
+        <Abschnitt titel="Passwort" id="passwort">
+            <p className="text-sm text-muted-foreground">
+                Ihr Konto hat kein eigenes Passwort, Sie melden sich über einen
+                Anmeldedienst an.{' '}
+                {mailversand
+                    ? 'Möchten Sie eines setzen, schicken wir einen Link an die E-Mail-Adresse Ihres Kontos. Danach enden alle Sitzungen, und Sie melden sich neu an.'
+                    : 'Möchten Sie eines setzen, wenden Sie sich bitte an die Administration. Der Mailversand ist nicht eingerichtet.'}
+            </p>
+            {mailversand ? (
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post('/konto/passwort-link', {
+                            preserveScroll: true,
+                        });
+                    }}
+                    className="mt-3 grid gap-2"
+                >
+                    <div>
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            disabled={form.processing}
+                        >
+                            Link zum Setzen eines Passworts senden
+                        </Button>
+                    </div>
+                    <InputError message={fehler} />
+                </form>
+            ) : null}
         </Abschnitt>
     );
 }
@@ -732,23 +767,36 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
             <p className="text-sm text-muted-foreground">
                 {!ident.moeglich
                     ? 'Die Anmeldung mit EduKSX-Ident ist ausgeschaltet. Sie können die bestehende Verknüpfung lösen; danach melden Sie sich neu an.'
-                    : aktuell
-                      ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden. Ein Konto ist mit höchstens einem Konto bei EduKSX-Ident verknüpft. Nach dem Lösen enden Ihre Sitzungen über EduKSX-Ident.'
-                      : ident.rollen
-                        ? 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden Ihre Kennung bei EduKSX-Ident und der Zeitpunkt, für die Dauer einer Anmeldung zudem verschlüsselt Ihre Rollen, der Nachweis des zweiten Faktors und die Token. Dafür melden Sie sich bei EduKSX-Ident neu an.'
-                        : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
+                    : aktuell && !konto.passwort_gesetzt
+                      ? 'Sie melden sich mit EduKSX-Ident an. Ein eigenes Passwort für das Glossary hat Ihr Konto nicht.'
+                      : aktuell
+                        ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden. Ein Konto ist mit höchstens einem Konto bei EduKSX-Ident verknüpft. Nach dem Lösen enden Ihre Sitzungen über EduKSX-Ident.'
+                        : ident.rollen
+                          ? 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden Ihre Kennung bei EduKSX-Ident und der Zeitpunkt, für die Dauer einer Anmeldung zudem verschlüsselt Ihre Rollen, der Nachweis des zweiten Faktors und die Token. Dafür melden Sie sich bei EduKSX-Ident neu an.'
+                          : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
             </p>
             {ident.moeglich && ident.rollen ? (
                 <p className="mt-2 text-sm">
-                    {aktuell
-                        ? 'Ihre Rollen kommen von EduKSX-Ident und gelten nur nach einer Anmeldung dort. Rechte, die Sie vor dem Verknüpfen im Glossary hatten, ruhen.'
-                        : 'Nach dem Verknüpfen kommen Ihre Rollen nur noch von EduKSX-Ident. Rechte, die Sie heute im Glossary haben, ruhen und kommen nach dem Lösen nicht von selbst zurück.'}
+                    {aktuell && !konto.passwort_gesetzt
+                        ? 'Ihre Rollen kommen von EduKSX-Ident.'
+                        : aktuell
+                          ? 'Ihre Rollen kommen von EduKSX-Ident und gelten nur nach einer Anmeldung dort. Rechte, die Sie vor dem Verknüpfen im Glossary hatten, ruhen.'
+                          : 'Nach dem Verknüpfen kommen Ihre Rollen nur noch von EduKSX-Ident. Rechte, die Sie heute im Glossary haben, ruhen und kommen nach dem Lösen nicht von selbst zurück.'}
                 </p>
             ) : null}
             {!konto.passwort_gesetzt ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Zum Verknüpfen oder Lösen braucht Ihr Konto zuerst ein
-                    eigenes Passwort.
+                    {verknuepft
+                        ? 'Möchten Sie die Verknüpfung lösen, brauchen Sie zuerst ein eigenes Passwort, sonst könnten Sie sich nicht mehr anmelden.'
+                        : 'Zum Verknüpfen braucht Ihr Konto zuerst ein eigenes Passwort.'}{' '}
+                    Sie setzen es oben im Abschnitt{' '}
+                    <a
+                        href="#passwort"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        «Passwort»
+                    </a>
+                    .
                 </p>
             ) : (
                 ident.verknuepfungen.map((v) => (

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,8 +25,11 @@ class ResetPasswordNotification extends ResetPassword implements ShouldQueue
             'email' => $notifiable->getEmailForPasswordReset(),
         ], false));
 
+        // Konto aus einem Anmeldedienst ohne eigenes Passwort (#837)
+        $title = $notifiable instanceof User && ! $notifiable->has_password ? 'Passwort setzen' : 'Passwort zurücksetzen';
+
         return (new MailMessage)
-            ->subject('Passwort zurücksetzen – '.config('app.name'))
-            ->markdown('mail.reset-password', ['url' => $url]);
+            ->subject($title.' – '.config('app.name'))
+            ->markdown('mail.reset-password', ['url' => $url, 'title' => $title]);
     }
 }
