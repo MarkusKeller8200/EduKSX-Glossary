@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7cefc1d82bbc8ce487466d71a0141b8d",
+    "content-hash": "617e4db108efde9fadb0eeb8575dbb4c",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "dev-main",
+            "version": "v0.12.0-beta.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "9071444f5b7d921ddd36f26b82f41f28205f3c3d"
+                "reference": "a0ea15608fb610e05bae28d2c8f223bf1a590348"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/9071444f5b7d921ddd36f26b82f41f28205f3c3d",
-                "reference": "9071444f5b7d921ddd36f26b82f41f28205f3c3d",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/a0ea15608fb610e05bae28d2c8f223bf1a590348",
+                "reference": "a0ea15608fb610e05bae28d2c8f223bf1a590348",
                 "shasum": ""
             },
             "require": {
@@ -481,7 +481,6 @@
                 "ext-zip": "Excel-Dateien (.xlsx) lesen und schreiben (Spreadsheet, #96)",
                 "web-auth/webauthn-lib": "Passkeys (WebAuthn) zur Anmeldung und als zweiter Faktor, ab 5.3.18 (Auth\\Passkeys, #351)"
             },
-            "default-branch": true,
             "bin": [
                 "bin/eduksx-coverage",
                 "bin/eduksx-msi"
@@ -518,7 +517,7 @@
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
             "support": {
                 "issues": "https://github.com/MarkusKeller8200/EduKSX-Core/issues",
-                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/main"
+                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.12.0-beta.2"
             },
             "funding": [
                 {
@@ -530,7 +529,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-23T02:36:01+00:00"
+            "time": "2026-12-23T03:24:15+00:00"
         },
         {
             "name": "egulias/email-validator",
@@ -10068,17 +10067,10 @@
             "time": "2024-10-20T05:08:20+00:00"
         }
     ],
-    "aliases": [
-        {
-            "package": "eduksx/core",
-            "version": "dev-main",
-            "alias": "0.12.0",
-            "alias_normalized": "0.12.0.0"
-        }
-    ],
+    "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "eduksx/core": 20
+        "eduksx/core": 10
     },
     "prefer-stable": true,
     "prefer-lowest": false,
