@@ -12,13 +12,15 @@ use App\Organizations\OrganizationService;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentReconciliation;
+use EduKSX\Core\Federation\AccountNotice;
 use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\FederatedSessions;
+use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
-use EduKSX\Core\Federation\ProvisionsWithProfile;
+use EduKSX\Core\Federation\OffersAccount;
 use EduKSX\Core\Federation\RestsAccounts;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
@@ -32,9 +34,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Konten des Glossary für die Anmeldung über eduksx/core (#185) und für Sperren und Löschungen aus Ident (#187).
  * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
- * Zuweisung dort ({@see NewAccount}).
+ * Rolle an einer Schule, die das Glossary führt ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, ProvisionsWithProfile, RestsAccounts
+final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, OffersAccount, RestsAccounts
 {
     public function find(string $accountId): ?User
     {
@@ -85,16 +87,30 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
     {
-        if (NewAccount::possible($profile, $assignment)) {
+        if (NewAccount::possible($profile)) {
             return NewAccount::create($profile);
         }
-        // Eben noch möglich ({@see IdentLogin::complete()}) oder schon verknüpft: Eine andere Anmeldung war schneller. Zum
-        // Verknüpfen führt nur eine neue Anmeldung bei Ident (Auflage 113).
-        if (! $identity->freshFactor || IdentityLinks::accountFor($identity) !== null) {
-            throw new AccountRaced;
+        if (IdentityLinks::accountFor($identity) !== null) {
+            throw FederationFailed::because('account_not_saved');   // eine andere Anmeldung war schneller, die nächste gelingt
         }
+        // vergebene oder fehlende Adresse: IdentLinkFailure verlangt vor dem Verknüpfen eine neue Anmeldung bei Ident (Auflage 113)
+        request()->attributes->set(NewAccount::LINK, true);
 
         return null;
+    }
+
+    /** Hinweisseite vor dem Anlegen (GR6, #826); null, wenn kein Konto entstehen darf. Eine Rolle an der Schule prüft der Core. */
+    public function accountNotice(Identity $identity, ModuleAssignment $assignment): ?AccountNotice
+    {
+        return IdentRoles::enabled() && IdentOrganizations::served($identity->organizationId) !== null ? NewAccount::notice() : null;
+    }
+
+    /** Übernommene Angaben für die Seite nach dem Anlegen, aus dem Konto gelesen. */
+    public function accountProfile(Authenticatable $account): array
+    {
+        $user = self::user($account);
+
+        return ['given_name' => $user->first_name ?: null, 'family_name' => $user->last_name ?: null, 'email' => $user->email];
     }
 
     public function login(Request $request, Authenticatable $account, Identity $identity): Response
@@ -126,11 +142,10 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         }
 
         if ($user->wasRecentlyCreated) {
-            // die Kenntnisnahme der Datenschutzerklärung verlangt die Middleware beim nächsten Aufruf (#42)
+            // zuerst zeigt der Core die übernommenen Angaben, danach verlangt die Middleware die Kenntnisnahme der Datenschutzerklärung (#42)
             SecurityNotice::sendTo($user, SecurityNotice::IDENT_CREATED);
-            $invitation = $request->session()->get('status');   // Hinweis auf eine Einladung, gesetzt beim Anmelden
 
-            return redirect('/konto')->with('status', trim(NewAccount::WELCOME.' '.(is_string($invitation) ? $invitation : '')));
+            return redirect('/konto');
         }
 
         return redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');

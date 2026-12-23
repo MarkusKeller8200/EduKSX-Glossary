@@ -39,7 +39,9 @@ class LoginController extends Controller
             'ident' => IdentLogin::enabled(),
             // ruht die Verknüpfung, nennt der Core den Grund und die Stelle (Core #453, VK9); sonst gilt der allgemeine Text
             'identFehler' => $request->session()->has(Federation::FAILURE),
-            'identGrund' => $request->session()->get(Federation::FAILURE) === __('eduksx::auth.federation_link_ambiguous') ? __('eduksx::auth.federation_link_ambiguous') : null,
+            // ebenso, wenn kein neues Konto entstand (#826): Mit E-Mail und Passwort käme diese Person nicht weiter
+            'identGrund' => collect(['eduksx::auth.federation_link_ambiguous', 'eduksx::auth.federation_account_failed'])->map(fn (string $key): string => (string) __($key))
+                ->first(fn (string $text): bool => $text === $request->session()->get(Federation::FAILURE)),
         ]);
     }
 

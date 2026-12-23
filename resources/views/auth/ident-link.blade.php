@@ -53,7 +53,7 @@
         <button type="submit">Verknüpfen und anmelden</button>
     </form>
     @if(\App\Access\Sso\IdentRoles::enabled())
-        <p class="other">Noch kein Konto im Glossary? Es entsteht bei der Anmeldung von selbst, sobald Ihre Schule Ihnen in
+        <p class="other">Noch kein Konto im Glossary? Brechen Sie ab und melden Sie sich neu an. Das Glossary bietet Ihnen dann ein Konto an, sobald Ihre Schule Ihnen in
             EduKSX-Ident eine passende Rolle gegeben hat, Ihre E-Mail-Adresse dort bestätigt ist und im Glossary noch kein
             Konto mit dieser Adresse besteht. Sonst wenden Sie sich an
             Ihre Schule. Es wurde nichts gespeichert.</p>
