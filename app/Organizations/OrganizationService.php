@@ -7,6 +7,7 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
 use App\Access\RoleManager;
+use App\Access\Schema2\Manifest;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
@@ -36,6 +37,7 @@ use Carbon\CarbonImmutable;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -79,10 +81,22 @@ final class OrganizationService
 
     public function __construct(private readonly RoleManager $roles) {}
 
-    /** Mitgliedschaft eines Kontos (auch gesperrt). */
+    /**
+     * Mitgliedschaft eines Kontos (auch gesperrt). In einer Sitzung über EduKSX-Ident gilt die Organisation des Tokens (#186,
+     * R5, OA9): Ohne eigene Mitgliedschaft darin entsteht sie nur für diese Anfrage und wird nie gespeichert (GR6).
+     */
     public function membershipOf(User $user): ?OrganizationMember
     {
-        return OrganizationMember::query()->where('user_id', $user->id)->with('organization')->first();
+        $organization = IdentOrganizations::ofSession($user);
+
+        return $organization === null ? $this->ownMembershipOf($user)
+            : $this->ownMembershipOf($user, $organization) ?? OrganizationMember::fromIdent($user, $organization);
+    }
+
+    /** Eigene, gespeicherte Mitgliedschaft, unabhängig von der Sitzung. */
+    private function ownMembershipOf(User $user, ?Organization $in = null): ?OrganizationMember
+    {
+        return OrganizationMember::query()->where('user_id', $user->id)->when($in !== null, fn ($q) => $q->where('organization_id', $in?->id))->with('organization')->first();
     }
 
     /** Organisation, deren Darstellung für das Konto gilt: nur aktive Mitglieder eines aktiven Kontos. */
@@ -94,6 +108,17 @@ final class OrganizationService
         $member = $this->membershipOf($user);
 
         return $member !== null && $member->isActive() ? $member->organization : null;
+    }
+
+    /**
+     * Persönliche Darstellung nur mit eigener Mitgliedschaft: Sie braucht die Freigabe der Organisation, und dafür müsste das
+     * Glossary festhalten, wer zu ihr gehört (GR6).
+     */
+    public function personalDisplayIn(User $user): ?Organization
+    {
+        $member = $this->membershipOf($user);
+
+        return $member !== null && $member->exists ? $this->activeOrganizationOf($user) : null;
     }
 
     public function isAdmin(User $user, Organization $organization): bool
@@ -668,75 +693,22 @@ final class OrganizationService
     }
 
     /**
-     * Anmeldung mit EduKSX-Ident für diese Organisation (#186, R5, Auflage 133): Die Mitgliedschaft folgt dem Token. Eine
-     * frühere aus Ident wird abgelöst, eine eigene in einer anderen Organisation nie; eine Sperre in der Organisation bleibt.
-     *
-     * @return bool false: eine eigene Mitgliedschaft steht entgegen
+     * EduKSX-Ident meldet die Organisation als gelöscht: Bleibt niemand mit eigener Mitgliedschaft, kommt sie in den
+     * Papierkorb; sonst besteht sie ohne Zuordnung weiter. Sitzungen für sie verlieren im Core das Token und
+     * damit alle Rollen.
      */
-    public function followIdent(User $user, Organization $organization): bool
-    {
-        return DB::transaction(function () use ($user, $organization): bool {
-            $member = $this->membershipOf($user);
-            if ($member !== null && $member->organization_id === $organization->id) {
-                if (! $member->isFromIdent()) {
-                    $member->forceFill(['joined_via' => OrganizationMember::VIA_IDENT])->save();
-                }
-
-                return true;
-            }
-            if ($member !== null && ! $member->isFromIdent()) {
-                return false;
-            }
-            if ($member !== null) {
-                $this->drop($member);
-            }
-            OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $user->id,
-                'role' => OrganizationMember::MEMBER, 'status' => 'active', 'joined_via' => OrganizationMember::VIA_IDENT]);
-            OrganizationJoinRequest::query()->where('user_id', $user->id)->where('organization_id', $organization->id)->delete();
-            Audit::log(null, $user, 'organization.joined', ['organization_id' => $organization->id, 'origin' => 'ident'], 'ok', IdentLogin::LABEL);
-
-            return true;
-        });
-    }
-
-    /**
-     * EduKSX-Ident meldet, dass die Person nicht mehr zur Organisation gehört. Nur eine Mitgliedschaft aus Ident endet; das
-     * Protokoll führt der Core (`membership.removed_by_ident`).
-     */
-    public function leaveIdent(User $user, string $identId): void
-    {
-        $member = $this->membershipOf($user);
-        if ($member !== null && $member->isFromIdent() && $member->organization->platform_id === strtolower($identId)) {
-            $this->drop($member);
-        }
-    }
-
-    /**
-     * EduKSX-Ident meldet die Organisation als gelöscht: Mitgliedschaften aus Ident enden. Bleibt niemand, kommt sie in den
-     * Papierkorb; mit eigenen Mitgliedern besteht sie ohne Zuordnung weiter.
-     *
-     * @return list<User> Konten, deren Mitgliedschaft endete
-     */
-    public function removeIdent(string $identId): array
+    public function removeIdent(string $identId): void
     {
         $organization = Organization::query()->where('platform_id', strtolower($identId))->first();
         if ($organization === null) {
-            return [];
+            return;
         }
-
-        return DB::transaction(function () use ($organization): array {
-            $users = [];
-            foreach ($organization->members()->where('joined_via', OrganizationMember::VIA_IDENT)->with(['user', 'organization'])->get() as $member) {
-                $users[] = $member->user;
-                $this->drop($member);
-            }
+        DB::transaction(function () use ($organization): void {
             $organization->forceFill(['platform_id' => null])->save();
             if (! $organization->members()->exists()) {
                 Audit::log(null, null, 'organization.deleted', ['organization_id' => $organization->id], 'ok', IdentLogin::LABEL);
                 $this->dissolve($organization);
             }
-
-            return $users;
         });
     }
 
@@ -748,8 +720,8 @@ final class OrganizationService
             return;
         }
         $this->guard($user, $user, 'organization.left', function () use ($member): void {
-            if (IdentOrganizations::sessionId() !== null && IdentOrganizations::sessionId() === $member->organization->platform_id) {
-                throw new AccessDenied('Die Mitgliedschaft kommt von EduKSX-Ident und entstünde bei der nächsten Anmeldung neu. Beenden kann sie Ihre Schule.');
+            if (! $member->exists) {
+                throw new AccessDenied('Die Zugehörigkeit kommt von EduKSX-Ident. Beenden kann sie Ihre Schule.');
             }
             if ($member->isAdmin() && ! $this->otherAdminRemains($member)) {
                 $others = OrganizationMember::query()->where('organization_id', $member->organization_id)->whereKeyNot($member->id)->exists();
@@ -1031,6 +1003,12 @@ final class OrganizationService
         $member->delete();
     }
 
+    /** EduKSX-Ident führt die Organisation ab jetzt: Offene Vorschläge gehen in die Moderation, hier bestätigt sie niemand mehr. */
+    public function handOverToIdent(Organization $organization): void
+    {
+        $this->forwardProposals($organization->id, null, 'EduKSX-Ident führt die Organisation');
+    }
+
     private function forwardProposals(string $organizationId, ?string $userId, string $reason): void
     {
         $ids = Proposal::query()->where('organization_id', $organizationId)->where('status', Proposal::ORG_REVIEW)
@@ -1134,8 +1112,11 @@ final class OrganizationService
         if ($organization->isLocked()) {
             throw new AccessDenied('Die Organisation ist durch die Plattform gesperrt; Verwaltung, Einladungen und Beitritte sind nicht möglich.');
         }
-        if (! $actor->hasTwoFactor()) {
+        if (! CoreAccess::hasFactor($actor)) {
             throw new AccessDenied('Für die Verwaltung der Organisation zuerst den zweiten Faktor einrichten.');
+        }
+        if (IdentRoles::session($actor)) {
+            Gate::forUser($actor)->authorize(Manifest::ORGANIZATION_ABILITY);   // führt bei abgelaufener Bestätigung zu Ident
         }
     }
 

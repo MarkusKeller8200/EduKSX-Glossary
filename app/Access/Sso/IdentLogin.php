@@ -199,9 +199,14 @@ final class IdentLogin
     public static function complete(Request $request, Identity $identity, #[\SensitiveParameter] array $profile = [], ?ModuleAssignment $assignment = null): Response
     {
         if (IdentOrganizations::refuses($identity)) {
+            if ($request->session()->pull(self::SESSION_LINK) !== null && $request->user() !== null && ! self::session($request)) {
+                // beim Verknüpfen abgewiesen: Bei Ident ist trotzdem eine Sitzung offen, das Abmelden beendet auch sie (Auflage 123)
+                FederatedSessions::begin($request, $identity);
+                self::keepLocal($request, true);
+            }
+
             return IdentOrganizations::refuse($request);   // vor dem Anlegen, Verknüpfen und Anmelden (OA5)
         }
-        IdentOrganizations::remember($request, $assignment);
         $allowed = $request->session()->pull(self::SESSION_LINK);
         // Verknüpft wird nur nach einer neuen Anmeldung bei Ident, nie mit einer dort noch offenen Sitzung (Auflage 113)
         $user = $request->user();
@@ -223,9 +228,18 @@ final class IdentLogin
                 return redirect('/konto')->withErrors(['ident' => 'Bei EduKSX-Ident ist ein anderes Konto angemeldet. Melden Sie sich zuerst hier und dort ab.']);
             }
         }
-        $creates = NewAccount::possible($profile, $assignment);
-        if (! $identity->freshFactor && ! $creates && IdentityLinks::accountFor($identity) === null) {
-            return Federation::start($request, self::PROVIDER, freshLogin: true);
+        $linked = IdentityLinks::accountFor($identity);
+        $confirmed = NewAccount::confirmed($request, $identity);
+        if ($linked === null) {
+            if (NewAccount::possible($profile, $assignment)) {
+                if (! $confirmed) {
+                    return NewAccount::ask($request, $identity);
+                }
+            } elseif (! $identity->freshFactor) {
+                return Federation::start($request, self::PROVIDER, freshLogin: true);
+            }
+        } elseif ($assignment !== null && ($account = User::query()->find($linked)) !== null) {
+            RestingAccounts::resume($account);   // gültige Zuweisung für eine geführte Organisation oder die Plattform (GR8)
         }
 
         try {
@@ -396,9 +410,10 @@ final class IdentLogin
     /** Wartende Verknüpfung verwerfen und bei Ident abmelden; ohne wartende Verknüpfung geschieht nichts. */
     public static function abortLink(Request $request): Response
     {
-        if ($request->user() !== null || FederatedLogin::pending($request) === null) {
+        if ($request->user() !== null || (FederatedLogin::pending($request) === null && ! NewAccount::asking($request))) {
             return redirect('/anmelden');
         }
+        NewAccount::forget($request);
         $request->session()->put(Federation::SESSION_PROVIDER, self::PROVIDER);
 
         return self::logout($request);

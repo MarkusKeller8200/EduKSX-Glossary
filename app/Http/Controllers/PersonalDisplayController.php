@@ -26,9 +26,9 @@ class PersonalDisplayController extends Controller
         $user = $this->currentUser($request);
         $term = $this->term($slug, $glossary);
         // nur für aktive Mitglieder einer Organisation (#148)
-        $organization = $this->organizations->activeOrganizationOf($user);
+        $organization = $this->organizations->personalDisplayIn($user);
         if ($organization === null) {
-            throw ValidationException::withMessages(['organisation' => 'Meine Darstellung ist als Mitglied einer Organisation möglich.']);
+            throw ValidationException::withMessages(['organisation' => 'Meine Darstellung ist nur mit einer Mitgliedschaft in einer Organisation im Glossary möglich.']);
         }
         $values = DisplayInput::from($request);
 

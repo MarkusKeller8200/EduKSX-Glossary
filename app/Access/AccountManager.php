@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\IdentSessions;
+use App\Access\Sso\RestingAccounts;
 use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
@@ -67,6 +68,9 @@ final class AccountManager
         $this->authorize($actor, $target, 'account.unblocked', function () use ($target): void {
             if ($target->deletion_scheduled_at !== null) {
                 throw new AccessDenied('Das Konto ist zum Löschen vorgemerkt; zuerst wiederherstellen.');
+            }
+            if (RestingAccounts::rests($target)) {
+                throw new AccessDenied('Das Konto ruht, weil die Schule die Person in EduKSX-Ident nicht mehr führt. Nur die Person selbst kann es übernehmen oder sich neu anmelden.');
             }
         });
         $target->forceFill(['status' => 'active', 'blocked_at' => null])->save();

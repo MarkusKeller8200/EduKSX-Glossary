@@ -10,6 +10,7 @@ use App\Access\RoleManager;
 use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\RestingAccounts;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Controller;
@@ -47,6 +48,10 @@ class UserController extends Controller
         'account.created' => 'Konto angelegt',
         'account.blocked' => 'Konto gesperrt',
         'account.unblocked' => 'Konto entsperrt',
+        'account.ident_created' => 'Konto bei der ersten Anmeldung mit EduKSX-Ident angelegt',
+        'account.ident_ended' => 'EduKSX-Ident meldet: gehört nicht mehr zur Schule',
+        'account.ident_resumed' => 'Wieder mit EduKSX-Ident angemeldet',
+        'account.ident_adopted' => 'Konto aus EduKSX-Ident als eigenes übernommen',
         'mfa.enabled' => 'Zweiter Faktor eingerichtet',
         'mfa.reset' => 'Zweiter Faktor zurückgesetzt',
         'mfa.reset_requested' => 'Link zum Zurücksetzen des zweiten Faktors angefordert',
@@ -236,6 +241,8 @@ class UserController extends Controller
                 'letzte_anmeldung' => $user->last_login_on?->toDateString(),
                 'status' => $user->status,
                 'gesperrt_am' => $user->blocked_at?->toIso8601String(),
+                // Konto aus EduKSX-Ident ohne Schule (#186): ruht bis zu diesem Tag, dann löscht es der tägliche Lauf
+                'ruht_bis' => RestingAccounts::rests($user) ? RestingAccounts::until($user)?->toIso8601String() : null,
                 // zum Löschen vorgemerkt (#626): vorläufig gelöscht am, endgültig am; wiederherstellen nur Super-Admins
                 'geloescht_am' => $user->deletion_scheduled_at?->toIso8601String(),
                 'loeschen_am' => AccountManager::deletionDue($user)?->toDateString(),

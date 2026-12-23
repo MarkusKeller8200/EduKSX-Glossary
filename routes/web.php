@@ -30,6 +30,7 @@ use App\Http\Controllers\Auth\IdentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\RestingAccountController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\TwoFactorResetController;
@@ -195,6 +196,15 @@ Route::post('abmelden', [LoginController::class, 'destroy'])->middleware('auth')
 // Verknüpfen mit Ident abbrechen und dort abmelden (#185)
 Route::get('anmelden/ident/abgemeldet', [IdentController::class, 'signedOut'])->middleware('throttle:20,1,ident.signed-out')->name('ident.signed-out');
 Route::get('anmelden/ident/abbrechen', [IdentController::class, 'abort'])->middleware('throttle:20,1,ident.abort')->name('ident.abort');
+// Erste Anmeldung mit Ident: Hinweis vor dem Anlegen des Kontos (#185, GR6)
+Route::get('anmelden/ident/konto', [IdentController::class, 'newAccount'])->middleware('throttle:20,1,ident.new-account')->name('ident.new-account');
+Route::post('anmelden/ident/konto', [IdentController::class, 'confirmNewAccount'])->middleware('throttle:10,1,ident.new-account.confirm')->name('ident.new-account.confirm');
+// Ruhendes Konto aus Ident übernehmen oder löschen (#186, GR8): nur mit dem Link aus der Mitteilung
+Route::middleware(['signed', 'throttle:10,1,account.resting'])->prefix('konto-ruht/{user}/{hash}')->whereUuid('user')->group(function () {
+    Route::get('/', [RestingAccountController::class, 'show'])->name('account.resting');
+    Route::post('uebernehmen', [RestingAccountController::class, 'adopt'])->name('account.resting.adopt');
+    Route::post('loeschen', [RestingAccountController::class, 'destroy'])->name('account.resting.delete');
+});
 Route::get('anmelden/microsoft', [SsoController::class, 'redirect'])->middleware('throttle:20,1,sso.microsoft')->name('sso.microsoft');
 Route::get('anmelden/microsoft/rueckkehr', [SsoController::class, 'callback'])->middleware('throttle:20,1,sso.microsoft.callback')->name('sso.microsoft.callback');
 

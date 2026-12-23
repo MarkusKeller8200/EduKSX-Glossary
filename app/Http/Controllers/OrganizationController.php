@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessDenied;
+use App\Access\CoreAccess;
 use App\Access\Sso\IdentOrganizations;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
@@ -82,7 +83,10 @@ class OrganizationController extends Controller
             'admin' => $admin,
             // ruhender Organisations-Admin ohne weitere Mitglieder: Der Austritt löscht die Organisation (#186)
             'austritt_loescht' => $this->organizations->leavingDissolves($member),
-            'zwei_faktor' => $user->hasTwoFactor(),
+            'zwei_faktor' => CoreAccess::hasFactor($user),
+            // Zugehörigkeit nur aus dem Token von EduKSX-Ident: kein Austritt, nicht in der Liste (#186)
+            'aus_ident' => ! $member->exists,
+            'gefuehrt' => IdentOrganizations::leads($organization),
             'gegruendet' => $organization->created_at?->toDateString(),
             // RO14 SG6: Kennzeichen und Sperre durch die Plattform
             'verifiziert' => $organization->isVerified(),
@@ -108,7 +112,8 @@ class OrganizationController extends Controller
             // Einladungen nachträglich bereinigen (#461): schon Mitglied; aufgenommen wird niemand automatisch (P9 Auflage 44)
             $this->organizations->settleInvitations($organization);
         }
-        // Mitglieder aus Ident haben den Beitritt nicht selbst gewählt: Die Liste sieht dort nur der Organisations-Admin (#186)
+        // In einer Organisation, die Ident führt, sehen sich die eigenen Mitglieder nicht gegenseitig: Die Liste sieht nur der
+        // Organisations-Admin; wer sich nur über Ident anmeldet, steht nicht darin (#186)
         $own = ! $admin && IdentOrganizations::leads($organization);
         $props['mitglieder'] = $organization->members()->when($own, fn ($q) => $q->where('user_id', $user->id))->with('user')->orderByRaw("case when role = 'admin' then 0 else 1 end")->get()
             ->sortBy(fn (OrganizationMember $m): string => mb_strtolower($m->user->name))->values()

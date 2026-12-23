@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentOrganizations;
+use App\Glossary\GlossaryService;
+use App\Glossary\PublicGlossary;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\OrganizationTermOverride;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Organizations\OrganizationService;
@@ -48,63 +52,100 @@ final class IdentOrganisationenTest extends TestCase
         return $user;
     }
 
-    /** @return array{string, string}|null Organisation und Herkunft */
-    private function membership(User $user): ?array
+    /** Welche Organisation gilt in dieser Sitzung? Und: Im Bestand steht nichts davon (GR6). */
+    private function assertSession(?string $name, int $stored = 0): void
     {
-        $member = OrganizationMember::query()->where('user_id', $user->id)->first();
-
-        return $member === null ? null : [$member->organization_id, (string) $member->joined_via];
+        $this->freshRequest();
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('identOrganisation', $name)
+            ->where('organisation', fn (mixed $o): bool => ($o['name'] ?? null) === $name));
+        $this->assertSame($stored, OrganizationMember::query()->count());
     }
 
-    public function test_mitgliedschaft_folgt_dem_token(): void
+    public function test_zugehoerigkeit_folgt_dem_token(): void
     {
         $school = $this->school($this->ident->organization);
+        $glossary = app(GlossaryService::class);
+        $term = $glossary->publish($glossary->save(null, ['official_abbreviation' => 'SL', 'official_name' => 'Schulleitung', 'short_description' => 'Leitet die Schule'], null, true), null);
+        OrganizationTermOverride::query()->forceCreate(['organization_id' => $school->id, 'term_id' => $term->id, 'name_override' => 'Name der Schule']);
         $user = $this->linked();
         $this->roles();
         $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
-        $this->assertSame([$school->id, 'ident'], $this->membership($user));
-        $this->freshRequest();
-        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('identOrganisation', 'Schule Beispiel'));   // OA9
+        $this->assertSession('Schule Beispiel');
+        $this->assertSame('Name der Schule', app(PublicGlossary::class)->find($term->slug, $user)['bezeichnung'] ?? null);
+        $this->post('/organisation/austreten')->assertSessionHasErrors('organisation');
+        $this->post('/organisation', ['name' => 'Eigene Gruppe'])->assertSessionHasErrors('name');
+        $this->put('/begriffe/'.$term->slug.'/meine-darstellung', ['name' => 'X'])->assertSessionHasErrors('organisation');
 
-        // Wechsel nur über eine neue Anmeldung (OA6); die frühere Mitgliedschaft aus Ident wird abgelöst
+        // Wechsel nur über eine neue Anmeldung (OA6)
         $this->post('/abmelden');
-        $other = $this->school(self::OTHER, 'Schule Zwei');
+        $this->school(self::OTHER, 'Schule Zwei');
         $this->synced(self::OTHER);
         $this->ident->organization = self::OTHER;
         $this->roles();
         $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
-        $this->assertSame([$other->id, 'ident'], $this->membership($user));
+        $this->assertSession('Schule Zwei');
 
-        // ein Token ohne Organisation entfernt nichts
         $this->post('/abmelden');
         $this->ident->roles = null;
         $this->platformRoles('moderator');
         $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
-        $this->assertSame([$other->id, 'ident'], $this->membership($user));
         $this->freshRequest();
-        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('identOrganisation', null));
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('identOrganisation', null)->where('organisation', null));
     }
 
-    public function test_eigene_mitgliedschaft_wird_nie_still_ersetzt(): void
+    /** OA6: Nennt das erneuerte Token eine andere Organisation, endet die Sitzung. */
+    public function test_andere_organisation_beim_erneuern_beendet_die_sitzung(): void
+    {
+        $this->school($this->ident->organization);
+        $this->school(self::OTHER, 'Schule Zwei');
+        $this->linked();
+        $this->roles();
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->ident->organization = self::OTHER;
+        $this->roles();
+        $this->travel(6)->minutes();
+        $this->synced(self::OTHER);
+        $this->synced('00000000-0000-4000-8000-000000000001');
+        $this->freshRequest();
+        $this->get('/konto')->assertRedirect('/anmelden');
+        $this->assertGuest();
+    }
+
+    /** Eine eigene Mitgliedschaft bleibt, wie sie ist; in der Sitzung gilt die Schule. Eine Sperre in derselben Organisation wirkt. */
+    public function test_eigene_mitgliedschaft_bleibt(): void
     {
         $school = $this->school($this->ident->organization);
         $own = $this->school(null, 'Eigene Gruppe');
         $user = $this->linked();
-        $own->members()->create(['user_id' => $user->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'invitation']);
+        $member = $own->members()->create(['user_id' => $user->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'invitation']);
         $this->roles();
-        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/')->assertSessionHas('status');
-        $this->assertSame([$own->id, 'invitation'], $this->membership($user));
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->assertSession('Schule Beispiel', 1);
+        $this->assertSame([$own->id, 'invitation'], [$member->fresh()->organization_id, $member->fresh()->joined_via]);
 
-        app(OrganizationService::class)->leave($user);
-        $this->post('/abmelden');
-        $this->viaIdent('/anmelden/extern/ident');
-        $this->assertSame([$school->id, 'ident'], $this->membership($user));
+        $member->forceFill(['organization_id' => $school->id, 'status' => 'blocked'])->save();
+        $this->freshRequest();
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.gesperrt', true));
+        $this->assertNull(app(OrganizationService::class)->activeOrganizationOf($user));
+    }
+
+    /** Auflage 123: beim Verknüpfen abgewiesen, die Sitzung bleibt lokal; das Abmelden beendet auch die bei Ident. */
+    public function test_abgewiesenes_verknuepfen(): void
+    {
+        $user = $this->person();
+        $this->roles();
+        $this->actingAs($user);
+        $start = $this->post('/konto/anmeldedienste/ident', ['password' => 'ein-langes-Test-Passwort-1']);
+        $this->get($this->ident->authorize((string) $start->headers->get('Location')))->assertRedirect('/konto')->assertSessionHasErrors(['ident' => IdentOrganizations::REFUSED]);
+        $this->assertSame(0, DB::table('identity_links')->count());
+        $this->assertFalse(IdentLogin::session(request()));
+        $this->assertTrue(IdentLogin::signsOut(request()));
     }
 
     /** OA5, OA8: nicht zugeordnet oder gesperrt, mit und ohne Konto: dieselbe Antwort, nichts entsteht, keine Organisation im Protokoll. */
     public function test_fremde_oder_gesperrte_organisation_wird_abgewiesen(): void
     {
-        $user = $this->linked();
+        $this->linked();
         $this->roles();
         $this->ident->extraClaims = ['email' => 'neu@schule.example', 'email_verified' => true, 'given_name' => 'Mia', 'family_name' => 'Muster'];
         $refused = function (): void {
@@ -120,7 +161,6 @@ final class IdentOrganisationenTest extends TestCase
         $this->flushSession();
         $refused();
         $this->assertSame(1, User::query()->count());
-        $this->assertNull($this->membership($user));
 
         $events = $this->securityEvents('login.failed');
         $this->assertCount(3, $events);
@@ -148,61 +188,65 @@ final class IdentOrganisationenTest extends TestCase
     {
         $school = $this->school($this->ident->organization);
         $colleague = $this->person('noe@schule.example');
-        $school->members()->create(['user_id' => $colleague->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'ident']);
+        $member = $school->members()->create(['user_id' => $colleague->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'invitation']);
         $user = $this->linked();
         ManifestReleases::baseline($this->ident->organization, 'GS-2026-1');
 
-        // Lehrperson: sieht in der Schule nur sich selbst, Vorschläge gehen direkt in die Moderation
+        // Lehrperson: sieht niemanden; Vorschläge gehen direkt in die Moderation und nennen die Schule nicht
         $this->roles();
         $this->viaIdent('/anmelden/extern/ident');
         $this->freshRequest();
-        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.admin', false)->has('mitglieder', 1)->where('mitglieder.0.ich', true));
-        $this->assertSame('submitted', app(ProposalService::class)->submit(null, ['official_abbreviation' => 'XY', 'official_name' => 'Beispiel'], 'Test', $user->fresh())->status);
-        $this->assertSame(0, Proposal::query()->where('status', Proposal::ORG_REVIEW)->count());
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.admin', false)->has('mitglieder', 0));
+        $proposal = app(ProposalService::class)->submit(null, ['official_abbreviation' => 'XY', 'official_name' => 'Beispiel'], 'Test', $user->fresh());
+        $this->assertSame(['submitted', null], [$proposal->status, $proposal->organization_id]);
+        $this->delete('/organisation/mitglieder/'.$member->id)->assertSessionHasErrors('organisation');
         $this->post('/abmelden');
 
+        // nur Servicekonten: verwaltet die Organisation nicht
         $this->roles('org_service_manager', 'org_admin');
         $this->viaIdent('/anmelden/extern/ident');
         $this->freshRequest();
-        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.admin', true)->has('mitglieder', 2));
-        $member = $school->members()->where('user_id', $colleague->id)->firstOrFail();
-        $this->post('/organisation/mitglieder/'.$member->id.'/admin', ['admin' => true]);
-        $this->assertSame('member', $member->fresh()->role);   // MX9: Aufgaben vergibt dort nur Ident
-        $this->delete('/organisation');
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.admin', false));
+        $this->post('/abmelden');
+
+        // Organisations-Admin mit dem zweiten Faktor von Ident, ohne eigenen im Glossary
+        $this->roles('org_manager', 'org_admin');
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->freshRequest();
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.admin', true)->where('organisation.zwei_faktor', true)->has('mitglieder', 1));
+        $this->put('/organisation/mitglieder/'.$member->id.'/rolle', ['admin' => true])->assertSessionHasErrors(['organisation' => 'Diese Organisation führt EduKSX-Ident. Organisations-Admins ernennt die Schule dort.']);
+        $this->assertSame('member', $member->fresh()->role);   // MX9
+        $this->post('/organisation/loeschen')->assertSessionHasErrors('organisation');
         $this->assertNotNull(Organization::query()->find($school->id));
-    }
+        $this->post('/organisation/mitglieder/'.$member->id.'/sperren')->assertSessionHasNoErrors();
+        $this->assertSame('blocked', $member->fresh()->status);
 
-    public function test_entzug_in_ident(): void
-    {
-        config(['session.driver' => 'database']);
-        $school = $this->school($this->ident->organization);
-        $user = $this->linked();
-        $member = $school->members()->create(['user_id' => $user->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'ident']);
-        DB::table('sessions')->insert(['id' => 's1', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
-        $data = ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001', 'role' => 'member', 'organization_id' => $this->ident->organization];
-
-        $this->postPlatformEvent('ident.membership.removed', ['organization_id' => self::OTHER] + $data)->assertNoContent();
+        // Bestätigung bei Ident zu alt: zuerst dorthin, nichts ändert sich
+        $this->ident->authTime = time() - 7200;
+        $this->travel(2)->hours();
+        $this->freshRequest();
+        $this->delete('/organisation/mitglieder/'.$member->id);
         $this->assertNotNull($member->fresh());
-        $this->postPlatformEvent('ident.membership.removed', $data)->assertNoContent();
-        $this->postPlatformEvent('ident.membership.removed', $data)->assertNoContent();
-        $this->assertNull($member->fresh());
-        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
-        $this->assertSame('active', $user->fresh()->status);
+        $this->travelBack();
+        $this->ident->authTime = null;
+        $this->post('/abmelden');
 
-        // eine eigene Mitgliedschaft rührt die Meldung nicht an
-        $own = $school->members()->create(['user_id' => $user->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'invitation']);
-        $this->postPlatformEvent('ident.membership.removed', $data)->assertNoContent();
-        $this->assertNotNull($own->fresh());
+        // ohne belegten zweiten Faktor keine Verwaltung
+        $this->ident->mfa = false;
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->freshRequest();
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('organisation.admin', false));
     }
 
     public function test_organisation_in_ident_geloescht(): void
     {
         $school = $this->school($this->ident->organization);
         $mixed = $this->school(self::OTHER, 'Schule Zwei');
-        $user = $this->person();
         $own = $this->person('noe@schule.example');
-        $school->members()->create(['user_id' => $user->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'ident']);
-        $mixed->members()->create(['user_id' => $own->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'invitation']);
+        $member = $mixed->members()->create(['user_id' => $own->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'invitation']);
+        $this->linked();
+        $this->roles();
+        $this->viaIdent('/anmelden/extern/ident');
 
         foreach ([$this->ident->organization, self::OTHER] as $id) {
             $this->postPlatformEvent('ident.organization.deleted', ['organization_id' => $id])->assertNoContent();
@@ -210,8 +254,10 @@ final class IdentOrganisationenTest extends TestCase
         $this->assertNull(Organization::query()->find($school->id));
         $this->assertNotNull(Organization::withTrashed()->find($school->id));
         $this->assertNull($mixed->fresh()->platform_id);
-        $this->assertSame([$mixed->id, 'invitation'], $this->membership($own));
-        $this->assertNotNull($user->fresh());
+        $this->assertNotNull($member->fresh());
+        // der Core verwirft das Token: keine Rollen und keine Schule mehr
+        $this->freshRequest();
+        $this->get('/organisation')->assertInertia(fn (Assert $p) => $p->where('identOrganisation', null)->where('organisation', null));
     }
 
     /** MX9, MX19: Zuerst nennt der Befehl die Konten ohne Weg über Ident, dann verlangt er deren Anzahl. */
@@ -220,19 +266,25 @@ final class IdentOrganisationenTest extends TestCase
         $admin = $this->person('ina@schule.example', true);
         $organization = $this->organization($admin);
         $arguments = ['art' => 'organisation', 'glossary_id' => $organization->id, 'platform_id' => $this->ident->organization];
+        $member = $this->person('noe@schule.example');
+        $organization->members()->create(['user_id' => $member->id, 'role' => 'member', 'status' => 'active', 'joined_via' => 'invitation']);
+        $proposal = app(ProposalService::class)->submit(null, ['official_abbreviation' => 'XY', 'official_name' => 'Beispiel'], 'Test', $member);
+        $this->assertSame(Proposal::ORG_REVIEW, $proposal->status);
         $this->artisan('glossary:plattform-id', $arguments)->expectsOutputToContain('--bestaetigt=1')->assertFailed();
         $this->artisan('glossary:plattform-id', $arguments + ['--bestaetigt' => '2'])->assertFailed();
         $this->assertNull($organization->fresh()->platform_id);
 
         $this->artisan('glossary:plattform-id', $arguments + ['--bestaetigt' => '1'])->assertSuccessful();
         $this->assertSame($this->ident->organization, $organization->fresh()->platform_id);
-        $this->assertTrue($organization->members()->firstOrFail()->isDormantAdmin());
+        $this->assertTrue($organization->members()->where('role', 'admin')->firstOrFail()->isDormantAdmin());
+        $this->assertSame('submitted', $proposal->fresh()->status);   // hier bestätigt ihn niemand mehr
+        $this->artisan('glossary:plattform-id', ['platform_id' => self::OTHER] + $arguments)->assertFailed();   // zuerst aufheben
         $event = $this->securityEvents('organization.ident_assigned')[0];
         $this->assertSame(1, $event->details['count']);
         $this->assertStringNotContainsString('schule.example', (string) json_encode($event));
 
         $this->artisan('glossary:plattform-id', ['art' => 'organisation', 'glossary_id' => $organization->id, '--entfernen' => true])->assertSuccessful();
         $this->assertNull($organization->fresh()->platform_id);
-        $this->assertTrue($organization->members()->firstOrFail()->isDormantAdmin());   // Ruhendes ruht weiter (MX6)
+        $this->assertTrue($organization->members()->where('role', 'admin')->firstOrFail()->isDormantAdmin());   // Ruhendes ruht weiter (MX6)
     }
 }

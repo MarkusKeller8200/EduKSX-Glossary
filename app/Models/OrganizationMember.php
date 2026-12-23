@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $user_id
  * @property string $role admin, member
  * @property string $status active, blocked
- * @property string|null $joined_via invitation, registration, domain, founded, admin (#462), ident (#186)
+ * @property string|null $joined_via invitation, registration, domain, founded, admin (#462)
  * @property CarbonImmutable|null $notice_shown_at
  * @property CarbonImmutable|null $admin_dormant_at Organisations-Admin ruht seit dem Verknüpfen mit Ident (#186)
  * @property bool $is_role_granted globale Rolle «Organisations-Admin» durch die Organisation vergeben
@@ -31,9 +31,6 @@ class OrganizationMember extends Model
     public const ADMIN = 'admin';
 
     public const MEMBER = 'member';
-
-    /** Herkunft: aus einer Anmeldung mit EduKSX-Ident (#186) */
-    public const VIA_IDENT = 'ident';
 
     /** @var list<string> */
     protected $fillable = ['organization_id', 'user_id', 'role', 'status', 'is_role_granted', 'joined_via'];
@@ -58,10 +55,12 @@ class OrganizationMember extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Stammt die Mitgliedschaft aus EduKSX-Ident? Dann endet sie auch mit einer Meldung von dort. */
-    public function isFromIdent(): bool
+    /** Zugehörigkeit aus dem Token von EduKSX-Ident (#186): gilt für die laufende Anfrage und wird nie gespeichert. */
+    public static function fromIdent(User $user, Organization $organization): self
     {
-        return $this->joined_via === self::VIA_IDENT;
+        $member = new self(['organization_id' => $organization->id, 'user_id' => $user->id, 'role' => self::MEMBER, 'status' => 'active']);
+
+        return $member->setRelation('organization', $organization)->setRelation('user', $user);
     }
 
     public function isAdmin(): bool

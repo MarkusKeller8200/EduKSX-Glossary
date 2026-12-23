@@ -29,14 +29,15 @@ final class IdentNeuesKontoTest extends TestCase
         config(['glossary.registration_open' => false]);
         $this->ident->extraClaims = self::PROFILE;
         $this->platformRoles('moderator');
-        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/konto');
+        $this->firstViaIdent()->assertRedirect('/konto');
 
         $user = User::query()->where('email', 'neu@schule.example')->firstOrFail();
         $this->assertSame(['Mia', 'Muster', false], [$user->first_name, $user->last_name, $user->has_password]);
         $this->assertNotNull($user->email_verified_at);
         $this->assertAuthenticatedAs($user);
         $this->assertSame(1, DB::table(Federation::TABLE)->where('account_id', $user->id)->count());
-        $this->assertCount(1, $this->securityEvents('identity.linked'));   // die Registrierung selbst steht beim Konto, nicht im Protokoll
+        $this->assertCount(1, $this->securityEvents('identity.linked'));
+        $this->assertSame(['provider' => 'ident', 'trigger' => 'system'], (array) $this->securityEvents('account.ident_created')[0]->details);   // GR9: ohne Namen
         $this->freshRequest();
         $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('auth.can.moderate', true));
 
@@ -46,6 +47,30 @@ final class IdentNeuesKontoTest extends TestCase
         $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
         $this->assertSame(1, User::query()->count());
         $this->assertSame(['Mia', 'neu@schule.example'], [$user->fresh()->first_name, $user->fresh()->email]);
+    }
+
+    /** GR6: Vor dem Hinweis und nach dem Abbrechen ist nichts gespeichert; die Bestätigung gilt nur für dieselbe Person. */
+    public function test_hinweis_vor_dem_anlegen(): void
+    {
+        $this->ident->extraClaims = self::PROFILE;
+        $this->platformRoles('moderator');
+        $this->get(route('ident.new-account'))->assertRedirect('/anmelden');
+        $this->post(route('ident.new-account.confirm'))->assertRedirect('/anmelden');
+
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('ident.new-account'));
+        $this->assertStringNotContainsStringIgnoringCase('neu@schule.example', (string) json_encode(session()->all()));
+        $this->get(route('ident.new-account'))->assertOk()->assertSee('Noch ist nichts gespeichert')->assertDontSee('Mia');
+        $this->get(route('ident.abort'));
+        $this->get(route('ident.new-account'))->assertRedirect('/anmelden');
+        $this->assertSame(0, User::query()->count());
+
+        // auf einem geteilten Gerät meldet sich inzwischen jemand anderes bei Ident an: Für sie erscheint der Hinweis neu
+        $this->flushSession();
+        $this->viaIdent('/anmelden/extern/ident');
+        $location = (string) $this->post(route('ident.new-account.confirm'))->headers->get('Location');
+        $this->ident->subject = 'fake-sub-0002';
+        $this->get($this->ident->authorize($location))->assertRedirect(route('ident.new-account'));
+        $this->assertSame(0, User::query()->count());
     }
 
     /** Auflage 134: ohne Zuweisung, bei vergebener und bei unbestätigter Adresse dieselbe Antwort, und nichts entsteht. */
@@ -84,7 +109,7 @@ final class IdentNeuesKontoTest extends TestCase
         $this->ident->roles['glossary'] = [['role' => 'member', 'scopes' => ['organization' => $this->ident->organization], 'inherited' => false,
             'assignment' => (string) Str::uuid7(), 'source_role' => 'pedagogy.teacher', 'valid_until' => now('UTC')->addMonths(3)->format('Y-m-d\TH:i:s\Z')]];
         $this->organization($this->person('noe@schule.example'), $this->ident->organization);
-        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/konto');
+        $this->firstViaIdent()->assertRedirect('/konto');
         $user = User::query()->where('email', 'neu@schule.example')->firstOrFail();
         $this->freshRequest();
         $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('auth.can.propose', true)->missing('auth.can.moderate')->missing('auth.can.service-tokens'));
@@ -98,7 +123,7 @@ final class IdentNeuesKontoTest extends TestCase
         Mail::fake();
         $this->ident->extraClaims = ['given_name' => str_repeat('ä', 100), 'family_name' => ''] + self::PROFILE;
         $this->platformRoles('moderator');
-        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/konto');
+        $this->firstViaIdent()->assertRedirect('/konto');
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_CREATED && $m->hasTo('neu@schule.example'));
         $this->assertSame([str_repeat('ä', 80), ''], [User::query()->firstOrFail()->first_name, User::query()->firstOrFail()->last_name]);
 
@@ -112,6 +137,8 @@ final class IdentNeuesKontoTest extends TestCase
     {
         $this->ident->extraClaims = self::PROFILE;
         $this->platformRoles('moderator');
+        $this->viaIdent('/anmelden/extern/ident');
+        $location = (string) $this->post(route('ident.new-account.confirm'))->headers->get('Location');
         $done = false;
         Event::listen(TransactionBeginning::class, function () use (&$done): void {
             if (! $done) {
@@ -119,7 +146,7 @@ final class IdentNeuesKontoTest extends TestCase
                 $this->person('neu@schule.example');
             }
         });
-        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/anmelden')->assertSessionHasErrors('email');
+        $this->get($this->ident->authorize($location))->assertRedirect('/anmelden')->assertSessionHasErrors('email');
         $this->assertTrue($done);
         $this->assertGuest();
         $this->assertSame(0, DB::table(Federation::TABLE)->count());
@@ -130,7 +157,7 @@ final class IdentNeuesKontoTest extends TestCase
     {
         $this->ident->extraClaims = self::PROFILE;
         $this->platformRoles('moderator');
-        $this->viaIdent('/anmelden/extern/ident');
+        $this->firstViaIdent();
         $user = User::query()->firstOrFail();
         $this->assertSame('neu@schule.example', app(PersonalData::class)->export($user)['tables']['users']['rows'][0]['email']);
 
@@ -154,7 +181,7 @@ final class IdentNeuesKontoTest extends TestCase
         // weiterhin zugewiesen: Die nächste Anmeldung legt ein neues, leeres Konto an
         $this->flushSession();
         $this->app['auth']->forgetGuards();
-        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/konto');
+        $this->firstViaIdent()->assertRedirect('/konto');
         $this->assertNotSame($user->id, User::query()->firstOrFail()->id);
     }
 

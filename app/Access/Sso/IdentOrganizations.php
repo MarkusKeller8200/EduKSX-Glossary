@@ -2,15 +2,14 @@
 
 namespace App\Access\Sso;
 
+use App\Access\Schema2\Manifest;
 use App\Models\Organization;
 use App\Models\User;
-use App\Organizations\OrganizationService;
 use EduKSX\Core\Access\AccessGates;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\RoleClaim;
 use EduKSX\Core\Federation\FederationAudit;
 use EduKSX\Core\Federation\Identity;
-use EduKSX\Core\Federation\ModuleAssignment;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -24,8 +23,8 @@ final class IdentOrganizations
     /** Einheitliche Meldung (OA8): nennt keine Organisation und keinen Grund. */
     public const REFUSED = 'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Prüfen Sie in EduKSX-Ident, welche Schule für das Glossary gewählt ist, oder wenden Sie sich an Ihre Schule.';
 
-    /** Attribut der laufenden Anfrage, nie in der Sitzung */
-    private const ASSIGNED = 'glossary.ident.organization';
+    /** Attribut der laufenden Anfrage: gefundene Organisation, damit nicht jede Prüfung neu liest */
+    private const SERVED = 'glossary.ident.served';
 
     /** Führt EduKSX-Ident diese Organisation? Dann vergibt nur Ident Aufgaben darin (MX9). */
     public static function leads(Organization $organization): bool
@@ -36,7 +35,18 @@ final class IdentOrganizations
     /** Organisation des Glossary zur Kennung aus Ident; null, wenn keine zugeordnet oder sie gesperrt ist (MX13). */
     public static function served(?string $identId): ?Organization
     {
-        return $identId === null ? null : Organization::query()->where('platform_id', strtolower($identId))->whereNull('locked_at')->first();
+        if ($identId === null) {
+            return null;
+        }
+        $id = strtolower($identId);
+        $known = request()->attributes->get(self::SERVED);
+        if (is_array($known) && array_key_exists($id, $known)) {
+            return $known[$id];
+        }
+        $organization = Organization::query()->where('platform_id', $id)->whereNull('locked_at')->first();
+        request()->attributes->set(self::SERVED, [$id => $organization]);
+
+        return $organization;
     }
 
     /** Nennt das Token eine Organisation, die das Glossary nicht führt (OA5)? Ohne Organisation (Plattformrollen): nein. */
@@ -61,10 +71,10 @@ final class IdentOrganizations
         return $claim instanceof RoleClaim && $claim->source === AccessState::IDENT ? strtolower($claim->organizationId) : null;
     }
 
-    /** Name der Organisation, für die diese Sitzung gilt (OA9). */
-    public static function sessionName(User $user, Request $request): ?string
+    /** Organisation, für die diese Sitzung gilt (OA9), nur für das angemeldete Konto selbst. */
+    public static function ofSession(User $user): ?Organization
     {
-        return IdentRoles::session($user) ? self::served(self::sessionId($request))?->name : null;
+        return IdentRoles::session($user) ? self::served(self::sessionId()) : null;
     }
 
     /**
@@ -74,30 +84,6 @@ final class IdentOrganizations
     public static function administers(User $user, Organization $organization): bool
     {
         return $organization->platform_id !== null && IdentRoles::session($user) && IdentRoles::factorProven()
-            && self::sessionId() === strtolower($organization->platform_id) && AccessGates::shows('org_service_accounts.manage');
-    }
-
-    /** Nur mit einer Rolle in der Organisation entsteht eine Mitgliedschaft; die blosse Zugehörigkeit in Ident genügt nicht. */
-    public static function remember(Request $request, ?ModuleAssignment $assignment): void
-    {
-        $request->attributes->set(self::ASSIGNED, $assignment?->organizationId);
-    }
-
-    public static function assigned(Request $request): ?string
-    {
-        $id = $request->attributes->get(self::ASSIGNED);
-
-        return is_string($id) ? $id : null;
-    }
-
-    /** Mitgliedschaft nach der Anmeldung nachführen; Hinweis, wenn eine eigene Mitgliedschaft im Glossary dem entgegensteht. */
-    public static function follow(User $user, ?string $identId): ?string
-    {
-        $organization = IdentRoles::enabled() ? self::served($identId) : null;   // ohne Organisation im Token bleibt alles (Auflage 133)
-        if ($organization === null || app(OrganizationService::class)->followIdent($user, $organization)) {
-            return null;
-        }
-
-        return 'Sie gehören im Glossary noch zu einer anderen Organisation. Damit die Darstellung und die Rollen Ihrer Schule gelten, treten Sie dort unter «Meine Organisation» aus und melden sich neu mit EduKSX-Ident an.';
+            && self::sessionId() === strtolower($organization->platform_id) && AccessGates::shows(Manifest::ORGANIZATION_ABILITY);
     }
 }

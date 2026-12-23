@@ -25,10 +25,11 @@ final class ResolveIdentRoles
         if (! $user instanceof User || ! IdentRoles::enabled()) {
             return $next($request);
         }
+        $status = $request->isMethod('GET') ? 302 : 303;   // nach PUT, PATCH, DELETE folgt der Browser sonst mit derselben Methode
         IdentClaims::resolve($request);
         if (! Auth::check()) {
             // Der Core hat die Sitzung beendet (anderes Konto oder andere Organisation im neuen Token)
-            return redirect('/anmelden')->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident ist nicht mehr gültig. Bitte neu anmelden.']);
+            return redirect('/anmelden', $status)->withErrors(['email' => 'Die Anmeldung mit EduKSX-Ident ist nicht mehr gültig. Bitte neu anmelden.']);
         }
         $organization = IdentOrganizations::sessionId($request);
         if ($organization !== null && IdentOrganizations::served($organization) === null) {
@@ -38,7 +39,7 @@ final class ResolveIdentRoles
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect('/anmelden')->withErrors(['email' => IdentOrganizations::REFUSED]);
+            return redirect('/anmelden', $status)->withErrors(['email' => IdentOrganizations::REFUSED]);
         }
         if (IdentRoles::session()) {
             $at = IdentRoles::secondFactorAt();

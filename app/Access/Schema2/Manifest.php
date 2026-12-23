@@ -78,6 +78,7 @@ final class Manifest
         'user_manager' => ['users.manage'],
         'service_manager' => ['service_accounts.manage'],
         'org_service_manager' => ['org_service_accounts.manage'],
+        'org_manager' => [self::ORGANIZATION_ABILITY],
         'proposal_service' => ['proposals.create'],   // nur Servicekonten (GK5, FP8: Vergabe nach E41)
         // Betriebsrolle der Plattform (`eduksx.access_platform.operator_role`, #682 S2): nur von Hand nach E41, nie
         // übernommen (R8). Ihr Recht steht stellvertretend für «Allgemeine Einstellungen» und «System und Sicherheit»
@@ -111,6 +112,12 @@ final class Manifest
     /** Bisherige Rolle, deren Recht 12 nur in der eigenen Organisation gilt (Plan U3). */
     public const ORGANIZATION_ROLE = 'org-admin';
 
+    /**
+     * Recht, die eigene Organisation im Glossary zu verwalten (#186): nur für Organisationen, die EduKSX-Ident führt. In allen
+     * anderen steht die Aufgabe in der Mitgliedschaft.
+     */
+    public const ORGANIZATION_ABILITY = 'organizations.manage';
+
     /** Funktionsrolle des Katalogs, über die `org_service_manager` in der Organisation zugewiesen wird. */
     public const ORGANIZATION_FUNCTION_ROLE = 'org_admin';
 
@@ -142,18 +149,13 @@ final class Manifest
                 'settings.update' => self::platform('Allgemeine Einstellungen', 'technical', 'admin', protection: 'system'),
                 'system.manage' => self::platform('System und Sicherheit', 'technical', 'admin', ['person', 'service'], 'system'),
                 self::OPERATOR_ABILITY => self::platform('Plattformbetrieb: Einstellungen, System und Sicherheit', 'technical', 'admin'),
-                'org_service_accounts.manage' => [
-                    'context' => 'organization', 'label' => 'Servicekonten der Organisation verwalten',
-                    'category' => 'technical', 'protection' => 'privileged', 'actors' => ['person'],
-                    'scope_types' => ['organization'], 'scope_action' => 'admin',
-                    'inheritable' => false, 'delegable' => false, 'sensitive' => false, 'approval' => false,
-                    'step_up' => true, 'expiry_required' => false, 'audit' => true,
-                ],
+                self::ORGANIZATION_ABILITY => self::organization('Organisation verwalten (Mitglieder, Darstellung)', 'access'),
+                'org_service_accounts.manage' => self::organization('Servicekonten der Organisation verwalten', 'technical'),
             ],
             'roles' => $member ? self::ROLES + [self::MEMBER_ROLE => []] : self::ROLES,
             'functional_platform_roles' => self::PROFESSIONAL_PLATFORM_ROLES,
             // Organisations-Admin des Katalogs (Plan U3); Plattformrollen stehen hier nie (R45)
-            'function_roles' => ['org_admin' => ['org_service_manager'], ...($member ? self::memberRoles() : [])],
+            'function_roles' => ['org_admin' => ['org_service_manager', 'org_manager'], ...($member ? self::memberRoles() : [])],
         ];
     }
 
@@ -249,6 +251,21 @@ final class Manifest
         }
 
         return $out;
+    }
+
+    /**
+     * Recht in der eigenen Organisation: privilegiert, mit Step-up.
+     *
+     * @return array<string, mixed>
+     */
+    private static function organization(string $label, string $category): array
+    {
+        return [
+            'context' => 'organization', 'label' => $label, 'category' => $category, 'protection' => 'privileged',
+            'actors' => ['person'], 'scope_types' => ['organization'], 'scope_action' => 'admin',
+            'inheritable' => false, 'delegable' => false, 'sensitive' => false, 'approval' => false,
+            'step_up' => true, 'expiry_required' => false, 'audit' => true,
+        ];
     }
 
     /**

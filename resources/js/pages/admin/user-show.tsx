@@ -22,6 +22,8 @@ type Benutzer = {
     letzte_anmeldung: string | null;
     status: string;
     gesperrt_am: string | null;
+    /** Konto aus EduKSX-Ident ohne Schule (#186) */
+    ruht_bis: string | null;
     /** zum Löschen vorgemerkt (#626) */
     geloescht_am: string | null;
     loeschen_am: string | null;
@@ -162,6 +164,10 @@ export default function UserShow({
                                       ).toLocaleDateString('de-CH')
                                     : '–'}
                             </Badge>
+                        ) : b.ruht_bis ? (
+                            <Badge variant="secondary">
+                                ruht, gelöscht am {datum(b.ruht_bis)}
+                            </Badge>
                         ) : b.status === 'blocked' ? (
                             <Badge variant="secondary">
                                 gesperrt seit {datum(b.gesperrt_am)}
@@ -200,7 +206,7 @@ export default function UserShow({
                     </div>
                 ) : (
                     <div className="flex flex-wrap gap-2">
-                        {b.status === 'blocked' ? (
+                        {b.ruht_bis ? null : b.status === 'blocked' ? (
                             <Button
                                 variant="outline"
                                 disabled={sending}

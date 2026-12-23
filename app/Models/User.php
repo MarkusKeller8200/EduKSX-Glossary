@@ -57,6 +57,8 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $two_factor_last_step
  * @property string $status active, blocked, pending (Registrierung noch nicht bestätigt)
  * @property CarbonImmutable|null $blocked_at
+ * @property bool $is_from_ident Konto aus der ersten Anmeldung über EduKSX-Ident (#185)
+ * @property CarbonImmutable|null $ident_ended_at Ident meldet: gehört nicht mehr zur Schule (#186)
  * @property CarbonImmutable|null $deletion_scheduled_at zum Löschen vorgemerkt (#626)
  * @property string|null $deletion_scheduled_by_id
  * @property CarbonImmutable|null $organization_founding_blocked_until Sperrfrist für eine neue Gründung (RO14 SG2,
@@ -81,7 +83,7 @@ class User extends Authenticatable
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'active', 'has_password' => true, 'has_news_opt_in' => false, 'is_processing_restricted' => false, 'is_unified_municipality' => false];
+    protected $attributes = ['status' => 'active', 'has_password' => true, 'has_news_opt_in' => false, 'is_processing_restricted' => false, 'is_from_ident' => false, 'is_unified_municipality' => false];
 
     /** @var list<string>|null Rechte dieser Instanz (je Anfrage neu berechnet) */
     private ?array $permissionCache = null;
@@ -128,6 +130,8 @@ class User extends Authenticatable
             'two_factor_last_step' => 'integer',
             'blocked_at' => 'immutable_datetime',
             'deletion_scheduled_at' => 'immutable_datetime',
+            'is_from_ident' => 'boolean',
+            'ident_ended_at' => 'immutable_datetime',
             'organization_founding_blocked_until' => 'immutable_datetime',
             'last_login_on' => 'immutable_date',
         ];

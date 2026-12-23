@@ -51,6 +51,9 @@ return [
     'two-factor.reset.request' => 'ausnahme',   // Anmeldung
     'two-factor.reset.confirm' => 'ausnahme',   // Anmeldung
     'register.store' => 'ausnahme',   // Anmeldung
+    'ident.new-account.confirm' => 'ausnahme',   // Anmeldung
+    'account.resting.adopt' => 'ausnahme',   // Anmeldung, nur mit Link aus der Mitteilung
+    'account.resting.delete' => 'ausnahme',   // eigenes Konto, nur mit Link aus der Mitteilung
     'password.email' => 'ausnahme',   // Anmeldung
     'password.update' => 'ausnahme',   // Anmeldung
     'doku.login' => 'ausnahme',   // Anmeldung (Testkonten)

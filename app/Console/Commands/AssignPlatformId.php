@@ -7,6 +7,7 @@ use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentRoles;
 use App\Models\Organization;
 use App\Models\User;
+use App\Organizations\OrganizationService;
 use EduKSX\Core\Access\AssignmentRefused;
 use EduKSX\Core\Access\IdentTransitions;
 use Illuminate\Console\Command;
@@ -72,7 +73,18 @@ class AssignPlatformId extends Command
 
             return self::FAILURE;
         }
-        if ($model instanceof Organization && IdentRoles::enabled()) {
+        if ($model instanceof Organization) {
+            if (! IdentRoles::enabled()) {
+                $this->error('Zuerst die Rollen aus EduKSX-Ident einschalten (DEPLOY.md): Erst dann nennt der Befehl, wer mit der Zuordnung eine Aufgabe verliert.');
+
+                return self::FAILURE;
+            }
+            if ($model->platform_id !== null && $model->platform_id !== strtolower((string) $platformId)) {
+                $this->error('Diese Organisation ist schon zugeordnet. Zuerst mit --entfernen aufheben.');
+
+                return self::FAILURE;
+            }
+
             return $this->lead($model, strtolower((string) $platformId));
         }
         $model->forceFill(['platform_id' => strtolower((string) $platformId)])->save();
@@ -109,6 +121,7 @@ class AssignPlatformId extends Command
                 $organization->forceFill(['platform_id' => $platformId])->save();
                 IdentTransitions::lead((string) $organization->id, $platformId, $assigned);
                 IdentLinkEffects::restOrganization($organization);
+                app(OrganizationService::class)->handOverToIdent($organization);
                 Audit::log(null, null, 'organization.ident_assigned', ['organization_id' => $organization->id, 'count' => count($roles)], 'ok', 'Server');
             });
         } catch (AssignmentRefused $e) {

@@ -117,7 +117,6 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         if ($user->hasTwoFactor() && ! $roles) {
             StepUp::confirmed($request);
         }
-        $notice = IdentOrganizations::follow($user, IdentOrganizations::assigned($request));
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
         if ($confirmed && $roles) {
@@ -133,9 +132,7 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
             return redirect('/konto')->with('status', trim(NewAccount::WELCOME.' '.(is_string($invitation) ? $invitation : '')));
         }
 
-        $next = redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');
-
-        return $notice !== null ? $next->with('status', $notice) : $next;
+        return redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');
     }
 
     public function lock(string $accountId): void
@@ -165,24 +162,22 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
     }
 
     /**
-     * Mitgliedschaft aus Ident beenden und die Person überall abmelden (R5). Das Konto bleibt: Das Glossary kennt nur die
-     * Organisation der letzten Anmeldung, nicht weitere Zugehörigkeiten in Ident, und eigene Konten bestehen ohne Schule (AN4).
+     * Die Person gehört nicht mehr zu dieser Schule (R5, GR8): überall abmelden; ein Konto aus Ident ruht. Für welche Schule die
+     * Meldung gilt, spielt keine Rolle: Das Glossary speichert die Schule nicht. Arbeitet die Person an einer anderen, holt die
+     * nächste Anmeldung das Konto zurück.
      */
     public function removeMembership(string $accountId, string $organizationId): void
     {
         $user = $this->find($accountId);
         if ($user !== null) {
-            app(OrganizationService::class)->leaveIdent($user, $organizationId);
-            app(AccountManager::class)->endSessions($user);
+            RestingAccounts::end($user);
         }
     }
 
     public function removeOrganization(string $organizationId): void
     {
         $local = Organization::query()->where('platform_id', strtolower($organizationId))->value('id');
-        foreach (app(OrganizationService::class)->removeIdent($organizationId) as $user) {
-            app(AccountManager::class)->endSessions($user);
-        }
+        app(OrganizationService::class)->removeIdent($organizationId);
         if (is_string($local) && IdentTransitions::installed()) {
             IdentTransitions::release($local);
         }

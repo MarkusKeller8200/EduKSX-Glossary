@@ -66,17 +66,17 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Ident
   liefert sie bei jeder Anmeldung mit. Dauerhaft gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben
   nichts. Das ID-Token enthält sie ebenfalls, auch bei bestehenden Konten, und liegt je Sitzung verschlüsselt im Cache, nur
-  zum Abmelden und höchstens für die Dauer der Sitzung. Beim Anlegen geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
+  zum Abmelden und höchstens für die Dauer der Sitzung. Vor dem Anlegen zeigt eine Seite diese Angaben und den Zweck; Abbrechen legt nichts an. Danach geht ein Hinweis per E-Mail an die Adresse. Wer das Konto
   löscht und in Ident zugewiesen bleibt, erhält bei der nächsten Anmeldung ein neues, leeres Konto. Soll jemand keinen
   Zugang mehr haben, entzieht die Schule zusätzlich die Zuweisung in Ident; eine Sperre im Glossary gilt nur für das
   bestehende Konto. Eine unbestätigte Registrierung belegt ihre Adresse höchstens 7 Tage. Eine Grundrolle ohne Rechte
   (`member`) erhalten nur Mitarbeitende der Schule, nie Lernende, Eltern oder Externe. Ohne
-  Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts, und die Antwort ist immer dieselbe. Endet die
-  Zuweisung, bleibt das Konto mit Grundrechten, bis die Person es löscht oder die Frist für inaktive Konten abläuft.
-- **Organisation und Mitgliedschaft aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Hat der Betrieb eine
-  Organisation von Hand einer Schule in Ident zugeordnet, entsteht die Mitgliedschaft bei der Anmeldung mit einer Rolle dieser
-  Schule, mit der Herkunft `ident`. Zweck: Darstellung der Begriffe und Rollen der Schule. Meldet Ident den Austritt, enden
-  Mitgliedschaft und Sitzungen. Die Mitglieder sieht dort nur der Organisations-Admin. Vor der Zuordnung zeigt der Befehl dem
+  Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts, und die Antwort ist immer dieselbe. Führt die Schule die Person nicht mehr, enden die Sitzungen und das Konto ruht. Eine E-Mail nennt die Frist von 30 Tagen, die Übernahme als eigenes Konto und die sofortige Löschung. Meldet sich die Person innert der Frist mit einer Rolle einer anderen Schule an, gilt das Konto weiter, sonst wird es gelöscht. Ohne Anmeldung löscht der tägliche Lauf Konten aus Ident nach 12 Monaten, mit Ankündigung. Ein eigenes Konto verliert nur die Verknüpfung.
+- **Schule aus EduKSX-Ident (#186), Status: Im Test, vor prod ZU PRÜFEN:** Hat der Betrieb eine Organisation von Hand einer
+  Schule in Ident zugeordnet, gelten in der Sitzung mit einer Rolle dieser Schule deren Darstellung und Rollen. Das Glossary
+  liest die Schule nur aus dem geprüften Token und speichert sie weder beim Konto noch bei Vorschlägen. Der
+  Organisations-Admin sieht nur Mitglieder, die im Glossary selbst beigetreten sind (Name, E-Mail-Adresse, Beitritt), nie wer
+  sich über Ident anmeldet. Vor der Zuordnung zeigt der Befehl dem
   Betrieb die betroffenen Konten nur auf dem Bildschirm; im Protokoll steht die Anzahl. Abgewiesene Anmeldungen stehen ohne
   Kennung und ohne Organisation 1 Jahr im Sicherheitsprotokoll.
 

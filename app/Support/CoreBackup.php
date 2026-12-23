@@ -47,6 +47,8 @@ final class CoreBackup
         'block' => ['account.blocked' => true, 'account.unblocked' => false],
         'deletion' => ['account.deletion_scheduled' => true, 'account.deletion_restored' => false],
         'restriction' => ['account.processing_restricted' => true, 'account.processing_unrestricted' => false],
+        // Ende bei der Schule laut EduKSX-Ident (#186, GR8): Eine spätere Anmeldung oder Übernahme hebt es auf
+        'ident' => ['account.ident_ended' => true, 'account.ident_resumed' => false, 'account.ident_adopted' => false],
     ];
 
     private const CHUNK = 500;
@@ -285,7 +287,13 @@ final class CoreBackup
             $values = [];
             foreach ($groups as $group => $row) {
                 if (self::STATE_ACTIONS[$group][(string) $row->action] !== true) {
-                    if ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
+                    if ($group === 'ident') {
+                        if ($user->ident_ended_at !== null) {
+                            // sonst löschte der tägliche Lauf ein Konto, das die Person seither wieder nutzt; es bleibt gesperrt
+                            $values['ident_ended_at'] = null;
+                            $review[] = (string) $user->id;
+                        }
+                    } elseif ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
                         $values['deletion_scheduled_at'] = null;
                         $values['deletion_scheduled_by_id'] = null;
                     } elseif (($group === 'block' && $user->status === 'blocked') || ($group === 'restriction' && $user->is_processing_restricted)) {
@@ -295,6 +303,13 @@ final class CoreBackup
                     continue;
                 }
                 $at = CarbonImmutable::parse((string) $row->occurred_at, 'UTC');
+                if ($group === 'ident') {
+                    if ($user->ident_ended_at === null) {
+                        $values = ['ident_ended_at' => $at] + ($user->is_from_ident ? ['status' => 'blocked'] : []) + $values;
+                    }
+
+                    continue;
+                }
                 if ($group !== 'restriction' && $user->status !== 'blocked') {
                     $values['status'] = 'blocked';
                     $values['blocked_at'] = $user->blocked_at ?? $at;

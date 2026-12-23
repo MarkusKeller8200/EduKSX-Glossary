@@ -23,6 +23,12 @@ final class IdentLinkEffects
 
     public static function handle(IdentityLinkChanged $event): void
     {
+        if (IdentAccounts::isIdentIssuer($event->issuer)) {
+            // Eine neue oder gelöste Verknüpfung erledigt eine offene Meldung. Nach dem Lösen ist das Konto ein eigenes; ein
+            // ruhendes bleibt bis zum Löschen oder Übernehmen, wie es ist (GR8).
+            User::query()->toBase()->where('id', $event->accountId)->where(fn ($q) => $q->where('is_from_ident', false)->orWhereNull('ident_ended_at'))
+                ->update(['ident_ended_at' => null] + ($event->linked ? [] : ['is_from_ident' => false]));
+        }
         if ($event->linked && IdentRoles::enabled() && IdentAccounts::isIdentIssuer($event->issuer)) {
             self::rest([$event->accountId]);
         }

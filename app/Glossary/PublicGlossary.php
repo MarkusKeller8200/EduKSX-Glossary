@@ -284,7 +284,7 @@ final class PublicGlossary
      */
     private function personalFor(?User $user, ?Organization $organization): ?User
     {
-        return $user !== null && $organization !== null && Gate::forUser($user)->allows('personal-display') ? $user : null;
+        return $user !== null && $organization !== null && app(OrganizationService::class)->personalDisplayIn($user) !== null && Gate::forUser($user)->allows('personal-display') ? $user : null;
     }
 
     /**

@@ -229,7 +229,8 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 5. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten, Systemseite prüfen, danach alle
    Sitzungen beenden.
 6. Jede Schule mit `glossary:plattform-id organisation <ID> <ID in Ident>` zuordnen; der Befehl nennt betroffene Konten und
-   verlangt deren Anzahl. Ohne Zuordnung weist das Glossary Anmeldungen für diese Schule ab.
+   verlangt deren Anzahl. Eine Organisation umhängen geht nur über `--entfernen`. Den Befehl führt aus, wer Zugang zum
+   Server hat; dafür gilt der zweite Faktor des Serverzugangs. Ohne Zuordnung weist das Glossary Anmeldungen für diese Schule ab.
 7. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
    nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend.
 

@@ -91,6 +91,14 @@ trait WithIdentRoles
         return $this->get($this->ident->authorize((string) $this->get($path)->headers->get('Location')));
     }
 
+    /** Erste Anmeldung über Ident: Hinweis bestätigen, damit das Konto entsteht (GR6). */
+    protected function firstViaIdent(): TestResponse
+    {
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('ident.new-account'));
+
+        return $this->get($this->ident->authorize((string) $this->post(route('ident.new-account.confirm'))->headers->get('Location')));
+    }
+
     protected function person(string $email = 'lea@schule.example', bool $twoFactor = false): User
     {
         return $this->userWithRoles([Role::USER], $email, $twoFactor);
