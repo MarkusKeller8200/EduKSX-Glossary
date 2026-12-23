@@ -206,7 +206,7 @@ Faktor bleiben.
 Der Befehl macht auch offene Links zum Setzen des Passworts ungültig; wer einen braucht, fordert ihn neu an. Andere
 Links aus Mails (Registrierung, E-Mail-Adresse, Kontolöschung, zweiter Faktor) laufen nach 60 Minuten von selbst ab.
 
-**Einmalig beim Umstieg auf Core 0.11.0-beta.5** (Verknüpfungen mit EduKSX-Ident, Status je Instanz in `docs/UEBERGABE.md`). Nur
+**Einmalig beim Umstieg auf Core 0.11.0** (Verknüpfungen mit EduKSX-Ident, Status je Instanz in `docs/UEBERGABE.md`). Nur
 nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 
 1. Vor dem Ausrollen zählen: `select account_id from identity_links group by account_id, issuer having count(*) > 1`. Mit
