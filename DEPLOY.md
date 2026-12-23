@@ -222,12 +222,13 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 1. Voraussetzungen: Rollenmodell eingeschaltet (`GLOSSARY_ACCESS_CORE`), Postfach des Plattformbetriebs (`GLOSSARY_BETRIEB_EMAIL`), Manifest des Glossary und Zuweisungen in Ident. Mindestens
    zwei Personen der Verwaltung haben ihre Rolle dort und sind verknüpft: Lokale Rollen, die nur Ident vergibt, enden 30 Tage
    nach dem Einschalten.
-2. Jeder einzige Organisations-Admin mit verknüpftem Konto ernennt vorher ein anderes Mitglied; seine Aufgabe ruht danach.
-3. Mit `APP_ENV=production` zusätzlich Ruheregister, Bestandsabgleich und `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`; ohne sie
+2. In Zitadel bei der Anwendung «Glossary» «User Info inside ID Token» einschalten, sonst entstehen keine neuen Konten.
+3. Jeder einzige Organisations-Admin mit verknüpftem Konto ernennt vorher ein anderes Mitglied; seine Aufgabe ruht danach.
+4. Mit `APP_ENV=production` zusätzlich Ruheregister, Bestandsabgleich und `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`; ohne sie
    wirken lokale Rollen neben Ident nicht. `php artisan eduksx:zugriffsstand --status` nennt, was fehlt.
-4. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten, Systemseite prüfen, danach alle
+5. `EDUKSX_IDENT_URL`, `EDUKSX_IDENT_TOKEN` und `GLOSSARY_IDENT_ROLLEN=true` setzen, neu starten, Systemseite prüfen, danach alle
    Sitzungen beenden.
-5. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
+6. Zurück: zuerst alle Sitzungen beenden, damit die Token bei Ident widerrufen sind; dann Schalter auf `false`, neu starten und
    nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend.
 
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):

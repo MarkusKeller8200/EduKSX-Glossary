@@ -13,6 +13,8 @@ use EduKSX\Core\Federation\AccountResolver;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
+use EduKSX\Core\Federation\ModuleAssignment;
+use EduKSX\Core\Federation\ProvisionsWithProfile;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,9 +26,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Konten des Glossary für die Anmeldung über eduksx/core (#185) und für Sperren und Löschungen aus Ident (#187).
- * Bestehende Konten verknüpft nur die Person selbst; neue Konten legt dieser Weg nicht an.
+ * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
+ * Zuweisung dort ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks
+final class FederatedAccounts implements AccountLifecycle, AccountResolver, ManagesIdentityLinks, ProvisionsWithProfile
 {
     public function find(string $accountId): ?User
     {
@@ -75,6 +78,11 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         return null;
     }
 
+    public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
+    {
+        return NewAccount::possible($profile, $assignment) ? NewAccount::create($profile) : null;
+    }
+
     public function login(Request $request, Authenticatable $account, Identity $identity): Response
     {
         $user = self::user($account);
@@ -101,6 +109,11 @@ final class FederatedAccounts implements AccountLifecycle, AccountResolver, Mana
         if ($confirmed && $roles) {
             // Zum Bestätigen lag kein Token vor: einmal zurück zu Ident, wo die Sitzung offen ist, damit dessen Rollen gelten
             return redirect()->route('eduksx.federation.redirect', ['provider' => IdentLogin::PROVIDER]);
+        }
+
+        if ($user->wasRecentlyCreated) {
+            // die Kenntnisnahme der Datenschutzerklärung verlangt die Middleware beim nächsten Aufruf (#42)
+            return redirect('/konto')->with('status', 'Willkommen! Ihr Konto im Glossary ist angelegt. Bitte die Angaben prüfen.');
         }
 
         return redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');

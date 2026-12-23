@@ -39,6 +39,7 @@ trait WithIdentRoles
             $this->beforeApplicationDestroyed($this->forgetSwitch(...));   // nach dem Zurückrollen, also endgültig
         }
         CoreAccess::boot();
+        config(['eduksx.federation.providers.ident.scopes' => ['openid', 'profile', 'email']]);   // wie config/eduksx.php
         $this->ident->mfa = true;
         $this->synced(AccessState::PLATFORM);
         $this->synced($this->ident->organization);

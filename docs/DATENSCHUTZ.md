@@ -61,6 +61,12 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Mail ohne deren Namen an den Plattformbetrieb. Beginn des Ruhens und lokale Anmeldung verknüpfter Konten stehen ohne
   Kennung aus Ident 1 Jahr im Sicherheitsprotokoll. Vor dem Ausschalten enden alle Sitzungen, damit die Token widerrufen sind. Die laufende Replikation der ganzen Datei (Litestream) bleibt vor dem Einschalten
   auf prod zu klären, **OFFEN**.
+- **Neues Konto über EduKSX-Ident (#185), Status: Im Test, vor prod ZU PRÜFEN:** Bei der ersten Anmeldung mit Zuweisung in
+  Ident entsteht ein Konto. Dafür fordert das Glossary Vorname, Name und E-Mail-Adresse an: Vorname und Name als Anzeige des
+  Kontos wie bei der Registrierung, die Adresse als Anmeldename, für Hinweise zur Sicherheit und für «Passwort vergessen». Ident
+  liefert sie bei jeder Anmeldung mit; gespeichert werden sie nur beim Anlegen, spätere Änderungen überschreiben nichts. Ohne
+  Zuweisung, mit unbestätigter oder schon vergebener Adresse entsteht nichts, und die Antwort ist immer dieselbe. Endet die
+  Zuweisung, bleibt das Konto mit Grundrechten, bis die Person es löscht oder die Frist für inaktive Konten abläuft.
 
 ## 2. Aufbewahrung und Löschung
 

@@ -121,7 +121,8 @@ return [
         'backchannel_logout' => $ident,
         'guard' => null,
         'mixed_allowed' => false,               // lokale Anmeldung sperren: spätere Etappe, braucht Notfallkonten (Core #352)
-        'profile_claims' => [],
+        // nur mit Rollen aus Ident und nur beim Anlegen eines Kontos (#185, Auflage 134); Zweck je Feld in docs/DATENSCHUTZ.md
+        'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         'link_view' => 'auth.ident-link',
         'logout_view' => 'auth.ident-logout',
         'ident_provider' => $ident ? 'ident' : null,
@@ -130,7 +131,7 @@ return [
                 'kind' => $identTrial || $identRoles ? 'ident' : 'generic',
                 'issuer' => env('EDUKSX_IDENT_ISSUER'),
                 'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
-                'scopes' => ['openid'],
+                'scopes' => $identRoles ? ['openid', 'profile', 'email'] : ['openid'],
                 'second_factor' => $identTrial || $identRoles,
                 'label' => 'EduKSX-Ident',
             ],

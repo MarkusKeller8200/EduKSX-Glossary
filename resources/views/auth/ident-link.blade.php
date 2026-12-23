@@ -48,8 +48,14 @@
             Verwaltungsrechten ist er Pflicht.</p>
         <button type="submit">Verknüpfen und anmelden</button>
     </form>
-    <p class="other">Noch kein Konto im Glossary? Über EduKSX-Ident entsteht zurzeit kein neues Konto. Es wurde nichts
-        gespeichert.</p>
+    @if(\App\Access\Sso\IdentRoles::enabled())
+        <p class="other">Noch kein Konto im Glossary? Es entsteht bei der Anmeldung von selbst, sobald Ihre Schule Ihnen in
+            EduKSX-Ident eine passende Rolle gegeben hat und Ihre E-Mail-Adresse dort bestätigt ist. Sonst wenden Sie sich an
+            Ihre Schule. Es wurde nichts gespeichert.</p>
+    @else
+        <p class="other">Noch kein Konto im Glossary? Über EduKSX-Ident entsteht zurzeit kein neues Konto. Es wurde nichts
+            gespeichert.</p>
+    @endif
     <p><a href="{{ route('ident.abort') }}">Abbrechen und bei EduKSX-Ident abmelden</a></p>
 </main>
 </body>
