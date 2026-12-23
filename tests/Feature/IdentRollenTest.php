@@ -71,6 +71,34 @@ final class IdentRollenTest extends TestCase
             ->where('konto.rollen_wirksam', [['name' => 'Moderation', 'ident' => true, 'bis' => now('UTC')->addMonths(3)->subSecond()->setTimezone((string) config('app.timezone'))->toDateString()]]));
     }
 
+    /** Das Menü der Administration zeigt alle Bereiche der Rollen aus Ident, auch wenn die Bestätigung schon abgelaufen ist. */
+    public function test_menue_mit_allen_plattformrollen_ueber_ident(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->platformRoles('operator', 'editor', 'user_manager', 'service_manager', 'moderator');
+        $this->schoolRole();   // dazu eine Rolle an der eigenen Schule, wie bei einer Lehrperson mit Verwaltungsaufgaben
+        $this->ident->authTime = now()->getTimestamp();
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $menu = function (Assert $p): Assert {
+            foreach (['edit-terms', 'moderate', 'lists', 'import', 'manage-users', 'service-tokens', 'settings', 'system'] as $right) {
+                $p->where("auth.can.{$right}", true);
+            }
+
+            return $p;
+        };
+        $this->freshRequest();
+        $this->get('/')->assertOk()->assertInertia($menu);
+        $this->freshRequest();
+        $this->get('/admin')->assertOk()->assertInertia($menu);
+
+        $this->travel(11)->minutes();
+        $this->synced('00000000-0000-0000-0000-000000000000');
+        $this->synced($this->ident->organization);
+        $this->freshRequest();
+        $this->get('/')->assertOk()->assertInertia($menu);
+    }
+
     /** Der Hinweis der Benutzerverwaltung verlinkt nur eine Seite «Rechte», die das Konto öffnen kann. */
     public function test_link_zu_den_rechten_nur_wenn_erreichbar(): void
     {
