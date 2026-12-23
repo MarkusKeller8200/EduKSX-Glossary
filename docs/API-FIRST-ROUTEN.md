@@ -5,7 +5,7 @@ schreibende Web-Route nennt ihre API-Operation (Routen-Attribut `eduksx.operatio
 Geprüft von `tests/Feature/ApiFirstRoutenTest.php` mit der Liste `tests/ApiFirst/fehlende-operationen.php`; die
 Prüfung aus `eduksx/core` (Konformitätstest D8) kommt dazu, sobald es sie gibt.
 
-Zusammenfassung: 129 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme beantragt, 109 mit fehlender Operation.
+Zusammenfassung: 130 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme beantragt, 110 mit fehlender Operation.
 
 | Route                              | Methode | Pfad (ohne Präfix der Gruppe)                         | Controller                                   | Operation bzw. Art                                               | Status   |
 | ---------------------------------- | ------- | ----------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | -------- |
@@ -103,6 +103,7 @@ Zusammenfassung: 129 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme be
 | `admin.users.unblock`              | POST    | `benutzer/{user}/entsperren`                          | `UserController@unblock`                     | Operation fehlt                                                  | Offen    |
 | `admin.users.password-link`        | POST    | `benutzer/{user}/passwort-link`                       | `UserController@sendPasswordReset`           | Operation fehlt                                                  | Offen    |
 | `admin.users.reset-2fa`            | POST    | `benutzer/{user}/zwei-faktor`                         | `UserController@resetTwoFactor`              | Operation fehlt                                                  | Offen    |
+| `admin.users.ident`                | POST    | `benutzer/{user}/ident/{aktion}`                      | `UserController@ident`                       | Operation fehlt                                                  | Offen    |
 | `admin.users.destroy`              | POST    | `benutzer/{user}/loeschen`                            | `UserController@destroy`                     | Operation fehlt                                                  | Offen    |
 | `admin.users.restore`              | POST    | `benutzer/{user}/wiederherstellen`                    | `UserController@restore`                     | Operation fehlt                                                  | Offen    |
 | `admin.organizations.domain`       | DELETE  | `organisationen/{organization}/domain`                | `OrganizationAdminController@clearDomain`    | Operation fehlt                                                  | Offen    |
