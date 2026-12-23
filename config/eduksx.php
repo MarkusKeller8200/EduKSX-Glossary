@@ -15,6 +15,11 @@ $identTrial = $ident && filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_
         'https://ident.eduksx.invalid' => env('APP_ENV') === 'testing',
         default => false,
     };
+// Rollen aus Ident (#185, #186): nur mit dem Rollenmodell des Core und der Adresse von Ident für den Sperrstand; fehlt
+// etwas, bleibt es aus, und die Systemseite nennt es (App\Access\Sso\IdentRoles)
+$identRoles = $ident && filter_var(env('GLOSSARY_IDENT_ROLLEN', false), FILTER_VALIDATE_BOOL)
+    && filter_var(env('GLOSSARY_ACCESS_CORE', false), FILTER_VALIDATE_BOOL)
+    && str_starts_with((string) env('EDUKSX_IDENT_URL', ''), 'https://') && (string) env('EDUKSX_IDENT_TOKEN', '') !== '';
 
 return [
     /*
@@ -98,8 +103,8 @@ return [
     /*
     | Anmeldung mit EduKSX-Ident (#185, #202, docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md). Ohne EDUKSX_IDENT_ISSUER und
     | EDUKSX_IDENT_CLIENT_ID keine Route, kein Knopf, keine Verbindung nach aussen. Das Geheimnis steht nie hier, sondern
-    | in EDUKSX_FEDERATION_IDENT_SECRET. Art `generic`: nur `openid`, kein Refresh-Token, keine Profilangaben, keine Rollen;
-    | die Art `ident` folgt mit den Rollen aus dem Token (#186). Der eigene zweite Faktor gilt weiter (`second_factor` aus).
+    | in EDUKSX_FEDERATION_IDENT_SECRET. Art `generic`: nur `openid`, kein Refresh-Token, keine Profilangaben, keine Rollen,
+    | der eigene zweite Faktor gilt. Mit GLOSSARY_IDENT_ROLLEN Art `ident`: Rollen und zweiter Faktor aus dem Token (#186).
     | Ausnahme: EDUKSX_IDENT_ERPROBUNG auf test, siehe docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md Abschnitt 7.
     | Ganzer Abschnitt, weil die Konfiguration des Core nur auf oberster Ebene zusammengeführt wird.
     */
@@ -122,14 +127,29 @@ return [
         'ident_provider' => $ident ? 'ident' : null,
         'providers' => $ident ? [
             'ident' => [
-                'kind' => $identTrial ? 'ident' : 'generic',
+                'kind' => $identTrial || $identRoles ? 'ident' : 'generic',
                 'issuer' => env('EDUKSX_IDENT_ISSUER'),
                 'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
                 'scopes' => ['openid'],
-                'second_factor' => $identTrial,
+                'second_factor' => $identTrial || $identRoles,
                 'label' => 'EduKSX-Ident',
             ],
         ] : [],
+    ],
+
+    /*
+    | Sperrstand und Quelle der Rollen (#682, #186). `enabled` und `local` setzt App\Access\CoreAccess::apply() mit dem
+    | Rollenmodell. Die Adresse von Ident gilt nur mit GLOSSARY_IDENT_ROLLEN: Sie allein machte sonst alle lokalen Rollen
+    | unwirksam. Ganzer Abschnitt, weil die Konfiguration des Core nur auf oberster Ebene zusammengeführt wird.
+    */
+    'access_state' => [
+        'enabled' => false,
+        'local' => false,
+        'local_production' => (bool) env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false),
+        'local_with_ident' => $identRoles,
+        'ident_url' => $identRoles ? env('EDUKSX_IDENT_URL') : null,
+        'token' => $identRoles ? env('EDUKSX_IDENT_TOKEN') : null,
+        'origin_store' => null,
     ],
 
     /*
@@ -246,6 +266,9 @@ return [
             ['EDUKSX_IDENT_ISSUER', 'Anmeldung', false, 'Anmeldung mit EduKSX-Ident: Adresse des Ausstellers'],
             ['EDUKSX_IDENT_CLIENT_ID', 'Anmeldung', false, 'Client-ID des Glossary bei Ident'],
             ['EDUKSX_FEDERATION_IDENT_SECRET', 'Anmeldung', true, 'Geheimnis des Glossary bei Ident'],
+            ['GLOSSARY_IDENT_ROLLEN', 'Anmeldung', false, 'Rollen und zweiter Faktor aus Ident für Sitzungen über Ident'],
+            ['EDUKSX_IDENT_URL', 'Anmeldung', false, 'Adresse von Ident für Sperren und Entzüge'],
+            ['EDUKSX_IDENT_TOKEN', 'Anmeldung', true, 'Dienst-Token des Glossary bei Ident'],
             ['EDUKSX_IDENT_ERPROBUNG', 'Anmeldung', false, 'Nur test: zweiten Faktor und Refresh-Token von Ident erproben'],
             ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
             ['MICROSOFT_CLIENT_SECRET', 'Anmeldung', true, 'Geheimnis der Anmeldung mit Microsoft'],
@@ -326,6 +349,7 @@ return [
             'TwoFactorResetLink' => 'Zweiten Faktor zurücksetzen',
             'TwoFactorRemoved' => 'Hinweis: zweiter Faktor entfernt',
             'RecoveryCodesRenewed' => 'Hinweis: neue Wiederherstellungscodes',
+            'ServiceResponsibleLostNotice' => 'Hinweis: Servicekonto ohne verantwortliche Person',
             'SecurityNotice' => 'Hinweis: Passwort, zweiter Faktor oder Anmeldedienst geändert',
             'ConfirmAccountDeletion' => 'Konto löschen bestätigen',
             'InvitationAccepted' => 'Hinweis: Einladung angenommen (nicht mehr verwendet)',

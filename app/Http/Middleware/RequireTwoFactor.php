@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Access\CoreAccess;
+use App\Access\Sso\IdentRoles;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,7 +19,11 @@ final class RequireTwoFactor
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user instanceof User && ! $user->hasTwoFactor()) {
+        if (IdentRoles::hint($request) !== null) {
+            return redirect('/konto');   // dort steht, warum die Rechte fehlen und wo man sich anmeldet (#186, MX5)
+        }
+        // in einer Sitzung mit Rollen aus Ident gilt dessen zweiter Faktor (#186); fehlt er, führt der Weg unten zu Ident
+        if ($user instanceof User && ! $user->hasTwoFactor() && ! IdentRoles::session($user)) {
             return redirect()->route('account.two-factor');
         }
         // Rollenmodell aus Core (#682, Auflage 74): Rechte gelten nur mit frischer Bestätigung des zweiten Faktors

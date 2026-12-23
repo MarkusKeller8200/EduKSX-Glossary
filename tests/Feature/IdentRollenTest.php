@@ -1,0 +1,321 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Access\AccessDenied;
+use App\Access\AccountManager;
+use App\Access\Sso\IdentLinkEffects;
+use App\Access\Sso\IdentRoles;
+use App\Data\PersonalData;
+use App\Mail\ServiceResponsibleLostNotice;
+use App\Models\OrganizationMember;
+use App\Organizations\OrganizationService;
+use App\Support\GlossarySystemChecks;
+use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\AccessSession;
+use EduKSX\Core\Access\IdentClaims;
+use EduKSX\Core\Access\IdentTransitions;
+use EduKSX\Core\Access\LocalStanding;
+use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Auth\Totp;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Service\ServiceAccountResponsibleLost;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+use Tests\WithIdentRoles;
+
+/** Rollen und zweiter Faktor aus EduKSX-Ident (#185, #186; KONZEPT-ROLLEN §8h MX1 bis MX15, Auflagen 127 bis 132). */
+final class IdentRollenTest extends TestCase
+{
+    use WithIdentRoles;
+
+    private const PASSWORD = 'ein-langes-Test-Passwort-1';
+
+    public function test_rollen_aus_dem_token_und_faktor_von_ident(): void
+    {
+        $this->assertTrue(IdentRoles::enabled());
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->platformRoles('moderator');
+
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+        // ohne eigenen zweiten Faktor in die Administration: Ident hat ihn belegt
+        $this->freshRequest();
+        $this->get('/admin/vorschlaege')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.can.moderate', true)->where('identHinweis', null)->missing('auth.can.manage-users'));
+        $this->get('/admin/benutzer')->assertForbidden();
+    }
+
+    /** MX2, MX4: nie die lokale Rolle, auch nicht ohne Rolle im Token oder ohne Token. */
+    public function test_ueber_ident_gilt_nie_eine_lokale_rolle(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $this->localPlatformRole($user, 'moderator');
+        $this->assertContains('moderate', $user->fresh()->permissions());
+        $this->linkIdent($user);   // Zeile ohne Ereignis: Die Zuweisung ruht noch nicht, gilt aber schon nicht mehr
+        $this->assertNotContains('moderate', $user->fresh()->permissions());
+
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->freshRequest();
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->missing('auth.can.moderate')->where('identHinweis', null));
+
+        IdentClaims::forget(request());
+        $this->freshRequest();
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->missing('auth.can.moderate')->where('identHinweis', AccessSession::RENEW));
+        $this->get('/admin')->assertRedirect('/konto');
+    }
+
+    /** MX5: Mit Passwort angemeldet hat das verknüpfte Konto nur Grundrechte und sieht warum. */
+    public function test_lokale_anmeldung_eines_verknuepften_kontos(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $this->localPlatformRole($user, 'moderator');
+        $this->linkIdent($user);
+        $this->platformRoles('moderator');
+
+        $this->actingAs($user)->withSession([StepUp::SESSION => now()->getTimestamp()]);
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('identHinweis', AccessSession::LINKED)->missing('auth.can.moderate')->where('moderation.ident', true));
+        $this->get('/admin')->assertRedirect('/konto');
+
+        // von dort zu Ident: dieselbe Person, danach gelten die Rollen aus dem Token
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->freshRequest();
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('identHinweis', null)->where('auth.can.moderate', true));
+    }
+
+    public function test_anderes_konto_bei_ident_wechselt_die_sitzung_nicht(): void
+    {
+        $this->linkIdent($this->person('fremd@schule.example'));
+        $user = $this->person();
+        $this->linkIdent($user, 'fake-sub-0002');
+        $this->platformRoles('moderator');
+
+        $this->actingAs($user);
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/konto')->assertSessionHasErrors('ident');
+        $this->assertAuthenticatedAs($user);
+        $this->actingAs($user->fresh())->get('/konto')->assertInertia(fn (Assert $p) => $p->missing('auth.can.moderate'));
+    }
+
+    /** R7: Die Bestätigung läuft bei Ident und zählt ab dem Zeitpunkt im Token. */
+    public function test_abgelaufene_bestaetigung_fuehrt_zu_ident(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $this->linkIdent($user);
+        $this->platformRoles('moderator');
+        $this->ident->authTime = now()->getTimestamp();
+        $this->viaIdent('/anmelden/extern/ident');
+        $this->assertAuthenticatedAs($user);   // kein eigener Code, Ident hat den Faktor belegt
+
+        $this->travel(11)->minutes();
+        $this->synced('00000000-0000-0000-0000-000000000000');
+        $this->synced($this->ident->organization);
+        $this->freshRequest();
+        // ein eigener Code zählt in dieser Sitzung nicht
+        $this->withSession([StepUp::SESSION => now()->getTimestamp()]);
+        $this->get('/admin/vorschlaege')->assertRedirect(route('eduksx.federation.step-up', ['provider' => 'ident']));
+        $this->get(route('eduksx.step-up'))->assertRedirect(route('eduksx.federation.step-up', ['provider' => 'ident']));
+        $this->post(route('eduksx.step-up.verify'), ['code' => Totp::code(self::TOTP_SECRET)])->assertRedirect(route('eduksx.federation.step-up', ['provider' => 'ident']));
+
+        // ohne zweiten Faktor bei Ident: Meldung statt Kreis
+        $this->ident->mfa = false;
+        $this->viaIdent('/anmelden/extern/ident/bestaetigen')->assertRedirect(route('eduksx.step-up'));
+        $this->get(route('eduksx.step-up'))->assertRedirect('/konto')->assertSessionHasErrors('ident');
+
+        $this->ident->mfa = true;
+        $this->get('/admin/vorschlaege');
+        $this->viaIdent('/anmelden/extern/ident/bestaetigen')->assertRedirect(url('/admin/vorschlaege'));
+        $this->freshRequest();
+        $this->get('/admin/vorschlaege')->assertOk();
+    }
+
+    /** Ohne belegten Faktor bei Ident verlangt das Glossary den eigenen; Rechte mit erhöhtem Schutz gibt es so nicht. */
+    public function test_ohne_faktor_bei_ident_gilt_der_eigene_code(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $this->linkIdent($user);
+        $this->platformRoles('moderator');
+        $this->ident->mfa = false;
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/anmelden/code');
+        $this->assertGuest();
+        $this->post('/anmelden/code', ['code' => Totp::code(self::TOTP_SECRET)]);
+        $this->assertAuthenticatedAs($user);
+        $this->freshRequest();
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->missing('auth.can.moderate')->where('identHinweis', AccessSession::RENEW));
+    }
+
+    public function test_verknuepfen_in_mein_konto_laesst_ruhen_und_uebernimmt_die_rollen(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $this->localPlatformRole($user, 'editor');
+        $this->platformRoles('moderator');
+        $location = (string) $this->actingAs($user)->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD, 'code' => Totp::code(self::TOTP_SECRET)], ['X-Inertia' => 'true'])->headers->get('X-Inertia-Location');
+        $this->get($this->ident->authorize($location))->assertRedirect('/konto')->assertSessionHasNoErrors();
+
+        $this->assertNotNull(DB::table('access_platform_assignments')->where('subject', $user->id)->value('dormant_at'));
+        $this->freshRequest();
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('identHinweis', null)->where('auth.can.moderate', true)->missing('auth.can.publish'));
+        // Auskunft nennt die ruhende Rolle (MX6)
+        $rows = app(PersonalData::class)->export($user->fresh())['tables']['access_platform_assignments']['rows'];
+        $this->assertSame('editor', $rows[0]['role']);
+        $this->assertNotNull($rows[0]['dormant_at']);
+    }
+
+    /** Von der Anmeldeseite: nach dem Passwort einmal zurück zu Ident, damit die Rollen gelten. */
+    public function test_verknuepfen_auf_der_anmeldeseite(): void
+    {
+        $user = $this->person();
+        $this->platformRoles('moderator');
+        $this->get($this->ident->authorize((string) $this->viaIdent('/anmelden/extern/ident')->headers->get('Location')))->assertRedirect(route('eduksx.federation.link'));
+        $this->get(route('eduksx.federation.link'))->assertSee('ruhen');
+        $this->post(route('eduksx.federation.link.confirm'), ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/anmelden/extern/ident');
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+        $this->freshRequest();
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('auth.can.moderate', true)->where('identHinweis', null));
+    }
+
+    public function test_einziger_organisations_admin_regelt_zuerst_die_nachfolge(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $organization = $this->organization($user);
+        $this->actingAs($user)->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD, 'code' => Totp::code(self::TOTP_SECRET)])->assertSessionHasErrors('ident');
+        $this->get('/konto')->assertInertia(fn (Assert $p) => $p->whereNot('ident.hindernis', null));
+
+        $other = $this->person('noe@schule.example', true);
+        $organization->members()->create(['user_id' => $other->id, 'role' => 'admin', 'status' => 'active']);
+        $this->assertNull(IdentLinkEffects::blocksLinking($user));
+    }
+
+    /** MX5, MX6: Der Organisations-Admin ruht, auch nach dem Lösen; nur ein anderer hebt es auf. */
+    public function test_organisations_admin_ruht_und_kommt_nicht_von_selbst_zurueck(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $other = $this->person('noe@schule.example', true);
+        $organization = $this->organization($user);
+        $organization->members()->create(['user_id' => $other->id, 'role' => 'admin', 'status' => 'active']);
+        $service = app(OrganizationService::class);
+        $link = $this->linkIdent($user);
+        $this->assertFalse($service->isAdmin($user, $organization));   // sofort, auch vor dem täglichen Lauf
+        $this->assertSame(1, IdentLinkEffects::restAll());
+        $member = OrganizationMember::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertTrue($member->isDormantAdmin());
+        $this->assertNotNull($service->foundingBlockedReason($user));
+
+        try {
+            $service->setAdmin($other, $member, true);
+            $this->fail('Ein verknüpftes Konto darf nicht Organisations-Admin werden.');
+        } catch (AccessDenied) {
+        }
+        DB::table(Federation::TABLE)->where('id', $link)->delete();
+        $this->assertFalse($service->isAdmin($user->fresh(), $organization));
+        $service->setAdmin($other, $member->fresh(), true);
+        $this->assertTrue($service->isAdmin($user->fresh(), $organization));
+    }
+
+    /** Auflage 131: Der Vermerk überdauert eine Wiederherstellung, auch wenn die Verknüpfung inzwischen gelöst ist. */
+    public function test_nach_der_wiederherstellung_ruht_der_organisations_admin(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $other = $this->person('noe@schule.example', true);
+        $organization = $this->organization($user);
+        $organization->members()->create(['user_id' => $other->id, 'role' => 'admin', 'status' => 'active']);
+        $location = (string) $this->actingAs($user)->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD, 'code' => Totp::code(self::TOTP_SECRET)], ['X-Inertia' => 'true'])->headers->get('X-Inertia-Location');
+        $this->get($this->ident->authorize($location))->assertRedirect('/konto');
+        $this->assertFalse(app(OrganizationService::class)->isAdmin($user->fresh(), $organization));
+
+        // Stand der Sicherung: noch nicht verknüpft; das Sicherheitsprotokoll bleibt
+        DB::table(Federation::TABLE)->delete();
+        DB::table('organization_members')->update(['admin_dormant_at' => null]);
+        $this->assertSame(1, IdentLinkEffects::restSince(CarbonImmutable::now()->subHour()));
+        $this->assertFalse(app(OrganizationService::class)->isAdmin($user->fresh(), $organization));
+        $this->assertTrue(app(OrganizationService::class)->isAdmin($other, $organization));
+    }
+
+    public function test_verknuepftes_konto_rueckt_bei_einer_loeschung_nicht_nach(): void
+    {
+        $user = $this->person(twoFactor: true);
+        $linked = $this->person('noe@schule.example');
+        $organization = $this->organization($user);
+        $organization->members()->create(['user_id' => $linked->id, 'role' => 'member', 'status' => 'active']);
+        $this->linkIdent($linked);
+        $user->delete();
+
+        $this->assertNotNull($organization->fresh());
+        $this->assertSame('member', OrganizationMember::query()->where('user_id', $linked->id)->value('role'));
+        $this->assertNotNull(collect(GlossarySystemChecks::run())->first(fn ($c): bool => $c->name === 'Organisationen ohne Organisations-Admin'));
+    }
+
+    /** Auflage 129: Für verknüpfte Konten gelten die Regeln für erhöhte Rechte. */
+    public function test_zweiter_faktor_eines_verknuepften_kontos_nur_durch_die_verwaltung(): void
+    {
+        $admin = $this->person(twoFactor: true);
+        $linked = $this->person('noe@schule.example', true);
+        $organization = $this->organization($admin);
+        $member = $organization->members()->create(['user_id' => $linked->id, 'role' => 'member', 'status' => 'active']);
+        $this->assertFalse($linked->countsAsPrivileged());
+        $this->linkIdent($linked);
+        $this->assertTrue($linked->countsAsPrivileged());
+        $this->assertTrue(LocalStanding::countsAsPrivileged((string) $linked->id));
+
+        $this->expectException(AccessDenied::class);
+        app(OrganizationService::class)->resetTwoFactor($admin, $member);
+    }
+
+    /** Auflage 129: Wer nur über Ident verwaltet, zählt nicht als letztes Konto der Verwaltung im Glossary. */
+    public function test_letztes_konto_zaehlt_nur_lokale_rollen(): void
+    {
+        IdentTransitions::connect();   // 30 Tage für die Rollen, die nur Ident vergibt (MX7)
+        $local = $this->person(twoFactor: true);
+        $this->localPlatformRole($local, 'user_manager');
+        $linked = $this->person('noe@schule.example', true);
+        $this->localPlatformRole($linked, 'user_manager');
+        $this->linkIdent($linked);
+
+        $this->assertTrue(app(AccountManager::class)->isProtected($local->fresh()));
+        $this->assertFalse(app(AccountManager::class)->isProtected($linked->fresh()));
+    }
+
+    /** Auflage 132: Endet die Sitzung an anderer Stelle, wird das Refresh-Token bei Ident widerrufen. */
+    public function test_sitzung_an_anderer_stelle_beenden_widerruft_das_token(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        $this->viaIdent('/anmelden/extern/ident');
+        $payload = base64_encode((string) json_encode(session()->all()));
+        DB::table('sessions')->insert(['id' => 'andere-stelle', 'user_id' => $user->id, 'payload' => $payload, 'last_activity' => now()->getTimestamp()]);
+        config(['session.driver' => 'database']);
+
+        app(AccountManager::class)->endSessions($user);
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
+        $this->assertCount(1, $this->ident->revoked);
+    }
+
+    public function test_kontoloeschung_entfernt_verknuepfung_und_rollen(): void
+    {
+        $user = $this->person();
+        $this->localPlatformRole($user, 'moderator');
+        $this->linkIdent($user);
+        $user->delete();
+        $this->assertSame(0, DB::table(Federation::TABLE)->count());
+        $this->assertSame(0, DB::table('access_platform_assignments')->count());
+    }
+
+    /** Auflage 130 */
+    public function test_servicekonto_ohne_person_wird_gemeldet(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch', 'glossary.operations_email' => 'betrieb@plattform.example']);
+        event(new ServiceAccountResponsibleLost('00000000-0000-4000-8000-0000000000aa', null, false, '2027-01-10T00:00:00Z'));
+        Mail::assertQueued(ServiceResponsibleLostNotice::class, fn (ServiceResponsibleLostNotice $m): bool => str_contains($m->render(), '10.01.2027'));
+        $this->assertTrue(config('eduksx.service_accounts.check_responsible'));
+    }
+
+    public function test_systemseite(): void
+    {
+        $check = fn (): ?object => collect(GlossarySystemChecks::run())->first(fn ($c): bool => $c->name === 'Rollen aus EduKSX-Ident');
+        $this->assertSame('eingeschaltet', $check()?->hint);
+        config(['eduksx.access_state.local_with_ident' => false, 'glossary.ident.has_token' => false]);
+        $this->assertStringContainsString('EDUKSX_IDENT_TOKEN', (string) $check()?->hint);
+    }
+}

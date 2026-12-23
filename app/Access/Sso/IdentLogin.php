@@ -18,6 +18,7 @@ use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Http\Controllers\FederationController;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as IlluminateResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Inertia\Inertia;
@@ -77,6 +78,12 @@ final class IdentLogin
 
     /** Erprobung auf test (Core #402, #405): Ident belegt den zweiten Faktor und gibt ein Refresh-Token aus. */
     public static function trial(): bool
+    {
+        return self::issuesClaims() && ! IdentRoles::enabled();
+    }
+
+    /** Liefert der Anbieter Rollen, Beleg des zweiten Faktors und Refresh-Token (Art `ident`)? */
+    public static function issuesClaims(): bool
     {
         return self::enabled() && Federation::provider(self::PROVIDER)?->isIdent() === true;
     }
@@ -189,7 +196,16 @@ final class IdentLogin
         if ($user instanceof User) {
             $valid = is_array($allowed) && ($allowed['user'] ?? null) === (string) $user->id && (int) ($allowed['until'] ?? 0) >= now()->getTimestamp() && $identity->freshFactor;
 
-            return $valid ? self::link($request, $user, $identity) : redirect('/konto');
+            if ($valid) {
+                return self::link($request, $user, $identity);
+            }
+            if (! IdentRoles::enabled()) {
+                return redirect('/konto');
+            }
+            // dieselbe Person meldet sich neu bei Ident an, damit deren Rollen gelten (MX4, MX5)
+            if (IdentityLinks::accountFor($identity) !== (string) $user->id) {
+                return redirect('/konto')->withErrors(['ident' => 'Bei EduKSX-Ident ist ein anderes Konto angemeldet. Melden Sie sich zuerst hier und dort ab.']);
+            }
         }
         if (! $identity->freshFactor && IdentityLinks::accountFor($identity) === null) {
             return Federation::start($request, self::PROVIDER, freshLogin: true);
@@ -210,6 +226,10 @@ final class IdentLogin
         }
         try {
             if (IdentityLinks::accountFor($identity) === (string) $user->id) {
+                if (IdentRoles::enabled()) {
+                    Auth::login(User::query()->findOrFail($user->id));
+                }
+
                 return redirect('/konto')->with('status', self::LABEL.' ist schon verknüpft.');
             }
             IdentityLinks::link($identity, (string) $user->id);   // höchstens eine je Konto (Core #453), auch gleichzeitig
@@ -221,6 +241,10 @@ final class IdentLogin
         }
         Audit::log($user, $user, 'identity.linked', ['provider' => self::PROVIDER]);
         SecurityNotice::sendTo($user, SecurityNotice::IDENT_LINKED);
+        if (IdentRoles::enabled()) {
+            // neue Anmeldung desselben Kontos: Der Core übernimmt damit die Rollen aus dem eben geprüften Token
+            Auth::login(User::query()->findOrFail($user->id));
+        }
 
         return redirect('/konto')->with('status', self::LABEL.' verknüpft.');
     }

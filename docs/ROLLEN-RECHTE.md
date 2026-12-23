@@ -76,3 +76,17 @@ bisher. Entscheidend ist allein `App\Access\CoreAccess::active()`.
 
 Die Rechte 13 und 14 («Allgemeine Einstellungen», «System und Sicherheit») hat eingeschaltet nur die Betriebsrolle
 `operator`; sie tritt an die Stelle von «Developer». Grundrechte und Servicekonten prüft weiter das Glossary.
+
+## Rollen aus EduKSX-Ident (#185, #186)
+
+Schalter `GLOSSARY_IDENT_ROLLEN`, ab Werk aus (Plan `docs/plan/PLAN-185-ETAPPE-2-2026-12.md`). Eine einzige Stelle entscheidet je
+Sitzung: `App\Access\Sso\IdentRoles`.
+
+| Nr. | Regel                                                                                                                                                                        | Status  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| I1  | Über Ident angemeldet gelten nur die Rollen aus dem Token, sonst nur die lokalen Zuweisungen. Nie beide                                                                      | Im Test |
+| I2  | Mit Ident verknüpft, aber mit Passwort oder Microsoft angemeldet: nur Grundrechte, mit Hinweis                                                                               | Im Test |
+| I3  | Beim Verknüpfen ruhen lokale Rollen und die Aufgabe als Organisations-Admin. Nach dem Lösen kommen sie nicht von selbst zurück; eine andere berechtigte Person bestätigt sie | Im Test |
+| I4  | Der zweite Faktor kommt in dieser Sitzung von Ident und gilt 10 Minuten; danach bestätigt die Person bei Ident. Ein eigener Code zählt dort nicht für Rollen aus Ident       | Im Test |
+| I5  | Wer der einzige Organisations-Admin ist, ernennt vor dem Verknüpfen ein anderes Mitglied                                                                                     | Im Test |
+| I6  | Verknüpfte Konten gelten für das Zurücksetzen des zweiten Faktors als Konten mit erhöhten Rechten. Als letztes Konto der Verwaltung zählen nur lokale Rollen                 | Im Test |

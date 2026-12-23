@@ -130,6 +130,10 @@ return [
     'ident' => [
         'issuer' => env('EDUKSX_IDENT_ISSUER'),
         'client_id' => env('EDUKSX_IDENT_CLIENT_ID'),
+        // Rollen aus Ident (#186): verlangt; ob sie gelten, steht in config/eduksx.php `access_state.local_with_ident`
+        'roles' => filter_var(env('GLOSSARY_IDENT_ROLLEN', false), FILTER_VALIDATE_BOOL),
+        'url' => env('EDUKSX_IDENT_URL'),
+        'has_token' => (string) env('EDUKSX_IDENT_TOKEN', '') !== '',
         'trial' => filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_VALIDATE_BOOL),
     ],
 ];

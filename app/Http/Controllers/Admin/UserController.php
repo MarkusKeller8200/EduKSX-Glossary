@@ -155,7 +155,7 @@ class UserController extends Controller
                 $out[$m->user_id] = [
                     'id' => $m->organization->id,
                     'name' => $m->organization->name,
-                    'rolle' => $m->isAdmin() ? 'Organisations-Admin' : 'Mitglied',
+                    'rolle' => $m->roleLabel(),
                 ];
             });
 

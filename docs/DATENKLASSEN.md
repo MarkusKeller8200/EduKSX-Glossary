@@ -23,6 +23,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `synced_at` | intern |
 | `gap_at` | intern |
 | `purge_at` | intern |
+| `source` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
 
@@ -38,6 +39,31 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `security_version` | intern |
 | `effective_at` | intern |
 | `purge_at` | intern |
+| `source` | intern |
+| `kept_from` | personenbezogen |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `access_rest_register`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `position` | intern |
+| `pending_at` | intern |
+| `pending_reason` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
+## `access_ident_transitions`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `ident_organization_id` | intern |
+| `started_at` | intern |
+| `ended_at` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
 
@@ -66,6 +92,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `ended_at` | intern |
 | `reviewed_at` | intern |
 | `review_reported_at` | intern |
+| `dormant_at` | intern |
+| `dormant_reason` | intern |
 | `created_at` | intern |
 | `created_by_id` | personenbezogen |
 | `updated_at` | intern |
@@ -158,6 +186,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `tier` | intern |
 | `sighted_at` | intern |
 | `sighted_by_id` | personenbezogen |
+| `dormant_at` | intern |
+| `dormant_reason` | intern |
 | `created_at` | intern |
 | `created_by_id` | personenbezogen |
 | `updated_at` | intern |
@@ -336,6 +366,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `updated_at` | intern |
 | `joined_via` | intern |
 | `notice_shown_at` | intern |
+| `admin_dormant_at` | intern |
 
 ## `organizations`
 
@@ -555,6 +586,9 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `organization_id` | intern |
 | `status` | intern |
 | `scopes` | intern |
+| `responsible_lost_at` | intern |
+| `responsible_proposed_id` | intern |
+| `responsible_proposed_at` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
 

@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Access\AccountManager;
+use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentSessions;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Backup\BackupRestore;
@@ -170,6 +172,7 @@ final class CoreBackup
         self::$review = array_values(array_unique([...self::$held, ...$state['review']]));
         self::$held = [];
         self::$emptied = self::emptiedSince($createdAt);
+        IdentLinkEffects::restSince($createdAt);
         $links = self::dropDissolvedLinks($createdAt);
         $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
         Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
@@ -306,7 +309,7 @@ final class CoreBackup
             }
             if ($values !== []) {
                 $user->forceFill($values)->save();
-                DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+                IdentSessions::end((string) $user->id);
                 $changed++;
             }
         }

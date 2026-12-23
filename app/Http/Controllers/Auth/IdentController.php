@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\AccountManager;
 use App\Access\Sso\FederatedAccounts;
+use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
@@ -45,6 +46,9 @@ class IdentController extends Controller
         }
         if (IdentLogin::current($user) !== null) {
             throw ValidationException::withMessages(['ident' => 'Ihr Konto ist schon mit EduKSX-Ident verknüpft. Lösen Sie zuerst die bisherige Verknüpfung.']);
+        }
+        if (($reason = IdentLinkEffects::blocksLinking($user)) !== null) {
+            throw ValidationException::withMessages(['ident' => $reason]);
         }
         if (! IdentLogin::reachable()) {
             throw ValidationException::withMessages(['ident' => 'EduKSX-Ident antwortet nicht. Bitte später nochmals versuchen.']);

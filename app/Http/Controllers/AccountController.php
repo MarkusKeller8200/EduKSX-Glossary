@@ -7,7 +7,10 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\PasswordPolicy;
 use App\Access\RoleRequests;
+use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
+use App\Access\Sso\IdentSessions;
 use App\Access\Sso\MicrosoftLogin;
 use App\Data\PersonalData;
 use App\Enums\InstitutionKind;
@@ -52,7 +55,7 @@ class AccountController extends Controller
                 'is_unified_municipality' => $user->is_unified_municipality,
                 'institution_name' => (string) $user->institution_name,
                 'zweiter_faktor' => $user->hasTwoFactor(),
-                'zweiter_faktor_pflicht' => $user->needsTwoFactor(),
+                'zweiter_faktor_pflicht' => $user->needsTwoFactor() && ! IdentRoles::session($user),
                 'passwort_gesetzt' => $user->has_password,
                 'identitaeten' => $user->identities()->orderBy('created_at')->get()->map(fn (UserIdentity $i): array => [
                     'id' => $i->id,
@@ -70,7 +73,9 @@ class AccountController extends Controller
             'schularten' => array_values(array_map(fn (InstitutionKind $k): string => $k->value, array_filter(InstitutionKind::cases(), fn (InstitutionKind $k): bool => $k->isSchool()))),
             'microsoft' => $microsoft->enabled(),
             // Anmeldung mit EduKSX-Ident (#185): eigene Liste, die Verknüpfungen führt eduksx/core
-            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user), 'sperre' => IdentLogin::relinkBlock($user), 'erprobung' => IdentLogin::trialState($request, $user)],
+            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user), 'sperre' => IdentLogin::relinkBlock($user), 'erprobung' => IdentLogin::trialState($request, $user),
+                // Rollen aus Ident (#186): Was ändert sich mit dem Verknüpfen, und was steht ihm entgegen?
+                'rollen' => IdentRoles::enabled(), 'hindernis' => IdentLinkEffects::blocksLinking($user)],
             // E-Mail-Adresse ändern nur mit Mailversand (#416)
             'emailAenderbar' => MailConnections::configured(),
             // Verlauf des eigenen Kontos (#417), unten aufklappbar
@@ -92,6 +97,7 @@ class AccountController extends Controller
         $last = RoleRequest::query()->where('user_id', $user->id)->where('status', RoleRequest::REJECTED)->latest('decided_at')->first();
 
         return [
+            'ident' => IdentRoles::linked($user),
             'moderator' => $requests->isModeratorOrMore($user),
             'fehlt' => $requests->missing($user),
             'offen' => $open !== null ? ['id' => $open->id, 'am' => $open->created_at?->toDateString(), 'begruendung' => $open->reason] : null,
@@ -245,8 +251,7 @@ class AccountController extends Controller
         $user->forceFill(['password' => $data['password'], 'remember_token' => null])->save();
         // andere Sitzungen beenden (Datenbank-Sitzungen), die eigene erneuern
         if (config('session.driver') === 'database') {
-            DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)
-                ->where('id', '!=', $request->session()->getId())->delete();
+            IdentSessions::end((string) $user->id, $request->session()->getId());
         }
         $request->session()->regenerate();
         Audit::log($user, $user, 'account.password');

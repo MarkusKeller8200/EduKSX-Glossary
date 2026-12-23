@@ -58,6 +58,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->afterResolving(CoreSettings::class, fn (CoreSettings $settings) => Settings::register($settings));
         // Servicekonten über den Baustein von eduksx/core (#697): Scopes, Regeln und Modelle des Glossary
         config(['eduksx.service_accounts' => array_merge((array) config('eduksx.service_accounts', []), ServiceAccountManager::config())]);
+        // Mit Rollen aus Ident prüft der Core, ob die verantwortliche Person noch Zugang hat (#186, MX15)
+        if (config('eduksx.access_state.local_with_ident') === true) {
+            config(['eduksx.service_accounts.check_responsible' => true]);
+        }
         // Rollenmodell aus eduksx/core (#682): Konfiguration vor dem boot() des Core, damit Routen und Zeitplan stimmen
         if (CoreAccess::active()) {
             CoreAccess::apply();

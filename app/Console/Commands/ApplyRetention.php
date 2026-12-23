@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Access\Audit;
 use App\Access\Permission;
 use App\Access\RoleRequests;
+use App\Access\Sso\IdentSessions;
 use App\Http\Idempotency;
 use App\Mail\InactivityNotice;
 use App\Models\Category;
@@ -213,7 +214,7 @@ class ApplyRetention extends Command
         // Löschregister des Core (#741): vor der Löschung; nicht beschreibbar = Abbruch, nächster Lauf versucht erneut
         CoreBackup::recordAccount((string) $user->id, 'retention');
         Audit::log(null, $user, 'account.deleted', ['reason' => $reason], 'ok', 'Löschfrist');
-        DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        IdentSessions::end((string) $user->id);
         $user->delete();
     }
 }

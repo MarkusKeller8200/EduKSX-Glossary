@@ -5,6 +5,9 @@ namespace App\Support;
 use App\Access\CoreAccess;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
+use App\Models\Organization;
+use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Settings\Settings;
@@ -102,6 +105,38 @@ final class GlossarySystemChecks
     }
 
     /**
+     * Rollen aus EduKSX-Ident (#186): Was fehlt, damit der Schalter wirkt, und was der Core im Betrieb noch verlangt.
+     *
+     * @return list<SystemCheck>
+     */
+    private static function identRoles(): array
+    {
+        $name = 'Rollen aus EduKSX-Ident';
+        if (! config('glossary.ident.roles')) {
+            return [SystemCheck::ok('Dienste', $name, 'aus')];
+        }
+        if (! IdentRoles::enabled()) {
+            $missing = array_keys(array_filter([
+                'die Anmeldung mit EduKSX-Ident' => ! Federation::enabled(),
+                'GLOSSARY_ACCESS_CORE' => ! CoreAccess::requested(),
+                'EDUKSX_IDENT_URL (https-Adresse)' => ! str_starts_with((string) config('glossary.ident.url'), 'https://'),
+                'EDUKSX_IDENT_TOKEN' => ! config('glossary.ident.has_token'),
+            ]));
+
+            return [SystemCheck::error('Dienste', $name, 'GLOSSARY_IDENT_ROLLEN ist gesetzt, wirkt aber nicht. Es fehlt: '.($missing !== [] ? implode(', ', $missing) : 'eine gültige Einrichtung des Anmeldedienstes').'.')];
+        }
+        $checks = [AccessState::besideRefused()
+            ? SystemCheck::error('Dienste', $name, 'Lokale Rollen gelten nicht, solange für den Betrieb etwas fehlt: '.implode('; ', AccessState::besideProblems()).'.')
+            : SystemCheck::ok('Dienste', $name, 'eingeschaltet')];
+        $orphaned = Organization::query()->whereHas('members')->whereDoesntHave('members', fn ($q) => $q->effectiveAdmins())->count();
+        if ($orphaned > 0) {
+            $checks[] = SystemCheck::warning('Dienste', 'Organisationen ohne Organisations-Admin', $orphaned.': Die Organisations-Admins sind mit EduKSX-Ident verknüpft, ihre Aufgabe im Glossary ruht. Die Organisation lässt sich zurzeit nicht verwalten.');
+        }
+
+        return $checks;
+    }
+
+    /**
      * Anbindung an EduKSX-Ident (#185, #202): Anmeldung, Ereignisse und zurückgehaltene Meldungen, ohne Werte.
      *
      * @return list<SystemCheck>
@@ -145,6 +180,7 @@ final class GlossarySystemChecks
                 ? SystemCheck::warning('Dienste', 'Erprobung mit EduKSX-Ident', 'Eingeschaltet: Ident belegt den zweiten Faktor und gibt ein Refresh-Token aus. Nur auf test und nur mit erfundenen Personen.')
                 : SystemCheck::error('Dienste', 'Erprobung mit EduKSX-Ident', 'EDUKSX_IDENT_ERPROBUNG ist gesetzt, wirkt aber nur auf test (Anmeldedienst von test und GLOSSARY_SYNC_ROLE=test). Bitte entfernen.');
         }
+        array_push($checks, ...self::identRoles());
         $held = count(IdentHeld::open());
         if ($held > 0) {
             $checks[] = SystemCheck::error('Dienste', 'Zurückgehaltene Meldungen aus EduKSX-Ident', $held.' Konto bzw. Konten: Eine Schutzregel verhindert die Sperre oder Löschung. Die Konten sind unter «Benutzer» gekennzeichnet.');

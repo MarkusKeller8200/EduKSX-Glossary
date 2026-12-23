@@ -67,7 +67,7 @@ final class Purposes
             'tables' => [
                 'access_states', 'access_state_entries', 'access_assignments', 'access_mappings', 'access_manifest_releases',
                 'access_custom_roles', 'access_platform_assignments', 'access_role_proposals', 'access_emergency_grants',
-                'access_platform_audit_requests',
+                'access_platform_audit_requests', 'access_rest_register', 'access_ident_transitions',
             ],
             'operations' => [],
         ],

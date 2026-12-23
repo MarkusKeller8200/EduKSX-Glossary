@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ConfirmHost from '@/components/confirm-dialog';
 import CookieNotice from '@/components/cookie-notice';
+import IdentNotice from '@/components/ident-notice';
 import UpdateNotice from '@/components/update-notice';
 import InstallApp from '@/components/install-app';
 import SiteFooter from '@/components/site-footer';
@@ -67,6 +68,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                     pageWidthClass(view, 'max-w-6xl', component),
                 )}
             >
+                <IdentNotice />
                 {/* Meldungen einheitlich oben (#139); Seiten mit eigener Anzeige ausgenommen */}
                 {flash.status && !EIGENE_MELDUNG.includes(component) ? (
                     <Alert className="mb-6" role="status">

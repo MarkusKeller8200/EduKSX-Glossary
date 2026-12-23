@@ -55,6 +55,10 @@ type IdentProps = {
         bestaetigt: string | null;
         moeglich: boolean;
     } | null;
+    /** Rollen kommen aus Ident (#186) */
+    rollen: boolean;
+    /** Warum sich das Konto jetzt nicht verknüpfen lässt */
+    hindernis: string | null;
 };
 
 /** Mein Konto (#39): Angaben, Passwort, zweiter Faktor, Konto löschen. */
@@ -718,6 +722,13 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
                       ? 'Sie können sich mit EduKSX-Ident oder mit E-Mail und Passwort anmelden. Ein Konto ist mit höchstens einem Konto bei EduKSX-Ident verknüpft. Nach dem Lösen enden Ihre Sitzungen über EduKSX-Ident.'
                       : 'Nach dem Verknüpfen können Sie sich auch mit EduKSX-Ident anmelden. Gespeichert werden nur Ihre Kennung bei EduKSX-Ident und der Zeitpunkt. Dafür melden Sie sich bei EduKSX-Ident neu an.'}
             </p>
+            {ident.moeglich && ident.rollen ? (
+                <p className="mt-2 text-sm">
+                    {aktuell
+                        ? 'Ihre Rollen kommen von EduKSX-Ident und gelten nur nach einer Anmeldung dort. Rechte, die Sie vor dem Verknüpfen im Glossary hatten, ruhen.'
+                        : 'Nach dem Verknüpfen kommen Ihre Rollen nur noch von EduKSX-Ident. Rechte, die Sie heute im Glossary haben, ruhen und kommen nach dem Lösen nicht von selbst zurück.'}
+                </p>
+            ) : null}
             {!konto.passwort_gesetzt ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     Zum Verknüpfen oder Lösen braucht Ihr Konto zuerst ein
@@ -734,8 +745,9 @@ function EduksxIdent({ konto, ident }: { konto: Konto; ident: IdentProps }) {
             )}
             {!konto.passwort_gesetzt ||
             aktuell ||
-            !ident.moeglich ? null : ident.sperre &&
-              !ident.sperre.freigegeben_bis ? (
+            !ident.moeglich ? null : ident.hindernis ? (
+                <p className="mt-2 text-sm">{ident.hindernis}</p>
+            ) : ident.sperre && !ident.sperre.freigegeben_bis ? (
                 <p className="mt-2 text-sm">
                     Die Benutzerverwaltung hat die bisherige Verknüpfung gelöst.
                     Bitte lassen Sie dort zuerst eine neue Verknüpfung
@@ -1039,6 +1051,8 @@ function EmailAendern({
 }
 
 type Moderation = {
+    /** Rollen kommen aus Ident, hier keine Bewerbung */
+    ident: boolean;
     moderator: boolean;
     fehlt: string[];
     offen: { id: number; am: string | null; begruendung: string } | null;
@@ -1048,7 +1062,7 @@ type Moderation = {
 /** Als Moderator/in bewerben (#460): Voraussetzung zweiter Faktor und bestätigte Adresse; entscheiden nur Admins. */
 function Bewerben({ moderation: m }: { moderation: Moderation }) {
     const form = useForm({ begruendung: '' });
-    if (m.moderator) {
+    if (m.moderator || (m.ident && !m.offen)) {
         return null;
     }
     const submit = (e: FormEvent) => {

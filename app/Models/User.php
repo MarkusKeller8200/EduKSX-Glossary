@@ -6,6 +6,7 @@ use App\Access\Audit;
 use App\Access\BasicRights;
 use App\Access\CoreAccess;
 use App\Access\Permission;
+use App\Access\Sso\IdentRoles;
 use App\Enums\InstitutionKind;
 use App\Glossary\Journal;
 use App\Notifications\ResetPasswordNotification;
@@ -150,10 +151,10 @@ class User extends Authenticatable
             DataChanges::forget($user->id);
             ProposalService::forget($user);
             OrganizationService::forget($user);
+            IdentityLinks::forgetAccount((string) $user->id);   // Verknüpfung mit Ident (#185, Core-Auflage P5), solange der Core das Konto noch kennt
             // vor Audit::forget(): Dort ersetzt der Core die Kennung in den Rechte-Tabellen, danach fänden sich die Zeilen nicht mehr
             CoreAccess::forgetAccount((string) $user->id);   // Zuweisungen, Plattformrollen, Vorschläge (#682, Auflagen 71, 115)
             Audit::forget($user);   // Protokoll ohne Bezug auf das Konto (#733)
-            IdentityLinks::forgetAccount((string) $user->id);   // Verknüpfung mit Ident (#185, Core-Auflage P5)
         });
     }
 
@@ -254,6 +255,15 @@ class User extends Authenticatable
     public function needsTwoFactor(): bool
     {
         return array_intersect($this->permissions(), Permission::privilegedArea()) !== [];
+    }
+
+    /**
+     * Gelten für das Konto die strengeren Regeln für erhöhte Rechte? Bei einem mit Ident verknüpften immer, weil seine
+     * Rechte von dort ausserhalb seiner Sitzung nicht bekannt sind (#186, MX14).
+     */
+    public function countsAsPrivileged(): bool
+    {
+        return $this->needsTwoFactor() || IdentRoles::linked($this);
     }
 
     /** Nach Änderungen an Rollen oder Rechten neu berechnen. */

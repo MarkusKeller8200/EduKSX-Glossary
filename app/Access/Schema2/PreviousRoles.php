@@ -102,7 +102,7 @@ final class PreviousRoles implements RoleTakeoverSource
      */
     private static function adminOrganizations(): array
     {
-        return array_map('strval', DB::table('organization_members')->where('status', 'active')->where('role', 'admin')
+        return array_map('strval', DB::table('organization_members')->where('status', 'active')->where('role', 'admin')->whereNull('admin_dormant_at')
             ->pluck('organization_id', 'user_id')->all());
     }
 

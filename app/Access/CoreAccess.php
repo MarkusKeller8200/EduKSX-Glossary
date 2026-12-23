@@ -6,6 +6,9 @@ use App\Access\Schema2\AccessSwitchMail;
 use App\Access\Schema2\Manifest;
 use App\Access\Schema2\PreviousRoles;
 use App\Access\Schema2\RolesBack;
+use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentRoles;
+use App\Http\Middleware\ConfirmWithIdent;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\RequireAssignmentExpiry;
 use App\Http\Middleware\RequireTwoFactor;
@@ -17,6 +20,7 @@ use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Access\AccessGates;
 use EduKSX\Core\Access\AccessManifest;
+use EduKSX\Core\Access\AccessSession;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\LocalClaim;
@@ -62,6 +66,8 @@ use Throwable;
  *   der aktiven Mitgliedschaft, Zeitpunkt der letzten Bestätigung mit dem zweiten Faktor (Step-up), nicht der
  *   Anmeldung; ohne aktive Organisation keine Rechte der Organisation; Rechte der Plattform über den Claim der
  *   Plattform (Auflage 74).
+ * - Mit den Rollen aus Ident ({@see IdentRoles}, #186) wählt der Core je Sitzung die Quelle: über Ident der Claim aus dem
+ *   Token, sonst der lokale. Der zweite Faktor stammt dann von Ident.
  * - Die bisherigen Gates (`edit-terms`, `moderate` …) bleiben mit ihren Namen und zeigen über {@see self::allows()}
  *   auf die Rechte des Manifests ({@see Manifest::PERMISSIONS}). Grundrechte und Servicekonten prüft weiter das
  *   Glossary (S4).
@@ -139,7 +145,7 @@ final class CoreAccess
                 EnsureRecentTwoFactor::class, RequireAssignmentExpiry::class],
             // Bestätigung mit dem zweiten Faktor (Step-up) aus dem Core; nach Ablauf führt RequireTwoFactor dorthin
             'eduksx.step_up.routes' => true,
-            'eduksx.step_up.middleware' => ['web', 'auth', EnsureAccountActive::class],
+            'eduksx.step_up.middleware' => ['web', 'auth', EnsureAccountActive::class, ConfirmWithIdent::class],
             'eduksx.step_up.home' => '/admin',
         ]);
     }
@@ -232,7 +238,7 @@ final class CoreAccess
         if (Permission::isBasic($permission)) {
             return $user->hasPermission($permission);
         }
-        if (! $user->hasTwoFactor()) {
+        if (! self::hasFactor($user)) {
             return false;
         }
         $abilities = in_array($permission, Manifest::OPERATOR_PERMISSIONS, true) ? [Manifest::OPERATOR_ABILITY] : (Manifest::PERMISSIONS[$permission] ?? []);
@@ -257,6 +263,21 @@ final class CoreAccess
      * @return list<string>
      */
     public static function permissionsOf(User $user): array
+    {
+        if (! $user->isActive()) {
+            return [];
+        }
+
+        return IdentRoles::session($user) ? self::permissionsFromIdent() : self::localPermissionsOf($user);
+    }
+
+    /**
+     * Rechte aus den lokalen Zuweisungen, unabhängig von der laufenden Sitzung: für Schutzregeln, die fragen, wer das
+     * Glossary ohne Ident verwalten kann.
+     *
+     * @return list<string>
+     */
+    public static function localPermissionsOf(User $user): array
     {
         if (! $user->isActive()) {
             return [];
@@ -296,8 +317,48 @@ final class CoreAccess
         return $out;
     }
 
+    /**
+     * Rechte der laufenden Sitzung über Ident, nur für die Anzeige (ohne Eintrag im Protokoll).
+     *
+     * @return list<string>
+     */
+    private static function permissionsFromIdent(): array
+    {
+        $out = [];
+        foreach (Manifest::PERMISSIONS as $permission => $abilities) {
+            $abilities = in_array($permission, Manifest::OPERATOR_PERMISSIONS, true) ? [Manifest::OPERATOR_ABILITY] : $abilities;
+            foreach ($abilities as $ability) {
+                if (AccessGates::shows($ability)) {
+                    $out[] = $permission;
+                    break;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Zweiter Faktor vorhanden: in einer Sitzung über Ident der dort belegte, sonst der eigene. */
+    public static function hasFactor(User $user): bool
+    {
+        return IdentRoles::session($user) ? IdentRoles::factorProven() : $user->hasTwoFactor();
+    }
+
     /** Hat das Konto wirksam die Betriebsrolle der Plattform (ersetzt «Developer»)? */
     public static function isOperator(User $user): bool
+    {
+        if (! $user->isActive()) {
+            return false;
+        }
+        if (IdentRoles::session($user)) {
+            return AccessGates::shows(Manifest::OPERATOR_ABILITY);
+        }
+
+        return self::isLocalOperator($user);
+    }
+
+    /** Betriebsrolle aus den lokalen Zuweisungen, unabhängig von der laufenden Sitzung. */
+    public static function isLocalOperator(User $user): bool
     {
         if (! $user->isActive()) {
             return false;
@@ -337,12 +398,14 @@ final class CoreAccess
         if (! $user instanceof User || ! $user->isActive()) {
             return null;
         }
-        $organization = self::organizationOf($user);
+        $organization = app(OrganizationService::class)->activeOrganizationOf($user);
         if ($organization === null) {
             return null;
         }
+        // Ident nennt die Organisation mit der Kennung der Plattform; im Glossary eine andere gewählt: keine Rollen
+        $id = strtolower(IdentRoles::session($user) ? (string) $organization->platform_id : (string) $organization->id);
         try {
-            return LocalClaim::forAccount($organization, (string) $user->id, self::secondFactorAt($user));
+            return $id === '' ? null : AccessSession::roleClaim(request(), $id, (string) $user->id, self::secondFactorAt($user));
         } catch (Throwable) {
             return null;
         }
@@ -355,7 +418,7 @@ final class CoreAccess
             return null;
         }
         try {
-            return LocalClaim::forPlatform((string) $user->id, self::secondFactorAt($user));
+            return AccessSession::platformClaim(request(), (string) $user->id, self::secondFactorAt($user));
         } catch (Throwable) {
             return null;
         }
@@ -368,15 +431,16 @@ final class CoreAccess
     public static function stepUpResponse(Request $request): ?Response
     {
         $user = $request->user();
-        if (! self::active() || ! $user instanceof User || ! $user->hasTwoFactor() || ! $request->hasSession()
+        $ident = $user instanceof User && IdentRoles::session($user);
+        if (! self::active() || ! $user instanceof User || (! $ident && ! $user->hasTwoFactor()) || ! $request->hasSession()
             || StepUp::isFresh($request) || self::permissionsOf($user) === [] || $request->expectsJson() && ! $request->header('X-Inertia')) {
             return null;
         }
-        if (! Route::has('eduksx.step-up')) {
+        if (! Route::has('eduksx.step-up') || ($ident && ! IdentRoles::canConfirm($request))) {
             return null;
         }
         $request->session()->put('url.intended', $request->isMethod('GET') ? $request->fullUrl() : url()->previous());
-        $target = route('eduksx.step-up');
+        $target = $ident ? route('eduksx.federation.step-up', ['provider' => IdentLogin::PROVIDER]) : route('eduksx.step-up');
 
         return $request->header('X-Inertia') ? Inertia::location($target) : redirect()->to($target);
     }

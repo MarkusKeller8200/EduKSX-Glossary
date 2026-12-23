@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Access\RoleManager;
 use App\Access\SecurityEvents;
+use App\Access\Sso\IdentSessions;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
@@ -47,7 +48,7 @@ class EndAllSessions extends Command
 
         // auch Sitzungen ohne Konto: darin kann eine Anmeldung vor dem zweiten Faktor stehen. Zuerst beenden, dann
         // protokollieren: Scheitert das Protokoll, sind die Sitzungen trotzdem weg.
-        $ended = $this->sessions()->delete();
+        $ended = IdentSessions::endAll();
         User::query()->whereNotNull('remember_token')->toBase()->update(['remember_token' => null]);
         // offene Passwort-Links ebenso: Ein mitgelesener Link gäbe sonst bis zu 60 Minuten lang Zugang (Auflage 88)
         DB::table((string) config('auth.passwords.users.table', 'password_reset_tokens'))->delete();
