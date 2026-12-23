@@ -58,7 +58,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Sicherung verfallen alle offenen Freigaben und Entscheide. Ein anderes Konto kommt nur in Frage, wenn es Mitglied der
   Organisation ist, für die beide Personen der Verwaltung über Ident angemeldet sind und die das Token der bestätigenden Anmeldung nennt (VK4 e). Für diese Prüfung wird die Organisation aus dem Token nur verglichen und nie ans Konto geschrieben: Bis zur Bestätigung, höchstens 10 Minuten, gilt ein
   Prüfwert davon in der Sitzung, und der Core hält die Kennung so lange verschlüsselt im Cache. Bestätigt die Person auf der Anmeldeseite, nennt der Eintrag
-  im Sicherheitsprotokoll wie bei jeder Anmeldung Konto und Organisation, 1 Jahr. ZU PRÜFEN: Verhältnis dieses Eintrags zu VK4 e. Ein verknüpftes Microsoft-Konto zählt als eigenes Anmeldemittel (VK4 f). ZU PRÜFEN: der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.
+  im Sicherheitsprotokoll wie bei jeder Anmeldung Konto und Organisation, 1 Jahr (KONZEPT-ROLLEN AI1); ein abgewiesener Versuch nennt keine Organisation. Ein verknüpftes Microsoft-Konto zählt als eigenes Anmeldemittel (VK4 f). ZU PRÜFEN: der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.
 - **Konto von Ident vor dem Verknüpfen zeigen (#808, KONZEPT-ANMELDUNG VK13), Status: Im Test, vor prod ZU PRÜFEN:** Mit
   `GLOSSARY_IDENT_KONTO_ZEIGEN` zeigt das Glossary der Person vor dem Verknüpfen die bestätigte E-Mail-Adresse des eben
   angemeldeten Kontos bei Ident, damit sie nicht das falsche Konto verknüpft. Die Adresse liegt dafür höchstens 10 Minuten
