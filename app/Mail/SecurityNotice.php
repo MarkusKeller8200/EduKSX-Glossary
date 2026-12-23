@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Access\AccountManager;
 use App\Models\User;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Bus\Queueable;
@@ -78,7 +79,7 @@ class SecurityNotice extends Mailable implements ShouldQueue
     /** Hinweis senden, wenn der Mailversand eingerichtet ist; ein Fehler beim Versand bricht die Aktion nicht ab. */
     public static function sendTo(User $user, string $kind): void
     {
-        if (! MailConnections::configured()) {
+        if (! MailConnections::configured() || AccountManager::isReplaced($user)) {
             return;
         }
         try {

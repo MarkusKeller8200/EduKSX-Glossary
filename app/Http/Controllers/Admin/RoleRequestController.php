@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccessDenied;
+use App\Access\AccountManager;
 use App\Access\RoleRequests;
 use App\Http\Controllers\Controller;
 use App\Models\OrganizationMember;
@@ -25,7 +26,7 @@ class RoleRequestController extends Controller
             ->orderByRaw("case when status = 'open' then 0 else 1 end")->orderByDesc('created_at')->get()
             ->map(fn (RoleRequest $r): array => [
                 'id' => $r->id,
-                'konto' => ['id' => $r->user->id, 'name' => $r->user->name, 'email' => $r->user->email],
+                'konto' => ['id' => $r->user->id, 'name' => $r->user->name, 'email' => AccountManager::shownEmail($r->user)],
                 'organisation' => $orgs[$r->user_id] ?? null,
                 'begruendung' => $r->reason,
                 'status' => $r->status,

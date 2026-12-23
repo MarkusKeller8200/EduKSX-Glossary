@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessDenied;
+use App\Access\AccountManager;
 use App\Access\CoreAccess;
 use App\Access\Sso\IdentOrganizations;
 use App\Models\Organization;
@@ -121,7 +122,7 @@ class OrganizationController extends Controller
                 'id' => $m->id,
                 'name' => $m->user->name,
                 // E-Mail und Status nur für Organisations-Admins
-                'email' => $admin ? $m->user->email : null,
+                'email' => $admin ? AccountManager::shownEmail($m->user) : null,
                 'rolle' => $m->roleLabel(),
                 'admin' => $m->isAdmin(),
                 'gesperrt' => ! $m->isActive(),

@@ -260,6 +260,12 @@ final class AccountManager
         return str_ends_with($user->email, self::REPLACED);
     }
 
+    /** Adresse zum Anzeigen in der Verwaltung: Der Platzhalter eines ersetzten Kontos sagt niemandem etwas. */
+    public static function shownEmail(User $user): string
+    {
+        return self::isReplaced($user) ? 'durch ein neues Konto ersetzt' : $user->email;
+    }
+
     /** Vorgemerktes Konto wiederherstellen (#626): nur Super-Admins bzw. Server; das Konto bleibt gesperrt. */
     public function restoreDeletion(?User $actor, User $target): void
     {

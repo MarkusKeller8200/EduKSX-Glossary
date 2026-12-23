@@ -193,6 +193,12 @@ final class IdentAnfrageTest extends TestCase
 
         $this->als($this->dritte, $alt, 'wiederherstellen')->assertSessionHasErrors(['konto' => 'Die Person hat ein neues Konto erhalten; dieses lässt sich nicht wiederherstellen.']);
         $this->als($this->dritte, $alt, 'entsperren')->assertSessionHasErrors('konto');
+        // die Verwaltung sieht, was geschehen ist, statt eines Platzhalters und eines Knopfs, der nie gelingt
+        $this->actingAs($this->dritte)->get("/admin/benutzer/{$alt->id}")->assertInertia(fn (Assert $p) => $p
+            ->where('benutzer.email', 'durch ein neues Konto ersetzt')->where('benutzer.darf_wiederherstellen', false));
+        Mail::fake();
+        SecurityNotice::sendTo($alt, SecurityNotice::IDENT_RELEASED);
+        Mail::assertNothingQueued();
         $this->travel(400)->days();
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $this->assertNull($user->fresh());

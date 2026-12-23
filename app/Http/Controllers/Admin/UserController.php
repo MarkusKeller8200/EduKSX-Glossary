@@ -147,7 +147,7 @@ class UserController extends Controller
             'name' => $u->name,
             'community_name' => $u->community_name,
             'einrichtung' => $u->institutionLabel(),
-            'email' => $u->email,
+            'email' => AccountManager::shownEmail($u),
             'rollen' => ($assignments[$u->id] ?? collect())->map(fn ($a): string => (string) ($roleNames[$a->role_id] ?? ''))->values()->all(),
             'status' => $u->status,
             'zweiter_faktor' => $u->hasTwoFactor(),
@@ -252,7 +252,7 @@ class UserController extends Controller
             'benutzer' => [
                 'id' => $user->id,
                 'name' => $user->name,
-                'email' => $user->email,
+                'email' => AccountManager::shownEmail($user),
                 'community_name' => $user->community_name,
                 'funktion' => $user->function,
                 'einrichtung' => $user->institutionLabel(),
@@ -266,7 +266,7 @@ class UserController extends Controller
                 // zum Löschen vorgemerkt (#626): vorläufig gelöscht am, endgültig am; wiederherstellen nur Super-Admins
                 'geloescht_am' => $user->deletion_scheduled_at?->toIso8601String(),
                 'loeschen_am' => AccountManager::deletionDue($user)?->toDateString(),
-                'darf_wiederherstellen' => $actor->hasPermission('system'),
+                'darf_wiederherstellen' => $actor->hasPermission('system') && ! AccountManager::isReplaced($user),
                 'zweiter_faktor' => $user->hasTwoFactor(),
                 'angelegt' => $user->created_at?->toIso8601String(),
                 // Alle Angaben lesend (#414), ohne Geheimnisse (Passwort, zweiter Faktor, Tokens) – docs/DATENKLASSEN.md
