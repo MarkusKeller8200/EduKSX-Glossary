@@ -73,8 +73,8 @@ Das Glossary liefert dafür ein fertiges Image und eine compose-Datei je Proxy.
   PostgreSQL (Operation: beschlossen, eigener Stack, später verwaltete Datenbank) folgt bald (#191); bis dahin bleibt
   die Anwendung mit beiden Datenbanken lauffähig, die CI prüft beide.
 - **Adressen (DEC-035, 13.11.2026):** `glossary.eduksx.ch` zeigt auf `prod-01`, `glossary-test.eduksx.ch` auf `test-01`,
-  `glossary-dev.markussx.ch` auf Hostinger; `glossary.markussx.ch` leitet auf die Dev-Adresse weiter
-  (`GLOSSARY_REDIRECT_HOST`). Früher: Damit ändern sich DEC-013 (Hostinger, `glossary.eduksx.ch`) und Operation-Issue #17
+  `glossary-dev.markussx.ch` auf Hostinger. Die Weiterleitung von `glossary.markussx.ch` ist seit dem Wechsel zu
+  Komodo am 22.12.2026 aufgehoben (#797). Früher: Damit ändern sich DEC-013 (Hostinger, `glossary.eduksx.ch`) und Operation-Issue #17
   (`glossary.markussx.ch` auf `prod-01`); beide werden nachgeführt.
 - **Kein Deploy-Schlüssel mehr (#797):** Bis 22.12.2026 rollte GitHub per SSH auf dev aus und hielt dafür einen Schlüssel
   zum Server. Der Weg ist entfernt, weil Komodo das Image selbst holt. Schlüssel und Secrets entfernt die
