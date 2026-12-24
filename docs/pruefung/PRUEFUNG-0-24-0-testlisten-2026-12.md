@@ -1,32 +1,32 @@
 # Testlisten und offene Punkte zur fertigen 0.24.0
 
 Stand 24.12.2026, Grundlage 0.24.0-beta.13. «Belegt auf test» heisst: auf test beobachtet (Plan #185 Etappe 2, Abschnitt 14, und Übergabe).
-«Belegt durch Tests» heisst: nur automatisch geprüft, mit nachgebautem EduKSX-Ident. Abgehakt wird in den Issues erst nach dem
-Entscheid des Projektverantwortlichen.
+«Belegt durch Tests» heisst: nur automatisch geprüft, mit nachgebautem EduKSX-Ident. «Erledigt» heisst: im Issue
+abgehakt, Entscheid vom 24.12.2026 (Kachel).
 
 ## Testlisten
 
-| Issue | Punkt                                                                           | Beleg                                                                | Status  |
-| ----- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------- |
-| #826  | Gewöhnliche Anmeldung fordert nur `openid` an                                   | auf test und `IdentRollenTest`                                       | Im Test |
-| #826  | Zuerst die Hinweisseite, danach die zweite Anfrage                              | auf test und `IdentNeuesKontoTest`                                   | Im Test |
-| #826  | Dieselbe Person und Schule, höchstens 10 Minuten                                | durch Tests                                                          | Im Test |
-| #826  | Token der zweiten Anfrage wird nicht aufbewahrt                                 | durch Tests                                                          | Im Test |
-| #826  | Abbrechen oder Fristablauf: kein Konto (zwei Punkte)                            | durch Tests                                                          | Im Test |
-| #826  | Ohne bestätigte Adresse kein Konto, klare Meldung                               | durch Tests                                                          | Im Test |
-| #826  | Übernommene Angaben und Weg zur Berichtigung                                    | durch Tests                                                          | Im Test |
-| #682  | Jede Rolle hat dieselben Rechte wie vorher                                      | `RechteUmschaltenTest`                                               | Im Test |
-| #761  | Berichte verbrauchen das Limit der Anmeldung nicht; Fehlversuche weiter bremsen | `DrosselungTest`                                                     | Im Test |
-| #761  | Seitenaufruf erzeugt nicht mehr mehrere Trusted-Types-Berichte                  | fehlt, im Protokoll von test nachsehen                               | Offen   |
-| #810  | Ohne Änderung in MarKusSX-Operation; Personendaten geprüft; Test vorhanden      | Auflagen 115 bis 118, `LogFormatTest` (vier Punkte)                  | Im Test |
-| #810  | Planer startet und führt die Aufgaben aus                                       | auf test, Läufe vom 23.12.2026 ohne Fehler                           | Im Test |
-| #810  | Meldung eines geplanten Befehls steht im Protokoll (zwei Punkte)                | fehlt, auf test fiel noch keine solche Meldung an                    | Offen   |
-| #834  | Vor der Freigabe kein neues Konto, danach verknüpfen wie bisher                 | durch Tests; Versuch auf test zusammen mit EduKSX-Core #455 und #497 | Offen   |
-| #837  | Texte in «Mein Konto» ohne eigenes Passwort                                     | Ablauf durch Tests; Ansehen auf test fehlt                           | Offen   |
-| #837  | Passwort setzen, danach erscheint «Lösen»                                       | durch Tests; auf test nicht möglich, weil dort der Mailversand fehlt | Offen   |
-| #838  | Wirksame Rolle in Kopfzeile, «Mein Konto» und Benutzerliste                     | Kopfzeile und «Mein Konto» durch Tests; Ansehen auf test fehlt       | Offen   |
-| #860  | Eingeschränktes Konto bleibt nach Ablauf der Frist                              | durch Tests; das zweite Akzeptanzkriterium ändert sich mit #872      | Offen   |
-| #864  | Paket lokal in Docker testen (fünf Schritte)                                    | nur am eigenen PC prüfbar                                            | Offen   |
+| Issue | Punkt                                                                           | Beleg                                                                | Status      |
+| ----- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------- |
+| #826  | Gewöhnliche Anmeldung fordert nur `openid` an                                   | auf test und `IdentRollenTest`                                       | 🟢 Erledigt |
+| #826  | Zuerst die Hinweisseite, danach die zweite Anfrage                              | auf test und `IdentNeuesKontoTest`                                   | 🟢 Erledigt |
+| #826  | Dieselbe Person und Schule, höchstens 10 Minuten                                | durch Tests                                                          | 🟢 Erledigt |
+| #826  | Token der zweiten Anfrage wird nicht aufbewahrt                                 | durch Tests                                                          | 🟢 Erledigt |
+| #826  | Abbrechen oder Fristablauf: kein Konto (zwei Punkte)                            | durch Tests                                                          | 🟢 Erledigt |
+| #826  | Ohne bestätigte Adresse kein Konto, klare Meldung                               | durch Tests                                                          | 🟢 Erledigt |
+| #826  | Übernommene Angaben und Weg zur Berichtigung                                    | durch Tests                                                          | 🟢 Erledigt |
+| #682  | Jede Rolle hat dieselben Rechte wie vorher                                      | `RechteUmschaltenTest`                                               | 🟢 Erledigt |
+| #761  | Berichte verbrauchen das Limit der Anmeldung nicht; Fehlversuche weiter bremsen | `DrosselungTest`                                                     | 🟢 Erledigt |
+| #761  | Seitenaufruf erzeugt nicht mehr mehrere Trusted-Types-Berichte                  | fehlt, im Protokoll von test nachsehen                               | Offen       |
+| #810  | Ohne Änderung in MarKusSX-Operation; Personendaten geprüft; Test vorhanden      | Auflagen 115 bis 118, `LogFormatTest` (vier Punkte)                  | 🟢 Erledigt |
+| #810  | Planer startet und führt die Aufgaben aus                                       | auf test, Läufe vom 23.12.2026 ohne Fehler                           | 🟢 Erledigt |
+| #810  | Meldung eines geplanten Befehls steht im Protokoll (zwei Punkte)                | fehlt, auf test fiel noch keine solche Meldung an                    | Offen       |
+| #834  | Vor der Freigabe kein neues Konto, danach verknüpfen wie bisher                 | durch Tests; Versuch auf test zusammen mit EduKSX-Core #455 und #497 | Offen       |
+| #837  | Texte in «Mein Konto» ohne eigenes Passwort                                     | Ablauf durch Tests; Ansehen auf test fehlt                           | Offen       |
+| #837  | Passwort setzen, danach erscheint «Lösen»                                       | durch Tests; auf test nicht möglich, weil dort der Mailversand fehlt | Offen       |
+| #838  | Wirksame Rolle in Kopfzeile, «Mein Konto» und Benutzerliste                     | Kopfzeile und «Mein Konto» durch Tests; Ansehen auf test fehlt       | Offen       |
+| #860  | Eingeschränktes Konto bleibt nach Ablauf der Frist                              | durch Tests; das zweite Akzeptanzkriterium ändert sich mit #872      | Offen       |
+| #864  | Paket lokal in Docker testen (fünf Schritte)                                    | nur am eigenen PC prüfbar                                            | Offen       |
 
 ## Löschfristen bei eingeschränkter Bearbeitung (#872)
 
