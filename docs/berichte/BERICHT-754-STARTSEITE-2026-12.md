@@ -21,13 +21,17 @@ prod selbst wurde für diesen Bericht nicht abgerufen; die Zahlen unten stammen 
 | Zusätzlich ohne das doppelte Suchfeld            | 564 kB   | 137 kB     |
 | Zusätzlich ohne Beschreibungen                   | 369 kB   | 64 kB      |
 
-## Vorschlag
+## Massnahmen
 
-| Nr. | Massnahme                                                | Empfehlung                                                                              | Status |
-| --- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------ |
-| 1   | JSON in Apache komprimieren                              | umsetzen, eine Zeile im `Dockerfile`, wirkt bei jedem Wechsel in der Anwendung          | Offen  |
-| 2   | `/build/assets` ein Jahr zwischenspeichern (`immutable`) | umsetzen, neue Versionen haben neue Namen                                               | Offen  |
-| 3   | Suchfeld im Browser bilden statt mitsenden               | nicht jetzt, spart nur rund 15 Prozent                                                  | Offen  |
-| 4   | Beschreibungen erst beim Öffnen laden                    | nicht jetzt: Kacheln und Tabelle brauchen sie, jedes Öffnen wartete dann auf den Server | Offen  |
+| Nr. | Massnahme                                                | Empfehlung                                                                              | Status                        |
+| --- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
+| 1   | JSON in Apache komprimieren                              | umsetzen, eine Zeile im `Dockerfile`, wirkt bei jedem Wechsel in der Anwendung          | Im Test                       |
+| 2   | `/build/assets` ein Jahr zwischenspeichern (`immutable`) | umsetzen, neue Versionen haben neue Namen                                               | Im Test                       |
+| 3   | Suchfeld im Browser bilden statt mitsenden               | nicht jetzt, spart nur rund 15 Prozent                                                  | 🟢 Erledigt (nicht umgesetzt) |
+| 4   | Beschreibungen erst beim Öffnen laden                    | nicht jetzt: Kacheln und Tabelle brauchen sie, jedes Öffnen wartete dann auf den Server | 🟢 Erledigt (nicht umgesetzt) |
+
+Entschieden am 24.12.2026: 1 und 2 umsetzen. Apache hängt beim Komprimieren sonst «-gzip» an den ETag, daran scheiterten
+`If-Match` und `If-None-Match` der API; darum gilt `DeflateAlterETag NoChange`. Im Basis-Image nachgeprüft: JSON komprimiert mit
+unverändertem ETag, 304 geht weiter, fehlende Dateien unter `/build/assets` werden nicht zwischengespeichert.
 
 Nach dem Ausrollen auf prod sind Grösse und Zeit dort neu zu messen (Testliste #754).

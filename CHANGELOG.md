@@ -90,6 +90,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   nicht mehr zurückrechnen. Abgelaufene Zähler löscht der tägliche Lauf. Die Grenzwerte bleiben gleich.
 - **Ausrollen auf dev (#797):** Der Entwicklungsserver holt neue Images selbst. Der Workflow «deploy» und das Skript für den
   Server sind entfernt, `DEPLOY.md` beschreibt nur noch den neuen Weg.
+- **Startseite schneller (#754):** Beim Wechsel zwischen Seiten kommen die Daten komprimiert, und der Browser behält unveränderte
+  Skripte und Stile.
 
 ### Behoben
 

@@ -76,6 +76,9 @@ zum Server: kein Workflow rollt per SSH aus, und es braucht dafür weder Variabl
 
 Einstellungen und Geheimnisse stehen nur auf dem Server in `/docker/glossary/.env`.
 
+**In `/docker/glossary` nie `docker compose up` ausführen:** Dort liegt noch der alte Stand mit gleichem Projektnamen, er
+ersetzte den Stack von Komodo. Neu gestartet wird in Komodo.
+
 ## 3. Admin anlegen und prüfen
 
 1. Admin auf dem Server anlegen (einmalig; ohne Admin lässt sich nichts ändern):
@@ -98,7 +101,7 @@ angezeigt. Eine bis 0.21 gespeicherte Einstellung wird beim Update zur Standard-
 Verbindungen sind gesperrt. Alternative für den Betrieb mit Secrets: wie folgt über `.env`.
 
 Der Versand ist an keinen Anbieter gebunden. Eingestellt wird er in `/docker/glossary/.env` auf dem Server;
-Zugangsdaten nie ins Repository. Danach `docker compose up -d` und in der Administration unter **System** eine
+Zugangsdaten nie ins Repository. Danach den Stack neu starten (dev, test, prod: in Komodo; eigene Installation: `docker compose up -d`) und in der Administration unter **System** eine
 Testmail senden (Recht «System», d. h. Developer).
 
 **Registrierung (#302):** Selbstregistrierung nur mit dem Schalter «Registrierung offen» (Administration ›
