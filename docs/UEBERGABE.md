@@ -1,11 +1,14 @@
 # Übergabe EduKSX-Glossary
 
-Stand 23.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 24.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **Oberfläche aus `@eduksx/ui` (24.12.2026, #866, Status: Offen, `triage`):** Prüfung ergab: Kopfzeile, Fusszeile, Knöpfe,
+  Dialoge und Tabellen sind noch eigene Bausteine. Befunde des GUI-Testers stehen im Issue. `KONZEPT-DESIGN.md`,
+  `PROJEKTSTAND.md` und die Planübersicht nachgeführt; #770 und #804 im Meilenstein 0.25.0.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
