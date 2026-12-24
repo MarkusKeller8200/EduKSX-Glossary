@@ -1,8 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Alert, Badge } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { wertText } from '@/lib/proposals';
@@ -275,8 +274,8 @@ export default function ProposalsBulk({
 
             <div className="sticky bottom-0 mt-6 grid gap-3 border-t bg-background py-4">
                 {errors.ids ? (
-                    <Alert variant="destructive">
-                        <AlertDescription>{errors.ids}</AlertDescription>
+                    <Alert variant="destructive" announce>
+                        {errors.ids}
                     </Alert>
                 ) : null}
                 <div className="flex flex-wrap items-end gap-3">

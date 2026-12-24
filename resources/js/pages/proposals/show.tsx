@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -48,12 +48,9 @@ export default function ProposalShow({
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">
                 Vorschlag Nr. {v.nummer}{' '}
-                <Badge
-                    variant="outline"
-                    className={proposalStatusClass(v.status)}
-                >
+                <ColorBadge className={proposalStatusClass(v.status)}>
                     {v.status_label}
-                </Badge>
+                </ColorBadge>
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
                 {v.art}

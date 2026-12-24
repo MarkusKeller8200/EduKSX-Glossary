@@ -1,7 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, Card, CardContent, CardHeader } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { VersionStamp, versionLabel } from '@/components/version-label';
 import { can } from '@/lib/access';
 
@@ -75,9 +74,7 @@ export default function Dashboard({
             ) : null}
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Version</CardTitle>
-                    </CardHeader>
+                    <CardHeader title="Version" />
                     <CardContent className="flex items-center gap-2">
                         {versionLabel(appVersion)}
                         <VersionStamp appVersion={appVersion} />
@@ -89,24 +86,18 @@ export default function Dashboard({
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Admin-Konten</CardTitle>
-                    </CardHeader>
+                    <CardHeader title="Admin-Konten" />
                     <CardContent>{admins}</CardContent>
                 </Card>
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Begriffe</CardTitle>
-                    </CardHeader>
+                    <CardHeader title="Begriffe" />
                     <CardContent>
                         {stats.terms} gesamt, davon {stats.published}{' '}
                         veröffentlicht
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Listen und Datenstand</CardTitle>
-                    </CardHeader>
+                    <CardHeader title="Listen und Datenstand" />
                     <CardContent>
                         {stats.categories} Kategorien, {stats.sources} Herkünfte
                         · Datenstand {stats.release ?? '–'}
@@ -128,12 +119,9 @@ export default function Dashboard({
                     </Button>
                 ) : null}
             </div>
-            <Alert className="mt-6">
-                <AlertTitle>Nächste Schritte</AlertTitle>
-                <AlertDescription>
-                    Zweiter Faktor für Admins, Redaktion mit Tabelle und
-                    Excel-Import aus dem Intranet (Meilenstein 0.2).
-                </AlertDescription>
+            <Alert className="mt-6" title="Nächste Schritte">
+                Zweiter Faktor für Admins, Redaktion mit Tabelle und
+                Excel-Import aus dem Intranet (Meilenstein 0.2).
             </Alert>
         </>
     );

@@ -9,7 +9,7 @@ import SiteFooter from '@/components/site-footer';
 import ModeratorNotice from '@/components/moderator-notice';
 import NewsQuestion from '@/components/news-question';
 import SiteHeader from '@/components/site-header';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import {
     pageWidthClass,
     useViewWidth,
@@ -71,8 +71,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                 <IdentNotice />
                 {/* Meldungen einheitlich oben (#139); Seiten mit eigener Anzeige ausgenommen */}
                 {flash.status && !EIGENE_MELDUNG.includes(component) ? (
-                    <Alert className="mb-6" role="status">
-                        <AlertDescription>{flash.status}</AlertDescription>
+                    <Alert className="mb-6" announce>
+                        {flash.status}
                     </Alert>
                 ) : null}
                 {children}

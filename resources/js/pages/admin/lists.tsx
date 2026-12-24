@@ -2,7 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -189,8 +189,7 @@ function Tabelle({
                             sortValue: (e) => e.color,
                             cell: (e) => (
                                 <>
-                                    <Badge
-                                        variant="outline"
+                                    <ColorBadge
                                         className={
                                             palette[
                                                 isColorName(e.color)
@@ -200,7 +199,7 @@ function Tabelle({
                                         }
                                     >
                                         {e.label || e.abbreviation || e.name}
-                                    </Badge>
+                                    </ColorBadge>
                                     <span className="sr-only">
                                         {' '}
                                         Farbe {e.color ?? 'keine'}
@@ -475,8 +474,7 @@ function Formular({
                                     onChange={() => form.setData('color', f)}
                                     className="sr-only"
                                 />
-                                <Badge
-                                    variant="outline"
+                                <ColorBadge
                                     className={
                                         palette[isColorName(f) ? f : 'slate']
                                             .badge
@@ -485,7 +483,7 @@ function Formular({
                                     {f === ''
                                         ? 'keine (grau)'
                                         : (FARBNAMEN[f] ?? f)}
-                                </Badge>
+                                </ColorBadge>
                             </label>
                         );
                     })}

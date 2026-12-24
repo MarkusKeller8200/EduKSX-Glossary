@@ -70,6 +70,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und Herkunft sehen aus wie in den anderen EduKSX-Anwendungen. Rückfragen stehen zuerst auf «Abbrechen»: Die Eingabetaste
   löst nichts mehr aus, was Sie nicht gewählt haben, und ein Klick daneben schliesst die Rückfrage nicht. Nach dem PDF-Dialog
   steht der Fokus wieder auf «Export».
+- **Hinweise, Labels und Karten aus `@eduksx/ui` (#866):** Hinweise haben jetzt ein Symbol und eine Farbe nach ihrer Art
+  (Hinweis blau, Warnung orange, Fehler rot), und Bildschirmleser nennen die Art zuerst. Neue Token und
+  Wiederherstellungscodes erscheinen als Warnung, weil sie nur einmal zu sehen sind. Das Label «gesperrt» ist hellrot statt
+  kräftig rot, und die Karten der Administration sind etwas kompakter und haben echte Überschriften.
 - **Neu anmelden nach dem Zurückspielen einer Sicherung:** Wer eine Sicherung zurückspielt, beendet damit alle Sitzungen
   (EduKSX-Core 0.12.0). Meldet sich im selben Browser eine andere Person an, gilt eine frühere Bestätigung mit dem zweiten
   Faktor nicht mehr.

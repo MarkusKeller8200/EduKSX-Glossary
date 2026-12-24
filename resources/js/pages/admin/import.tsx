@@ -2,13 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@eduksx/ui';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
@@ -59,18 +53,20 @@ export default function Import({
             </p>
 
             <Card className="mt-6 max-w-2xl">
-                <CardHeader>
-                    <CardTitle>Datei</CardTitle>
-                    <CardDescription>
-                        Excel (.xlsx) oder CSV, höchstens 5 MB.{' '}
-                        <a
-                            href="/admin/export?vorlage=1"
-                            className="text-link underline underline-offset-4"
-                        >
-                            Leere Vorlage herunterladen
-                        </a>
-                    </CardDescription>
-                </CardHeader>
+                <CardHeader
+                    title="Datei"
+                    description={
+                        <>
+                            Excel (.xlsx) oder CSV, höchstens 5 MB.{' '}
+                            <a
+                                href="/admin/export?vorlage=1"
+                                className="text-link underline underline-offset-4"
+                            >
+                                Leere Vorlage herunterladen
+                            </a>
+                        </>
+                    }
+                />
                 <CardContent>
                     <form onSubmit={submit} className="space-y-4">
                         <div className="space-y-2">

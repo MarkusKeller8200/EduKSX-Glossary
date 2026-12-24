@@ -1,8 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Alert, Badge } from '@eduksx/ui';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -193,29 +192,31 @@ function NeuesToken({ wert }: { wert: string }) {
     };
 
     return (
-        <Alert className="mt-6 max-w-2xl">
-            <AlertTitle>Neues Token – nur jetzt sichtbar</AlertTitle>
-            <AlertDescription>
-                <p>
-                    Jetzt kopieren und in der Integration hinterlegen (Kopfzeile{' '}
-                    <code>Authorization: Bearer …</code>). Das Glossary
-                    speichert nur einen Hash.
-                </p>
-                <p
-                    className="mt-2 rounded-md bg-muted px-3 py-2 font-mono break-all"
-                    translate="no"
-                >
-                    {wert}
-                </p>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={kopieren}
-                >
-                    {kopiert ? 'Kopiert' : 'Kopieren'}
-                </Button>
-            </AlertDescription>
+        <Alert
+            variant="warning"
+            className="mt-6 max-w-2xl"
+            announce
+            title="Neues Token – nur jetzt sichtbar"
+        >
+            <p>
+                Jetzt kopieren und in der Integration hinterlegen (Kopfzeile{' '}
+                <code>Authorization: Bearer …</code>). Das Glossary speichert
+                nur einen Hash.
+            </p>
+            <p
+                className="mt-2 rounded-md bg-muted px-3 py-2 font-mono break-all"
+                translate="no"
+            >
+                {wert}
+            </p>
+            <Button
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={kopieren}
+            >
+                {kopiert ? 'Kopiert' : 'Kopieren'}
+            </Button>
         </Alert>
     );
 }

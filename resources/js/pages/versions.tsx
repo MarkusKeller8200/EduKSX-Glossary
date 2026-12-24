@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@eduksx/ui';
 import {
     VersionStamp,
     versionLabel,

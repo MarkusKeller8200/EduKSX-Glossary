@@ -2,7 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import QrCode from '@/components/qr-code';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,20 +44,22 @@ export default function TwoFactorSetup({
             </h1>
 
             {codes && codes.length > 0 ? (
-                <Alert className="mt-6 max-w-2xl">
-                    <AlertTitle>Wiederherstellungscodes</AlertTitle>
-                    <AlertDescription>
-                        <p>
-                            Jetzt ausdrucken oder im Passwort-Manager speichern.
-                            Jeder Code gilt einmal, falls das Handy fehlt. Sie
-                            werden nur dieses eine Mal angezeigt.
-                        </p>
-                        <ul className="mt-3 grid grid-cols-2 gap-1 font-mono text-sm">
-                            {codes.map((c) => (
-                                <li key={c}>{c}</li>
-                            ))}
-                        </ul>
-                    </AlertDescription>
+                <Alert
+                    variant="warning"
+                    className="mt-6 max-w-2xl"
+                    announce
+                    title="Wiederherstellungscodes"
+                >
+                    <p>
+                        Jetzt ausdrucken oder im Passwort-Manager speichern.
+                        Jeder Code gilt einmal, falls das Handy fehlt. Sie
+                        werden nur dieses eine Mal angezeigt.
+                    </p>
+                    <ul className="mt-3 grid grid-cols-2 gap-1 font-mono text-sm">
+                        {codes.map((c) => (
+                            <li key={c}>{c}</li>
+                        ))}
+                    </ul>
                 </Alert>
             ) : null}
 

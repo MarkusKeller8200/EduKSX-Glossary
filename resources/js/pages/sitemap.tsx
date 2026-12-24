@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@eduksx/ui';
 import { buildSitemap, REACH_LABELS } from '@/lib/sitemap';
 import type { SitemapNode } from '@/lib/sitemap';
 

@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,16 +46,14 @@ export default function Login({
                     sich an.
                 </p>
                 {flash.status ? (
-                    <Alert className="mt-4" role="status">
-                        <AlertDescription>{flash.status}</AlertDescription>
+                    <Alert className="mt-4" announce>
+                        {flash.status}
                     </Alert>
                 ) : null}
                 {identFehler ? (
-                    <Alert className="mt-4" variant="destructive" role="alert">
-                        <AlertDescription>
-                            {identGrund ??
-                                'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden.'}
-                        </AlertDescription>
+                    <Alert className="mt-4" variant="destructive" announce>
+                        {identGrund ??
+                            'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden.'}
                     </Alert>
                 ) : null}
                 <form onSubmit={submit} className="mt-6 space-y-4" noValidate>

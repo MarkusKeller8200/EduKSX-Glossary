@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@eduksx/ui';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { confirmAction } from '@/components/confirm-dialog';
@@ -245,9 +246,9 @@ export default function TermCompare({
             </p>
             <p className="flex flex-wrap items-center gap-2">
                 {k.ist_veroeffentlicht ? (
-                    <Badge variant="outline" className={stateClasses.published}>
+                    <ColorBadge className={stateClasses.published}>
                         veröffentlicht
-                    </Badge>
+                    </ColorBadge>
                 ) : k.veroeffentlicht_am ? (
                     <Badge variant="outline">
                         früher veröffentlicht {datum(k.veroeffentlicht_am)}
