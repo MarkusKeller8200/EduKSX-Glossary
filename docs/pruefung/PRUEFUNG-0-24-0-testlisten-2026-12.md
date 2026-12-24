@@ -37,13 +37,14 @@ Vergleich von main mit DB-Standard B13 EB6 a bis g (EduKSX-Architektur #417, ent
 | a     | Die Frist vorgemerkter Konten läuft weiter; ruhende Konten aus Ident erhalten 30 neue Tage | Abgleich in 0.25.0  | Offen       |
 | b     | Vorgemerkte, ruhende und inaktive Konten werden während der Einschränkung nicht gelöscht   | vorhanden           | 🟢 Erledigt |
 | b     | Unterscheidung nach Geschäftsnummer fehlt; einschränken kann nur der Serverbefehl          | 0.25.0              | Offen       |
-| c     | Nach dem Aufheben löscht der nächste Lauf, falls die Frist abgelaufen ist                  | Nachfrist in 0.24.0 | Offen       |
+| c     | Nach dem Aufheben löscht der nächste Lauf, falls die Frist abgelaufen ist                  | Nachfrist in 0.25.0 | Offen       |
 | d, e  | Datum der Überprüfung, Vorlage, Meldung und zweite Person fehlen                           | 0.25.0 mit dem Core | Offen       |
 | f     | Kein Ablauf für das Löschgesuch während der Einschränkung                                  | 0.25.0              | Offen       |
 | g     | Datum für bestehende Einschränkungen fehlt                                                 | 0.25.0 mit dem Core | Offen       |
 
-Die Nachfrist gehört vor die fertige Version, weil sich eine Löschung nicht rückgängig machen lässt. Sie betrifft vorgemerkte und inaktive
-Konten.
+Entscheid vom 24.12.2026 (Kachel): #872 kommt ganz in 0.25.0. Bis dahin löscht der nächste Lauf ein vorgemerktes oder inaktives Konto,
+dessen Frist abgelaufen ist, sobald die Einschränkung endet. Soll ein vorgemerktes Konto bleiben, zuerst mit `glossary:konto-loeschen`
+wiederherstellen, dann die Einschränkung aufheben.
 
 ## Übrige Issues im Meilenstein 0.24.0
 
