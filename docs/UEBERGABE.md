@@ -1,11 +1,14 @@
 # Übergabe EduKSX-Glossary
 
-Stand 23.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 24.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **Fertige 0.24.0 (24.12.2026, Status: In Arbeit):** 0.24.0-beta.14 enthält #763, #754, #751 (Entwurf), #758 und #797: Im Test. Es fehlen
+  die fertige EduKSX-Core 0.12.0, #772 (EduKSX-Core #396) und #688 (gemeinsames Basis-Image): Offen. Testlisten:
+  `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`. Danach PR #851, #855, #859 in dieser Reihenfolge. Neu `triage` für 0.25.0: #875, #876.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
@@ -78,7 +81,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
   Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, `csp-bericht`, übrige mit Präfix; `DrosselungTest` prüft
   alle eigenen Routen). Trusted-Types-Regel `default` nur für Titel und Ladebalken von Inertia, Nonce an Inertia.
-  Offen: Testliste #761 auf dev/test; #763 (`triage`, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
+  Offen: Testliste #761 auf dev/test; #763 (Im Test, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
   Core zur Zugriffsverwaltung ohne Präfix).
 
 - **0.23.0 – Meilenstein 29 (18.–20.12.2026, Status: Im Test):** Auf Core `^0.9.0` umgestellt. Gemergt:

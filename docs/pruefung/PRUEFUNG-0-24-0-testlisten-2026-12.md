@@ -48,16 +48,17 @@ wiederherstellen, dann die Einschränkung aufheben.
 
 ## Übrige Issues im Meilenstein 0.24.0
 
-Entscheid vom 24.12.2026 (Kachel): Keines wird nach 0.25.0 verschoben, die fertige 0.24.0 wartet darauf. Gebaut wird erst nach Freigabe.
+Entscheid vom 24.12.2026 (Kachel): Keines wird nach 0.25.0 verschoben, die fertige 0.24.0 wartet darauf. Fünf davon sind seither gebaut (0.24.0-beta.14); #772 und #688 warten auf andere.
 
-| Issue      | Was es braucht                                                                                                | Status    |
-| ---------- | ------------------------------------------------------------------------------------------------------------- | --------- |
-| #763       | Gebaut in PR 874; danach abhaken                                                                              | In Arbeit |
-| #754       | Bericht liegt vor, Entscheid zu den Massnahmen offen                                                          | In Arbeit |
-| #751       | Entwurf liegt vor; die Frage zur Verantwortung (S3) beantwortet eine Fachperson                               | In Arbeit |
-| #758, #797 | Freigabe; beide ändern Workflows (geschützte Pfade), #797 erst, wenn dev einige Tage über Komodo gelaufen ist | Offen     |
-| #772       | Baustein aus dem Core (EduKSX-Core #396, dort für 0.13.0 geplant) oder eigene Umsetzung                       | Offen     |
-| #688       | ein gemeinsames Basis-Image; danach Umstellung bis prod                                                       | Offen     |
-| #731       | prüfen und schliessen                                                                                         | Offen     |
+| Issue | Was es braucht                                                                                                                  | Status  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| #763  | Auf main (PR 874); Grenzwerte und Rückmeldung auf test ansehen, dann abhaken                                                    | Im Test |
+| #754  | Auf main (PR 878); nach dem Ausrollen auf prod neu messen                                                                       | Im Test |
+| #751  | Entwurf auf main; Hinweis und Wert `oeffentliches_organ` erledigt, die Frage zur Verantwortung (S3) beantwortet eine Fachperson | Im Test |
+| #758  | Auf main (PR 874); belegt erst der nächste Lauf von «doku-vorbereiten»                                                          | Im Test |
+| #797  | Auf main (PR 877); der Stand vom 24.12.2026 kam auf dev von selbst an                                                           | Im Test |
+| #772  | Baustein aus dem Core (EduKSX-Core #396, dort für 0.13.0 geplant) oder eigene Umsetzung                                         | Offen   |
+| #688  | ein gemeinsames Basis-Image; danach Umstellung bis prod                                                                         | Offen   |
+| #731  | Geprüft am 24.12.2026: alle Lizenzen unverändert, Liste nachgeführt; danach abhaken und schliessen                              | Im Test |
 
 Vor der fertigen 0.24.0 braucht es ausserdem die fertige EduKSX-Core 0.12.0: main nutzt heute 0.12.0-beta.12.
