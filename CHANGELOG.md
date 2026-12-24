@@ -88,6 +88,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   versteckten Anweisungen auf Webseiten.
 - **Schutz vor zu vielen Anfragen (#763):** Die Zähler speichern IP-Adressen nur noch verschlüsselt abgeleitet, sie lassen sich
   nicht mehr zurückrechnen. Abgelaufene Zähler löscht der tägliche Lauf. Die Grenzwerte bleiben gleich.
+- **Ausrollen auf dev (#797):** Der Entwicklungsserver holt neue Images selbst. Der Workflow «deploy» und das Skript für den
+  Server sind entfernt, `DEPLOY.md` beschreibt nur noch den neuen Weg.
 
 ### Behoben
 

@@ -11,7 +11,7 @@ Schule auf einem beliebigen VPS, eine Installation im eigenen Netz der Schule un
 Installation über mehrere Server. Das Glossary läuft immer **eigenständig**; die Anbindung an EduKSX-Ident und
 eduksx/core ist eine Einstellung, keine Voraussetzung.
 
-## Ausgangslage
+## Ausgangslage (November 2026)
 
 - `deploy.yml` überträgt bei jedem Merge den Quellcode per SSH (`git archive`) und baut das Image auf dem Server
   (`docker compose up --build`). Dauer und Ergebnis hängen vom Server ab; ein Rücksprung heisst «neu bauen».
@@ -53,18 +53,18 @@ Release (VERSION X.Y.Z, Tag vX.Y.Z) ──► :X.Y.Z, :X.Y, :latest, :stable, :b
 - **Nachvollziehbar:** Die Seite «Versionen» und `/health` zeigen Version, Commit und Digest; jedes Ausrollen steht
   im Protokoll (DEC-027 U9).
 - **Sicherer:** Auf `prod-01` gibt es kein Ausrollen aus GitHub per SSH (MarKusSX-Operation E29, SSH nur über VPN);
-  Komodo holt das Image. Nur der Entwicklungsserver auf Hostinger wird weiter aus GitHub per SSH beliefert (unten).
+  Komodo holt das Image. Seit dem 22.12.2026 gilt das auch für den Entwicklungsserver auf Hostinger (#797).
 
 ## Umgebungen und Betrieb mit MarKusSX-Operation (Entscheid 11.11.2026)
 
 Unser Betrieb folgt dem Plattform-Konzept im Repo MarKusSX-Operation (Komodo, Caddy, Wartungsfenster, Backrest).
 Das Glossary liefert dafür ein fertiges Image und eine compose-Datei je Proxy.
 
-| Umgebung | Server                                                                | Adresse                    | Ausrollen                                                                                                                                   | Proxy                    | Datenbank                         | Daten                            |
-| -------- | --------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------- | -------------------------------- |
-| **dev**  | Hostinger-VPS (privater Entwicklungsserver, nicht Teil von Operation) | `glossary-dev.markussx.ch` | jeder Merge: GitHub Actions per SSH, `docker compose pull` und Start (kein Bauen mehr auf dem Server; Bauen aus dem Code bleibt als Ausweg) | Traefik                  | SQLite                            | nur Testdaten, Registrierung aus |
-| **test** | `test-01` (Infomaniak, eigener VPS)                                   | `glossary-test.eduksx.ch`  | Komodo holt jede Beta und jedes Release sofort (Image-Tag `beta`)                                                                           | Caddy (Netzwerk `proxy`) | wie prod                          | erfundene Daten (Operation E18)  |
-| **prod** | `prod-01` (Infomaniak)                                                | `glossary.eduksx.ch`       | Komodo, Sonntag 03:05 (Image-Tag `stable`), nur wenn test grün                                                                              | Caddy                    | SQLite zu Beginn, bald PostgreSQL | echte Daten                      |
+| Umgebung | Server                                                          | Adresse                    | Ausrollen                                                                                         | Proxy                    | Datenbank                         | Daten                            |
+| -------- | --------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------- | -------------------------------- |
+| **dev**  | Hostinger-VPS (privater Entwicklungsserver, Stack in Operation) | `glossary-dev.markussx.ch` | jeder Merge: Komodo prüft alle 10 Minuten (Image-Tag `main`), mit Kontrolle und Rücksprung (#797) | Traefik                  | SQLite                            | nur Testdaten, Registrierung aus |
+| **test** | `test-01` (Infomaniak, eigener VPS)                             | `glossary-test.eduksx.ch`  | Komodo holt jede Beta und jedes Release sofort (Image-Tag `beta`)                                 | Caddy (Netzwerk `proxy`) | wie prod                          | erfundene Daten (Operation E18)  |
+| **prod** | `prod-01` (Infomaniak)                                          | `glossary.eduksx.ch`       | Komodo, Sonntag 03:05 (Image-Tag `stable`), nur wenn test grün                                    | Caddy                    | SQLite zu Beginn, bald PostgreSQL | echte Daten                      |
 
 - **Infomaniak-Produkt:** VPS Lite und VPS Cloud sind beide zulässig (Rechenzentrum Schweiz). VPS Lite genügt bei
   wenigen Benutzern (Operation E35); Wechsel auf VPS Cloud oder Public Cloud, wenn Benutzerzahl oder Last steigen.
@@ -73,15 +73,12 @@ Das Glossary liefert dafür ein fertiges Image und eine compose-Datei je Proxy.
   PostgreSQL (Operation: beschlossen, eigener Stack, später verwaltete Datenbank) folgt bald (#191); bis dahin bleibt
   die Anwendung mit beiden Datenbanken lauffähig, die CI prüft beide.
 - **Adressen (DEC-035, 13.11.2026):** `glossary.eduksx.ch` zeigt auf `prod-01`, `glossary-test.eduksx.ch` auf `test-01`,
-  `glossary-dev.markussx.ch` auf Hostinger; `glossary.markussx.ch` leitet auf die Dev-Adresse weiter
-  (`GLOSSARY_REDIRECT_HOST`). Früher: Damit ändern sich DEC-013 (Hostinger, `glossary.eduksx.ch`) und Operation-Issue #17
+  `glossary-dev.markussx.ch` auf Hostinger. Die Weiterleitung von `glossary.markussx.ch` ist seit dem Wechsel zu
+  Komodo am 22.12.2026 aufgehoben (#797). Früher: Damit ändern sich DEC-013 (Hostinger, `glossary.eduksx.ch`) und Operation-Issue #17
   (`glossary.markussx.ch` auf `prod-01`); beide werden nachgeführt.
-- **Deploy-Schlüssel auf dev – Nachteile:** Wer das Secret in GitHub oder einen Workflow übernimmt, kann auf dem
-  Hostinger-Server Befehle ausführen; heute als `root`, also auch für das Intranet daneben. GitHub (USA) hält damit
-  einen Schlüssel zu einem Server. Gegenmassnahmen: eigener Benutzer `deploy` ohne Passwort und ohne sudo, erzwungener
-  Befehl in `authorized_keys` (nur `pull`/Start für `glossary`), eigener Schlüssel je App, Environment mit Freigabe,
-  keine Geheimnisse von test/prod auf dev. Mitglied der Gruppe `docker` bleibt faktisch Root – darum bleibt dev
-  strikt ohne echte Daten.
+- **Kein Deploy-Schlüssel mehr (#797):** Bis 22.12.2026 rollte GitHub per SSH auf dev aus und hielt dafür einen Schlüssel
+  zum Server. Der Weg ist entfernt, weil Komodo das Image selbst holt. Schlüssel und Secrets entfernt die
+  Betriebsplattform. dev bleibt ohne echte Daten.
 - **Sicherung:** test und prod sichert Backrest von Operation (Volumen, Datenbank-Dump vor dem Backup); die Sicherung
   vor jedem Update im Container bleibt. Selbst gehostete Instanzen nutzen D6.
 

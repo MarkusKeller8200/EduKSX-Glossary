@@ -174,11 +174,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Umgebungen
 
-| Umgebung | Adresse                  | Server / Pfad                                           | Image                | Sync-Rolle    |
-| -------- | ------------------------ | ------------------------------------------------------- | -------------------- | ------------- |
-| dev      | glossary-dev.markussx.ch | Hostinger, `/docker/glossary`, `ssh root@76.13.156.138` | `:main`, jeder Merge | `development` |
-| test     | glossary-test.eduksx.ch  | test-01, `/opt/markussx/stacks/test/glossary`           | `:beta`              | `test`        |
-| prod     | glossary.eduksx.ch       | prod-01, `/opt/markussx/stacks/produktion/glossary`     | `:stable`            | `master`      |
+| Umgebung | Adresse                  | Server / Pfad                                           | Image           | Sync-Rolle    |
+| -------- | ------------------------ | ------------------------------------------------------- | --------------- | ------------- |
+| dev      | glossary-dev.markussx.ch | Hostinger, `/docker/glossary`, `ssh root@76.13.156.138` | `:main`, Komodo | `development` |
+| test     | glossary-test.eduksx.ch  | test-01, `/opt/markussx/stacks/test/glossary`           | `:beta`         | `test`        |
+| prod     | glossary.eduksx.ch       | prod-01, `/opt/markussx/stacks/produktion/glossary`     | `:stable`       | `master`      |
 
 - prod auf 0.17.1; test erhält 0.18.0-beta.1 (Komodo stündlich), dev jeden Merge.
 - SSH auf test/prod nur über das VPN (Headscale, vpn.markussx.ch): `ubuntu@<server>.netz.markussx.ch`, `sudo docker`.
