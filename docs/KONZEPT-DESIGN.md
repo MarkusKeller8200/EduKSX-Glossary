@@ -6,7 +6,7 @@ nicht neu entwickelt.
 
 **Nachgeführt am 24.12.2026:** Quelle der Bausteine ist heute `@eduksx/ui`, das die Bausteine des Intranets weiterführt
 (EduKSX-Architektur `docs/KONZEPT-DESIGN.md` §2, für alle Module verbindlich). Die Kopien aus dem Intranet, die das
-Glossary noch enthält, werden mit #866 abgelöst.
+Glossary noch enthält, werden mit #866 abgelöst, ausser den Ausnahmen in der Tabelle unten.
 
 ## Zwei Quellen
 
@@ -20,10 +20,12 @@ Farben und Marke das CI, für Bedienung und Barrierefreiheit `@eduksx/ui`; Barri
 
 ## GUI-Bausteine aus `@eduksx/ui`
 
-| Teil                                                                                                          | Herkunft heute                       | Status       |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------ |
-| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.13.0                  | 🟢 Erledigt  |
-| Kopfzeile, Fusszeile, Knöpfe, Dialoge, Hinweise, Labels, Karten, Tabellen                                     | eigene Bausteine, meist aus Intranet | Offen (#866) |
+| Teil                                                                                                          | Herkunft heute                                                                          | Status         |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------- |
+| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.13.0                                                                     | 🟢 Erledigt    |
+| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.13.0                                                                     | 🟢 Erledigt    |
+| Kopfzeile, Tabellen, Darstellung der Fusszeile                                                                | eigene Bausteine, bleiben (Entscheid 24.12.2026); Vorschläge EduKSX-UI #275, #274, #277 | Eigene bleiben |
+| Hinweise, Labels, Karten                                                                                      | eigene Bausteine, meist aus Intranet                                                    | Offen (#866)   |
 
 Neue Oberflächen nehmen den Baustein aus `@eduksx/ui`, wenn es ihn dort gibt.
 

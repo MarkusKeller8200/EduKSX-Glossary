@@ -43,6 +43,7 @@ use Throwable;
  * - Konten aus EduKSX-Ident ({@see RestingAccounts}): 30 Tage nach dem Ende bei der Schule löschen; ohne Anmeldung nach 12 Monaten.
  * - Audit-Protokoll: Einträge älter als die Aufbewahrungsfrist (vorläufig 5 Jahre) löschen.
  * - Vorschläge (#113): 24 Monate nach Abschluss ohne Personenbezug («Community»).
+ * - Zwischenspeicher: abgelaufene Einträge, z. B. pseudonyme Zähler der Drosselung (#763).
  * - Beitrittsanfragen an eine Organisation: nach 14 Tagen verfallen.
  *
  * `--ohne-inaktivitaet` lässt die inaktiven Konten aus: Nach einer Wiederherstellung ist `last_login_on` auf dem Stand
@@ -163,6 +164,11 @@ class ApplyRetention extends Command
         $joins = $dry
             ? OrganizationJoinRequest::query()->where('created_at', '<=', now()->subDays(OrganizationJoinRequest::DAYS))->count()
             : OrganizationJoinRequest::purgeExpired();
+
+        // 6f. Abgelaufene Einträge im Zwischenspeicher (#763): Laravel löscht sie erst, wenn derselbe Schlüssel wieder gelesen wird
+        if (! $dry && config('cache.stores.'.config('cache.default').'.driver') === 'database') {
+            DB::table('cache')->where('expiration', '<=', now()->getTimestamp())->delete();
+        }
 
         // 7. Papierkorb (#286): nach der Frist endgültig löschen
         $trashed = 0;

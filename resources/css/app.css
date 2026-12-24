@@ -9,6 +9,8 @@
 /* Tokens aus @eduksx/ui (0.5.1): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
    hier (ContrastTest liest sie) und müssen mit EduKSX-UI tokens.json übereinstimmen. */
 @import '@eduksx/ui/tokens.css';
+/* Farbnamen und Textrollen (typo-*) für die Bausteine aus dem Paket (#866). Eigene Werte weiter unten gehen vor. */
+@import '@eduksx/ui/theme.css';
 
 @source '../views';
 /* Bausteine aus @eduksx/ui (Umschalter Ansicht, Farbschema und Kontrast, EduKSX-UI DS15/DS16/DS19) */

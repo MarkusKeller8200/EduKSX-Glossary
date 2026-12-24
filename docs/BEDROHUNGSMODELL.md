@@ -66,4 +66,4 @@ Gegenstellen des Entwicklungs-Syncs (dev ↔ test ↔ prod, Token mit Sync-Scope
 | Namen ohne Anrede in einer Fundstelle                      | tief      | Prüfung erkennt sie nicht; nur öffentliche Quellen, Vertrag mit dem Anbieter vor dem Einschalten      |
 | Kodierter Schlüssel im Ergebnis von «doku-vorbereiten»     | tief      | die Suche findet nur Klartext; Ausgabengrenze beim Schlüssel, Prüfung im Pull Request                 |
 | Name im Pfad einer Quellenadresse                          | tief      | nicht erkannt; Quellen wählt die Redaktion                                                            |
-| Manueller Pentest noch nicht durchgeführt                  | mittel    | [PENTEST-SELBST.md](PENTEST-SELBST.md), Ergebnis in SECURITY-REVIEW §4 (#351)                         |
+| Pentest von Hand erst teilweise durchgeführt               | mittel    | [PENTEST-SELBST.md](PENTEST-SELBST.md), Ergebnis in SECURITY-REVIEW §4 (#351)                         |

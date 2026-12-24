@@ -11,15 +11,15 @@ Administration: Begriffe, Vorschläge, Listen, Benutzer, Servicekonten, Einstell
 
 ## Befunde und Behebung
 
-| Kriterium                  | Befund                                                                                         | Behebung                                                                               |
-| -------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 2.1.1 Tastatur             | Bestätigungen über `window.confirm` (10 Stellen), Fokus nicht steuerbar                        | Dialog `components/confirm-dialog.tsx` (Fokus im Dialog, Escape, `role="alertdialog"`) |
-| 4.1.2 Name, Rolle, Wert    | Umschalter Ansicht/Farbschema nur mit Text bzw. gleichem Symbol                                | Symbol-Knöpfe mit `aria-label`, `aria-pressed`, Tooltip (#142)                         |
-| 4.1.3 Statusmeldungen      | Meldungen nach Aktionen auf der Website nicht überall sichtbar                                 | Meldung einheitlich oben mit `role="status"` (Layout Website)                          |
-| 1.3.1 Info und Beziehungen | Filter-Labels ohne Zustand für Bildschirmleser                                                 | `aria-pressed` und Gruppenname (#145)                                                  |
-| 1.4.10 Reflow              | Vergleichstabellen (Zusammenführen, Vorschlag prüfen) verlieren beim Scrollen die erste Spalte | erste Spalte fixiert                                                                   |
-| 1.4.3 Kontrast             | Labels, Status, CI-Farben hell/dunkel                                                          | Test `ContrastTest` (AA), Druckfarben dunkler                                          |
-| 2.4.3 Fokusreihenfolge     | Kopfzeile Website/Administration verschieden                                                   | einheitliche Kopfzeile (#146)                                                          |
+| Kriterium                  | Befund                                                                                         | Behebung                                                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1.1 Tastatur             | Bestätigungen über `window.confirm` (10 Stellen), Fokus nicht steuerbar                        | Dialog `components/confirm-dialog.tsx` mit `AlertDialog` aus `@eduksx/ui` (Fokus zuerst auf «Abbrechen», Escape, `role="alertdialog"`) |
+| 4.1.2 Name, Rolle, Wert    | Umschalter Ansicht/Farbschema nur mit Text bzw. gleichem Symbol                                | Symbol-Knöpfe mit `aria-label`, `aria-pressed`, Tooltip (#142)                                                                         |
+| 4.1.3 Statusmeldungen      | Meldungen nach Aktionen auf der Website nicht überall sichtbar                                 | Meldung einheitlich oben mit `role="status"` (Layout Website)                                                                          |
+| 1.3.1 Info und Beziehungen | Filter-Labels ohne Zustand für Bildschirmleser                                                 | `aria-pressed` und Gruppenname (#145)                                                                                                  |
+| 1.4.10 Reflow              | Vergleichstabellen (Zusammenführen, Vorschlag prüfen) verlieren beim Scrollen die erste Spalte | erste Spalte fixiert                                                                                                                   |
+| 1.4.3 Kontrast             | Labels, Status, CI-Farben hell/dunkel                                                          | Test `ContrastTest` (AA), Druckfarben dunkler                                                                                          |
+| 2.4.3 Fokusreihenfolge     | Kopfzeile Website/Administration verschieden                                                   | einheitliche Kopfzeile (#146)                                                                                                          |
 
 ## Endtest im Browser (#683)
 

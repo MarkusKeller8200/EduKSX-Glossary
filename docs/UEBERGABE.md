@@ -6,9 +6,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
-- **Oberfläche aus `@eduksx/ui` (24.12.2026, #866, Status: Offen, `triage`):** Prüfung ergab: Kopfzeile, Fusszeile, Knöpfe,
-  Dialoge und Tabellen sind noch eigene Bausteine. Befunde des GUI-Testers stehen im Issue. `KONZEPT-DESIGN.md`,
-  `PROJEKTSTAND.md` und die Planübersicht nachgeführt; #770 und #804 im Meilenstein 0.25.0.
+- **Fertige 0.24.0 (24.12.2026, Status: In Arbeit):** 0.24.0-beta.14 enthält #763, #754, #751 (Entwurf), #758 und #797: Im Test. Es fehlen
+  die fertige EduKSX-Core 0.12.0, #772 (EduKSX-Core #396) und #688 (gemeinsames Basis-Image): Offen. Testlisten:
+  `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`. Danach PR #851, #855, #859 in dieser Reihenfolge. Neu `triage` für 0.25.0: #875, #876.
+- **Oberfläche aus `@eduksx/ui` (24.12.2026, #866, Status: In Arbeit):** Knöpfe und Dialoge sind umgestellt (#868). Entwürfe:
+  Reihenfolge der Links in der Fusszeile (#869), Suche mit `Ctrl+K` (#870), Schrift und Klickflächen (#871). Entscheid
+  24.12.2026: Kopfzeile, Tabelle und Darstellung der Fusszeile bleiben eigen; Vorschläge liegen als EduKSX-UI #275, #274 und #277.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
@@ -31,7 +34,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
       Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) ist nicht übernommen.
     - Vorgemerkte Konten mit eingeschränkter Bearbeitung löscht die Frist nicht mehr (#860): Im Test.
-      ZU PRÜFEN gegen DB-Standard B13 EB6 (EduKSX-Architektur #417), vor prod klären.
+      Regel entschieden am 24.12.2026 (EduKSX-Architektur #417, DB-Standard B13 EB6); der Rest steht in #872 (`triage`), nach Entscheid vom 24.12.2026 ganz in 0.25.0: Offen.
+    - Offene Testlisten und Vergleich mit EB6: `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
@@ -80,7 +84,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
   Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, `csp-bericht`, übrige mit Präfix; `DrosselungTest` prüft
   alle eigenen Routen). Trusted-Types-Regel `default` nur für Titel und Ladebalken von Inertia, Nonce an Inertia.
-  Offen: Testliste #761 auf dev/test; #763 (`triage`, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
+  Offen: Testliste #761 auf dev/test; #763 (Im Test, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
   Core zur Zugriffsverwaltung ohne Präfix).
 
 - **0.23.0 – Meilenstein 29 (18.–20.12.2026, Status: Im Test):** Auf Core `^0.9.0` umgestellt. Gemergt:
@@ -176,11 +180,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Umgebungen
 
-| Umgebung | Adresse                  | Server / Pfad                                           | Image                | Sync-Rolle    |
-| -------- | ------------------------ | ------------------------------------------------------- | -------------------- | ------------- |
-| dev      | glossary-dev.markussx.ch | Hostinger, `/docker/glossary`, `ssh root@76.13.156.138` | `:main`, jeder Merge | `development` |
-| test     | glossary-test.eduksx.ch  | test-01, `/opt/markussx/stacks/test/glossary`           | `:beta`              | `test`        |
-| prod     | glossary.eduksx.ch       | prod-01, `/opt/markussx/stacks/produktion/glossary`     | `:stable`            | `master`      |
+| Umgebung | Adresse                  | Server / Pfad                                           | Image           | Sync-Rolle    |
+| -------- | ------------------------ | ------------------------------------------------------- | --------------- | ------------- |
+| dev      | glossary-dev.markussx.ch | Hostinger, `/docker/glossary`, `ssh root@76.13.156.138` | `:main`, Komodo | `development` |
+| test     | glossary-test.eduksx.ch  | test-01, `/opt/markussx/stacks/test/glossary`           | `:beta`         | `test`        |
+| prod     | glossary.eduksx.ch       | prod-01, `/opt/markussx/stacks/produktion/glossary`     | `:stable`       | `master`      |
 
 - prod auf 0.17.1; test erhält 0.18.0-beta.1 (Komodo stündlich), dev jeden Merge.
 - SSH auf test/prod nur über das VPN (Headscale, vpn.markussx.ch): `ubuntu@<server>.netz.markussx.ch`, `sudo docker`.
