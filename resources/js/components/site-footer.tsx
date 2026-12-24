@@ -15,7 +15,8 @@ import { cn } from '@/lib/utils';
 /**
  * Fusszeile mit Version, Links und Signatur (CI-Manual Abschnitt 9). Bleibt bei langen Listen sichtbar – auf der
  * Website (#28) und in der Administration (#102). Auf dem Handy eingeklappt: nur die Signatur und unten rechts ein
- * Ausklapp-Button für Version und Links (#226).
+ * Ausklapp-Button für Version und Links (#226). Reihenfolge der Links wie in `AppFooter` aus `@eduksx/ui` (#866); die
+ * eigene Darstellung bleibt (Entscheid 24.12.2026).
  */
 export default function SiteFooter({ narrow }: { narrow: string }) {
     const { appVersion, auth, links } = usePage().props;
@@ -50,41 +51,6 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                         className="align-middle text-[0.6875rem]"
                     />
                     {' · '}
-                    <a
-                        href="/api/docs"
-                        className="text-link underline-offset-4 hover:underline"
-                    >
-                        API
-                    </a>
-                    {' · '}
-                    <Link
-                        href="/entwickler"
-                        className="text-link underline-offset-4 hover:underline"
-                    >
-                        Entwickler
-                    </Link>
-                    {' · '}
-                    <Link
-                        href="/mit-ki-recherchieren"
-                        className="text-link underline-offset-4 hover:underline"
-                    >
-                        Mit KI recherchieren
-                    </Link>
-                    {' · '}
-                    <Link
-                        href={admin ? '/admin' : '/anmelden'}
-                        className="text-link underline-offset-4 hover:underline"
-                    >
-                        Administration
-                    </Link>
-                    {' · '}
-                    <Link
-                        href="/text-pruefen"
-                        className="text-link underline-offset-4 hover:underline"
-                    >
-                        Text prüfen
-                    </Link>
-                    {' · '}
                     <Link
                         href="/hilfe"
                         className="text-link underline-offset-4 hover:underline"
@@ -113,6 +79,41 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                         Impressum
                     </Link>
                     {' · '}
+                    <a
+                        href="/api/docs"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        API
+                    </a>
+                    {' · '}
+                    <Link
+                        href="/entwickler"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Entwickler
+                    </Link>
+                    {' · '}
+                    <Link
+                        href="/mit-ki-recherchieren"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Mit KI recherchieren
+                    </Link>
+                    {' · '}
+                    <Link
+                        href="/text-pruefen"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Text prüfen
+                    </Link>
+                    {' · '}
+                    <Link
+                        href={admin ? '/admin' : '/anmelden'}
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Administration
+                    </Link>
+                    {' · '}
                     <Link
                         href="/sitemap"
                         className="text-link underline-offset-4 hover:underline"
@@ -121,17 +122,28 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                     </Link>
                     {' · '}
                     <a
-                        href={links.quellcode}
-                        className="text-link underline-offset-4 hover:underline"
-                    >
-                        Quellcode (AGPL-3.0)
-                    </a>
-                    {' · '}
-                    <a
                         href="https://creativecommons.org/licenses/by/4.0/deed.de"
                         className="text-link underline-offset-4 hover:underline"
                     >
                         Daten CC BY 4.0
+                    </a>
+                    {links.pages ? (
+                        <>
+                            {' · '}
+                            <a
+                                href={links.pages}
+                                className="text-link underline-offset-4 hover:underline"
+                            >
+                                GitHub Pages
+                            </a>
+                        </>
+                    ) : null}
+                    {' · '}
+                    <a
+                        href={links.quellcode}
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Quellcode (AGPL-3.0)
                     </a>
                     {links.githubRepo ? (
                         <>
@@ -141,17 +153,6 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                                 className="text-link underline-offset-4 hover:underline"
                             >
                                 Fehler melden
-                            </a>
-                        </>
-                    ) : null}
-                    {links.pages ? (
-                        <>
-                            {' · '}
-                            <a
-                                href={links.pages}
-                                className="text-link underline-offset-4 hover:underline"
-                            >
-                                GitHub Pages
                             </a>
                         </>
                     ) : null}
