@@ -7,7 +7,7 @@ import {
     FileText,
     Sheet,
 } from '@eduksx/ui/lucide';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -60,6 +60,7 @@ export default function ExportMenu({
     compact?: boolean;
 }) {
     const [busy, setBusy] = useState(false);
+    const pdfGewaehlt = useRef(false);
     const [error, setError] = useState<string | null>(null);
     const n = keys?.length ?? null;
 
@@ -154,7 +155,16 @@ export default function ExportMenu({
                         <ChevronDown aria-hidden />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
+                <DropdownMenuContent
+                    align="start"
+                    onCloseAutoFocus={() => {
+                        // erst nach dem Schliessen des Menüs, damit der Dialog den Fokus an «Export» zurückgeben kann
+                        if (pdfGewaehlt.current) {
+                            pdfGewaehlt.current = false;
+                            window.setTimeout(() => onPdf?.());
+                        }
+                    }}
+                >
                     <DropdownMenuLabel>
                         Sichtbare Spalten in dieser Reihenfolge
                     </DropdownMenuLabel>
@@ -183,7 +193,9 @@ export default function ExportMenu({
                     {onPdf ? (
                         <DropdownMenuItem
                             disabled={n === 0}
-                            onSelect={() => onPdf()}
+                            onSelect={() => {
+                                pdfGewaehlt.current = true;
+                            }}
                         >
                             <FileText aria-hidden className={FARBE.pdf} /> PDF …
                             – {zeilen}
