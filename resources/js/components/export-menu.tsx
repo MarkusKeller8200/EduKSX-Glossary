@@ -130,7 +130,7 @@ export default function ExportMenu({
                                 {' – '}
                                 <Link
                                     href={hint.href}
-                                    className="text-link underline underline-offset-4"
+                                    className="inline-flex min-h-[24px] items-center text-link underline underline-offset-4"
                                 >
                                     {hint.link ?? 'Anmelden'}
                                 </Link>

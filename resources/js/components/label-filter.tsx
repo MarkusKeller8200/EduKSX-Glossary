@@ -51,7 +51,7 @@ export default function LabelFilter({
                         aria-pressed={on}
                         onClick={() => toggle(label)}
                         className={cn(
-                            'rounded-md border px-2 py-0.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                            'min-h-[24px] rounded-md border px-2 py-0.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                             palette[isColorName(color) ? color : 'slate'].badge,
                             on
                                 ? 'ring-2 ring-foreground/70 ring-offset-1 ring-offset-background'

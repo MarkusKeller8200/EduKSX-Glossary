@@ -75,6 +75,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Verlauf im eigenen Konto (#185):** Der Verlauf unter «Mein Konto» und die Datenherausgabe enthalten auch
   Einträge, die nur die Kennung aus EduKSX-Ident nennen. Ohne Verknüpfung steht dort ein Hinweis, dass Einträge fehlen
   können.
+- **Besser lesbar und leichter zu treffen (#866):** Sehr kleine Schrift ist jetzt mindestens 12 Pixel gross, zum Beispiel
+  in der Buchstabenleiste auf dem Handy und in der Vorschau des Excel-Imports. Filter und Links auf Startseite und
+  Anmeldung sind mindestens 24 Pixel hoch, und der Link zur Hilfe auf der Anmeldeseite ist unterstrichen.
 - **Core-Updates über Dependabot (#783):** Neue Versionen von `eduksx/core` schlägt Dependabot als eigenen Pull Request ohne
   Wartezeit vor. Renovate entfällt.
 

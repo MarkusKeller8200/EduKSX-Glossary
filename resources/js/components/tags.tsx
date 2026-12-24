@@ -203,7 +203,7 @@ export function VersionTag({ version }: { version: number | undefined }) {
 
     return (
         <span
-            className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-[0.7rem] leading-none text-muted-foreground"
+            className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-xs leading-none text-muted-foreground"
             title={`Version ${version} (veröffentlichte Revision)`}
         >
             V{version}
@@ -231,7 +231,7 @@ export function ResearchBadge({
         return compact ? (
             // gleiche Grösse wie der Tag «V1» und links daneben (Wunsch 21.11.2026)
             <span
-                className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-[0.7rem] leading-none text-muted-foreground"
+                className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-xs leading-none text-muted-foreground"
                 title={hinweis}
                 aria-label={hinweis}
             >

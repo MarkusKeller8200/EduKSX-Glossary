@@ -624,7 +624,7 @@ function Labels({
 
     return (
         <span className="inline-flex flex-wrap items-baseline gap-1">
-            <span className="text-[0.65rem] tracking-wide text-muted-foreground uppercase">
+            <span className="text-xs tracking-wide text-muted-foreground uppercase">
                 {titel}
             </span>
             {labels.map((l) => (
@@ -703,7 +703,7 @@ function Details({ b }: { b: Begriff }) {
                 {b.code ? (
                     <a
                         href={`/g/${b.code}`}
-                        className="font-mono text-link hover:underline"
+                        className="inline-flex min-h-[24px] items-center font-mono text-link hover:underline"
                         title="Permalink"
                     >
                         /g/{b.code}
