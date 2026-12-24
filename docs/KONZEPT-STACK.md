@@ -20,7 +20,7 @@ zentralen Betrieb; Tests und Migrationen laufen in der CI gegen beide.
 | Tests         | PHPUnit (Ziel: 80 % Abdeckung für Services/Policies, Plattform), PHPStan Level 7 (Larastan), Pint, `vp check`                             | ja                                         |
 | Prüfbefehl    | `composer ci:check` (inkl. `release.py check`)                                                                                            | ja                                         |
 | Betrieb       | Docker-Image (PHP 8.5 + Apache), Compose, Traefik auf dem Hostinger-VPS                                                                   | ja                                         |
-| Deployment    | GitHub Actions → SSH → `docker compose up --build`, Prüfadresse `/up`                                                                     | ja                                         |
+| Deployment    | GitHub Actions baut das Image, Komodo rollt es aus, Prüfadresse `/up`                                                                     | ja                                         |
 
 ### Warum so
 

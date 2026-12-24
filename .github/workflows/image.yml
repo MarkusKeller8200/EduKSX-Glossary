@@ -1,14 +1,14 @@
 name: image
 
 # Fertiges Docker-Image in der GitHub Container Registry (#175, docs/KONZEPT-DEPLOYMENT.md D1/D2, KONZEPT-UPDATES.md U1/U2).
-# Jeder geprüfte Stand auf main → ghcr.io/<owner>/eduksx-glossary:main und :main-<sha> → dev (Hostinger).
+# Jeder geprüfte Stand auf main → ghcr.io/<owner>/eduksx-glossary:main und :main-<sha> → dev (Komodo, alle 10 Minuten).
 # Beta-Commit (VERSION auf X.Y.Z-beta.N geändert) → zusätzlich :X.Y.Z-beta.N und :beta → test (test-01, sofort).
 # Release-Commit (VERSION auf X.Y.Z geändert) → zusätzlich :X.Y.Z, :X.Y, :latest, :stable und :beta
 # → prod (prod-01, Wartungsfenster) und test; test liegt so nie hinter prod (#304, DEC-035).
 # Nur amd64 (12.11.2026): arm64 per Emulation verlängerte ein Release von 4 auf 18 Minuten und wird heute nicht
 # gebraucht. Bei Bedarf: platforms im Schritt «Tags bestimmen» auf "linux/amd64,linux/arm64" und QEMU wieder einschalten.
 # Signiert mit cosign (ohne Schlüssel, über GitHub OIDC) und mit Herkunftsnachweis (attest-build-provenance).
-# Danach geht das Image auf dev (Workflow «deploy», #195); ein Release entsteht erst, wenn dieser Workflow grün ist.
+# Auf dev holt Komodo das Image selbst (#797, MarKusSX-Operation); ein Release entsteht erst, wenn dieser Workflow grün ist.
 on:
   push:
     branches: [main]
@@ -173,13 +173,6 @@ jobs:
             echo "- Tags: \`${TAGS//,/\`, \`}\`"
             echo "- Prüfen: \`cosign verify $IMAGE@$DIGEST --certificate-identity-regexp 'https://github.com/${GITHUB_REPOSITORY}/' --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
           } >> "$GITHUB_STEP_SUMMARY"
-
-  deploy-dev:
-    needs: image
-    uses: ./.github/workflows/deploy.yml
-    secrets: inherit
-    with:
-      tag: ${{ needs.image.outputs.tag }}
 
   test-ausrollen:
     needs: [image]
