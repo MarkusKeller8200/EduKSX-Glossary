@@ -240,11 +240,11 @@ export default function ProposalsBulk({
                                                 <dt className="text-muted-foreground">
                                                     {z.label}
                                                     {z.konflikt ? (
-                                                        <span className="ml-1 rounded bg-destructive/10 px-1 text-[10px] font-medium text-destructive">
+                                                        <span className="ml-1 rounded bg-destructive/10 px-1 text-xs font-medium text-destructive">
                                                             Konflikt
                                                         </span>
                                                     ) : z.erledigt ? (
-                                                        <span className="ml-1 rounded bg-muted px-1 text-[10px] font-medium">
+                                                        <span className="ml-1 rounded bg-muted px-1 text-xs font-medium">
                                                             schon so
                                                         </span>
                                                     ) : null}
