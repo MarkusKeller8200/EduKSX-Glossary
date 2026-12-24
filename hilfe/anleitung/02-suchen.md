@@ -13,3 +13,7 @@ in alternativen Schreibweisen und Suchbegriffen. Mit der Buchstabenleiste spring
   Begriffe ergänzen kann. Über «Begriff vorschlagen» melden Sie einen fehlenden Begriff direkt.
 
 Auf dem Handy öffnen Sie die Filter mit der Schaltfläche «Filter»; die Buchstabenleiste steht am rechten Rand.
+
+**Von jeder Seite aus suchen:** Drücken Sie `Ctrl+K` (Mac: `⌘ K`) oder `/`, oder klicken Sie oben auf die Lupe. Die Suche
+findet Begriffe und Seiten. Mit den Pfeiltasten wählen Sie, Enter öffnet, Esc schliesst. Auf dem Handy tippen Sie im Menü auf
+«Suchen».

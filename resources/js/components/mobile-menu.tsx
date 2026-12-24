@@ -8,16 +8,18 @@ import {
     LogIn,
     LogOut,
     Menu,
+    Search,
     Share,
     ShieldCheck,
     UserRound,
     X,
 } from '@eduksx/ui/lucide';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
 import GlossaryIcon from '@/components/glossary-icon';
+import { sucheOeffnen } from '@/components/site-search';
 import { Button } from '@/components/ui/button';
 import { can, hasAdminArea } from '@/lib/access';
 import { ADMIN_NAV } from '@/lib/admin-nav';
@@ -31,7 +33,7 @@ import { cn } from '@/lib/utils';
 import { WEBSITE_NAV } from '@/lib/website-nav';
 
 /**
- * Flyout-Menü links für das Handy, hoch und quer (#259): angemeldete Person mit Ab-/Anmelden, Wechsel zwischen
+ * Flyout-Menü links für das Handy, hoch und quer (#259): angemeldete Person mit Ab-/Anmelden, Suche, Wechsel zwischen
  * Website und Administration, die Menüpunkte (in der Administration alle mit Recht), «App installieren» (#263) und
  * das Farbschema.
  */
@@ -47,6 +49,7 @@ export default function MobileMenu({
     const [offen, setOffen] = useState(false);
     const admin = hasAdminArea(auth);
     const zu = () => setOffen(false);
+    const suchen = useRef(false);
     // «App installieren» (#263): nicht in der installierten App
     const kann = useInstallierbar();
     const [app, setApp] = useState(false);
@@ -99,7 +102,16 @@ export default function MobileMenu({
             </DialogPrimitive.Trigger>
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-                <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-background shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left">
+                <DialogPrimitive.Content
+                    className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-background shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
+                    onCloseAutoFocus={() => {
+                        // erst nach dem Schliessen des Menüs, sonst sperrt es die Suche
+                        if (suchen.current) {
+                            suchen.current = false;
+                            window.setTimeout(sucheOeffnen);
+                        }
+                    }}
+                >
                     <div className="flex items-center gap-2 border-b border-border px-4 py-3">
                         <GlossaryIcon />
                         <DialogPrimitive.Title className="min-w-0 flex-1 text-lg">
@@ -181,6 +193,19 @@ export default function MobileMenu({
                                 </>
                             )}
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                suchen.current = true;
+                                zu();
+                            }}
+                            aria-haspopup="dialog"
+                            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
+                        >
+                            <Search className="size-4 shrink-0" aria-hidden />
+                            Suchen
+                        </button>
 
                         {/* Wechsel Website / Administration */}
                         {area === 'admin'
