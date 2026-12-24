@@ -10,6 +10,11 @@ export function versionLabel(v: AppVersion): string {
     return v.label || (v.dev ? v.dev.label : v.version);
 }
 
+/** Kurzform für das Handy (#233): dieselbe Bezeichnung, sie ist bereits kurz. */
+export function versionLabelShort(v: AppVersion): string {
+    return versionLabel(v);
+}
+
 /** Bezeichnung mit Stufe und Commit für Texte (z. B. Issue-Formular): «0.22.0-dev.57 (DEV, a1b2c3d)». */
 export function versionLabelLong(v: AppVersion): string {
     const teile = [
