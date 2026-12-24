@@ -63,6 +63,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Knöpfe und Dialoge aus `@eduksx/ui` (#866):** Alle Knöpfe, Rückfragen, der PDF-Dialog und die Erklärung zu Kategorie
+  und Herkunft sehen aus wie in den anderen EduKSX-Anwendungen. Rückfragen stehen zuerst auf «Abbrechen»: Die Eingabetaste
+  löst nichts mehr aus, was Sie nicht gewählt haben, und ein Klick daneben schliesst die Rückfrage nicht. Nach dem PDF-Dialog
+  steht der Fokus wieder auf «Export».
 - **Neu anmelden nach dem Zurückspielen einer Sicherung:** Wer eine Sicherung zurückspielt, beendet damit alle Sitzungen
   (EduKSX-Core 0.12.0). Meldet sich im selben Browser eine andere Person an, gilt eine frühere Bestätigung mit dem zweiten
   Faktor nicht mehr.
