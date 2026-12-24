@@ -48,10 +48,16 @@ wiederherstellen, dann die Einschränkung aufheben.
 
 ## Übrige Issues im Meilenstein 0.24.0
 
-| Issue                              | Vorschlag                                          | Status |
-| ---------------------------------- | -------------------------------------------------- | ------ |
-| #751, #754, #758, #763, #772, #797 | nach 0.25.0 verschieben (`triage`, nicht begonnen) | Offen  |
-| #688                               | nach 0.25.0 verschieben (nicht begonnen)           | Offen  |
-| #731                               | schliessen                                         | Offen  |
+Entscheid vom 24.12.2026 (Kachel): Keines wird nach 0.25.0 verschoben, die fertige 0.24.0 wartet darauf. Gebaut wird erst nach Freigabe.
+
+| Issue      | Was es braucht                                                                                                | Status    |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | --------- |
+| #763       | Gebaut in PR 874; danach abhaken                                                                              | In Arbeit |
+| #754       | Bericht liegt vor, Entscheid zu den Massnahmen offen                                                          | In Arbeit |
+| #751       | Entwurf liegt vor; die Frage zur Verantwortung (S3) beantwortet eine Fachperson                               | In Arbeit |
+| #758, #797 | Freigabe; beide ändern Workflows (geschützte Pfade), #797 erst, wenn dev einige Tage über Komodo gelaufen ist | Offen     |
+| #772       | Baustein aus dem Core (EduKSX-Core #396, dort für 0.13.0 geplant) oder eigene Umsetzung                       | Offen     |
+| #688       | ein gemeinsames Basis-Image; danach Umstellung bis prod                                                       | Offen     |
+| #731       | prüfen und schliessen                                                                                         | Offen     |
 
 Vor der fertigen 0.24.0 braucht es ausserdem die fertige EduKSX-Core 0.12.0: main nutzt heute 0.12.0-beta.12.

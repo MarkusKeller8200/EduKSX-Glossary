@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Glossary\TwoFactor;
+use App\Http\Middleware\PseudonymousThrottle;
 use App\Models\Role;
 use App\Models\User;
 use EduKSX\Core\Auth\Totp;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -190,7 +190,7 @@ class AuthTest extends TestCase
     {
         // auch über viele Konten hinweg: 20 Fehlversuche je Adresse (#699); die Route bremst schon nach 10 je Minute
         // (throttle:anmeldung), hier ohne diese Schicht geprüft
-        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->withoutMiddleware(PseudonymousThrottle::class);
         for ($i = 0; $i < 20; $i++) {
             $this->post('/anmelden', ['email' => "konto{$i}@example.org", 'password' => 'falsch-falsch-falsch']);
         }

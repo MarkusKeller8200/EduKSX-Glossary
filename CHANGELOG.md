@@ -86,6 +86,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Zahl der Anfragen ist zusätzlich je Herkunft begrenzt. Die KI-Recherche übernimmt nur noch Angaben mit wörtlichem Beleg
   und sendet keine Fundstellen mit erkennbaren Personenangaben. Die Prompts in «Mit KI recherchieren» warnen vor
   versteckten Anweisungen auf Webseiten.
+- **Schutz vor zu vielen Anfragen (#763):** Die Zähler speichern IP-Adressen nur noch verschlüsselt abgeleitet, sie lassen sich
+  nicht mehr zurückrechnen. Abgelaufene Zähler löscht der tägliche Lauf. Die Grenzwerte bleiben gleich.
 
 ### Behoben
 
