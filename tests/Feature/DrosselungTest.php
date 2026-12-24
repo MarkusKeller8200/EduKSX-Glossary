@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\RateLimiter as RateLimiterService;
+use Illuminate\Cache\Repository;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -67,6 +70,41 @@ final class DrosselungTest extends TestCase
             }
         }
         $this->assertNotEmpty($praefixe);
+    }
+
+    /** #763, Auflage 86: Im Cache steht weder die IP-Adresse noch ihr einfacher Hash, auch nicht bei Routen aus eduksx/core. */
+    public function test_ip_adresse_nur_pseudonym_im_cache(): void
+    {
+        $spy = new class extends ArrayStore
+        {
+            /** @var list<string> */
+            public array $keys = [];
+
+            public function get($key)
+            {
+                $this->keys[] = (string) $key;
+
+                return parent::get($key);
+            }
+        };
+        $this->app->instance(RateLimiterService::class, new RateLimiterService(new Repository($spy)));
+        RateLimiter::clearResolvedInstances();
+        $ip = '203.0.113.7';
+        $this->withServerVariables(['REMOTE_ADDR' => $ip]);
+        Route::middleware('throttle:30,1')->get('/probe-core', fn (): string => 'ok');
+
+        $this->get('/probe-core')->assertOk()->assertHeader('X-RateLimit-Limit', '30');
+        $this->postJson('/suche/ohne-treffer', ['begriff' => 'Muster']);
+        $keys = array_unique($spy->keys);
+        $this->assertNotEmpty($keys);
+        $this->assertNotEmpty(array_filter($keys, fn (string $key): bool => str_starts_with($key, 'search-miss')));
+        foreach ($keys as $key) {
+            $this->assertStringNotContainsString($ip, $key);
+            $this->assertStringNotContainsString(sha1('|'.$ip), $key);
+        }
+        // Gegenprobe: gleiche Adresse, gleicher Zähler; andere Adresse, anderer Zähler
+        $this->get('/probe-core')->assertHeader('X-RateLimit-Remaining', '28');
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.8'])->get('/probe-core')->assertHeader('X-RateLimit-Remaining', '29');
     }
 
     private function postCspBericht(): TestResponse

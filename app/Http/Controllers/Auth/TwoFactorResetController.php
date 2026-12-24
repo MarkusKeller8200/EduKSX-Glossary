@@ -10,6 +10,7 @@ use App\Mail\TwoFactorRemoved;
 use App\Mail\TwoFactorResetLink;
 use App\Models\User;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Security\PseudonymousKey;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -89,7 +90,7 @@ class TwoFactorResetController extends Controller
             return redirect('/anmelden')->with('status', 'Der Link ist abgelaufen oder wurde schon verwendet.');
         }
         $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
-        $key = '2fa-reset-pw|'.$user->id.'|'.$request->ip();
+        $key = '2fa-reset-pw|'.PseudonymousKey::of('glossary-2fa-reset', $user->id.'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['email' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
         }
