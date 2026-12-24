@@ -87,8 +87,8 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
                 }
                 links={eigene}
                 widthClassName={widthClass(view, narrow)}
-                // über den stehenden Spalten der Tabellen (z-20)
-                className="z-20!"
+                // über den stehenden Spalten der Tabellen (z-20); Links mindestens 24 px hoch, Stempel mindestens 12 px
+                className="z-20! [&_[data-slot=stage-badge]]:text-xs [&_a]:inline-flex [&_a]:min-h-[24px] [&_a]:min-w-[24px] [&_a]:items-center"
             />
         </div>
     );
