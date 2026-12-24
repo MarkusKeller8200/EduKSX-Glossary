@@ -13,6 +13,19 @@ Wunsch.
   Versionen), ein SMTP-Dienst für Mails.
 - Eingehend nur HTTPS (443) und für das Zertifikat Port 80 – keine weiteren offenen Ports.
 
+## Datenschutz
+
+Betreibt eine Schule oder Gemeinde das Glossary selbst, ist sie für die Personendaten verantwortlich. Als öffentliches Organ des Kantons
+Zürich gilt für sie das IDG. Dieser Abschnitt ist eine Arbeitshilfe, keine Rechtsberatung.
+
+- **Eigene Folgenabschätzung:** vor dem Einsatz erstellen, auf dem Formular der Datenschutzbeauftragten. Als Beilage dienen die
+  [Kurz-Folgenabschätzung](DATENSCHUTZ-FOLGENABSCHAETZUNG.md) und das [Verzeichnis der Bearbeitungen](DATENSCHUTZ-VERZEICHNIS.md). Ergänzen,
+  was nur den eigenen Betrieb betrifft: Hosting, Sicherung und Mailversand.
+- **Vorabkontrolle:** Ob sie nötig ist, entscheidet das öffentliche Organ, im Zweifel mit der Datenschutzbeauftragten. Das Projekt schätzt
+  sie ohne EduKSX-Ident als nicht nötig ein ([DATENSCHUTZ.md](DATENSCHUTZ.md), Abschnitt 7).
+- **Datenschutzerklärung:** Die mitgelieferte nennt den Betreiber des zentralen Glossary. Für den eigenen Betrieb braucht es eine
+  mit den eigenen Angaben. Heute geht das nur, indem die Datei `docs/DATENSCHUTZ-ENTWURF.md` im Container ersetzt wird.
+
 ## Installieren
 
 ```bash
