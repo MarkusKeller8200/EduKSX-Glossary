@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Suche von jeder Seite aus (#866):** `Ctrl+K` (Mac: `⌘ K`), die Taste `/` oder die Lupe in der Kopfzeile öffnen eine
+  Suche nach Begriffen und Seiten. Pfeiltasten wählen, Enter öffnet. Auf dem Handy steht «Suchen» im Menü. Seiten zeigt sie
+  nur, wenn Ihre Rechte reichen; was Sie eingeben, bleibt im Browser.
 - **Anmeldung mit EduKSX-Ident (#185, #202, #342):** Bestehende Konten lassen sich mit EduKSX-Ident verknüpfen, auf der
   Anmeldeseite oder unter «Mein Konto», immer mit dem bisherigen Passwort und dem eingerichteten zweiten Faktor. Abmelden
   beendet auch die Sitzung bei EduKSX-Ident, und Abmelden dort beendet die Sitzung hier. Zum Verknüpfen ist immer eine

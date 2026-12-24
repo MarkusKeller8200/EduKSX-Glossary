@@ -8,6 +8,7 @@ import AppearanceToggleTab, {
 } from '@/components/appearance-tabs';
 import GlossaryIcon from '@/components/glossary-icon';
 import MobileMenu from '@/components/mobile-menu';
+import SiteSearch from '@/components/site-search';
 import { Button } from '@/components/ui/button';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { useViewWidth, widthClass } from '@/hooks/use-view-width';
@@ -169,6 +170,8 @@ export default function SiteHeader({
                     </div>
                     <AppearanceToggleTab />
                     <KontrastSchalter />
+                    {/* Auch auf dem Handy geladen (Ctrl+K, Menüpunkt «Suchen»); der Knopf selbst nur hier */}
+                    <SiteSearch />
                     <Button asChild variant="ghost" size="icon">
                         <Link
                             href={hilfe}

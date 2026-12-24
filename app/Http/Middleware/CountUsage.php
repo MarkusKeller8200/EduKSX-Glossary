@@ -34,6 +34,8 @@ class CountUsage
             match ((string) $request->query('client', '')) {
                 'extension' => Usage::hit('extension', 'index', '', $request),
                 'embed' => Usage::hit('embed', 'index', Usage::domain($request->headers->get('Origin') ?? $request->headers->get('Referer')), $request),
+                // eigene Suche der Website (Ctrl+K, #866): keine Nutzung der API durch Dritte
+                'website' => null,
                 default => Usage::hit('api', 'endpoint', 'index', $request),
             };
 
