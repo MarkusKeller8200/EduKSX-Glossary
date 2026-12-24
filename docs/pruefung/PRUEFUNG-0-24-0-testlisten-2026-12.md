@@ -1,0 +1,56 @@
+# Testlisten und offene Punkte zur fertigen 0.24.0
+
+Stand 24.12.2026, Grundlage 0.24.0-beta.13. «Belegt auf test» heisst: auf test beobachtet (Plan #185 Etappe 2, Abschnitt 14, und Übergabe).
+«Belegt durch Tests» heisst: nur automatisch geprüft, mit nachgebautem EduKSX-Ident. Abgehakt wird in den Issues erst nach dem
+Entscheid des Projektverantwortlichen.
+
+## Testlisten
+
+| Issue | Punkt                                                                           | Beleg                                                                | Status  |
+| ----- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------- |
+| #826  | Gewöhnliche Anmeldung fordert nur `openid` an                                   | auf test und `IdentRollenTest`                                       | Im Test |
+| #826  | Zuerst die Hinweisseite, danach die zweite Anfrage                              | auf test und `IdentNeuesKontoTest`                                   | Im Test |
+| #826  | Dieselbe Person und Schule, höchstens 10 Minuten                                | durch Tests                                                          | Im Test |
+| #826  | Token der zweiten Anfrage wird nicht aufbewahrt                                 | durch Tests                                                          | Im Test |
+| #826  | Abbrechen oder Fristablauf: kein Konto (zwei Punkte)                            | durch Tests                                                          | Im Test |
+| #826  | Ohne bestätigte Adresse kein Konto, klare Meldung                               | durch Tests                                                          | Im Test |
+| #826  | Übernommene Angaben und Weg zur Berichtigung                                    | durch Tests                                                          | Im Test |
+| #682  | Jede Rolle hat dieselben Rechte wie vorher                                      | `RechteUmschaltenTest`                                               | Im Test |
+| #761  | Berichte verbrauchen das Limit der Anmeldung nicht; Fehlversuche weiter bremsen | `DrosselungTest`                                                     | Im Test |
+| #761  | Seitenaufruf erzeugt nicht mehr mehrere Trusted-Types-Berichte                  | fehlt, im Protokoll von test nachsehen                               | Offen   |
+| #810  | Ohne Änderung in MarKusSX-Operation; Personendaten geprüft; Test vorhanden      | Auflagen 115 bis 118, `LogFormatTest` (vier Punkte)                  | Im Test |
+| #810  | Planer startet und führt die Aufgaben aus                                       | auf test, Läufe vom 23.12.2026 ohne Fehler                           | Im Test |
+| #810  | Meldung eines geplanten Befehls steht im Protokoll (zwei Punkte)                | fehlt, auf test fiel noch keine solche Meldung an                    | Offen   |
+| #834  | Vor der Freigabe kein neues Konto, danach verknüpfen wie bisher                 | durch Tests; Versuch auf test zusammen mit EduKSX-Core #455 und #497 | Offen   |
+| #837  | Texte in «Mein Konto» ohne eigenes Passwort                                     | Ablauf durch Tests; Ansehen auf test fehlt                           | Offen   |
+| #837  | Passwort setzen, danach erscheint «Lösen»                                       | durch Tests; auf test nicht möglich, weil dort der Mailversand fehlt | Offen   |
+| #838  | Wirksame Rolle in Kopfzeile, «Mein Konto» und Benutzerliste                     | Kopfzeile und «Mein Konto» durch Tests; Ansehen auf test fehlt       | Offen   |
+| #860  | Eingeschränktes Konto bleibt nach Ablauf der Frist                              | durch Tests; das zweite Akzeptanzkriterium ändert sich mit #872      | Offen   |
+| #864  | Paket lokal in Docker testen (fünf Schritte)                                    | nur am eigenen PC prüfbar                                            | Offen   |
+
+## Löschfristen bei eingeschränkter Bearbeitung (#872)
+
+Vergleich von main mit DB-Standard B13 EB6 a bis g (EduKSX-Architektur #417, entschieden am 24.12.2026).
+
+| Regel | Heute auf main                                                                             | Vorschlag           | Status      |
+| ----- | ------------------------------------------------------------------------------------------ | ------------------- | ----------- |
+| a     | Die Frist vorgemerkter Konten läuft weiter; ruhende Konten aus Ident erhalten 30 neue Tage | Abgleich in 0.25.0  | Offen       |
+| b     | Vorgemerkte, ruhende und inaktive Konten werden während der Einschränkung nicht gelöscht   | vorhanden           | 🟢 Erledigt |
+| b     | Unterscheidung nach Geschäftsnummer fehlt; einschränken kann nur der Serverbefehl          | 0.25.0              | Offen       |
+| c     | Nach dem Aufheben löscht der nächste Lauf, falls die Frist abgelaufen ist                  | Nachfrist in 0.24.0 | Offen       |
+| d, e  | Datum der Überprüfung, Vorlage, Meldung und zweite Person fehlen                           | 0.25.0 mit dem Core | Offen       |
+| f     | Kein Ablauf für das Löschgesuch während der Einschränkung                                  | 0.25.0              | Offen       |
+| g     | Datum für bestehende Einschränkungen fehlt                                                 | 0.25.0 mit dem Core | Offen       |
+
+Die Nachfrist gehört vor die fertige Version, weil sich eine Löschung nicht rückgängig machen lässt. Sie betrifft vorgemerkte und inaktive
+Konten.
+
+## Übrige Issues im Meilenstein 0.24.0
+
+| Issue                              | Vorschlag                                          | Status |
+| ---------------------------------- | -------------------------------------------------- | ------ |
+| #751, #754, #758, #763, #772, #797 | nach 0.25.0 verschieben (`triage`, nicht begonnen) | Offen  |
+| #688                               | nach 0.25.0 verschieben (nicht begonnen)           | Offen  |
+| #731                               | schliessen                                         | Offen  |
+
+Vor der fertigen 0.24.0 braucht es ausserdem die fertige EduKSX-Core 0.12.0: main nutzt heute 0.12.0-beta.12.
