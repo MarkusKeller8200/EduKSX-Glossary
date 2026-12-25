@@ -65,6 +65,8 @@ Rechner: dev, test und prod verwenden diese Dateien nicht.
 - Ersten Admin anlegen: `docker exec -it eduksx-glossary php artisan glossary:admin`.
 - Die Daten liegen in den Volumes `eduksx-glossary_…` und bleiben beim Ersetzen erhalten. Schlägt das Bauen fehl, läuft
   der bisherige Container weiter.
+- Lokal ist eine eigene Umgebung (`APP_ENV=local`, #884): Developer mit zweitem Faktor können den Entwicklermodus öffnen,
+  Menüpunkt «UI-Bausteine» in der Administration. Sie dürfen dort auch einen Dump herunterladen wie auf dev.
 - `glossary:pruefen` meldet lokal «Sichere Cookies» als Fehler: ohne HTTPS ist das so gewollt.
 - Dateien: `docker/compose.lokal.yaml` (Zusatz zu `compose.yaml`), `docker/lokal.sh`, `docker-lokal.bat`.
 
