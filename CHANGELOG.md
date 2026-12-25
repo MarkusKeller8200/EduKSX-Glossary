@@ -46,6 +46,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   aus wie in den anderen EduKSX-Anwendungen. Die Sitemap hat eine Suche, einen Filter «Nur ohne Menüpunkt» und Sprungmarken
   zu den Abschnitten. Die Hinweise zu Symbol-Knöpfen sind dunkel statt orange und schliessen mit Escape.
 
+### Behoben
+
+- **Labels mit Erklärung auf gleicher Höhe (#866):** Ein Label, das beim Antippen eine Erklärung zeigt, sass beim Begriff etwa
+  3 Pixel tiefer als die Labels daneben.
+
 ## [0.24.0] – 2026-12-25
 
 ### Neu
