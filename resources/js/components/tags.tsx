@@ -77,9 +77,11 @@ function LabelErklaerung({
 
     return (
         <>
+            {/* inline-flex: sonst sitzt das Label auf der Schriftlinie und damit tiefer als seine Nachbarn. Das Label ist 22 px
+                hoch, `after` macht die Klickfläche oben und unten je 1 px grösser (24 px). */}
             <button
                 type="button"
-                className="cursor-help rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="relative inline-flex cursor-help rounded-md after:absolute after:inset-x-0 after:-inset-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 aria-label={`${label}: Erklärung anzeigen`}
                 aria-haspopup="dialog"
                 onClick={() => {
