@@ -117,7 +117,7 @@ export default function Merge({
             ) : null}
 
             <form onSubmit={submit} className="mt-6">
-                <div className="overflow-x-auto rounded-lg border border-border">
+                <div className="overflow-x-auto rounded-lg border border-border bg-background">
                     <table className="w-full text-sm">
                         <thead className="bg-muted text-left align-top">
                             <tr>

@@ -36,6 +36,7 @@ final class RoleDisplay
         'service_manager' => 'Servicekonten',
         'org_manager' => 'Organisation verwalten',
         'org_service_manager' => 'Servicekonten der Organisation',
+        'developer' => 'Entwicklung',   // nur der Entwicklermodus (#901), nicht das bisherige «Developer»
         Manifest::MEMBER_ROLE => self::ACCESS,
     ];
 

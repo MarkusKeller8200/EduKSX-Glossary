@@ -1,11 +1,16 @@
 import {
+    APPEARANCE_COMMAND,
     COMMAND_PALETTE_EVENT,
     CommandPalette,
     IconButton,
     useCommandPaletteShortcut,
 } from '@eduksx/ui';
 import type { CommandItem } from '@eduksx/ui';
-import { DeveloperMode, developerModeCommands } from '@eduksx/ui/experimental';
+import {
+    DEVELOPER_MODE_EVENT,
+    DeveloperMode,
+    developerModeCommands,
+} from '@eduksx/ui/experimental';
 import { BookOpenText, FileText, Search } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { router, usePage } from '@inertiajs/react';
@@ -40,6 +45,11 @@ function befehl({ href, pfad, ...ziel }: SuchZiel): CommandItem {
 /** Suche öffnen, z. B. aus dem Menü auf dem Handy */
 export function sucheOeffnen() {
     window.dispatchEvent(new Event(COMMAND_PALETTE_EVENT));
+}
+
+/** Entwicklermodus ein- oder ausschalten (#884), für den Menüpunkt; wirkt nur mit Freigabe des Servers */
+export function entwicklermodusUmschalten() {
+    window.dispatchEvent(new Event(DEVELOPER_MODE_EVENT));
 }
 
 /**
@@ -82,6 +92,7 @@ export default function SiteSearch({ className }: { className?: string }) {
                 ...begriffZiele(index ?? [], eingabe),
                 ...seitenZiele(auth),
             ].map(befehl),
+            APPEARANCE_COMMAND,
             ...developerModeCommands(entwicklermodus),
         ],
         [index, auth, eingabe, entwicklermodus],

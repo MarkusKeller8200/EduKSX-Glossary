@@ -22,9 +22,18 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
   Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
   Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
-- **Entwicklermodus (#884):** Developer sehen auf dev und test, welche gemeinsamen Bausteine eine Seite nutzt: in der Suche (`Ctrl+K`)
-  «UI-Bausteine anzeigen oder ausblenden» wählen. Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht
-  «Entwicklermodus»; auf prod ist er immer aus.
+- **Entwicklermodus (#884, #901):** Developer sehen auf dev, test und lokal in Docker, welche gemeinsamen Bausteine eine Seite nutzt:
+  im Menü der Administration und auf dem Handy «UI-Bausteine» wählen oder in der Suche (`Ctrl+K`) «UI-Bausteine anzeigen oder
+  ausblenden». Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht «Entwicklermodus»; auf prod ist er
+  immer aus. Im Rollenmodell aus EduKSX-Core gibt ihn die eigene Rolle «Entwicklung» frei, die sonst nichts darf; auch der
+  Betrieb braucht dafür diese Rolle. Mit Rollen aus EduKSX-Ident ist dort zuerst das neue Manifest zu genehmigen.
+- **Erscheinungsbild wählen (#915):** Das neue Symbol mit der Palette in der Kopfzeile und im Menü auf dem Handy öffnet ein Fenster
+  für Stil (Klassisch, Campus, Bühne), Farbe, Informationsdichte, Animationen und Transparenz; auch die Suche findet es.
+  Vorgabe bleibt Klassisch. Die Wahl gilt nur im eigenen Browser.
+- **Lokal in Docker ist eine eigene Umgebung (#884):** `docker-lokal.bat` und `docker/lokal.sh` starten mit `APP_ENV=local`.
+  An dev, test und prod ändert sich nichts.
+- **Ankündigung oben auf jeder Seite (#907):** Unter «Einstellungen» lässt sich ein Banner einschalten, zum Beispiel vor einer
+  geplanten Wartung. Text, Beginn und Ende sind frei wählbar, nach dem Ende verschwindet er von selbst. Ab Werk ist er aus.
 
 ### Geändert
 

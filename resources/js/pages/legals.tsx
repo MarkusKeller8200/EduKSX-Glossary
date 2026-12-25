@@ -83,6 +83,12 @@ const fremd: { name: string; url: string; lizenz: string; text: string }[] = [
         text: 'Schrift, vom Glossary selbst ausgeliefert (kein externer Dienst).',
     },
     {
+        name: 'Space Grotesk',
+        url: 'https://github.com/floriankarsten/space-grotesk',
+        lizenz: 'SIL OFL 1.1',
+        text: 'Titelschrift der Stile Campus und Bühne, ebenfalls selbst ausgeliefert.',
+    },
+    {
         name: 'Mermaid',
         url: 'https://github.com/mermaid-js/mermaid',
         lizenz: 'MIT',

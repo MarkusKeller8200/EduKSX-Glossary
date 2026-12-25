@@ -4,6 +4,7 @@ namespace App\Access\Schema2;
 
 use App\Access\CoreAccess;
 use App\Access\Permission;
+use App\Support\DeveloperMode;
 use EduKSX\Core\Access\RoleCatalog;
 use EduKSX\Core\Service\IdentServiceTokens;
 
@@ -44,8 +45,8 @@ final class Manifest
         'service-tokens' => ['service_accounts.manage', 'org_service_accounts.manage'],
         'settings' => ['settings.update'],
         'system' => ['system.manage'],
-        // Entwicklermodus (#884): vorerst über die Betriebsrolle, damit das Manifest gleich bleibt; eigene Modulrolle offen
-        'system.develop' => [self::OPERATOR_ABILITY],
+        // Entwicklermodus (#884, #901): eigene Modulrolle ohne Betriebsrolle (KONZEPT-ROLLEN §4)
+        'system.develop' => [self::DEVELOP_ABILITY],
     ];
 
     /**
@@ -86,6 +87,8 @@ final class Manifest
         // Betriebsrolle der Plattform (`eduksx.access_platform.operator_role`, #682 S2): nur von Hand nach E41, nie
         // übernommen (R8). Ihr Recht steht stellvertretend für «Allgemeine Einstellungen» und «System und Sicherheit»
         'operator' => [self::OPERATOR_ABILITY],
+        // Entwicklermodus (#901): nur dieses eine Recht, kein Zugang zu Daten; nicht die bisherige Rolle {@see self::OPERATOR_ROLE}
+        'developer' => [self::DEVELOP_ABILITY],
     ];
 
     /**
@@ -103,14 +106,20 @@ final class Manifest
     public const OPERATOR_ABILITY = 'platform.operate';
 
     /**
+     * Recht des Entwicklermodus (EduKSX-Architektur KONZEPT-ROLLEN §4, #901). Es wirkt nur auf dev und test
+     * ({@see DeveloperMode}) und öffnet die Administration nicht.
+     */
+    public const DEVELOP_ABILITY = DeveloperMode::PERMISSION;
+
+    /**
      * Zugangsrolle ohne Rechte für alle Mitarbeitenden einer Schule, nie für Lernende, Eltern oder Externe (#185): Mit ihr
      * entsteht bei der ersten Anmeldung über EduKSX-Ident ein Konto mit Grundrechten (RO12). Erst mit
      * `GLOSSARY_IDENT_ZUGANGSROLLE` im Manifest: Ident muss zuerst die Freigabe je Schule verlangen (EduKSX-Ident #161).
      */
     public const MEMBER_ROLE = 'member';
 
-    /** Rechte, die nur die Betriebsrolle hat (Rechte 13, 14 und 16, Schutzklasse `system` im Glossary). */
-    public const OPERATOR_PERMISSIONS = ['settings', 'system', 'system.develop'];
+    /** Rechte, die nur die Betriebsrolle hat (Rechte 13 und 14, Schutzklasse `system` im Glossary). */
+    public const OPERATOR_PERMISSIONS = ['settings', 'system'];
 
     /** Bisherige Rolle, deren Recht 12 nur in der eigenen Organisation gilt (Plan U3). */
     public const ORGANIZATION_ROLE = 'org-admin';
@@ -159,6 +168,7 @@ final class Manifest
                 'settings.update' => self::platform('Allgemeine Einstellungen', 'technical', 'admin', protection: 'system'),
                 'system.manage' => self::platform('System und Sicherheit', 'technical', 'admin', ['person', 'service'], 'system'),
                 self::OPERATOR_ABILITY => self::platform('Plattformbetrieb: Einstellungen, System und Sicherheit', 'technical', 'admin'),
+                self::DEVELOP_ABILITY => self::platform('Entwicklermodus (nur dev und test)', 'technical', 'read'),
                 self::ORGANIZATION_ABILITY => self::organization('Organisation verwalten (Mitglieder, Darstellung)', 'access'),
                 'org_service_accounts.manage' => self::organization('Servicekonten der Organisation verwalten', 'technical'),
                 ...(IdentServiceTokens::enabled() ? [self::SERVICE_READ_ABILITY => self::serviceRead()] : []),

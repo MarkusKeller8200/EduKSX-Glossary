@@ -44,6 +44,19 @@ final class EntwicklermodusTest extends TestCase
         $this->assertFalse(DeveloperMode::allowed(null));
     }
 
+    public function test_lokal_in_docker_frei_und_nur_mit_der_datei_fuer_lokal(): void
+    {
+        $developer = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+        config(['glossary.sync_role' => 'instance']);
+        $this->app->detectEnvironment(fn (): string => 'local');
+        $this->assertTrue(DeveloperMode::allowed($developer));
+
+        // Nur compose.lokal.yaml setzt «local»; das Image und die Vorlage für den Betrieb bleiben auf «production»
+        $this->assertMatchesRegularExpression('/^\s+APP_ENV: local$/m', (string) file_get_contents(base_path('docker/compose.lokal.yaml')));
+        $this->assertStringNotContainsString('APP_ENV', (string) file_get_contents(base_path('docker/compose.yaml')));
+        $this->assertStringContainsString('ENV APP_ENV=production', (string) file_get_contents(base_path('Dockerfile')));
+    }
+
     public function test_einstellung_in_der_administration_schaltet_auf_prod_nichts_frei(): void
     {
         $developer = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');

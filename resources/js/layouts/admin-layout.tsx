@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import IdentNotice from '@/components/ident-notice';
+import AnnouncementBanner from '@/components/announcement-banner';
 import ConfirmHost from '@/components/confirm-dialog';
 import CookieNotice from '@/components/cookie-notice';
 import UpdateNotice from '@/components/update-notice';
@@ -8,6 +9,7 @@ import SiteFooter from '@/components/site-footer';
 import ModeratorNotice from '@/components/moderator-notice';
 import NewsQuestion from '@/components/news-question';
 import SiteHeader from '@/components/site-header';
+import { entwicklermodusUmschalten } from '@/components/site-search';
 import { Alert } from '@eduksx/ui';
 import {
     pageWidthClass,
@@ -20,13 +22,13 @@ import { cn } from '@/lib/utils';
 
 /** Rahmen der Administration (nur angemeldet): gleiche Kopfzeile wie die Website (#146) plus Menü (#90), Breite nach Ansicht (#76, #144). */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-    const { auth, flash } = usePage().props;
+    const { auth, entwicklermodus, flash } = usePage().props;
     const { component } = usePage();
     const path = usePage().url.split('?')[0];
     const { view } = useViewWidth();
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="flex min-h-screen flex-col text-foreground">
             <SiteHeader area="admin">
                 {/* Zeile 2 (#90): alle Menüpunkte; auf dem Handy im Flyout-Menü (#259) */}
                 <nav
@@ -54,8 +56,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                             {item.label}
                         </Link>
                     ))}
+                    {/* Entwicklermodus (#884): nur auf dev und test für Developer */}
+                    {entwicklermodus ? (
+                        <button
+                            type="button"
+                            onClick={entwicklermodusUmschalten}
+                            title="UI-Bausteine anzeigen oder ausblenden"
+                            className="rounded-md px-3 py-1.5 hover:bg-accent hover:text-accent-foreground"
+                        >
+                            UI-Bausteine
+                        </button>
+                    ) : null}
                 </nav>
             </SiteHeader>
+            <AnnouncementBanner />
             <NewsQuestion />
             <ModeratorNotice />
             <UpdateNotice />

@@ -74,9 +74,13 @@ bisher. Entscheidend ist allein `App\Access\CoreAccess::active()`.
 | U6  | Rechte gelten nur mit frischer Bestätigung des zweiten Faktors (höchstens 10 Minuten); danach führt die Administration zur Bestätigungsseite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Im Test |
 | U7  | **Rückweg nur per Befehl (Kachel 19.12.2026):** Ist das Modell einmal eingeschaltet, gilt es weiter, auch wenn `GLOSSARY_ACCESS_CORE` wieder `false` ist (Warnung auf der Systemseite, Eintrag `access.core_switch_changed`). `php artisan glossary:rechte-zurueck` zeigt je Rolle, wie viele Konten sie erhalten bzw. verlieren; mit `--ausfuehren --grund=…` setzt er die bisherigen Rollen aus den wirksamen Zuweisungen des Core (eine Rolle nur, wenn alle ihre Teile wirksam sind) und schaltet das Modell aus (Auflage 69)                                                                                                                                                                                      | Im Test |
 
-Die Rechte 13, 14 und 16 («Allgemeine Einstellungen», «System und Sicherheit», «Entwicklermodus») hat eingeschaltet nur die
-Betriebsrolle `operator`. Der Entwicklermodus (#884) wirkt nur auf dev und test, liest nur Namen von Bausteinen und zeigt
-keine Daten. Eine eigene Rolle dafür ist offen (Plan Abschnitt 2). Die Betriebsrolle tritt an die Stelle von «Developer». Grundrechte und Servicekonten prüft weiter das Glossary.
+Die Rechte 13 und 14 («Allgemeine Einstellungen», «System und Sicherheit») hat eingeschaltet nur die Betriebsrolle `operator`.
+Sie tritt an die Stelle der bisherigen Rolle «Developer». Grundrechte und Servicekonten prüft weiter das Glossary.
+
+Den Entwicklermodus (Recht 16, #884) gibt nur die eigene Rolle `developer` («Entwicklung», #901) frei, auch der Betriebsrolle
+nicht von selbst. Er wirkt nur auf dev und test, liest nur Namen von Bausteinen, zeigt keine Daten und öffnet die
+Administration nicht. Der Plattformbetrieb vergibt die Rolle unter `/rechte/plattform` mit zweiter Person oder, mit Rollen aus
+EduKSX-Ident, dort, nachdem das neue Manifest genehmigt ist.
 
 ## Rollen aus EduKSX-Ident (#185, #186)
 

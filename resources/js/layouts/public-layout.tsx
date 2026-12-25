@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import AnnouncementBanner from '@/components/announcement-banner';
 import ConfirmHost from '@/components/confirm-dialog';
 import CookieNotice from '@/components/cookie-notice';
 import IdentNotice from '@/components/ident-notice';
@@ -30,8 +31,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     const { view } = useViewWidth();
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="flex min-h-screen flex-col text-foreground">
             <SiteHeader area="website" />
+            <AnnouncementBanner />
             <NewsQuestion />
             <ModeratorNotice />
             <UpdateNotice />

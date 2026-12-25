@@ -25,9 +25,10 @@ final class Settings
      * (`SettingDefinition`); «Besitzer/Repository» ist ein Text mit Muster (#523).
      *
      * `env`: Variable der Umgebung mit Vorrang – ist sie gesetzt, ist die Einstellung in der Administration gesperrt (#366).
+     * `input`: Art des Eingabefelds in der Administration, wenn sie sich nicht aus dem Typ ergibt (Datum mit Uhrzeit).
      * Typ `secret`: verschlüsselt gespeichert (APP_KEY), nie angezeigt; setzen nur über setSecret().
      *
-     * @var array<string, array{group: string, label: string, hint: string, type: 'int'|'bool'|'url'|'choice'|'secret'|'text'|'email', min?: int, max?: int, unit?: string, options?: array<string, string>, env?: string, pattern?: string, pattern_hint?: string}>
+     * @var array<string, array{group: string, label: string, hint: string, type: 'int'|'bool'|'url'|'choice'|'secret'|'text'|'email', min?: int, max?: int, unit?: string, options?: array<string, string>, env?: string, pattern?: string, pattern_hint?: string, input?: string}>
      */
     public const DEFINITIONS = [
         'retention.inactive_months' => ['group' => 'Löschfristen', 'label' => 'Inaktive Community-Konten löschen nach', 'hint' => 'Ohne Anmeldung; vorher kommt ein Hinweis per Mail.', 'type' => 'int', 'min' => 6, 'max' => 60, 'unit' => 'Monaten'],
@@ -68,6 +69,11 @@ final class Settings
         'candidates.anonymous' => ['group' => 'Melden', 'label' => 'Anonymes Melden aus Erweiterung und Einbindung', 'hint' => 'Killswitch: aus = nur angemeldete Personen melden fehlende Begriffe bzw. falsche Erklärungen. Alles landet zuerst bei der Redaktion (Kandidaten).', 'type' => 'bool'],
         'candidates.blocklist' => ['group' => 'Melden', 'label' => 'Gesperrte Wörter', 'hint' => 'Mit Komma getrennt; solche Meldungen werden ohne Fehlermeldung verworfen.', 'type' => 'text', 'max' => 2000],
         'candidates.origins' => ['group' => 'Melden', 'label' => 'Webseiten mit Einbindung, die melden dürfen', 'hint' => 'Ursprünge mit https://, mit Komma getrennt (z. B. https://www.schule.ch). Die Browser-Erweiterung darf immer.', 'type' => 'text', 'max' => 2000],
+        // Banner zur Ankündigung einer Wartung (#907): von Hand, geprüft und ausgewertet in Announcement
+        'announcement.enabled' => ['group' => 'Ankündigung', 'label' => 'Banner oben auf jeder Seite anzeigen', 'hint' => 'Zum Beispiel vor einer geplanten Wartung. Braucht Text und Ende; danach verschwindet der Banner von selbst.', 'type' => 'bool'],
+        'announcement.text' => ['group' => 'Ankündigung', 'label' => 'Text des Banners', 'hint' => 'Öffentlich sichtbar, z. B. «Am Sonntag von 03:00 bis 05:00 Uhr ist das Glossary wegen Wartung nicht erreichbar.»', 'type' => 'text', 'max' => 300],
+        'announcement.from' => ['group' => 'Ankündigung', 'label' => 'Banner anzeigen ab', 'hint' => 'Ortszeit; leer = sofort.', 'type' => 'text', 'pattern' => Announcement::PATTERN, 'pattern_hint' => 'Datum und Uhrzeit angeben.', 'input' => 'datetime-local'],
+        'announcement.until' => ['group' => 'Ankündigung', 'label' => 'Banner anzeigen bis', 'hint' => 'Ortszeit, z. B. das Ende der Wartung.', 'type' => 'text', 'pattern' => Announcement::PATTERN, 'pattern_hint' => 'Datum und Uhrzeit angeben.', 'input' => 'datetime-local'],
         // Impressum (#411): je Instanz; leer zeigt die Seite einen Hinweis für die Betreiber
         'imprint.operator' => ['group' => 'Impressum', 'label' => 'Betreiber', 'hint' => 'Name der Person oder Organisation, die diese Instanz betreibt, z. B. «Muster Schule, Schulverwaltung».', 'type' => 'text', 'max' => 150, 'env' => 'GLOSSARY_IMPRESSUM_BETREIBER'],
         'imprint.address' => ['group' => 'Impressum', 'label' => 'Postadresse', 'hint' => 'Strasse, PLZ und Ort.', 'type' => 'text', 'max' => 200, 'env' => 'GLOSSARY_IMPRESSUM_ADRESSE'],
@@ -114,6 +120,8 @@ final class Settings
             'mcp.enabled' => (bool) config('glossary.mcp_enabled', false),
             'candidates.blocklist' => '',
             'candidates.origins' => '',
+            'announcement.enabled' => false,
+            'announcement.text', 'announcement.from', 'announcement.until' => '',
             'imprint.operator' => (string) config('glossary.imprint.operator', ''),
             'imprint.address' => (string) config('glossary.imprint.address', ''),
             'imprint.email' => (string) config('glossary.imprint.email', ''),
@@ -219,6 +227,8 @@ final class Settings
         if (filter_var($values['abgleich.enabled'] ?? false, FILTER_VALIDATE_BOOL) && ($values['sync.role'] ?? self::get('sync.role')) !== 'instance') {
             throw new InvalidArgumentException('Den Abgleich mit dem Master gibt es nur mit der Rolle «Instanz».');
         }
+
+        Announcement::check($values);
 
         return DB::transaction(function () use ($actor, $values): array {
             $old = [];

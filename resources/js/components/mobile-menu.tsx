@@ -11,6 +11,7 @@ import {
     Search,
     Share,
     ShieldCheck,
+    SquareDashed,
     UserRound,
     X,
 } from '@eduksx/ui/lucide';
@@ -18,8 +19,15 @@ import { useEffect, useRef, useState } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
+import {
+    ErscheinungsbildKnopf,
+    erscheinungsbildOeffnen,
+} from '@/components/erscheinungsbild';
 import GlossaryIcon from '@/components/glossary-icon';
-import { sucheOeffnen } from '@/components/site-search';
+import {
+    entwicklermodusUmschalten,
+    sucheOeffnen,
+} from '@/components/site-search';
 import { Button } from '@/components/ui/button';
 import { can, hasAdminArea } from '@/lib/access';
 import { ADMIN_NAV } from '@/lib/admin-nav';
@@ -44,12 +52,17 @@ export default function MobileMenu({
     area: 'website' | 'admin';
     rolle: string;
 }) {
-    const { auth } = usePage().props;
+    const { auth, entwicklermodus } = usePage().props;
     const path = usePage().url.split('?')[0];
     const [offen, setOffen] = useState(false);
     const admin = hasAdminArea(auth);
     const zu = () => setOffen(false);
-    const suchen = useRef(false);
+    // Fenster erst nach dem Schliessen des Menüs öffnen, sonst sperrt es das neue Fenster
+    const naechstes = useRef<(() => void) | null>(null);
+    const danach = (oeffnen: () => void) => {
+        naechstes.current = oeffnen;
+        zu();
+    };
     // «App installieren» (#263): nicht in der installierten App
     const kann = useInstallierbar();
     const [app, setApp] = useState(false);
@@ -105,10 +118,9 @@ export default function MobileMenu({
                 <DialogPrimitive.Content
                     className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-background shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
                     onCloseAutoFocus={() => {
-                        // erst nach dem Schliessen des Menüs, sonst sperrt es die Suche
-                        if (suchen.current) {
-                            suchen.current = false;
-                            window.setTimeout(sucheOeffnen);
+                        if (naechstes.current) {
+                            window.setTimeout(naechstes.current);
+                            naechstes.current = null;
                         }
                     }}
                 >
@@ -196,10 +208,7 @@ export default function MobileMenu({
 
                         <button
                             type="button"
-                            onClick={() => {
-                                suchen.current = true;
-                                zu();
-                            }}
+                            onClick={() => danach(sucheOeffnen)}
                             aria-haspopup="dialog"
                             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
                         >
@@ -241,6 +250,25 @@ export default function MobileMenu({
                                   ),
                               )}
 
+                        {/* Entwicklermodus (#884): nur auf dev und test für Developer */}
+                        {entwicklermodus ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    entwicklermodusUmschalten();
+                                    zu();
+                                }}
+                                title="UI-Bausteine anzeigen oder ausblenden"
+                                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
+                            >
+                                <SquareDashed
+                                    className="size-4 shrink-0"
+                                    aria-hidden
+                                />
+                                UI-Bausteine
+                            </button>
+                        ) : null}
+
                         {app ? (
                             <>
                                 <div className="my-2 border-t border-border" />
@@ -280,6 +308,9 @@ export default function MobileMenu({
                     <div className="flex items-center gap-2 border-t border-border px-4 py-3">
                         <AppearanceToggleTab />
                         <KontrastSchalter />
+                        <ErscheinungsbildKnopf
+                            onClick={() => danach(erscheinungsbildOeffnen)}
+                        />
                     </div>
                 </DialogPrimitive.Content>
             </DialogPrimitive.Portal>
