@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import DataGrid from '@/components/data-grid';
-import { Badge } from '@eduksx/ui';
+import { Badge, DataTable } from '@eduksx/ui';
 
 type Zeile = {
     dienst: string | null;
@@ -79,46 +78,51 @@ export default function ServiceAccesses({
                 </p>
             ) : (
                 <div className="mt-2">
-                    <DataGrid
-                        id="admin.service-accesses.summary"
+                    <DataTable
+                        resizable
+                        storageKey="glossary.dienste.uebersicht"
+                        scroll="page"
+                        exportable={false}
                         caption={`Zugriffe je Dienst in den letzten ${tage} Tagen`}
                         rows={uebersicht.map((z, i) => ({
                             ...z,
                             id: String(i),
                         }))}
-                        getRowId={(z) => z.id}
                         columns={[
                             {
-                                id: 'dienst',
-                                header: 'Dienst',
+                                key: 'dienstName',
+                                label: 'Dienst',
                                 width: 260,
-                                sortValue: (z) => z.dienst,
+                                sortValue: (z) => dienstName(z.dienst),
                                 cell: (z) => dienstName(z.dienst),
                             },
                             {
-                                id: 'organisation',
-                                header: 'Organisation',
+                                key: 'organisationName',
+                                label: 'Organisation',
                                 width: 240,
-                                sortValue: (z) => z.organisation,
+                                sortValue: (z) =>
+                                    z.organisation ?? 'keine Angabe',
                                 cell: (z) => z.organisation ?? 'keine Angabe',
                             },
                             {
-                                id: 'zugriffe',
-                                header: 'Zugriffe',
+                                key: 'zugriffe',
+                                type: 'number',
+                                label: 'Zugriffe',
                                 width: 110,
                                 sortValue: (z) => z.zugriffe,
                                 cell: (z) => z.zugriffe,
                             },
                             {
-                                id: 'abgewiesen',
-                                header: 'Abgewiesen',
+                                key: 'abgewiesen',
+                                type: 'number',
+                                label: 'Abgewiesen',
                                 width: 120,
                                 sortValue: (z) => z.abgewiesen,
                                 cell: (z) => z.abgewiesen,
                             },
                             {
-                                id: 'zuletzt',
-                                header: 'Zuletzt',
+                                key: 'zuletzt',
+                                label: 'Zuletzt',
                                 width: 170,
                                 sortValue: (z) => z.zuletzt,
                                 cell: (z) => datum(z.zuletzt),
@@ -139,39 +143,42 @@ export default function ServiceAccesses({
                 </p>
             ) : (
                 <div className="mt-2">
-                    <DataGrid
-                        id="admin.service-accesses"
+                    <DataTable
+                        resizable
+                        storageKey="glossary.dienste.zugriffe"
+                        scroll="page"
+                        exportable={false}
                         caption="Einzelne Zugriffe"
                         rows={eintraege.map((e, i) => ({
                             ...e,
                             id: String(i),
                         }))}
-                        getRowId={(e) => e.id}
                         columns={[
                             {
-                                id: 'am',
-                                header: 'Zeit',
+                                key: 'am',
+                                label: 'Zeit',
                                 width: 170,
                                 sortValue: (e) => e.am,
                                 cell: (e) => datum(e.am),
                             },
                             {
-                                id: 'dienst',
-                                header: 'Dienst',
+                                key: 'dienstName',
+                                label: 'Dienst',
                                 width: 260,
-                                sortValue: (e) => e.dienst,
+                                sortValue: (e) => dienstName(e.dienst),
                                 cell: (e) => dienstName(e.dienst),
                             },
                             {
-                                id: 'organisation',
-                                header: 'Organisation',
+                                key: 'organisationName',
+                                label: 'Organisation',
                                 width: 240,
-                                sortValue: (e) => e.organisation,
+                                sortValue: (e) =>
+                                    e.organisation ?? 'keine Angabe',
                                 cell: (e) => e.organisation ?? 'keine Angabe',
                             },
                             {
-                                id: 'scopes',
-                                header: 'Scope',
+                                key: 'scopes',
+                                label: 'Scope',
                                 width: 190,
                                 sortValue: (e) => e.scopes.join(', '),
                                 cell: (e) =>
@@ -182,10 +189,13 @@ export default function ServiceAccesses({
                                     ),
                             },
                             {
-                                id: 'ergebnis',
-                                header: 'Ergebnis',
+                                key: 'ergebnisText',
+                                label: 'Ergebnis',
                                 width: 260,
-                                sortValue: (e) => e.ergebnis,
+                                sortValue: (e) =>
+                                    e.ergebnis === 'ok'
+                                        ? 'zugelassen'
+                                        : `abgewiesen${e.grund ? `: ${e.grund}` : ''}`,
                                 cell: (e) =>
                                     e.ergebnis === 'ok' ? (
                                         'zugelassen'

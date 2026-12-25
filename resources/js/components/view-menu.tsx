@@ -1,16 +1,9 @@
 import { ChevronDown, RotateCcw, SlidersHorizontal } from '@eduksx/ui/lucide';
+import { Popover, ToggleGroup } from '@eduksx/ui';
 import type { GridSort } from '@/components/data-grid';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Label } from '@/components/ui/label';
 
 export type ViewLayout = 'table' | 'bars' | 'cards';
 
@@ -53,8 +46,9 @@ export default function ViewMenu({
         .join(' · ');
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+        <Popover
+            label="Ansicht"
+            trigger={
                 <Button
                     variant="outline"
                     aria-label={`Ansicht${summary ? `: ${summary}` : ''}`}
@@ -68,76 +62,85 @@ export default function ViewMenu({
                     ) : null}
                     <ChevronDown aria-hidden className="opacity-60" />
                 </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="start"
-                className="max-h-[75vh] w-64 overflow-y-auto"
-            >
-                <DropdownMenuLabel>Darstellung</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                    value={layout}
-                    onValueChange={(v) => onLayout(v as ViewLayout)}
-                >
-                    <DropdownMenuRadioItem value="table">
-                        Tabelle
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="bars">
-                        Balken
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="cards">
-                        Kacheln
-                    </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>Gruppierung</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={group} onValueChange={onGroup}>
-                    {groups.map((g) => (
-                        <DropdownMenuRadioItem
-                            key={g.value || 'keine'}
-                            value={g.value}
-                        >
-                            {g.label}
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>Sortierung</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                    value={sort?.id ?? ''}
-                    onValueChange={(v) =>
-                        onSort(v ? { id: v, desc: sort?.desc ?? false } : null)
-                    }
-                >
-                    <DropdownMenuRadioItem value="">
-                        keine
-                    </DropdownMenuRadioItem>
-                    {sorts.map((s) => (
-                        <DropdownMenuRadioItem key={s.id} value={s.id}>
-                            {s.label}
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-                {sort ? (
-                    <DropdownMenuRadioGroup
-                        value={sort.desc ? 'desc' : 'asc'}
-                        onValueChange={(v) =>
-                            onSort({ id: sort.id, desc: v === 'desc' })
+            }
+        >
+            <div className="grid gap-4">
+                <div className="grid justify-items-start gap-1.5">
+                    <span aria-hidden className="font-medium">
+                        Darstellung
+                    </span>
+                    <ToggleGroup
+                        label="Darstellung"
+                        value={layout}
+                        onChange={onLayout}
+                        options={[
+                            { value: 'table', label: 'Tabelle' },
+                            { value: 'bars', label: 'Balken' },
+                            { value: 'cards', label: 'Kacheln' },
+                        ]}
+                    />
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="ansicht-gruppe">Gruppierung</Label>
+                    <NativeSelect
+                        id="ansicht-gruppe"
+                        value={group}
+                        onChange={(e) => onGroup(e.target.value)}
+                    >
+                        {groups.map((g) => (
+                            <option key={g.value || 'keine'} value={g.value}>
+                                {g.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="ansicht-sortierung">Sortierung</Label>
+                    <NativeSelect
+                        id="ansicht-sortierung"
+                        value={sort?.id ?? ''}
+                        onChange={(e) =>
+                            onSort(
+                                e.target.value
+                                    ? {
+                                          id: e.target.value,
+                                          desc: sort?.desc ?? false,
+                                      }
+                                    : null,
+                            )
                         }
                     >
-                        <DropdownMenuSeparator />
-                        <DropdownMenuRadioItem value="asc">
-                            aufsteigend
-                        </DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="desc">
-                            absteigend
-                        </DropdownMenuRadioItem>
-                    </DropdownMenuRadioGroup>
-                ) : null}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem disabled={!changed} onSelect={onReset}>
+                        <option value="">keine</option>
+                        {sorts.map((s) => (
+                            <option key={s.id} value={s.id}>
+                                {s.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                    {sort ? (
+                        <ToggleGroup
+                            label="Reihenfolge"
+                            className="mt-1 justify-self-start"
+                            value={sort.desc ? 'desc' : 'asc'}
+                            onChange={(v) =>
+                                onSort({ id: sort.id, desc: v === 'desc' })
+                            }
+                            options={[
+                                { value: 'asc', label: 'aufsteigend' },
+                                { value: 'desc', label: 'absteigend' },
+                            ]}
+                        />
+                    ) : null}
+                </div>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!changed}
+                    onClick={onReset}
+                >
                     <RotateCcw aria-hidden /> Ansicht zurücksetzen
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+                </Button>
+            </div>
+        </Popover>
     );
 }

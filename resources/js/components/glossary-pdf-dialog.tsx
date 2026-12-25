@@ -1,9 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import { Dialog } from '@eduksx/ui';
 import { FileDown } from '@eduksx/ui/lucide';
+import { ToggleGroup } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
     PDF_DEFAULT,
     printGlossary,
@@ -69,47 +69,30 @@ function load(): PdfOptions {
 }
 
 function Wahl<T extends string>({
-    id,
     label,
     value,
     options,
-    disabled,
     onChange,
 }: {
-    id: string;
     label: string;
     value: T;
     options: Partial<Record<T, string>>;
-    disabled?: (value: T) => boolean;
     onChange: (value: T) => void;
 }) {
     return (
         <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-[8rem_1fr] sm:items-center">
-            <span id={id} className="text-sm font-medium">
+            <span aria-hidden className="text-sm font-medium">
                 {label}
             </span>
-            <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                className="w-full flex-wrap justify-start"
-                aria-labelledby={id}
+            <ToggleGroup<T>
+                label={label}
+                className="justify-self-start"
                 value={value}
-                onValueChange={(v: string) => v && onChange(v as T)}
-            >
-                {(Object.entries(options) as [T, string][]).map(
-                    ([key, text]) => (
-                        <ToggleGroupItem
-                            key={key}
-                            value={key}
-                            className="px-2.5 sm:px-3"
-                            disabled={disabled?.(key)}
-                        >
-                            {text}
-                        </ToggleGroupItem>
-                    ),
+                onChange={onChange}
+                options={(Object.entries(options) as [T, string][]).map(
+                    ([key, text]) => ({ value: key, label: text }),
                 )}
-            </ToggleGroup>
+            />
         </div>
     );
 }
@@ -159,7 +142,7 @@ export default function GlossaryPdfDialog({
     const auswahlOptionen: Partial<Record<Auswahl, string>> = {
         alle: 'Alle',
         ...(gefiltert ? { gefiltert: `Gefiltert (${gefiltert.length})` } : {}),
-        ...(ausgewaehlt
+        ...(ausgewaehlt?.length
             ? { ausgewaehlt: `Ausgewählt (${ausgewaehlt.length})` }
             : {}),
     };
@@ -234,17 +217,12 @@ export default function GlossaryPdfDialog({
         >
             <div className="grid min-w-0 grid-cols-1 gap-4">
                 <Wahl
-                    id="pdf-auswahl"
                     label="Begriffe"
                     value={auswahl}
                     options={auswahlOptionen}
-                    disabled={(k) =>
-                        k === 'ausgewaehlt' && !ausgewaehlt?.length
-                    }
                     onChange={setAuswahl}
                 />
                 <Wahl
-                    id="pdf-format"
                     label={CHOICES.format.label}
                     value={o.format}
                     options={CHOICES.format.options}
@@ -252,7 +230,6 @@ export default function GlossaryPdfDialog({
                 />
                 <div className="grid min-w-0 grid-cols-1 gap-1">
                     <Wahl
-                        id="pdf-umfang"
                         label={CHOICES.umfang.label}
                         value={o.umfang}
                         options={CHOICES.umfang.options}
@@ -263,20 +240,20 @@ export default function GlossaryPdfDialog({
                     </p>
                 </div>
                 <Wahl
-                    id="pdf-gruppe"
                     label={CHOICES.gruppe.label}
                     value={o.gruppe}
                     options={CHOICES.gruppe.options}
                     onChange={(v) => set('gruppe', v)}
                 />
-                <Wahl
-                    id="pdf-umbruch"
-                    label={CHOICES.umbruch.label}
-                    value={o.umbruch}
-                    options={CHOICES.umbruch.options}
-                    disabled={() => o.gruppe === 'keine'}
-                    onChange={(v) => set('umbruch', v)}
-                />
+                {/* Seitenumbruch gibt es nur je Gruppe */}
+                {o.gruppe === 'keine' ? null : (
+                    <Wahl
+                        label={CHOICES.umbruch.label}
+                        value={o.umbruch}
+                        options={CHOICES.umbruch.options}
+                        onChange={(v) => set('umbruch', v)}
+                    />
+                )}
                 {fehler ? (
                     <p className="text-sm text-destructive" role="alert">
                         {fehler}

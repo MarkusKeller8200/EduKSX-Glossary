@@ -8,7 +8,7 @@ import LabelFilter from '@/components/label-filter';
 import TermCard from '@/components/term-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ToggleGroup } from '@eduksx/ui';
 import { useHandy } from '@/hooks/use-handy';
 import { isCurrentStatus } from '@/lib/colors';
 import { meldeSucheOhneTreffer } from '@/lib/search-miss';
@@ -336,36 +336,29 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                                 Mehr Details
                             </Button>
                         ) : null}
-                        <ToggleGroup
-                            type="single"
-                            variant="outline"
-                            size="sm"
+                        <ToggleGroup<Ansicht>
+                            label="Ansicht"
+                            iconOnly
                             value={ansicht}
-                            onValueChange={(v) => v && setAnsicht(v as Ansicht)}
-                            aria-label="Ansicht"
-                        >
-                            <ToggleGroupItem
-                                value="balken"
-                                aria-label="Balken"
-                                title="Balken"
-                            >
-                                <List aria-hidden />
-                            </ToggleGroupItem>
-                            <ToggleGroupItem
-                                value="tabelle"
-                                aria-label="Tabelle"
-                                title="Tabelle"
-                            >
-                                <Table2 aria-hidden />
-                            </ToggleGroupItem>
-                            <ToggleGroupItem
-                                value="kacheln"
-                                aria-label="Kacheln"
-                                title="Kacheln"
-                            >
-                                <LayoutGrid aria-hidden />
-                            </ToggleGroupItem>
-                        </ToggleGroup>
+                            onChange={setAnsicht}
+                            options={[
+                                {
+                                    value: 'balken',
+                                    label: 'Balken',
+                                    icon: <List />,
+                                },
+                                {
+                                    value: 'tabelle',
+                                    label: 'Tabelle',
+                                    icon: <Table2 />,
+                                },
+                                {
+                                    value: 'kacheln',
+                                    label: 'Kacheln',
+                                    icon: <LayoutGrid />,
+                                },
+                            ]}
+                        />
                     </div>
                 </div>
             )}

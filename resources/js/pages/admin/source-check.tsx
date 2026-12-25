@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import DataGrid from '@/components/data-grid';
+import { DataTable } from '@eduksx/ui';
 import IconAction from '@/components/icon-action';
 import { Pencil } from '@eduksx/ui/lucide';
 
@@ -33,74 +33,79 @@ export default function SourceCheck({
                 offizieller Form ohne amtlichen Beleg. Prüfdatum und Belegstatus
                 je Herkunft auf der Seite des Begriffs eintragen.
             </p>
-            <div className="mt-6">
-                <DataGrid
-                    id="admin.source-check"
-                    caption="Begriffe zur Wiedervorlage"
-                    rows={begriffe}
-                    getRowId={(b: Zeile) => b.id}
-                    empty="Alles geprüft."
-                    columns={[
-                        {
-                            id: 'begriff',
-                            header: 'Begriff',
-                            width: 260,
-                            sticky: 'left',
-                            noTranslate: true,
-                            sortValue: (b) => b.titel,
-                            cell: (b) => (
-                                <Link
-                                    href={`/admin/begriffe/${b.id}#herkunft`}
-                                    className="text-link underline-offset-4 hover:underline"
-                                >
-                                    {b.titel || '(ohne Bezeichnung)'}
-                                </Link>
-                            ),
-                        },
-                        {
-                            id: 'gruende',
-                            header: 'Gründe',
-                            width: 420,
-                            sortValue: (b) => b.gruende.length,
-                            cell: (b) => (
-                                <ul className="list-disc pl-4">
-                                    {b.gruende.map((g) => (
-                                        <li key={g}>{g}</li>
-                                    ))}
-                                </ul>
-                            ),
-                        },
-                        {
-                            id: 'aeltestes',
-                            header: 'Ältestes Prüfdatum',
-                            width: 160,
-                            sortValue: (b) => b.aeltestes ?? '',
-                            cell: (b) =>
-                                b.aeltestes
-                                    ? new Date(b.aeltestes).toLocaleDateString(
-                                          'de-CH',
-                                      )
-                                    : 'nie',
-                        },
-                        {
-                            id: 'aktionen',
-                            label: 'Aktionen',
-                            header: <span className="sr-only">Aktionen</span>,
-                            width: 56,
-                            fixed: true,
-                            sticky: 'right',
-                            className: 'py-1',
-                            cell: (b) => (
-                                <IconAction
-                                    icon={Pencil}
-                                    label={`${b.titel || 'Begriff'}: Herkunft prüfen`}
-                                    href={`/admin/begriffe/${b.id}#herkunft`}
-                                />
-                            ),
-                        },
-                    ]}
-                />
-            </div>
+            {begriffe.length === 0 ? (
+                <p className="mt-6 text-sm text-muted-foreground">
+                    Alles geprüft.
+                </p>
+            ) : (
+                <div className="mt-6">
+                    <DataTable<Zeile>
+                        resizable
+                        storageKey="glossary.quellenpruefung"
+                        scroll="page"
+                        exportable={false}
+                        caption="Begriffe zur Wiedervorlage"
+                        rows={begriffe}
+                        columns={[
+                            {
+                                key: 'titel',
+                                label: 'Begriff',
+                                width: 260,
+                                pin: 'left',
+
+                                sortValue: (b) => b.titel,
+                                cell: (b) => (
+                                    <Link
+                                        href={`/admin/begriffe/${b.id}#herkunft`}
+                                        translate="no"
+                                        className="whitespace-normal text-link underline-offset-4 hover:underline"
+                                    >
+                                        {b.titel || '(ohne Bezeichnung)'}
+                                    </Link>
+                                ),
+                            },
+                            {
+                                key: 'gruende',
+                                label: 'Gründe',
+                                width: 420,
+                                sortValue: (b) => b.gruende.length,
+                                cell: (b) => (
+                                    <ul className="list-disc py-1 pl-4 whitespace-normal">
+                                        {b.gruende.map((g) => (
+                                            <li key={g}>{g}</li>
+                                        ))}
+                                    </ul>
+                                ),
+                            },
+                            {
+                                key: 'aeltestes',
+                                label: 'Ältestes Prüfdatum',
+                                width: 160,
+                                sortValue: (b) => b.aeltestes ?? '',
+                                cell: (b) =>
+                                    b.aeltestes
+                                        ? new Date(
+                                              b.aeltestes,
+                                          ).toLocaleDateString('de-CH')
+                                        : 'nie',
+                            },
+                            {
+                                key: 'aktionen',
+                                label: 'Aktionen',
+                                action: true,
+                                pin: 'right',
+                                cell: (b) => (
+                                    <IconAction
+                                        icon={Pencil}
+                                        label={`${b.titel || 'Begriff'}: Herkunft prüfen`}
+                                        href={`/admin/begriffe/${b.id}#herkunft`}
+                                    />
+                                ),
+                            },
+                        ]}
+                    />
+                </div>
+            )}
         </>
     );
 }

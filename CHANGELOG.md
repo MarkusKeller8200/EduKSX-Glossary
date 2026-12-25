@@ -61,6 +61,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Tabellen «Benutzer» und «Organisationen» aus `@eduksx/ui` (#866):** Auf dem Handy erscheint jede Zeile als Karte, die Filter
   liegen hinter «Anzeige». Am PC stehen Suche und Filter in einer Zeile, neu mit Filter je Spalte und Auswahl der Spalten.
   Die Sortierung und die Breiten der bisherigen Tabelle sind einmalig neu zu wählen.
+- **Weitere Tabellen und Menüs aus `@eduksx/ui` (#866):** «Vorschläge», «Prüfung», «Servicekonten», «Zugriffe von Diensten» und
+  «Listen» haben neu Suche, Filter je Spalte und Auswahl der Spalten, auf dem Handy Karten. Export-Menü, Ansichtswahl auf der
+  Startseite, Ansichtsmenü der Begriffe und die Auswahl im PDF-Dialog sehen aus wie in den anderen Modulen. Breiten und
+  Sortierung dieser Tabellen sind einmalig neu zu wählen.
 
 ### Behoben
 
