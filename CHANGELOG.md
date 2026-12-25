@@ -37,6 +37,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Seite bei Wartung (#908):** Ist das Glossary in Wartung, erscheint dieselbe Seite «Im Moment nicht erreichbar» wie beim
+  Proxy, mit hellem und dunklem Aussehen und kurzem englischem Text. Sie lädt jede Minute von selbst neu.
 - **EduKSX-Core 0.13.0-beta.1 (#891):** Gilt das Konto bei EduKSX-Ident hier nicht, bietet die Anmeldeseite «Mit einem anderen Konto anmelden»
   an. Die Benutzerverwaltung vergibt die Moderation neu selbst unter «Rechte», ohne zweite Person; der Plattformbetrieb erhält eine
   Mail und sichtet. Sie sieht zudem, ob sie über den Code einer Person entscheiden darf. Wer einen Abgleich mit EduKSX-Ident bestätigt
