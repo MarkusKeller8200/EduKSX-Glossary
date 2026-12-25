@@ -4,9 +4,11 @@ namespace App\Access\Sso;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Audit;
 use App\Glossary\TwoFactor;
 use App\Mail\SecurityNotice;
 use App\Models\Organization;
+use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use Carbon\CarbonImmutable;
@@ -22,7 +24,9 @@ use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Federation\ManagesIdentityLinks;
 use EduKSX\Core\Federation\ModuleAssignment;
 use EduKSX\Core\Federation\OffersAccount;
+use EduKSX\Core\Federation\RedirectsLinks;
 use EduKSX\Core\Federation\RestsAccounts;
+use EduKSX\Core\Federation\RetiresAccounts;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
  * Rolle an einer Schule, die das Glossary führt ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, OffersAccount, RestsAccounts
+final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, OffersAccount, RedirectsLinks, RestsAccounts, RetiresAccounts
 {
     public function find(string $accountId): ?User
     {
@@ -88,7 +92,13 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
     {
-        if (NewAccount::possible($profile)) {
+        // von der Benutzerverwaltung freigegeben (#836): Die Adresse darf nur noch am bisherigen Konto stehen
+        $replaced = IdentityLinks::replacedAccount($identity);
+        if (NewAccount::possible($profile, $replaced)) {
+            if ($replaced !== null) {
+                $this->retireAccount($replaced);   // schon jetzt, damit die Adresse frei ist; prüft auch, was sich seit dem Entscheid geändert hat
+            }
+
             return NewAccount::create($profile);
         }
         if (IdentityLinks::accountFor($identity) !== null) {
@@ -293,10 +303,59 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
         throw new RuntimeException('Schutzregel hält die Meldung von Ident zurück.');
     }
 
-    /** Ohne eigenes Passwort bliebe keine Anmeldung, die das Glossary selbst bestätigen kann (Core #453, VK5). */
+    /**
+     * Ohne eigenes Passwort bliebe keine Anmeldung, die das Glossary selbst bestätigen kann (Core #453, VK5). Ob die Verwaltung anstelle der
+     * Person bestätigen darf, fragt zusätzlich {@see signsInElsewhere()}.
+     */
     public function hasOtherLogin(Authenticatable $account, string $provider): bool
     {
         return self::user($account)->has_password;
+    }
+
+    /**
+     * Eigenes Anmeldemittel ausser dem Passwort (VK4 f, #858): ein verknüpfter Dienst, den das Glossary zurzeit anbietet. Dann bestätigt nur
+     * die Person selbst; die blosse Angabe, es gehe nicht mehr, genügt nicht.
+     */
+    public static function signsInElsewhere(User $user): bool
+    {
+        return app(MicrosoftLogin::class)->enabled() && $user->identities()->where('provider', 'microsoft')->exists();
+    }
+
+    /**
+     * Das neue Konto entsteht (#836); der Core ruft das nach dem Anlegen nochmals auf. Lässt sich das bisherige inzwischen nicht mehr ersetzen, entsteht keines; der Eintrag dazu
+     * folgt nach der Antwort, weil der Fehler die Transaktion zurückrollt.
+     */
+    public function retireAccount(string $accountId): void
+    {
+        $user = $this->find($accountId);
+        if ($user === null) {
+            return;
+        }
+        try {
+            app(AccountManager::class)->replace($user);
+        } catch (AccessDenied $e) {
+            $id = (string) $user->id;
+            app()->terminating(fn () => Audit::log(null, User::query()->find($id), 'account.deletion_scheduled', ['reason' => $e->getMessage()], 'denied', IdentLogin::LABEL));
+
+            throw FederationFailed::because('account_locked');
+        }
+    }
+
+    /**
+     * Anderes Konto anstelle des bisherigen (VK4 d). «Selbe Organisation» heisst (VK4 e, #858): Das Zielkonto ist hier Mitglied genau der
+     * Organisation, für die beide Personen der Verwaltung in ihrer Sitzung über Ident handeln und die das Token der bestätigenden Anmeldung
+     * nennt. Ohne diese Angaben ist der Weg zu. Ein nie benutztes Konto kommt nicht in Frage: Dessen Passwort kennt, wer es angelegt hat.
+     */
+    public function mayRedirectLink(Authenticatable $previous, Authenticatable $target): bool
+    {
+        $target = self::user($target);
+        if (! $target->maySignIn() || $target->last_login_on === null || $target->is_processing_restricted || $target->deletion_scheduled_at !== null || IdentLinkEffects::blocksLinking($target) !== null) {
+            return false;
+        }
+        $member = OrganizationMember::query()->with('organization')->where('user_id', $target->id)->first();
+
+        return $member !== null && $member->isActive() && IdentOrganizations::actsFor($member->organization, $target)
+            && ! IdentLogin::releasedBefore(self::user($previous), $target, $member->created_at);
     }
 
     public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool
@@ -321,6 +380,10 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
     {
         SecurityNotice::sendTo(self::user($account), match (true) {
             $change === 'released' => SecurityNotice::IDENT_RELEASED,
+            $change === 'confirmed' => SecurityNotice::IDENT_CONFIRMED,
+            $change === 'new_account' => SecurityNotice::IDENT_NEW_ACCOUNT,
+            $change === 'corrected' => SecurityNotice::IDENT_CORRECTED,
+            $change === 'target' => SecurityNotice::IDENT_TARGET,
             Auth::id() === null => SecurityNotice::IDENT_UNLINKED_ENDED,
             default => SecurityNotice::IDENT_UNLINKED_BY_ADMIN,
         });

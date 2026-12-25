@@ -49,6 +49,16 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Konto kommt zur Prüfung. Nach einem Wechsel von `APP_KEY` ohne `APP_PREVIOUS_KEYS` wirken die Prüfwerte nicht mehr. Lösen, Freigabe und abgewiesene
   Versuche stehen 1 Jahr im Sicherheitsprotokoll, ohne Kennung aus Ident. War ein Konto je mit mehreren Konten bei Ident
   verknüpft, sagt das die Datenherausgabe, ohne Angaben zur anderen Person.
+- **Zugang nach dem Lösen (#836, KONZEPT-ANMELDUNG VK4), Status: Im Test, vor prod ZU PRÜFEN:** Kann die Person ihr bisheriges Konto nicht
+  selbst bestätigen, fordert sie einen Code an und nennt ihn der Benutzerverwaltung. Gespeichert sind nur Prüfwerte von Kennung und Code
+  (`identity_link_requests`), höchstens 7 Tage. Zwei Personen wirken mit: Wer löst oder freigibt, entscheidet nicht; dazu gehört die Prüfung der
+  Identität ausserhalb des Systems. Ein neues Konto entsteht nicht, wenn das bisherige gesperrt, zum Löschen
+  vorgemerkt oder seit dem Lösen benutzt worden ist, und nur mit Mailversand, damit dessen Inhaber:in davon erfährt. Ob es seit dem Lösen benutzt wurde, ist nur auf den Tag genau (dazu offene Sitzungen) und nach dem Zurückspielen einer Sicherung nicht feststellbar; solche Konten kommen dann zur Prüfung. Sonst wird das bisherige gesperrt und nach der Löschfrist gelöscht; seine
+  E-Mail-Adresse weicht sofort einem Platzhalter ohne Personenbezug. Rechte und Einträge gehen nie über. Nach dem Zurückspielen einer
+  Sicherung verfallen alle offenen Freigaben und Entscheide. Ein anderes Konto kommt nur in Frage, wenn es Mitglied der
+  Organisation ist, für die beide Personen der Verwaltung über Ident angemeldet sind und die das Token der bestätigenden Anmeldung nennt (VK4 e). Für diese Prüfung wird die Organisation aus dem Token nur verglichen und nie ans Konto geschrieben: Bis zur Bestätigung, höchstens 10 Minuten, gilt ein
+  Prüfwert davon in der Sitzung, und der Core hält die Kennung so lange verschlüsselt im Cache. Bestätigt die Person auf der Anmeldeseite, nennt der Eintrag
+  im Sicherheitsprotokoll wie bei jeder Anmeldung Konto und Organisation, 1 Jahr (KONZEPT-ROLLEN AI1); ein abgewiesener Versuch nennt keine Organisation. Ein verknüpftes Microsoft-Konto zählt als eigenes Anmeldemittel (VK4 f). ZU PRÜFEN: der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.
 - **Konto von Ident vor dem Verknüpfen zeigen (#808, KONZEPT-ANMELDUNG VK13), Status: Im Test, vor prod ZU PRÜFEN:** Mit
   `GLOSSARY_IDENT_KONTO_ZEIGEN` zeigt das Glossary der Person vor dem Verknüpfen die bestätigte E-Mail-Adresse des eben
   angemeldeten Kontos bei Ident, damit sie nicht das falsche Konto verknüpft. Die Adresse liegt dafür höchstens 10 Minuten

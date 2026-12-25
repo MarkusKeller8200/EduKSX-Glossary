@@ -128,6 +128,8 @@ return [
         'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         // vor dem Verknüpfen die bestätigte E-Mail-Adresse des Ident-Kontos zeigen (#808, VK13), nie ins Konto übernommen
         'link_label' => $identRoles && filter_var(env('GLOSSARY_IDENT_KONTO_ZEIGEN', false), FILTER_VALIDATE_BOOL) ? 'email' : null,
+        // nach dem Lösen: Code für die Benutzerverwaltung, die unter «Benutzer» entscheidet (#836, VK4)
+        'link_requests' => $ident,
         'link_view' => 'auth.ident-link',
         'account_view' => 'auth.ident-new-account',
         'account_created_view' => 'auth.ident-account-created',

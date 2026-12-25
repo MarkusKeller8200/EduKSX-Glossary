@@ -6,6 +6,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Zugang nach dem Lösen über die Benutzerverwaltung (#836):** Wer sein bisheriges Konto nach dem Lösen nicht selbst bestätigen kann, fordert
+  bei der Anmeldung mit EduKSX-Ident einen Code an. Damit bestätigt eine zweite Person der Benutzerverwaltung das Konto oder erlaubt ein
+  neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
+  Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
+  Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
+
 ## [0.24.0] – 2026-12-25
 
 ### Neu

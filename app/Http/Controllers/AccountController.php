@@ -79,7 +79,7 @@ class AccountController extends Controller
             'schularten' => array_values(array_map(fn (InstitutionKind $k): string => $k->value, array_filter(InstitutionKind::cases(), fn (InstitutionKind $k): bool => $k->isSchool()))),
             'microsoft' => $microsoft->enabled(),
             // Anmeldung mit EduKSX-Ident (#185): eigene Liste, die Verknüpfungen führt eduksx/core
-            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user), 'sperre' => IdentLogin::relinkBlock($user), 'erprobung' => IdentLogin::trialState($request, $user),
+            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user), 'sperre' => IdentLogin::ownRelinkBlock($user), 'erprobung' => IdentLogin::trialState($request, $user),
                 // Rollen aus Ident (#186): Was ändert sich mit dem Verknüpfen, und was steht ihm entgegen?
                 'rollen' => IdentRoles::enabled(), 'hindernis' => IdentLinkEffects::blocksLinking($user)],
             // E-Mail-Adresse ändern nur mit Mailversand (#416)
