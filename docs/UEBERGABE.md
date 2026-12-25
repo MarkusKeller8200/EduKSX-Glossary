@@ -1,11 +1,18 @@
 # Übergabe EduKSX-Glossary
 
-Stand 23.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 25.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **Fertige 0.24.0 (25.12.2026, Status: 🟢 Erledigt):** Auf Entscheid veröffentlicht, mit EduKSX-Core 0.12.0. prod übernimmt sie im Wartungsfenster vom
+  27.12.2026, 03:05; danach dort nachsehen (Offen). EduKSX-Ident bleibt auf prod aus, bis #822 erledigt ist. Fehlende Belege sammelt #882 (`triage`, 0.25.0).
+  Wo unten zu einem Issue aus 0.24.0 noch «Im Test» steht, gilt dieser Stand.
+- **Weiter mit 0.25.0 (Status: Offen):** PR #851, #855, #859 in dieser Reihenfolge mergen, je nach Freigabe. Nach dem Squash-Merge von #855 zuerst `main` in den
+  Branch von #859 mischen.
+- **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
+  «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
   `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md`. Etappen 1 (Anmelden, Verknüpfen, Lösen, Abmelden, Sperren) und 3
   (Abmelden bei Ident, #342) sind gebaut und ab Werk aus; Auflagen 96 bis 137. Offen:
@@ -22,9 +29,14 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Core 0.12.0-beta.9 (#834, Plan Abschnitt 13): Im Test, mit 0.24.0-beta.7 am 23.12.2026 veröffentlicht, nachdem EduKSX-Ident
       0.4.0-beta.10 auf test lief; danach das Manifest neu genehmigen. Drei Migrationen.
     - Core 0.12.0-beta.11 (Plan Abschnitt 13): Im Test. Klare Meldung ohne Rolle in Ident (EduKSX-Core #504). Die Anfrage an die
-      Benutzerverwaltung nach dem Lösen (`identity_link_requests`) bleibt bis #836 aus; eine Migration.
+      Benutzerverwaltung nach dem Lösen (`identity_link_requests`) schaltet #836 ein (nächster Punkt); eine Migration.
+    - Zugang nach dem Lösen über die Benutzerverwaltung (#836, Plan `docs/plan/PLAN-836-ZUGANG-NACH-DEM-LOESEN-2026-12.md`): Im Test, für 0.25.0.
+      Auf test braucht der Weg «neues Konto» den Mailversand. An VK4 e bis h angepasst (#858, EduKSX-Architektur #407). Offen: Ausweg ohne zweite Person (Auflage 207) und die Angabe aus dem Core, wer den Bestandsabgleich bestätigt hat (EduKSX-Core #517).
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
       Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) ist nicht übernommen.
+    - Vorgemerkte Konten mit eingeschränkter Bearbeitung löscht die Frist nicht mehr (#860): Im Test.
+      Regel entschieden am 24.12.2026 (EduKSX-Architektur #417, DB-Standard B13 EB6); der Rest steht in #872 (`triage`), nach Entscheid vom 24.12.2026 ganz in 0.25.0: Offen.
+    - Offene Testlisten und Vergleich mit EB6: `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
@@ -74,7 +86,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
   Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, `csp-bericht`, übrige mit Präfix; `DrosselungTest` prüft
   alle eigenen Routen). Trusted-Types-Regel `default` nur für Titel und Ladebalken von Inertia, Nonce an Inertia.
-  Offen: Testliste #761 auf dev/test; #763 (`triage`, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
+  Offen: Testliste #761 auf dev/test; #763 (Im Test, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
   Core zur Zugriffsverwaltung ohne Präfix).
 
 - **0.23.0 – Meilenstein 29 (18.–20.12.2026, Status: Im Test):** Auf Core `^0.9.0` umgestellt. Gemergt:
@@ -170,11 +182,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Umgebungen
 
-| Umgebung | Adresse                  | Server / Pfad                                           | Image                | Sync-Rolle    |
-| -------- | ------------------------ | ------------------------------------------------------- | -------------------- | ------------- |
-| dev      | glossary-dev.markussx.ch | Hostinger, `/docker/glossary`, `ssh root@76.13.156.138` | `:main`, jeder Merge | `development` |
-| test     | glossary-test.eduksx.ch  | test-01, `/opt/markussx/stacks/test/glossary`           | `:beta`              | `test`        |
-| prod     | glossary.eduksx.ch       | prod-01, `/opt/markussx/stacks/produktion/glossary`     | `:stable`            | `master`      |
+| Umgebung | Adresse                  | Server / Pfad                                           | Image           | Sync-Rolle    |
+| -------- | ------------------------ | ------------------------------------------------------- | --------------- | ------------- |
+| dev      | glossary-dev.markussx.ch | Hostinger, `/docker/glossary`, `ssh root@76.13.156.138` | `:main`, Komodo | `development` |
+| test     | glossary-test.eduksx.ch  | test-01, `/opt/markussx/stacks/test/glossary`           | `:beta`         | `test`        |
+| prod     | glossary.eduksx.ch       | prod-01, `/opt/markussx/stacks/produktion/glossary`     | `:stable`       | `master`      |
 
 - prod auf 0.17.1; test erhält 0.18.0-beta.1 (Komodo stündlich), dev jeden Merge.
 - SSH auf test/prod nur über das VPN (Headscale, vpn.markussx.ch): `ubuntu@<server>.netz.markussx.ch`, `sudo docker`.

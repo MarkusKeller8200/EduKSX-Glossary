@@ -9,6 +9,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MetricsToken;
 use App\Http\Middleware\NoIndexUnlessPublic;
 use App\Http\Middleware\NoStoreWhenAuthenticated;
+use App\Http\Middleware\PseudonymousThrottle;
 use App\Http\Middleware\RedirectFormerHost;
 use App\Http\Middleware\RequirePrivacyAcknowledgement;
 use App\Http\Middleware\ResolveIdentRoles;
@@ -68,12 +69,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Schreibende API mit Token eines Servicekontos (#47)
-        $middleware->alias(['service.token' => AuthenticateServiceToken::class]);
+        // Drosselungen legen die IP-Adresse nur pseudonym im Cache ab (#763); alias() ersetzt die Liste, darum beides zusammen
+        $middleware->alias(['service.token' => AuthenticateServiceToken::class, 'throttle' => PseudonymousThrottle::class]);
 
         // Nicht angemeldet → Anmeldeseite
         $middleware->redirectGuestsTo('/anmelden');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // eigene Codes und Angaben zu einer anderen Person nie bis zur nächsten Anfrage in der Sitzung ablegen (#836)
+        $exceptions->dontFlash(['code', 'anfrage', 'ziel_email']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

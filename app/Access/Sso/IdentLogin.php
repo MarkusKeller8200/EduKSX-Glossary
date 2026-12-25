@@ -7,6 +7,7 @@ use App\Mail\SecurityNotice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentClaims;
+use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Discovery;
 use EduKSX\Core\Federation\FederatedLogin;
@@ -60,11 +61,15 @@ final class IdentLogin
     /** Adresse zum Abmelden bei Ident für die Hinweisseite, nur bis zu deren Aufruf */
     private const SESSION_SIGN_OUT = 'ident.sign_out';
 
+    /** Attribut der Anfrage: Die Verwaltung erteilt eben eine Freigabe für ein anderes Konto (#858) */
+    public const RELEASING = 'glossary.ident.releasing';
+
     /** Abgewiesene Verknüpfung (Core #453): Grund im Protokoll und Meldung, nie mit Angaben zur anderen Identität oder zum anderen Konto */
     private const REFUSED = [
         'already_linked' => ['gehört zu einem anderen Konto', 'Dieses Konto bei EduKSX-Ident ist schon mit einem anderen Konto verknüpft.'],
         'account_linked' => ['Konto ist schon verknüpft', 'Ihr Konto ist schon mit einem anderen Konto bei EduKSX-Ident verknüpft. Lösen Sie zuerst die bisherige Verknüpfung.'],
         'relink_not_released' => ['nicht freigegeben', 'Die Benutzerverwaltung hat die bisherige Verknüpfung gelöst. Bitte lassen Sie dort zuerst eine neue Verknüpfung freigeben.'],
+        'identity_blocked' => ['gelöste Identität gesperrt', 'Dieses Konto bei EduKSX-Ident war mit einem anderen Konto verknüpft. Hat die Benutzerverwaltung die Verknüpfung mit diesem Konto freigegeben, wählen Sie bei EduKSX-Ident die Organisation, zu der es gehört. Sonst wenden Sie sich an die Benutzerverwaltung.'],
         'link_ambiguous' => ['Verknüpfung ungeklärt', 'Es ist noch nicht geklärt, welche Verknüpfung mit EduKSX-Ident gilt. Bitte wenden Sie sich an die Benutzerverwaltung.'],
     ];
 
@@ -157,18 +162,70 @@ final class IdentLogin
     /**
      * Hat die Benutzerverwaltung die Verknüpfung gelöst (Core #453, VK4)? Dann braucht eine neue ihre Freigabe.
      *
-     * @return array{freigegeben_bis: ?string}|null null: nichts gesperrt
+     * @return array{freigegeben_bis: ?string, anderes_konto: bool, entschieden: bool}|null null: nichts gesperrt; `anderes_konto`: Die
+     *                                                                                      Freigabe gilt nicht für dieses Konto (#836), das sieht nur die Verwaltung
      */
     public static function relinkBlock(User $user): ?array
     {
         $issuer = self::enabled() ? Federation::provider(self::PROVIDER)?->issuer : null;
-        $row = $issuer !== null ? DB::table(IdentityLinks::BLOCKS)->where('issuer', $issuer)->where('account_id', (string) $user->id)->first(['released_until']) : null;
+        $row = $issuer !== null ? DB::table(IdentityLinks::BLOCKS)->where('issuer', $issuer)->where('account_id', (string) $user->id)->first(['released_until', 'released_to_id']) : null;
         if ($row === null) {
             return null;
         }
-        $until = $row->released_until !== null ? CarbonImmutable::parse((string) $row->released_until, 'UTC') : null;
+        $until = $row->released_until !== null ? CarbonImmutable::parse((string) $row->released_until, (string) config('app.timezone')) : null;   // Core schreibt in Ortszeit (Core #462)
 
-        return ['freigegeben_bis' => $until !== null && $until->isFuture() ? $until->toIso8601String() : null];
+        return [
+            'freigegeben_bis' => $until !== null && $until->isFuture() ? $until->toIso8601String() : null,
+            'anderes_konto' => $row->released_to_id !== null,
+            'entschieden' => array_filter(IdentityLinks::blocksOf((string) $user->id), fn (array $block): bool => $block['issuer'] === $issuer && $block['decision'] !== null) !== [],
+        ];
+    }
+
+    /**
+     * Dasselbe für die Person: Von einem anderen Konto erfährt sie nichts (VK4 d).
+     *
+     * @return array{freigegeben_bis: ?string}|null
+     */
+    public static function ownRelinkBlock(User $user): ?array
+    {
+        $block = self::relinkBlock($user);
+
+        return $block === null ? null : ['freigegeben_bis' => $block['anderes_konto'] ? null : $block['freigegeben_bis']];
+    }
+
+    /**
+     * Gilt die Freigabe für dieses andere Konto schon länger, als es Mitglied seiner Organisation ist (VK4 e, #858)? Dann galt sie für eine
+     * andere Organisation und zählt nicht. Beim Erteilen einer neuen ({@see RELEASING}) spielt die alte keine Rolle.
+     */
+    public static function releasedBefore(User $previous, User $target, ?CarbonImmutable $memberSince): bool
+    {
+        if (request()->attributes->get(self::RELEASING) === true) {
+            return false;
+        }
+        $until = DB::table(IdentityLinks::BLOCKS)->where('account_id', (string) $previous->id)->where('released_to_id', (string) $target->id)->max('released_until');
+
+        return is_string($until) && ($memberSince === null || $memberSince->getTimestamp() > CarbonImmutable::parse($until, (string) config('app.timezone'))->subDays(LinkManagement::RELEASE_DAYS)->getTimestamp());
+    }
+
+    /** Mit einem eigenen Passwort bestätigt nur noch die Person selbst (VK4 b): Eine Bestätigung der Verwaltung entfällt (#836). */
+    public static function dropConfirmation(User $user): void
+    {
+        DB::table('identity_link_requests')->where('account_id', (string) $user->id)->where('decision', 'account')->delete();
+    }
+
+    /** Fehlt die Angabe, wer gelöst hat (vor #836 oder nach dem Zurückspielen)? Dann entscheidet niemand anstelle der Person. */
+    public static function unknownInvolved(User $user): bool
+    {
+        return DB::table(IdentityLinks::BLOCKS)->where('account_id', (string) $user->id)->whereNull('involved_ids')->exists();
+    }
+
+    /** Seit wann die Verknüpfung gelöst ist und eine neue die Freigabe braucht; null, wenn nichts gesperrt ist. */
+    public static function blockedSince(User $user): ?CarbonImmutable
+    {
+        $issuer = self::enabled() ? Federation::provider(self::PROVIDER)?->issuer : null;
+        $at = $issuer !== null ? DB::table(IdentityLinks::BLOCKS)->where('issuer', $issuer)->where('account_id', (string) $user->id)->value('blocked_at') : null;
+
+        return is_string($at) ? CarbonImmutable::parse($at, (string) config('app.timezone')) : null;   // Core schreibt den Zeitpunkt in Ortszeit (Core #462)
     }
 
     /** Verknüpfen aus «Mein Konto» erlauben, nachdem die Person ihr Konto bestätigt hat; gilt nur für dieses Konto. */
@@ -222,6 +279,19 @@ final class IdentLogin
 
             return IdentOrganizations::refuse($request);   // vor dem Anlegen, Verknüpfen und Anmelden (OA5)
         }
+        IdentOrganizations::rememberForLink($request, $identity);
+        try {
+            return self::completeAccepted($request, $identity, $profile, $assignment);
+        } finally {
+            if (! $request->session()->has(FederatedLogin::SESSION)) {
+                IdentOrganizations::forgetForLink($request);   // nichts mehr offen
+            }
+        }
+    }
+
+    /** @param  array<string, ?string>  $profile */
+    private static function completeAccepted(Request $request, Identity $identity, #[\SensitiveParameter] array $profile, ?ModuleAssignment $assignment): Response
+    {
         $allowed = $request->session()->pull(self::SESSION_LINK);
         // Verknüpft wird nur nach einer neuen Anmeldung bei Ident, nie mit einer dort noch offenen Sitzung (Auflage 113)
         $user = $request->user();
@@ -266,7 +336,7 @@ final class IdentLogin
     /** Käme die Verknüpfung zustande? Sonst gleich abweisen, ohne die Adresse zu zeigen. */
     private static function linkable(User $user, Identity $identity): bool
     {
-        $block = self::relinkBlock($user);
+        $block = self::ownRelinkBlock($user);
 
         return IdentityLinks::accountFor($identity) === null && self::current($user) === null
             && ($block === null || $block['freigegeben_bis'] !== null) && IdentLinkEffects::blocksLinking($user) === null;
@@ -390,6 +460,7 @@ final class IdentLogin
     {
         IdentClaims::forget($request);
         LinkCheck::forget($request);
+        IdentOrganizations::forgetForLink($request);
         $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_OPEN, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 

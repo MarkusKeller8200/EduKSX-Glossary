@@ -11,14 +11,14 @@ Anleitung für das Gerüst (#7). Aufbau wie im sek-intranet (`DEPLOY.md` dort), 
 [docs/KONZEPT-HOSTING.md](docs/KONZEPT-HOSTING.md).
 
 ```text
-git push ─► GitHub Actions: ci (composer ci:check) ─► Code per SSH auf den VPS ─► docker compose up --build
+Merge auf main ─► GitHub Actions: ci, image ─► ghcr.io/…:main ◄── Komodo prüft alle 10 Minuten ─► Container auf dev
                                                                                │
-Browser ─► Cloudflare ─► glossary.eduksx.ch ─► Traefik (HTTPS) ─► Container «glossary» ─► Volumen (SQLite, Schlüssel)
+Browser ─► glossary-dev.markussx.ch ─► Traefik (HTTPS) ─► Container «glossary» ─► Volumen (SQLite, Schlüssel)
 ```
 
 ## 1. Lokal einrichten (Windows, wie beim Intranet)
 
-Voraussetzungen: PHP 8.4 (mit `pdo_sqlite`, `zip`), Composer, Node 22. Docker ist lokal nicht nötig.
+Voraussetzungen: PHP 8.4 (mit `pdo_sqlite`, `zip`), Composer, Node 22. Docker ist dafür nicht nötig.
 
 ```powershell
 git clone https://github.com/MarkusKeller8200/EduKSX-Glossary.git
@@ -49,54 +49,48 @@ git push
 Fehler beim ersten Lauf bitte als Text in den Chat bzw. ins Issue #7 kopieren – das Gerüst ist ohne
 Paketinstallation geschrieben und darum noch nicht ausgeführt worden.
 
-## 2. Server (Hostinger-VPS, einmalig)
+### Paket lokal in Docker testen (#864)
 
-Der VPS mit Traefik läuft bereits (Intranet). Für das Glossary braucht es nur einen eigenen Ordner und einen
-eigenen Deploy-Schlüssel. hPanel → VPS → Browser-Terminal:
+Baut dasselbe Image wie die CI aus dem ausgecheckten Stand. Voraussetzungen: Git und Docker Desktop. Nur für den eigenen
+Rechner: dev, test und prod verwenden diese Dateien nicht.
 
-```bash
-mkdir -p /docker/glossary
-ssh-keygen -t ed25519 -N "" -C github-deploy-glossary -f /root/.ssh/glossary-deploy
-cat /root/.ssh/glossary-deploy.pub >> /root/.ssh/authorized_keys
-cat /root/.ssh/glossary-deploy                       # → Secret VPS_SSH_KEY
-ssh-keyscan -t ed25519 76.13.156.138 2>/dev/null     # → Secret VPS_KNOWN_HOSTS
-rm /root/.ssh/glossary-deploy                        # privater Schlüssel nur in GitHub
-```
+| Windows                        | macOS, Linux                  | Wirkung                                               |
+| ------------------------------ | ----------------------------- | ----------------------------------------------------- |
+| `docker-lokal.bat`             | `docker/lokal.sh`             | neuesten Stand holen, Image bauen, Container ersetzen |
+| `docker-lokal.bat BRANCH`      | `docker/lokal.sh BRANCH`      | zuerst diesen Branch auschecken (zurück mit `main`)   |
+| `docker-lokal.bat --ohne-pull` | `docker/lokal.sh --ohne-pull` | ausgecheckten Stand bauen, auch mit nicht Committetem |
 
-## 3. GitHub-Einstellungen
+- Container: `eduksx-glossary` (Website), dazu `eduksx-glossary-worker` und `eduksx-glossary-scheduler`; Adresse
+  http://localhost:8090. Anderer Port: `GLOSSARY_PORT=8091` in `docker/.env`.
+- Ersten Admin anlegen: `docker exec -it eduksx-glossary php artisan glossary:admin`.
+- Die Daten liegen in den Volumes `eduksx-glossary_…` und bleiben beim Ersetzen erhalten. Schlägt das Bauen fehl, läuft
+  der bisherige Container weiter.
+- `glossary:pruefen` meldet lokal «Sichere Cookies» als Fehler: ohne HTTPS ist das so gewollt.
+- Dateien: `docker/compose.lokal.yaml` (Zusatz zu `compose.yaml`), `docker/lokal.sh`, `docker-lokal.bat`.
 
-Repository → Settings → Secrets and variables → Actions:
+## 2. Server (dev)
 
-| Typ      | Name              | Inhalt                                                |
-| -------- | ----------------- | ----------------------------------------------------- |
-| Secret   | `VPS_SSH_KEY`     | ganzer Inhalt von `glossary-deploy`                   |
-| Secret   | `VPS_KNOWN_HOSTS` | Ausgabe von `ssh-keyscan`                             |
-| Variable | `VPS_HOST`        | `76.13.156.138`                                       |
-| Variable | `GLOSSARY_HOST`   | `glossary.eduksx.ch`                                  |
-| Variable | `DEPLOY_ENABLED`  | `true` – erst setzen, wenn Schritte 2–4 erledigt sind |
+dev läuft auf dem Hostinger-VPS hinter dem vorhandenen Traefik. Den Stack beschreibt das Betriebs-Repo
+`markussx-operation` (`stacks/eduksx-dev/glossary`), Komodo holt ihn von dort. In diesem Repository gibt es keinen Zugang
+zum Server: kein Workflow rollt per SSH aus, und es braucht dafür weder Variablen noch Secrets (#797).
 
-Solange `DEPLOY_ENABLED` fehlt, prüft der Workflow «deploy» nur (Job ci) und überspringt das Ausrollen.
+Einstellungen und Geheimnisse stehen nur auf dem Server in `/docker/glossary/.env`.
 
-## 4. Cloudflare (sobald die Nameserver von eduksx.ch aktiv sind)
+**In `/docker/glossary` nie `docker compose up` ausführen:** Dort liegt noch der alte Stand mit gleichem Projektnamen, er
+ersetzte den Stack von Komodo. Neu gestartet wird in Komodo.
 
-1. DNS → `A glossary 76.13.156.138`, zuerst **Nur DNS** (graue Wolke), damit Traefik das Zertifikat bezieht.
-2. Nach dem ersten erfolgreichen Deployment auf **Proxied** (orange Wolke) umstellen.
-3. SSL/TLS → **Full (strict)**.
+## 3. Admin anlegen und prüfen
 
-## 5. Erstes Deployment und Admin
-
-1. Variable `DEPLOY_ENABLED=true` setzen, Actions → **deploy** → Run workflow.
-2. Admin auf dem Server anlegen (einmalig; ohne Admin lässt sich nichts ändern):
+1. Admin auf dem Server anlegen (einmalig; ohne Admin lässt sich nichts ändern):
 
 ```bash
-cd /docker/glossary
-docker compose exec app php artisan glossary:admin
-docker compose exec app php artisan glossary:developer E-MAIL --grund="Erstes Setup"   # Developer nur so
+docker exec -it glossary-app-1 php artisan glossary:admin
+docker exec -it glossary-app-1 php artisan glossary:developer E-MAIL --grund="Erstes Setup"   # Developer nur so
 ```
 
-3. Prüfen: `https://glossary.eduksx.ch/up`, `https://glossary.eduksx.ch/versionen`, Anmelden unter `/anmelden`.
+2. Prüfen: `/up`, `/versionen`, Anmelden unter `/anmelden`.
 
-## 6. E-Mail-Versand (#40, #219, #657)
+## 4. E-Mail-Versand (#40, #219, #657)
 
 **Einfachster Weg:** Administration → System → «Verbindungen» (Recht `system`, Baustein von `eduksx/core`): Verbindung
 anlegen (Vorlage Infomaniak, Hostinger oder eigener SMTP-Server; Microsoft 365 über Graph bzw. Google Workspace über die
@@ -107,7 +101,7 @@ angezeigt. Eine bis 0.21 gespeicherte Einstellung wird beim Update zur Standard-
 Verbindungen sind gesperrt. Alternative für den Betrieb mit Secrets: wie folgt über `.env`.
 
 Der Versand ist an keinen Anbieter gebunden. Eingestellt wird er in `/docker/glossary/.env` auf dem Server;
-Zugangsdaten nie ins Repository. Danach `docker compose up -d` und in der Administration unter **System** eine
+Zugangsdaten nie ins Repository. Danach den Stack neu starten (dev, test, prod: in Komodo; eigene Installation: `docker compose up -d`) und in der Administration unter **System** eine
 Testmail senden (Recht «System», d. h. Developer).
 
 **Registrierung (#302):** Selbstregistrierung nur mit dem Schalter «Registrierung offen» (Administration ›
@@ -268,11 +262,11 @@ nichts.
 
 ## Umgebungen und Freigabe (DEC-035, #304)
 
-| Umgebung | Server               | Adresse                    | Was kommt an                | Wann                                       | Image-Tag    |
-| -------- | -------------------- | -------------------------- | --------------------------- | ------------------------------------------ | ------------ |
-| dev      | Hostinger            | `glossary-dev.markussx.ch` | jeder Merge auf `main`      | sofort (GitHub Actions, unten)             | `main-<sha>` |
-| test     | `test-01` Infomaniak | `glossary-test.eduksx.ch`  | jede Beta und jedes Release | sofort (Komodo im VPN, MarKusSX-Operation) | `beta`       |
-| prod     | `prod-01` Infomaniak | `glossary.eduksx.ch`       | jedes Release               | So 03:05, nur wenn test grün (Komodo)      | `stable`     |
+| Umgebung | Server               | Adresse                    | Was kommt an                | Wann                                       | Image-Tag |
+| -------- | -------------------- | -------------------------- | --------------------------- | ------------------------------------------ | --------- |
+| dev      | Hostinger            | `glossary-dev.markussx.ch` | jeder Merge auf `main`      | Komodo, spätestens nach 10 Minuten         | `main`    |
+| test     | `test-01` Infomaniak | `glossary-test.eduksx.ch`  | jede Beta und jedes Release | sofort (Komodo im VPN, MarKusSX-Operation) | `beta`    |
+| prod     | `prod-01` Infomaniak | `glossary.eduksx.ch`       | jedes Release               | So 03:05, nur wenn test grün (Komodo)      | `stable`  |
 
 - **Beta freigeben:** `python3 .github/blueprint/release.py set X.Y.Z-beta.N --commit` und pushen → Pre-Release auf
   GitHub, Image `:X.Y.Z-beta.N` und `:beta` → test. Nur nach ausdrücklicher Freigabe (wie ein Release).
@@ -303,86 +297,6 @@ Gegenstelle (ohne Konten, anonymisiert).
 5. Sicherungen vor dem Übernehmen bzw. Ersetzen liegen in `storage/app/backups/sync/` (werden nicht automatisch
    gelöscht).
 
-## dev auf Hostinger mit Benutzer `deploy` (#209)
-
-Hostinger ist der Entwicklungsserver (dev) unter `glossary-dev.markussx.ch` (DEC-035); test läuft auf `test-01`, prod auf
-`prod-01` (docs/KONZEPT-DEPLOYMENT.md, Abschnitt «Umgebungen» unten). Ausgerollt wird nicht mehr als root, sondern als Benutzer `deploy` mit einem eigenen
-Schlüssel je App. Gilt gleich für das Intranet auf demselben Server. Auf dev liegen **keine echten Konten** (nur Admin,
-Registrierung aus).
-
-### 1. Benutzer `deploy` anlegen (hPanel → VPS → Browser-Terminal, als root)
-
-```bash
-id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
-passwd -l deploy                                   # kein Passwort, nur Schlüssel
-usermod -aG docker deploy                          # darf Docker bedienen (faktisch Root, darum nur Testdaten)
-install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-```
-
-### 2. Je App einen Schlüssel erzeugen und für `deploy` eintragen
-
-```bash
-for app in glossary intranet; do
-  ssh-keygen -t ed25519 -N "" -C "github-deploy-$app-deploy" -f "/root/$app-deploy-neu"
-  printf 'no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty %s\n' \
-    "$(cat /root/$app-deploy-neu.pub)" >> /home/deploy/.ssh/authorized_keys
-done
-chown deploy:deploy /home/deploy/.ssh/authorized_keys
-chmod 600 /home/deploy/.ssh/authorized_keys
-```
-
-### 3. Ordner an `deploy` übergeben
-
-```bash
-chown -R deploy:deploy /docker/glossary /docker/intranet
-chmod 600 /docker/glossary/.env /docker/intranet/.env
-su - deploy -c 'docker ps --format "{{.Names}}"'   # muss die Container auflisten
-```
-
-### 4. Adresse und Registrierung im Glossary
-
-```bash
-sed -i 's/^GLOSSARY_HOST=.*/GLOSSARY_HOST=glossary-dev.markussx.ch/' /docker/glossary/.env
-# frühere Adresse leitet weiter (Zertifikat für beide über Traefik, #304)
-grep -q '^GLOSSARY_REDIRECT_HOST=' /docker/glossary/.env || echo 'GLOSSARY_REDIRECT_HOST=glossary.markussx.ch' >> /docker/glossary/.env
-grep '^MAIL_MAILER' /docker/glossary/.env           # gesetzt = Versand nur über die Umgebung (Administration gesperrt)
-```
-
-### 5. DNS (Cloudflare bzw. DNS von markussx.ch)
-
-`A glossary-dev → 76.13.156.138` und (für die Weiterleitung) `A glossary → 76.13.156.138`, **nur DNS** (graue Wolke). `intranet.markussx.ch` zeigt auf dieselbe IP – das ist
-gewollt, Traefik verteilt nach Namen.
-
-### 6. GitHub
-
-| Repo            | Wo                                                                      | Eintrag                                                                                                         |
-| --------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| EduKSX-Glossary | Settings → Environments → **dev** → Secrets                             | Secret `VPS_SSH_KEY` = Inhalt von `/root/glossary-deploy-neu` (`cat …`)                                         |
-| EduKSX-Glossary | Environment **dev** → Variables                                         | `VPS_HOST=76.13.156.138`, `VPS_USER=deploy`, `GLOSSARY_HOST=glossary-dev.markussx.ch`; Secret `VPS_KNOWN_HOSTS` |
-| EduKSX-Glossary | Settings → Secrets and variables → Actions → **Variables** (Repository) | `DEPLOY_ENABLED=true` – muss auf Ebene Repository stehen, weil der Workflow sie vor dem Environment prüft       |
-| sek-intranet    | Settings → Environments → **production**                                | Secret `VPS_SSH_KEY` = Inhalt von `/root/intranet-deploy-neu`                                                   |
-| sek-intranet    | Environment **production** → Variables                                  | `VPS_USER=deploy`                                                                                               |
-
-`VPS_KNOWN_HOSTS` und `VPS_HOST` bleiben unverändert.
-
-### 7. Ausrollen und prüfen
-
-Actions → **deploy** → Run workflow, in beiden Repos. Danach:
-
-- `https://glossary-dev.markussx.ch/up` und `https://intranet.markussx.ch/up` antworten; `https://glossary.markussx.ch` leitet auf glossary-dev weiter
-- im Protokoll des Workflows steht keine Fehlermeldung zu Rechten (`Permission denied`)
-
-### 8. Aufräumen (erst wenn Schritt 7 in beiden Repos grün ist)
-
-```bash
-shred -u /root/glossary-deploy-neu /root/intranet-deploy-neu        # private Schlüssel nur noch in GitHub
-grep -n 'github-deploy' /root/.ssh/authorized_keys                  # alte root-Schlüssel anzeigen
-sed -i '/github-deploy-glossary$/d;/github-deploy-intranet$/d' /root/.ssh/authorized_keys
-```
-
-Schlägt etwas fehl: Variable `VPS_USER` in GitHub löschen – dann rollt der Workflow wieder als root aus, solange
-die alten Schlüssel noch eingetragen sind (darum Schritt 8 zuletzt).
-
 ## Fertiges Image aus der Registry (#175)
 
 Der Workflow **image** baut nach jeder geprüften Änderung auf `main` ein Image und legt es in die GitHub Container
@@ -411,41 +325,19 @@ cosign verify ghcr.io/markuskeller8200/eduksx-glossary:latest \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-## dev mit fertigem Image statt Bauen auf dem Server (#195)
+## dev über Komodo (#797)
 
-Seit #195 baut der Server nichts mehr. Ablauf: Merge auf `main` → Workflow **image** (CI, Image bauen, signieren) →
-ruft **deploy** auf → der Server holt `ghcr.io/markuskeller8200/eduksx-glossary:main-<commit>`, startet es, prüft
-`/up` und springt bei einem Fehler auf das vorherige Image zurück. Ein Release entsteht erst, wenn **image**
-(inklusive Ausrollen auf dev) grün ist.
+Merge auf `main` → Workflow **image** (CI, Image bauen, signieren) → `ghcr.io/markuskeller8200/eduksx-glossary:main`.
+Komodo prüft alle 10 Minuten, ob es ein neues Image gibt, prüft dessen Signatur, startet es und kontrolliert `/up`.
+Schlägt die Kontrolle fehl, läuft wieder das vorherige Image. Stack, Ablauf und Rücksprung beschreibt das Betriebs-Repo
+`markussx-operation`.
 
-Der Schlüssel in GitHub darf auf dem Server nur noch `/usr/local/bin/glossary-deploy` ausführen
-(`docker/server/glossary-deploy.sh`): compose-Dateien übernehmen, ein Image aus der eigenen Registry ausrollen, Zustand
-und Protokoll anzeigen. Keine Shell, kein anderes Image.
-
-### Einmalig auf dem Server (Browser-Terminal, als root) – vor dem ersten Ausrollen
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/MarkusKeller8200/EduKSX-Glossary/main/docker/server/glossary-deploy.sh -o /tmp/glossary-deploy.sh
-less /tmp/glossary-deploy.sh                                  # kurz ansehen
-install -m 755 -o root -g root /tmp/glossary-deploy.sh /usr/local/bin/glossary-deploy
-# Glossary-Schlüssel von «deploy» auf diesen Befehl beschränken
-sed -i 's|^no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty \(ssh-ed25519 .* github-deploy-glossary-deploy\)$|command="/usr/local/bin/glossary-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty \1|' /home/deploy/.ssh/authorized_keys
-grep github-deploy-glossary /home/deploy/.ssh/authorized_keys   # beginnt jetzt mit command="/usr/local/bin/glossary-deploy"
-su - deploy -c '/usr/local/bin/glossary-deploy status'
-```
-
-Ausserdem muss das Paket öffentlich sein (Abschnitt «Fertiges Image»), sonst kann der Server das Image nicht laden.
-
-Beim ersten Ausrollen schreibt das Skript in `/docker/glossary/.env` die Zeilen `GLOSSARY_IMAGE` und
-`COMPOSE_FILE=compose.yaml:compose.traefik.yaml`. Befehle von Hand funktionieren danach wie bisher, z. B.
-`cd /docker/glossary && docker compose exec app php artisan glossary:pruefen`. Die alten Ordner `src/`, `src.old/` und
-die Datei `docker-compose.yml` werden nicht mehr gebraucht und können gelöscht werden.
-
-**Anderer Stand von Hand:** Actions → deploy → Run workflow → Tag, z. B. `main-1a2b3c4` (zurück auf einen älteren
-Stand) oder `0.10.0`.
-
-**Ausweg ohne Registry** (z. B. ghcr.io nicht erreichbar): als root im Ordner `/docker/glossary` den Code holen und mit
-`docker/compose.prod.yaml` bauen wie vor #195.
+- **Neuer Stand sichtbar:** spätestens 10 Minuten nach dem Ende des Workflows **image**; `/versionen` nennt den Commit.
+- **Sofort oder anderer Stand:** in Komodo beim Stack `eduksx-dev-glossary`.
+- **Branch vor dem Merge ansehen:** dev zeigt immer `main`. Einen Branch baut und startet `docker-lokal.bat BRANCH`
+  bzw. `docker/lokal.sh BRANCH` auf dem eigenen Rechner (#864).
+- Auf dev liegen **keine echten Konten**, die Registrierung ist aus.
+- Befehle von Hand: `docker exec glossary-app-1 php artisan glossary:pruefen`.
 
 ### test und prod auf prod-01 (MarKusSX-Operation)
 

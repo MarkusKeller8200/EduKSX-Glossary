@@ -101,7 +101,7 @@ export default function Login({
                             {passwortVergessen ? (
                                 <Link
                                     href="/passwort-vergessen"
-                                    className="text-link underline-offset-4 hover:underline"
+                                    className="inline-flex min-h-[24px] items-center text-link underline-offset-4 hover:underline"
                                 >
                                     Passwort vergessen?
                                 </Link>
@@ -111,7 +111,7 @@ export default function Login({
                             {registrierung ? (
                                 <Link
                                     href="/registrieren"
-                                    className="font-medium text-link underline-offset-4 hover:underline"
+                                    className="inline-flex min-h-[24px] items-center font-medium text-link underline-offset-4 hover:underline"
                                 >
                                     Konto erstellen
                                 </Link>
@@ -181,7 +181,7 @@ export default function Login({
                         Pflicht; für Benutzer freiwillig.{' '}
                         <Link
                             href="/hilfe"
-                            className="text-link underline-offset-4 hover:underline"
+                            className="text-link underline underline-offset-4"
                         >
                             Hilfe
                         </Link>

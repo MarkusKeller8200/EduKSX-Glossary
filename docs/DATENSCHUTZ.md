@@ -49,6 +49,16 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Konto kommt zur Prüfung. Nach einem Wechsel von `APP_KEY` ohne `APP_PREVIOUS_KEYS` wirken die Prüfwerte nicht mehr. Lösen, Freigabe und abgewiesene
   Versuche stehen 1 Jahr im Sicherheitsprotokoll, ohne Kennung aus Ident. War ein Konto je mit mehreren Konten bei Ident
   verknüpft, sagt das die Datenherausgabe, ohne Angaben zur anderen Person.
+- **Zugang nach dem Lösen (#836, KONZEPT-ANMELDUNG VK4), Status: Im Test, vor prod ZU PRÜFEN:** Kann die Person ihr bisheriges Konto nicht
+  selbst bestätigen, fordert sie einen Code an und nennt ihn der Benutzerverwaltung. Gespeichert sind nur Prüfwerte von Kennung und Code
+  (`identity_link_requests`), höchstens 7 Tage. Zwei Personen wirken mit: Wer löst oder freigibt, entscheidet nicht; dazu gehört die Prüfung der
+  Identität ausserhalb des Systems. Ein neues Konto entsteht nicht, wenn das bisherige gesperrt, zum Löschen
+  vorgemerkt oder seit dem Lösen benutzt worden ist, und nur mit Mailversand, damit dessen Inhaber:in davon erfährt. Ob es seit dem Lösen benutzt wurde, ist nur auf den Tag genau (dazu offene Sitzungen) und nach dem Zurückspielen einer Sicherung nicht feststellbar; solche Konten kommen dann zur Prüfung. Sonst wird das bisherige gesperrt und nach der Löschfrist gelöscht; seine
+  E-Mail-Adresse weicht sofort einem Platzhalter ohne Personenbezug. Rechte und Einträge gehen nie über. Nach dem Zurückspielen einer
+  Sicherung verfallen alle offenen Freigaben und Entscheide. Ein anderes Konto kommt nur in Frage, wenn es Mitglied der
+  Organisation ist, für die beide Personen der Verwaltung über Ident angemeldet sind und die das Token der bestätigenden Anmeldung nennt (VK4 e). Für diese Prüfung wird die Organisation aus dem Token nur verglichen und nie ans Konto geschrieben: Bis zur Bestätigung, höchstens 10 Minuten, gilt ein
+  Prüfwert davon in der Sitzung, und der Core hält die Kennung so lange verschlüsselt im Cache. Bestätigt die Person auf der Anmeldeseite, nennt der Eintrag
+  im Sicherheitsprotokoll wie bei jeder Anmeldung Konto und Organisation, 1 Jahr (KONZEPT-ROLLEN AI1); ein abgewiesener Versuch nennt keine Organisation. Ein verknüpftes Microsoft-Konto zählt als eigenes Anmeldemittel (VK4 f). ZU PRÜFEN: der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.
 - **Konto von Ident vor dem Verknüpfen zeigen (#808, KONZEPT-ANMELDUNG VK13), Status: Im Test, vor prod ZU PRÜFEN:** Mit
   `GLOSSARY_IDENT_KONTO_ZEIGEN` zeigt das Glossary der Person vor dem Verknüpfen die bestätigte E-Mail-Adresse des eben
   angemeldeten Kontos bei Ident, damit sie nicht das falsche Konto verknüpft. Die Adresse liegt dafür höchstens 10 Minuten
@@ -181,7 +191,7 @@ Punkt: Offen · In Arbeit · Im Test · Erledigt 🟢. «Im Test» heisst hier: 
 - Das zentrale Glossary betreibt eine Privatperson ([DATENSCHUTZ-ENTWURF.md](DATENSCHUTZ-ENTWURF.md), Abschnitt 1),
   kein öffentliches Organ. Die Annahme «Bearbeitung durch ein öffentliches Organ» im Issue #630 stammt aus der
   Start-Checkliste (`oeffentliches_organ = true` in `.github/blueprint.toml`) und trifft nach diesem Vorschlag nur
-  zu, wenn eine Schule oder Gemeinde das Glossary für ihre Aufgaben einsetzt. Der Wert ist zu klären (S6).
+  zu, wenn eine Schule oder Gemeinde das Glossary für ihre Aufgaben einsetzt. Der Wert bleibt trotzdem `true` (S6).
 - Ob für eine Schule eine Vorabkontrolle nötig ist, entscheidet nicht das Projekt
   ([Auflage 23](DATENSCHUTZ-AUFLAGEN.md)), sondern die Schule, im Zweifel mit der Datenschutzbeauftragten. Für V2 bis
   V5 gibt dieser Abschnitt nur die Einschätzung des Projekts wieder.
@@ -233,14 +243,14 @@ sind [DATENSCHUTZ-VERZEICHNIS.md](DATENSCHUTZ-VERZEICHNIS.md) und [DATENKLASSEN.
 
 ### 7.5 Offene Schritte
 
-| Nr. | Schritt                                                                                                                                                                                                                          | Wer                      | Status      |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------- |
-| S1  | Vorschlag für V1 entscheiden und die Einschätzung für V2 bis V5 als Haltung des Projekts abnehmen (Abschnitt «Entscheide»). Vorher die Risikofaktoren aus 7.3 mit dem aktuellen Formular der Datenschutzbeauftragten vergleichen | Projektverantwortliche:r | Erledigt 🟢 |
-| S2  | Kurz-Folgenabschätzung des Glossary vor dem öffentlichen Betrieb erstellen (DB-Standard B10, Auflage 23); sie dient auch als Beilage für V2 bis V4                                                                               | Projekt                  | Offen       |
-| S3  | Verantwortung bei V2 klären (Betreiber oder Schule), ebenso ob der Betreiber mit öffentlichen Aufgaben betraut ist (§ 3 IDG), und in Datenschutzerklärung und Nutzungsbedingungen festhalten                                     | Fachperson               | Offen       |
-| S4  | Hinweis für öffentliche Organe in [SELBST-HOSTEN.md](SELBST-HOSTEN.md): eigene DSFA, Entscheid über die Vorabkontrolle liegt beim Organ                                                                                          | Projekt                  | Offen       |
-| S5  | Begriffe und Paragrafen nach Inkrafttreten des totalrevidierten IDG prüfen (EduKSX-Architektur #234)                                                                                                                             | Projekt                  | Offen       |
-| S6  | Wert `oeffentliches_organ` in `.github/blueprint.toml` klären: heute `true`, nach diesem Vorschlag trifft das für den Betreiber nicht zu                                                                                         | Projektverantwortliche:r | Offen       |
+| Nr. | Schritt                                                                                                                                                                                                                                                                                                                | Wer                      | Status      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------- |
+| S1  | Vorschlag für V1 entscheiden und die Einschätzung für V2 bis V5 als Haltung des Projekts abnehmen (Abschnitt «Entscheide»). Die Risikofaktoren aus 7.3 sind mit den Merkblättern verglichen (24.12.2026), der Vergleich mit dem Formular selbst ist offen ([Folgenabschätzung](DATENSCHUTZ-FOLGENABSCHAETZUNG.md) 4.1) | Projektverantwortliche:r | Erledigt 🟢 |
+| S2  | Kurz-Folgenabschätzung des Glossary vor dem öffentlichen Betrieb erstellen (DB-Standard B10, Auflage 23); sie dient auch als Beilage für V2 bis V4. Entwurf: [DATENSCHUTZ-FOLGENABSCHAETZUNG.md](DATENSCHUTZ-FOLGENABSCHAETZUNG.md) (#751)                                                                             | Projekt                  | Im Test     |
+| S3  | Verantwortung bei V2 klären (Betreiber oder Schule), ebenso ob der Betreiber mit öffentlichen Aufgaben betraut ist (§ 3 IDG), und in Datenschutzerklärung und Nutzungsbedingungen festhalten                                                                                                                           | Fachperson               | Offen       |
+| S4  | Hinweis für öffentliche Organe in [SELBST-HOSTEN.md](SELBST-HOSTEN.md): eigene DSFA, Entscheid über die Vorabkontrolle liegt beim Organ. Steht dort im Abschnitt «Datenschutz» (#751)                                                                                                                                  | Projekt                  | Im Test     |
+| S5  | Begriffe und Paragrafen nach Inkrafttreten des totalrevidierten IDG prüfen (EduKSX-Architektur #234)                                                                                                                                                                                                                   | Projekt                  | Offen       |
+| S6  | Wert `oeffentliches_organ` in `.github/blueprint.toml`: bleibt `true` (Entscheid 24.12.2026, #751). Er meint laut Blueprint die Zielgruppe («Anwendung für ein öffentliches Organ»), nicht den Betreiber, und verlangt nur die Folgenabschätzung. Schulen und Gemeinden setzen das Glossary ein                        | Projektverantwortliche:r | Erledigt 🟢 |
 
 Eine DSFA wurde nicht eingereicht und kein Termin vereinbart: Nach dem Vorschlag ist das für den Betreiber des
 zentralen Glossary nicht nötig; für Schulen entscheidet das jeweilige Organ.

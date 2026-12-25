@@ -147,7 +147,7 @@ final class RoleRequests
             ])->save();
             Audit::log($actor, $target, $accept ? 'role.request_accepted' : 'role.request_rejected', ['rolle' => 'Moderator']);
         });
-        if (MailConnections::configured()) {
+        if (MailConnections::configured() && ! AccountManager::isReplaced($target)) {
             try {
                 Mail::to($target->email)->send(new RoleRequestDecided($accept, $note));
             } catch (Throwable $e) {

@@ -81,6 +81,7 @@ class PasswordResetController extends Controller
                 'password_confirmation' => $request->input('password_confirmation')],
             function (User $user, string $password) use ($accounts): void {
                 $user->forceFill(['password' => $password, 'has_password' => true])->save();
+                IdentLogin::dropConfirmation($user);
                 $accounts->endSessions($user);
                 Audit::log($user, $user, 'account.password_reset');
                 // Hinweis per Mail (#351, ASVS 2.2.3)

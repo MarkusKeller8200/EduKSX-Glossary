@@ -18,6 +18,8 @@
         input{width:100%;font:inherit;padding:.6rem .75rem;border:1px solid #6b7785;border-radius:.375rem;color:inherit;background:transparent}
         button{width:100%;min-height:2.75rem;margin-top:1.5rem;font:inherit;font-weight:600;border:0;border-radius:.375rem;color:#fff;background:#0272ad;cursor:pointer}
         a{color:#0272ad}:focus-visible{outline:3px solid #0272ad;outline-offset:2px}
+        .request{margin-top:2rem;border-top:1px solid #6b7785;padding-top:1rem}h2{font-size:1.15rem;margin:0}.code{font:600 1.5rem/1.4 ui-monospace,monospace;letter-spacing:.08em}
+        .second{margin-top:.75rem;color:inherit;background:transparent;border:1px solid #6b7785}
         .hint{font-size:.9rem}.error{padding:.6rem .75rem;border-left:4px solid #b42318;color:#b42318}.other{margin-top:2rem}.account{overflow-wrap:anywhere}
         @media (prefers-color-scheme:dark){body{color:#f2f5f8;background:#151b24}a{color:#32b8f2}:focus-visible{outline-color:#32b8f2}.error{color:#ffb4ab;border-color:#ffb4ab}}
     </style>
@@ -52,6 +54,22 @@
             Verwaltungsrechten ist er Pflicht.</p>
         <button type="submit">Verknüpfen und anmelden</button>
     </form>
+    @if(($requestCode ?? null) !== null)
+        <section class="request" aria-labelledby="request-title">
+            <h2 id="request-title">Ihr Code für die Benutzerverwaltung</h2>
+            <p class="code">{{ $requestCode }}</p>
+            <p>Er erscheint nur jetzt und gilt höchstens 7 Tage. Nennen Sie ihn der Benutzerverwaltung des Glossary, am besten persönlich oder
+                am Telefon. Sie prüft, wer Sie sind. Danach melden Sie sich nochmals mit EduKSX-Ident an.</p>
+        </section>
+    @elseif(($request ?? null) !== null)
+        <form method="post" action="{{ $request }}" class="request">
+            @csrf
+            <h2>Kein Zugang mehr zum bisherigen Konto?</h2>
+            <p id="request-hint">Hat die Benutzerverwaltung die Verknüpfung Ihres Kontos gelöst und können Sie es nicht selbst bestätigen,
+                fordern Sie einen Code an. Damit entscheidet die Benutzerverwaltung, wie Sie wieder Zugang erhalten.</p>
+            <button type="submit" class="second" aria-describedby="request-hint">Code anfordern</button>
+        </form>
+    @endif
     @if(\App\Access\Sso\IdentRoles::enabled())
         <p class="other">Noch kein Konto im Glossary? Brechen Sie ab und melden Sie sich neu an. Das Glossary bietet Ihnen dann ein Konto an, sobald Ihre Schule Ihnen in
             EduKSX-Ident eine passende Rolle gegeben hat, Ihre E-Mail-Adresse dort bestätigt ist und im Glossary noch kein

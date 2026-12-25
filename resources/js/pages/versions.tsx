@@ -34,7 +34,7 @@ export default function Versions({
                 Laufend: <strong>{versionLabel(appVersion)}</strong>{' '}
                 <VersionStamp
                     appVersion={appVersion}
-                    className="align-middle text-[0.6875rem]"
+                    className="align-middle text-xs!"
                 />
                 {appVersion.stufe !== 'stabil' && appVersion.commit
                     ? ` (${appVersion.commit})`
