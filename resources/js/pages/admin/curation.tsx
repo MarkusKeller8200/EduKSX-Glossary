@@ -7,6 +7,7 @@ import {
 } from '@eduksx/ui/lucide';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -164,11 +165,11 @@ export default function Curation({
                             Text einfügen (z. B. Elternbrief, Weisung, Seite des
                             Volksschulamts)
                         </Label>
-                        <textarea
+                        <Textarea
                             id="text"
                             rows={10}
                             maxLength={maxLaenge}
-                            className="w-full rounded-md border bg-transparent p-3 text-sm"
+
                             value={form.data.text}
                             onChange={(e) =>
                                 form.setData('text', e.target.value)

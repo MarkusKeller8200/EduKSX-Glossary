@@ -1,30 +1,32 @@
-import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
-import { Check } from "@eduksx/ui/lucide"
-import * as React from "react"
+import { Checkbox as UiCheckbox } from '@eduksx/ui';
+import type { CheckboxProps as UiCheckboxProps } from '@eduksx/ui';
+import type { ReactNode } from 'react';
 
-import { cn } from "@/lib/utils"
+type CheckboxProps = Omit<
+    UiCheckboxProps,
+    'label' | 'onChange' | 'aria-label'
+> & {
+    onCheckedChange: (checked: boolean) => void;
+} & (
+        | { label: ReactNode; 'aria-label'?: never }
+        | { label?: never; 'aria-label': string }
+    );
 
-function Checkbox({
-  className,
-  ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
-  return (
-    <CheckboxPrimitive.Root
-      data-slot="checkbox"
-      className={cn(
-        "peer border-input data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:border-primary-mark focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
-        className
-      )}
-      {...props}
-    >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="flex items-center justify-center text-current transition-none"
-      >
-        <Check className="size-3.5" />
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
-  )
+/**
+ * Kontrollkästchen aus `@eduksx/ui` (EDX-UI:formularfelder). In Tabellen steht die Beschriftung nur für
+ * Bildschirmleser: dort `aria-label` statt `label`.
+ */
+export function Checkbox({
+    label,
+    'aria-label': ariaLabel,
+    onCheckedChange,
+    ...props
+}: CheckboxProps) {
+    return (
+        <UiCheckbox
+            label={label ?? <span className="sr-only">{ariaLabel}</span>}
+            onChange={(e) => onCheckedChange(e.target.checked)}
+            {...props}
+        />
+    );
 }
-
-export { Checkbox }

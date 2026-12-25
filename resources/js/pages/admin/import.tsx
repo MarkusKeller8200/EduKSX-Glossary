@@ -86,22 +86,19 @@ export default function Import({
                             />
                             <InputError message={form.errors.datei} />
                         </div>
-                        <div className="flex items-start gap-2">
-                            <Checkbox
-                                id="listen_anlegen"
-                                checked={form.data.listen_anlegen}
-                                onCheckedChange={(v) =>
-                                    form.setData('listen_anlegen', v === true)
-                                }
-                            />
-                            <Label
-                                htmlFor="listen_anlegen"
-                                className="leading-snug font-normal"
-                            >
-                                Unbekannte Kategorien und Herkünfte neu anlegen
-                                (sonst sind diese Zeilen Fehler)
-                            </Label>
-                        </div>
+                        <Checkbox
+                            label={
+                                <>
+                                    Unbekannte Kategorien und Herkünfte neu
+                                    anlegen (sonst sind diese Zeilen Fehler)
+                                </>
+                            }
+                            id="listen_anlegen"
+                            checked={form.data.listen_anlegen}
+                            onCheckedChange={(v) =>
+                                form.setData('listen_anlegen', v === true)
+                            }
+                        />
                         <Button
                             type="submit"
                             disabled={form.processing || !form.data.datei}

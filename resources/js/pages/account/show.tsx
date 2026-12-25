@@ -440,22 +440,19 @@ function Angaben({
                     </Feld>
                 </div>
                 {schularten.includes(form.data.institution_kind) ? (
-                    <div className="flex items-center gap-2">
-                        <Checkbox
-                            id="is_unified_municipality"
-                            checked={form.data.is_unified_municipality}
-                            onCheckedChange={(v) =>
-                                form.setData(
-                                    'is_unified_municipality',
-                                    v === true,
-                                )
-                            }
-                        />
-                        <Label htmlFor="is_unified_municipality">
-                            Einheitsgemeinde (Schule und politische Gemeinde
-                            vereint)
-                        </Label>
-                    </div>
+                    <Checkbox
+                        label={
+                            <>
+                                Einheitsgemeinde (Schule und politische Gemeinde
+                                vereint)
+                            </>
+                        }
+                        id="is_unified_municipality"
+                        checked={form.data.is_unified_municipality}
+                        onCheckedChange={(v) =>
+                            form.setData('is_unified_municipality', v === true)
+                        }
+                    />
                 ) : null}
                 <p className="text-sm text-muted-foreground">
                     Nur Moderation und Administration sehen Name, E-Mail,

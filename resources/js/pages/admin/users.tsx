@@ -162,13 +162,11 @@ export default function Users({
                         {text}
                     </Button>
                 ))}
-                <label className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                        checked={gruppiert}
-                        onCheckedChange={(v) => gruppieren(v === true)}
-                    />
-                    Nach Organisation gruppieren
-                </label>
+                <Checkbox
+                    label={<>Nach Organisation gruppieren</>}
+                    checked={gruppiert}
+                    onCheckedChange={(v) => gruppieren(v === true)}
+                />
             </div>
 
             <div className="mt-4">

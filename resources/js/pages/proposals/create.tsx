@@ -154,31 +154,27 @@ export default function ProposalCreate({
                         </legend>
                         <div className="grid gap-2 sm:grid-cols-2">
                             {kategorien.map((k) => (
-                                <label
+                                <Checkbox
                                     key={k.key}
-                                    className="flex items-center gap-3 text-sm"
-                                >
-                                    <Checkbox
-                                        checked={form.data.werte.categories.includes(
-                                            k.key,
-                                        )}
-                                        onCheckedChange={(v) =>
-                                            setWert(
-                                                'categories',
-                                                v === true
-                                                    ? [
-                                                          ...form.data.werte
-                                                              .categories,
-                                                          k.key,
-                                                      ]
-                                                    : form.data.werte.categories.filter(
-                                                          (c) => c !== k.key,
-                                                      ),
-                                            )
-                                        }
-                                    />
-                                    {k.label}
-                                </label>
+                                    label={<>{k.label}</>}
+                                    checked={form.data.werte.categories.includes(
+                                        k.key,
+                                    )}
+                                    onCheckedChange={(v) =>
+                                        setWert(
+                                            'categories',
+                                            v === true
+                                                ? [
+                                                      ...form.data.werte
+                                                          .categories,
+                                                      k.key,
+                                                  ]
+                                                : form.data.werte.categories.filter(
+                                                      (c) => c !== k.key,
+                                                  ),
+                                        )
+                                    }
+                                />
                             ))}
                         </div>
                     </fieldset>

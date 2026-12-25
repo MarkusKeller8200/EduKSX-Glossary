@@ -249,29 +249,29 @@ function RolleKarte({
             <CardContent>
                 <form onSubmit={submit} className="grid gap-2">
                     {rechte.map((r) => (
-                        <label
+                        <Checkbox
                             key={r.key}
-                            className="flex items-center gap-3 text-sm"
-                        >
-                            <Checkbox
-                                checked={form.data.rechte.includes(r.key)}
-                                disabled={gesperrt(r)}
-                                onCheckedChange={(v) =>
-                                    form.setData(
-                                        'rechte',
-                                        v === true
-                                            ? [...form.data.rechte, r.key]
-                                            : form.data.rechte.filter(
-                                                  (k) => k !== r.key,
-                                              ),
-                                    )
-                                }
-                            />
-                            <span>{r.label}</span>
-                            <span className="text-xs text-muted-foreground">
-                                {KLASSE[r.klasse]}
-                            </span>
-                        </label>
+                            label={
+                                <>
+                                    <span>{r.label}</span>{' '}
+                                    <span className="ml-1 text-xs text-muted-foreground">
+                                        {KLASSE[r.klasse]}
+                                    </span>
+                                </>
+                            }
+                            checked={form.data.rechte.includes(r.key)}
+                            disabled={gesperrt(r)}
+                            onCheckedChange={(v) =>
+                                form.setData(
+                                    'rechte',
+                                    v === true
+                                        ? [...form.data.rechte, r.key]
+                                        : form.data.rechte.filter(
+                                              (k) => k !== r.key,
+                                          ),
+                                )
+                            }
+                        />
                     ))}
                     <InputError message={errors.rechte} />
                     {rolle.system ? (

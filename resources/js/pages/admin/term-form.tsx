@@ -424,31 +424,29 @@ export default function TermForm({
                     {text('valid_until', 'Gültig bis', undefined, {
                         type: 'date',
                     })}
-                    <div className="flex items-center gap-2 self-end pb-2">
-                        <Checkbox
-                            id="is_active"
-                            checked={form.data.is_active}
-                            onCheckedChange={(v) =>
-                                form.setData('is_active', v === true)
-                            }
-                        />
-                        <Label htmlFor="is_active">
-                            Aktiv (auf Website und API anzeigen)
-                        </Label>
-                    </div>
-                    <div className="flex items-center gap-2 self-end pb-2 sm:col-span-2">
-                        <Checkbox
-                            id="ki_unterstuetzt"
-                            checked={form.data.ki_unterstuetzt}
-                            onCheckedChange={(v) =>
-                                form.setData('ki_unterstuetzt', v === true)
-                            }
-                        />
-                        <Label htmlFor="ki_unterstuetzt">
-                            Mit KI-Unterstützung recherchiert (Badge, bis ein
-                            Mensch den Begriff prüft)
-                        </Label>
-                    </div>
+                    <Checkbox
+                        className="self-end pb-2"
+                        label={<>Aktiv (auf Website und API anzeigen)</>}
+                        id="is_active"
+                        checked={form.data.is_active}
+                        onCheckedChange={(v) =>
+                            form.setData('is_active', v === true)
+                        }
+                    />
+                    <Checkbox
+                        className="self-end pb-2 sm:col-span-2"
+                        label={
+                            <>
+                                Mit KI-Unterstützung recherchiert (Badge, bis
+                                ein Mensch den Begriff prüft)
+                            </>
+                        }
+                        id="ki_unterstuetzt"
+                        checked={form.data.ki_unterstuetzt}
+                        onCheckedChange={(v) =>
+                            form.setData('ki_unterstuetzt', v === true)
+                        }
+                    />
                 </fieldset>
 
                 <div className="flex gap-2">
@@ -526,21 +524,13 @@ function Auswahl({
             ) : (
                 <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2">
                     {optionen.map((o) => (
-                        <div key={o.key} className="flex items-center gap-2">
-                            <Checkbox
-                                id={`${titel}-${o.key}`}
-                                checked={gewaehlt.includes(o.key)}
-                                onCheckedChange={(v) =>
-                                    onToggle(o.key, v === true)
-                                }
-                            />
-                            <Label
-                                htmlFor={`${titel}-${o.key}`}
-                                className="font-normal"
-                            >
-                                {o.label}
-                            </Label>
-                        </div>
+                        <Checkbox
+                            key={o.key}
+                            label={o.label}
+                            id={`${titel}-${o.key}`}
+                            checked={gewaehlt.includes(o.key)}
+                            onCheckedChange={(v) => onToggle(o.key, v === true)}
+                        />
                     ))}
                 </div>
             )}

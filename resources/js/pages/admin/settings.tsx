@@ -331,16 +331,18 @@ function Feld({
     if (e.type === 'bool') {
         return (
             <div className="grid gap-1">
-                <label htmlFor={id} className="flex items-center gap-3 text-sm">
-                    <Checkbox
-                        id={id}
-                        checked={wert === true}
-                        aria-describedby={`${id}-hint`}
-                        onCheckedChange={(v) => onChange(v === true)}
-                    />
-                    {e.label}
-                    {herkunft}
-                </label>
+                <Checkbox
+                    label={
+                        <>
+                            {e.label}
+                            {herkunft}
+                        </>
+                    }
+                    id={id}
+                    checked={wert === true}
+                    aria-describedby={`${id}-hint`}
+                    onCheckedChange={(v) => onChange(v === true)}
+                />
                 {hint}
             </div>
         );

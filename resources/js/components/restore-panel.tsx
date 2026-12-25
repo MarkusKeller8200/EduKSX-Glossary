@@ -3,6 +3,7 @@ import { ArchiveArrowUp, HardDriveDownload, Trash } from '@eduksx/ui/lucide';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { confirmAction } from '@/components/confirm-dialog';
+import { NativeSelect } from '@/components/ui/native-select';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -261,9 +262,9 @@ export default function RestorePanel({
                 {quelle === 'server' ? (
                     <div className="grid gap-2">
                         <Label htmlFor="restore-sicherung">Sicherung</Label>
-                        <select
+                        <NativeSelect
                             id="restore-sicherung"
-                            className="h-9 rounded-md border bg-transparent px-3 text-sm"
+
                             value={einspielen.data.sicherung}
                             onChange={(e) =>
                                 einspielen.setData('sicherung', e.target.value)
@@ -274,7 +275,7 @@ export default function RestorePanel({
                                     {s.name}
                                 </option>
                             ))}
-                        </select>
+                        </NativeSelect>
                         <InputError message={einspielen.errors.sicherung} />
                     </div>
                 ) : (

@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@eduksx/ui';
 import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -288,14 +289,12 @@ export default function TermCompare({
                 {kopf(a, 'a')}
                 {kopf(rb, 'b')}
             </div>
-            <label className="mt-6 flex items-center gap-2 text-sm">
-                <input
-                    type="checkbox"
-                    checked={alle}
-                    onChange={(e) => setAlle(e.target.checked)}
-                />
-                Alle Felder anzeigen
-            </label>
+            <Checkbox
+                className="mt-6"
+                label="Alle Felder anzeigen"
+                checked={alle}
+                onCheckedChange={setAlle}
+            />
             {a.revision === rb.revision ? (
                 <p className="mt-4 text-sm text-muted-foreground">
                     Zweimal dieselbe Revision gewählt.
