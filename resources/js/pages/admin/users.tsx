@@ -1,16 +1,14 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@eduksx/ui';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Badge, DataTable } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import CoreRightsNotice, {
     type CoreRights,
 } from '@/components/core-rights-notice';
-import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
 import { Pencil } from '@eduksx/ui/lucide';
 import UserAdminTabs from '@/components/user-admin-tabs';
@@ -32,7 +30,13 @@ type Konto = {
     ident_gemeldet: 'sperre' | 'loeschung' | null;
 };
 
-const GRUPPIERT = 'glossary.admin.users.gruppiert';
+const FILTER = [
+    ['aktive', 'Aktive'],
+    ['alle', 'Alle'],
+    ['gesperrt', 'Gesperrt'],
+    ['ohne2fa', 'Ohne zweiten Faktor'],
+] as const;
+type Filter = (typeof FILTER)[number][0];
 
 /** Benutzerverwaltung (#38): Liste mit Suche und Filter, Konto anlegen. */
 export default function Users({
@@ -43,65 +47,17 @@ export default function Users({
     /** null: Die Rollen des Glossary gelten */
     rechte_core: CoreRights | null;
 }) {
-    const [suche, setSuche] = useState('');
     // Vorgabe «Aktive»: gesperrte Konten nur auf Wunsch
-    const [filter, setFilter] = useState<
-        'aktive' | 'alle' | 'gesperrt' | 'ohne2fa'
-    >('aktive');
-    // optional nach Organisation gruppiert, Gruppen anfangs eingeklappt (gemerkt im Browser)
-    const [gruppiert, setGruppiert] = useState<boolean>(() => {
-        try {
-            return localStorage.getItem(GRUPPIERT) === '1';
-        } catch {
-            return false;
-        }
-    });
-    const gruppieren = (an: boolean) => {
-        setGruppiert(an);
-        try {
-            localStorage.setItem(GRUPPIERT, an ? '1' : '0');
-        } catch {
-            // ohne Speicher im Browser: nur für diese Seite
-        }
-    };
+    const [filter, setFilter] = useState<Filter>('aktive');
     const [neu, setNeu] = useState(false);
     const gesperrt = benutzer.filter((b) => b.status === 'blocked').length;
-    const q = suche.trim().toLowerCase();
-    const liste = useMemo(
-        () =>
-            benutzer.filter(
-                (b) =>
-                    (!q ||
-                        `${b.name} ${b.community_name ?? ''} ${b.email} ${b.einrichtung} ${b.organisation?.name ?? ''} ${b.rollen.join(' ')}`
-                            .toLowerCase()
-                            .includes(q)) &&
-                    (filter === 'alle' ||
-                        (filter === 'aktive' && b.status !== 'blocked') ||
-                        (filter === 'gesperrt' && b.status === 'blocked') ||
-                        (filter === 'ohne2fa' && !b.zweiter_faktor)),
-            ),
-        [benutzer, q, filter],
+    const liste = benutzer.filter(
+        (b) =>
+            filter === 'alle' ||
+            (filter === 'aktive' && b.status !== 'blocked') ||
+            (filter === 'gesperrt' && b.status === 'blocked') ||
+            (filter === 'ohne2fa' && !b.zweiter_faktor),
     );
-    const gruppen = useMemo(() => {
-        if (!gruppiert) {
-            return undefined;
-        }
-        const map = new Map<string, Konto[]>();
-        for (const b of liste) {
-            const key = b.organisation?.name ?? '';
-            map.set(key, [...(map.get(key) ?? []), b]);
-        }
-
-        return [...map.entries()]
-            .sort(([a], [b]) =>
-                a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'de-CH'),
-            )
-            .map(([key, rows]) => ({
-                key: key || '—',
-                title: key || 'Ohne Organisation',
-                rows,
-            }));
-    }, [liste, gruppiert]);
 
     return (
         <>
@@ -131,62 +87,37 @@ export default function Users({
 
             {neu ? <NeuesKonto onDone={() => setNeu(false)} /> : null}
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-                <div className="w-full max-w-sm">
-                    <label htmlFor="suche" className="sr-only">
-                        Benutzer filtern
-                    </label>
-                    <Input
-                        id="suche"
-                        type="search"
-                        placeholder="Name, E-Mail, Organisation oder Rolle …"
-                        value={suche}
-                        onChange={(e) => setSuche(e.target.value)}
-                    />
-                </div>
-                {(
-                    [
-                        ['aktive', 'Aktive'],
-                        ['alle', 'Alle'],
-                        ['gesperrt', 'Gesperrt'],
-                        ['ohne2fa', 'Ohne zweiten Faktor'],
-                    ] as const
-                ).map(([wert, text]) => (
-                    <Button
-                        key={wert}
-                        size="sm"
-                        variant={filter === wert ? 'default' : 'outline'}
-                        aria-pressed={filter === wert}
-                        onClick={() => setFilter(wert)}
-                    >
-                        {text}
-                    </Button>
-                ))}
-                <Checkbox
-                    label={<>Nach Organisation gruppieren</>}
-                    checked={gruppiert}
-                    onCheckedChange={(v) => gruppieren(v === true)}
-                />
-            </div>
-
-            <div className="mt-4">
-                <DataGrid
-                    id="admin.users"
+            <div className="mt-6">
+                <DataTable<Konto>
                     caption="Benutzer"
-                    rows={gruppen ? undefined : liste}
-                    groups={gruppen}
-                    collapsible={gruppiert}
-                    getRowId={(b: Konto) => b.id}
-                    empty="Keine Treffer."
-                    initialSort={{ id: 'name', desc: false }}
+                    rows={liste}
+                    groupKeys={['org']}
+                    groupsCollapsed
+                    resizable
+                    scroll="page"
+                    storageKey="glossary.benutzer"
+                    // Personendaten: keine Ausgabe als Datei
+                    exportable={false}
+                    toolbarStart={FILTER.map(([wert, text]) => (
+                        <Button
+                            key={wert}
+                            size="sm"
+                            variant={filter === wert ? 'default' : 'outline'}
+                            aria-pressed={filter === wert}
+                            onClick={() => setFilter(wert)}
+                        >
+                            {text}
+                        </Button>
+                    ))}
                     columns={[
                         {
-                            id: 'name',
-                            header: 'Name',
+                            // eigener Schlüssel, damit die Suche auch Community-Name und Einrichtung findet
+                            key: 'person',
+                            label: 'Name',
                             width: 220,
-                            sticky: 'left',
-                            className: 'font-medium',
-                            sortValue: (b) => b.name,
+                            pin: 'left',
+                            sortValue: (b) =>
+                                `${b.name} ${b.community_name ?? ''} ${b.einrichtung}`,
                             cell: (b) => (
                                 <>
                                     <Link
@@ -204,15 +135,15 @@ export default function Users({
                             ),
                         },
                         {
-                            id: 'email',
-                            header: 'E-Mail',
+                            key: 'email',
+                            label: 'E-Mail',
                             width: 240,
                             sortValue: (b) => b.email,
                             cell: (b) => b.email,
                         },
                         {
-                            id: 'organisation',
-                            header: 'Organisation',
+                            key: 'org',
+                            label: 'Organisation',
                             width: 220,
                             sortValue: (b) => b.organisation?.name ?? '',
                             cell: (b) =>
@@ -235,8 +166,8 @@ export default function Users({
                                 ),
                         },
                         {
-                            id: 'rollen',
-                            header: rechteCore ? 'Bisherige Rollen' : 'Rollen',
+                            key: 'rollenText',
+                            label: rechteCore ? 'Bisherige Rollen' : 'Rollen',
                             width: 220,
                             sortValue: (b) => b.rollen.join(', '),
                             cell: (b) => (
@@ -256,11 +187,11 @@ export default function Users({
                             ),
                         },
                         {
-                            id: 'status',
-                            header: 'Status',
+                            key: 'zustand',
+                            label: 'Status',
                             width: 200,
                             sortValue: (b) =>
-                                `${b.status}${b.zweiter_faktor ? '' : ' ohne2fa'}`,
+                                `${b.status === 'blocked' ? 'gesperrt' : 'aktiv'}${b.zweiter_faktor ? '' : ', ohne zweiten Faktor'}`,
                             cell: (b) => (
                                 <div className="flex flex-wrap gap-1">
                                     {b.loeschen_am ? (
@@ -294,27 +225,25 @@ export default function Users({
                             ),
                         },
                         {
-                            id: 'letzte_anmeldung',
-                            header: 'Letzte Anmeldung',
+                            key: 'letzte_anmeldung',
+                            label: 'Letzte Anmeldung',
                             width: 150,
                             sortValue: (b) => b.letzte_anmeldung ?? '',
                             cell: (b) => b.letzte_anmeldung ?? '–',
                         },
                         {
-                            id: 'angelegt',
-                            header: 'Angelegt',
+                            key: 'angelegt',
+                            label: 'Angelegt',
                             width: 120,
                             sortValue: (b) => b.angelegt ?? '',
                             cell: (b) => b.angelegt ?? '–',
                         },
                         {
-                            id: 'aktionen',
+                            key: 'aktionen',
                             label: 'Aktionen',
-                            header: <span className="sr-only">Aktionen</span>,
-                            width: 56,
-                            fixed: true,
-                            sticky: 'right',
-                            className: 'py-1',
+                            width: 90,
+                            action: true,
+                            pin: 'right',
                             cell: (b) => (
                                 <IconAction
                                     icon={Pencil}
