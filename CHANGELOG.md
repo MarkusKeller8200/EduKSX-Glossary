@@ -8,6 +8,19 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Zugang nach dem Lösen über die Benutzerverwaltung (#836):** Wer sein bisheriges Konto nach dem Lösen nicht selbst bestätigen kann, fordert
+  bei der Anmeldung mit EduKSX-Ident einen Code an. Damit bestätigt eine zweite Person der Benutzerverwaltung das Konto oder erlaubt ein
+  neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
+  Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
+  Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
+
+## [0.24.0] – 2026-12-25
+
+### Neu
+
+- **Suche von jeder Seite aus (#866):** `Ctrl+K` (Mac: `⌘ K`), die Taste `/` oder die Lupe in der Kopfzeile öffnen eine
+  Suche nach Begriffen und Seiten. Pfeiltasten wählen, Enter öffnet. Auf dem Handy steht «Suchen» im Menü. Seiten zeigt sie
+  nur, wenn Ihre Rechte reichen; was Sie eingeben, bleibt im Browser.
 - **Anmeldung mit EduKSX-Ident (#185, #202, #342):** Bestehende Konten lassen sich mit EduKSX-Ident verknüpfen, auf der
   Anmeldeseite oder unter «Mein Konto», immer mit dem bisherigen Passwort und dem eingerichteten zweiten Faktor. Abmelden
   beendet auch die Sitzung bei EduKSX-Ident, und Abmelden dort beendet die Sitzung hier. Zum Verknüpfen ist immer eine
@@ -20,11 +33,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   eigenen zweiten Faktor; die Person erhält eine E-Mail. Bis zur Freigabe entsteht für das gelöste Konto von EduKSX-Ident auch
   kein neues Konto im Glossary (#834). Hat ein Konto kein eigenes Passwort, setzt die Person zuerst eines. **Fünf Migrationen.** Vor dem Ausrollen prüfen, ob Konten mehrere
   Verknüpfungen haben, und danach alle Sitzungen beenden, Ablauf in `DEPLOY.md`.
-- **Zugang nach dem Lösen über die Benutzerverwaltung (#836):** Wer sein bisheriges Konto nach dem Lösen nicht selbst bestätigen kann, fordert
-  bei der Anmeldung mit EduKSX-Ident einen Code an. Damit bestätigt eine zweite Person der Benutzerverwaltung das Konto oder erlaubt ein
-  neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
-  Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
-  Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
 - **Sperren und Fristen von Konten aus EduKSX-Ident (#185, #186):** Eine Sperre aus EduKSX-Ident steht getrennt von einer
   Sperre der Verwaltung und endet, sobald sich die Person dort wieder anmelden kann. Ein in EduKSX-Ident gelöschtes Konto lässt
   sich nicht mehr übernehmen, nur noch löschen. Endet eine eingeschränkte Bearbeitung, beginnt die Frist eines ruhenden Kontos
@@ -63,9 +71,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Ablauf in `DEPLOY.md`.
 - **Sitemap (#771):** Die Seite «Sitemap» in der Fusszeile zeigt alle Seiten, die eine Person mit ihren Rechten öffnen
   kann, auch jene ohne eigenen Menüpunkt mit dem Weg dorthin.
+- **Paket lokal in Docker testen (#864):** `docker-lokal.bat` (Windows) bzw. `docker/lokal.sh` holt den gewünschten Stand,
+  baut das Image und ersetzt den Container «eduksx-glossary». Die Daten bleiben erhalten. Nur für den eigenen Rechner.
 
 ### Geändert
 
+- **Knöpfe und Dialoge aus `@eduksx/ui` (#866):** Alle Knöpfe, Rückfragen, der PDF-Dialog und die Erklärung zu Kategorie
+  und Herkunft sehen aus wie in den anderen EduKSX-Anwendungen. Rückfragen stehen zuerst auf «Abbrechen»: Die Eingabetaste
+  löst nichts mehr aus, was Sie nicht gewählt haben, und ein Klick daneben schliesst die Rückfrage nicht. Nach dem PDF-Dialog
+  steht der Fokus wieder auf «Export».
 - **Neu anmelden nach dem Zurückspielen einer Sicherung:** Wer eine Sicherung zurückspielt, beendet damit alle Sitzungen
   (EduKSX-Core 0.12.0). Meldet sich im selben Browser eine andere Person an, gilt eine frühere Bestätigung mit dem zweiten
   Faktor nicht mehr.
@@ -75,9 +89,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Spalten im Sicherheitsprotokoll und bei den Versionen der Rechte. Nach dem Löschen eines Kontos lässt sich sein Prüfwert
   in neuen Einträgen des Sicherheitsprotokolls nicht mehr nachrechnen. Die geplanten Aufräumläufe stammen wieder
   unverändert aus dem Core und entfernen beim ersten Lauf alles Fällige.
+- **Fusszeile in einheitlicher Reihenfolge (#866):** Die Links stehen in derselben Reihenfolge wie in den anderen
+  EduKSX-Anwendungen: zuerst Version, Hilfe, Datenschutz und Rechtliches, zuletzt Quellcode und «Fehler melden». Das
+  Aussehen bleibt gleich.
 - **Verlauf im eigenen Konto (#185):** Der Verlauf unter «Mein Konto» und die Datenherausgabe enthalten auch
   Einträge, die nur die Kennung aus EduKSX-Ident nennen. Ohne Verknüpfung steht dort ein Hinweis, dass Einträge fehlen
   können.
+- **Besser lesbar und leichter zu treffen (#866):** Sehr kleine Schrift ist jetzt mindestens 12 Pixel gross, zum Beispiel
+  in der Buchstabenleiste auf dem Handy und in der Vorschau des Excel-Imports. Filter und Links auf Startseite und
+  Anmeldung sind mindestens 24 Pixel hoch, und der Link zur Hilfe auf der Anmeldeseite ist unterstrichen.
 - **Core-Updates über Dependabot (#783):** Neue Versionen von `eduksx/core` schlägt Dependabot als eigenen Pull Request ohne
   Wartezeit vor. Renovate entfällt.
 
@@ -85,6 +105,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Zahl der Anfragen ist zusätzlich je Herkunft begrenzt. Die KI-Recherche übernimmt nur noch Angaben mit wörtlichem Beleg
   und sendet keine Fundstellen mit erkennbaren Personenangaben. Die Prompts in «Mit KI recherchieren» warnen vor
   versteckten Anweisungen auf Webseiten.
+- **Schutz vor zu vielen Anfragen (#763):** Die Zähler speichern IP-Adressen nur noch verschlüsselt abgeleitet, sie lassen sich
+  nicht mehr zurückrechnen. Abgelaufene Zähler löscht der tägliche Lauf. Die Grenzwerte bleiben gleich.
+- **Ausrollen auf dev (#797):** Der Entwicklungsserver holt neue Images selbst. Der Workflow «deploy» und das Skript für den
+  Server sind entfernt, `DEPLOY.md` beschreibt nur noch den neuen Weg.
+- **Startseite schneller (#754):** Beim Wechsel zwischen Seiten kommen die Daten komprimiert, und der Browser behält unveränderte
+  Skripte und Stile.
 
 ### Behoben
 

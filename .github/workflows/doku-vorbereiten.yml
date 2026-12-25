@@ -7,7 +7,7 @@ name: doku-vorbereiten
 # Alles wird auf denselben Branch committet; geprüft und freigegeben wird im PR. Kein Tag, kein Release, kein Merge.
 #
 # Getrennte Jobs (#776, KONZEPT-KI-WERKZEUGE KW3 und KW6): Der Job mit dem Modell darf das Repository nur lesen und kennt
-# ausser dem Schlüssel für das Modell kein Geheimnis. Was er schreibt, geht als Artefakt an den Job «uebernehmen»; dieser
+# ausser dem Schlüssel für das Modell kein Geheimnis. Was er schreibt, geht als Artefakt über «formatieren» an «uebernehmen»; dieser
 # hat keine Geheimnisse und übernimmt nur Dateien in den festgelegten Pfaden.
 #
 # Einrichten (Projektverantwortliche:r): Secret ANTHROPIC_API_KEY (Console, mit Ausgabengrenze). Optional die
@@ -196,9 +196,43 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  uebernehmen:
-    needs: [bilder, texte]
+  # Formatieren wie in der CI (#758). Eigener Job, weil hier fremde npm-Pakete laufen: nur lesend, ohne Geheimnisse.
+  # Was herauskommt, prüft «uebernehmen» wie bisher auf die festgelegten Pfade.
+  formatieren:
+    needs: texte
     if: ${{ !cancelled() && needs.texte.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: texte
+          path: ergebnis
+
+      - name: Texte formatieren
+        run: ./node_modules/.bin/vp fmt ergebnis
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: texte-formatiert
+          path: ergebnis
+          if-no-files-found: error
+          retention-days: 3
+
+  uebernehmen:
+    needs: [bilder, formatieren]
+    if: ${{ !cancelled() && needs.formatieren.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -208,7 +242,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: texte
+          name: texte-formatiert
           path: ${{ runner.temp }}/texte
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

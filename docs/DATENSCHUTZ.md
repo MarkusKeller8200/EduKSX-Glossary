@@ -191,7 +191,7 @@ Punkt: Offen · In Arbeit · Im Test · Erledigt 🟢. «Im Test» heisst hier: 
 - Das zentrale Glossary betreibt eine Privatperson ([DATENSCHUTZ-ENTWURF.md](DATENSCHUTZ-ENTWURF.md), Abschnitt 1),
   kein öffentliches Organ. Die Annahme «Bearbeitung durch ein öffentliches Organ» im Issue #630 stammt aus der
   Start-Checkliste (`oeffentliches_organ = true` in `.github/blueprint.toml`) und trifft nach diesem Vorschlag nur
-  zu, wenn eine Schule oder Gemeinde das Glossary für ihre Aufgaben einsetzt. Der Wert ist zu klären (S6).
+  zu, wenn eine Schule oder Gemeinde das Glossary für ihre Aufgaben einsetzt. Der Wert bleibt trotzdem `true` (S6).
 - Ob für eine Schule eine Vorabkontrolle nötig ist, entscheidet nicht das Projekt
   ([Auflage 23](DATENSCHUTZ-AUFLAGEN.md)), sondern die Schule, im Zweifel mit der Datenschutzbeauftragten. Für V2 bis
   V5 gibt dieser Abschnitt nur die Einschätzung des Projekts wieder.
@@ -243,14 +243,14 @@ sind [DATENSCHUTZ-VERZEICHNIS.md](DATENSCHUTZ-VERZEICHNIS.md) und [DATENKLASSEN.
 
 ### 7.5 Offene Schritte
 
-| Nr. | Schritt                                                                                                                                                                                                                          | Wer                      | Status      |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------- |
-| S1  | Vorschlag für V1 entscheiden und die Einschätzung für V2 bis V5 als Haltung des Projekts abnehmen (Abschnitt «Entscheide»). Vorher die Risikofaktoren aus 7.3 mit dem aktuellen Formular der Datenschutzbeauftragten vergleichen | Projektverantwortliche:r | Erledigt 🟢 |
-| S2  | Kurz-Folgenabschätzung des Glossary vor dem öffentlichen Betrieb erstellen (DB-Standard B10, Auflage 23); sie dient auch als Beilage für V2 bis V4                                                                               | Projekt                  | Offen       |
-| S3  | Verantwortung bei V2 klären (Betreiber oder Schule), ebenso ob der Betreiber mit öffentlichen Aufgaben betraut ist (§ 3 IDG), und in Datenschutzerklärung und Nutzungsbedingungen festhalten                                     | Fachperson               | Offen       |
-| S4  | Hinweis für öffentliche Organe in [SELBST-HOSTEN.md](SELBST-HOSTEN.md): eigene DSFA, Entscheid über die Vorabkontrolle liegt beim Organ                                                                                          | Projekt                  | Offen       |
-| S5  | Begriffe und Paragrafen nach Inkrafttreten des totalrevidierten IDG prüfen (EduKSX-Architektur #234)                                                                                                                             | Projekt                  | Offen       |
-| S6  | Wert `oeffentliches_organ` in `.github/blueprint.toml` klären: heute `true`, nach diesem Vorschlag trifft das für den Betreiber nicht zu                                                                                         | Projektverantwortliche:r | Offen       |
+| Nr. | Schritt                                                                                                                                                                                                                                                                                                                | Wer                      | Status      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------- |
+| S1  | Vorschlag für V1 entscheiden und die Einschätzung für V2 bis V5 als Haltung des Projekts abnehmen (Abschnitt «Entscheide»). Die Risikofaktoren aus 7.3 sind mit den Merkblättern verglichen (24.12.2026), der Vergleich mit dem Formular selbst ist offen ([Folgenabschätzung](DATENSCHUTZ-FOLGENABSCHAETZUNG.md) 4.1) | Projektverantwortliche:r | Erledigt 🟢 |
+| S2  | Kurz-Folgenabschätzung des Glossary vor dem öffentlichen Betrieb erstellen (DB-Standard B10, Auflage 23); sie dient auch als Beilage für V2 bis V4. Entwurf: [DATENSCHUTZ-FOLGENABSCHAETZUNG.md](DATENSCHUTZ-FOLGENABSCHAETZUNG.md) (#751)                                                                             | Projekt                  | Im Test     |
+| S3  | Verantwortung bei V2 klären (Betreiber oder Schule), ebenso ob der Betreiber mit öffentlichen Aufgaben betraut ist (§ 3 IDG), und in Datenschutzerklärung und Nutzungsbedingungen festhalten                                                                                                                           | Fachperson               | Offen       |
+| S4  | Hinweis für öffentliche Organe in [SELBST-HOSTEN.md](SELBST-HOSTEN.md): eigene DSFA, Entscheid über die Vorabkontrolle liegt beim Organ. Steht dort im Abschnitt «Datenschutz» (#751)                                                                                                                                  | Projekt                  | Im Test     |
+| S5  | Begriffe und Paragrafen nach Inkrafttreten des totalrevidierten IDG prüfen (EduKSX-Architektur #234)                                                                                                                                                                                                                   | Projekt                  | Offen       |
+| S6  | Wert `oeffentliches_organ` in `.github/blueprint.toml`: bleibt `true` (Entscheid 24.12.2026, #751). Er meint laut Blueprint die Zielgruppe («Anwendung für ein öffentliches Organ»), nicht den Betreiber, und verlangt nur die Folgenabschätzung. Schulen und Gemeinden setzen das Glossary ein                        | Projektverantwortliche:r | Erledigt 🟢 |
 
 Eine DSFA wurde nicht eingereicht und kein Termin vereinbart: Nach dem Vorschlag ist das für den Betreiber des
 zentralen Glossary nicht nötig; für Schulen entscheidet das jeweilige Organ.

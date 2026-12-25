@@ -198,7 +198,7 @@ export default function TermCard({
                     {b.code ? (
                         <a
                             href={`/g/${b.code}`}
-                            className="inline-flex items-center gap-1 font-mono text-link hover:underline"
+                            className="inline-flex min-h-[24px] items-center gap-1 font-mono text-link hover:underline"
                             title="Permalink"
                         >
                             <LinkHorizontal className="size-3" aria-hidden />

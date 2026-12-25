@@ -1,5 +1,9 @@
 # EduKSX-Glossary – Projektstand
 
+> Stand 2026-12-25: 0.24.0 veröffentlicht; prod wechselt im Wartungsfenster vom 27.12.2026 von 0.23.0 darauf. Auf eduksx/core ^0.12.0 und `@eduksx/ui`
+> ^0.13.0. Rollenmodell aus Core und Rollen aus Ident sind ab Werk aus und auf test eingeschaltet. In Arbeit:
+> #836, #188 und #852 (Pull Requests offen). Die eigenen Bausteine der Oberfläche löst #866 ab.
+>
 > Stand 2026-12-20: Glossary 0.23.0 (beta.3 auf test) auf eduksx/core ^0.9.0. Bausteine aus Core übernommen
 > (TOTP, Logformat, Mail-Protokoll, Passwortregeln, Datenklassen, Servicekonten, Metriken, Drosselung,
 > Sicherheitsprotokoll, Datensicherung und Löschregister, Excel/CSV, Spam-Schutz, Systemseite). Rechte nach dem
@@ -16,16 +20,25 @@
 
 ## Umgesetzt
 
-| Bereich  | Stand                            | Seit Version | Konzept                    |
-| -------- | -------------------------------- | ------------ | -------------------------- |
-| Beispiel | fertig / im Beta-Test / Prototyp | 0.1.0        | `docs/KONZEPT-BEISPIEL.md` |
+| Bereich                                                  | Stand                                       | Seit Version | Konzept bzw. Plan                               |
+| -------------------------------------------------------- | ------------------------------------------- | ------------ | ----------------------------------------------- |
+| Bausteine aus Core statt eigener Kopien (#681)           | fertig, Rechte (#682) im Test               | 0.23.0       | `docs/plan/PLAN-681-CORE-UEBERNAHME-2026-12.md` |
+| Anmeldung mit EduKSX-Ident, Etappen 1 bis 3 (#185, #342) | im Test, ab Werk aus                        | 0.24.0       | `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md` |
+| Oberfläche aus `@eduksx/ui`                              | teilweise: Tokens, Icons, Umschalter, Marke | 0.18.0       | `docs/KONZEPT-DESIGN.md`                        |
+| Paket lokal in Docker testen (#864)                      | im Test                                     | 0.24.0       | `DEPLOY.md` Abschnitt 1                         |
+
+Ältere Bereiche stehen im `CHANGELOG.md`.
 
 ## Offen bzw. geplant
 
-- Meilenstein «0.2.0 – Thema»: #… (Status)
+- Meilenstein «0.24.0 – Anmeldeschutz und Notfall-Sitzungen»: Issues im Test abhaken, offene `triage`-Issues entscheiden
+- Meilenstein «0.25.0»: Zugang nach dem Lösen (#836, #858), Zugriffe der Dienste (#852), UI-Bausteine (#866), DSFA (#770),
+  Knöpfe ohne Eintrag im Sicherheitsprotokoll (#804)
 - Sammlungen Fehler / Verbesserungen / Funktionen: nur nach Freigabe
 
 ## Technik
 
-- Aufbau, wichtige Module, Datenablage, Schnittstellen – so knapp, dass ein neuer Chat sich zurechtfindet.
+- PHP 8.5, Laravel 13, Inertia mit React und TypeScript, `eduksx/core`, `@eduksx/ui`; Datenbank SQLite oder PostgreSQL.
+- Öffentliche API unter `/api/v1` (`openapi/glossary-v1.json`), MCP-Server, Browser-Erweiterung in `extension/`.
+- Umgebungen: dev, test und prod, siehe `docs/KONZEPT-DEPLOYMENT.md`; lokal mit `docker-lokal.bat` (`DEPLOY.md`).
 - Prüfen: `composer ci:check`

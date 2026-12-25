@@ -1,15 +1,8 @@
 import { usePage } from '@inertiajs/react';
+import { Dialog } from '@eduksx/ui';
 import { FileDown } from '@eduksx/ui/lucide';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
     PDF_DEFAULT,
@@ -109,7 +102,7 @@ function Wahl<T extends string>({
                         <ToggleGroupItem
                             key={key}
                             value={key}
-                            className="px-3"
+                            className="px-2.5 sm:px-3"
                             disabled={disabled?.(key)}
                         >
                             {text}
@@ -144,6 +137,16 @@ export default function GlossaryPdfDialog({
     ausgewaehlt?: string[];
 }) {
     const { farben } = usePage().props;
+    // Die Seiten entfernen den Dialog beim Schliessen; der Fokus geht darum hier zurück an den auslösenden Knopf
+    const [ausloeser] = useState(() => document.activeElement);
+    useEffect(
+        () => () => {
+            if (ausloeser instanceof HTMLElement && ausloeser.isConnected) {
+                ausloeser.focus();
+            }
+        },
+        [ausloeser],
+    );
     const [o, setO] = useState<PdfOptions>(load);
     const [auswahl, setAuswahl] = useState<Auswahl>(
         ausgewaehlt?.length ? 'ausgewaehlt' : gefiltert ? 'gefiltert' : 'alle',
@@ -210,68 +213,13 @@ export default function GlossaryPdfDialog({
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            {/* Handy (#236): schmaler Rand, scrollbar bei wenig Höhe */}
-            <DialogContent className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto p-4 sm:p-6">
-                <DialogHeader>
-                    <DialogTitle>PDF erstellen</DialogTitle>
-                    <DialogDescription>
-                        Danach im Druckdialog «Als PDF speichern» wählen. Das
-                        PDF enthält den Lizenzhinweis CC BY 4.0.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="grid min-w-0 grid-cols-1 gap-4">
-                    <Wahl
-                        id="pdf-auswahl"
-                        label="Begriffe"
-                        value={auswahl}
-                        options={auswahlOptionen}
-                        disabled={(k) =>
-                            k === 'ausgewaehlt' && !ausgewaehlt?.length
-                        }
-                        onChange={setAuswahl}
-                    />
-                    <Wahl
-                        id="pdf-format"
-                        label={CHOICES.format.label}
-                        value={o.format}
-                        options={CHOICES.format.options}
-                        onChange={(v) => set('format', v)}
-                    />
-                    <div className="grid min-w-0 grid-cols-1 gap-1">
-                        <Wahl
-                            id="pdf-umfang"
-                            label={CHOICES.umfang.label}
-                            value={o.umfang}
-                            options={CHOICES.umfang.options}
-                            onChange={(v) => set('umfang', v)}
-                        />
-                        <p className="text-xs text-muted-foreground sm:pl-[8.375rem]">
-                            {HINT[o.umfang]}
-                        </p>
-                    </div>
-                    <Wahl
-                        id="pdf-gruppe"
-                        label={CHOICES.gruppe.label}
-                        value={o.gruppe}
-                        options={CHOICES.gruppe.options}
-                        onChange={(v) => set('gruppe', v)}
-                    />
-                    <Wahl
-                        id="pdf-umbruch"
-                        label={CHOICES.umbruch.label}
-                        value={o.umbruch}
-                        options={CHOICES.umbruch.options}
-                        disabled={() => o.gruppe === 'keine'}
-                        onChange={(v) => set('umbruch', v)}
-                    />
-                    {fehler ? (
-                        <p className="text-sm text-destructive" role="alert">
-                            {fehler}
-                        </p>
-                    ) : null}
-                </div>
-                <DialogFooter>
+        <Dialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title="PDF erstellen"
+            description="Danach im Druckdialog «Als PDF speichern» wählen. Das PDF enthält den Lizenzhinweis CC BY 4.0."
+            footer={
+                <>
                     <Button
                         variant="outline"
                         onClick={() => onOpenChange(false)}
@@ -281,8 +229,60 @@ export default function GlossaryPdfDialog({
                     <Button onClick={() => void create()} disabled={laden}>
                         <FileDown /> {laden ? 'Lädt …' : 'Erstellen'}
                     </Button>
-                </DialogFooter>
-            </DialogContent>
+                </>
+            }
+        >
+            <div className="grid min-w-0 grid-cols-1 gap-4">
+                <Wahl
+                    id="pdf-auswahl"
+                    label="Begriffe"
+                    value={auswahl}
+                    options={auswahlOptionen}
+                    disabled={(k) =>
+                        k === 'ausgewaehlt' && !ausgewaehlt?.length
+                    }
+                    onChange={setAuswahl}
+                />
+                <Wahl
+                    id="pdf-format"
+                    label={CHOICES.format.label}
+                    value={o.format}
+                    options={CHOICES.format.options}
+                    onChange={(v) => set('format', v)}
+                />
+                <div className="grid min-w-0 grid-cols-1 gap-1">
+                    <Wahl
+                        id="pdf-umfang"
+                        label={CHOICES.umfang.label}
+                        value={o.umfang}
+                        options={CHOICES.umfang.options}
+                        onChange={(v) => set('umfang', v)}
+                    />
+                    <p className="text-xs text-muted-foreground sm:pl-[8.375rem]">
+                        {HINT[o.umfang]}
+                    </p>
+                </div>
+                <Wahl
+                    id="pdf-gruppe"
+                    label={CHOICES.gruppe.label}
+                    value={o.gruppe}
+                    options={CHOICES.gruppe.options}
+                    onChange={(v) => set('gruppe', v)}
+                />
+                <Wahl
+                    id="pdf-umbruch"
+                    label={CHOICES.umbruch.label}
+                    value={o.umbruch}
+                    options={CHOICES.umbruch.options}
+                    disabled={() => o.gruppe === 'keine'}
+                    onChange={(v) => set('umbruch', v)}
+                />
+                {fehler ? (
+                    <p className="text-sm text-destructive" role="alert">
+                        {fehler}
+                    </p>
+                ) : null}
+            </div>
         </Dialog>
     );
 }

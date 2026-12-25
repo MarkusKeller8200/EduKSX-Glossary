@@ -13,6 +13,7 @@ use App\Models\User;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Security\PseudonymousKey;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -65,7 +66,7 @@ class TwoFactorController extends Controller
             return redirect('/anmelden');
         }
 
-        $key = '2fa|'.$user->id.'|'.$request->ip();
+        $key = '2fa|'.PseudonymousKey::of('glossary-2fa', $user->id.'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
         }

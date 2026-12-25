@@ -49,6 +49,8 @@ final class StatistikTest extends TestCase
         $this->getJson('/api/v1/index?client=extension', self::BROWSER)->assertOk();
         $this->getJson('/api/v1/index?client=embed', self::BROWSER + ['Origin' => 'https://www.schule.ch'])->assertOk();
         $this->getJson('/api/v1/index', ['User-Agent' => 'GuzzleHttp/7'])->assertOk();
+        // Suche der Website selbst zählt nicht als Abruf der API
+        $this->getJson('/api/v1/index?client=website', self::BROWSER)->assertOk();
         $this->getJson('/api/v1/terms', ['User-Agent' => 'python-requests/2.32'])->assertOk();
 
         $this->assertSame(1, $this->zaehler('extension', 'index'));

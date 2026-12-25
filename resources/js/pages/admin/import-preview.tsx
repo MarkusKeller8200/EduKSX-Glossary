@@ -404,7 +404,7 @@ export default function ImportPreview({
                                                     {p.art === 'geaendert' &&
                                                     geaendert ? (
                                                         <span
-                                                            className={`ml-1 rounded px-1 text-[10px] font-medium ${ueberschrieben(p, f) ? 'bg-warning-soft text-foreground' : 'bg-muted text-foreground'}`}
+                                                            className={`ml-1 rounded px-1 text-xs font-medium ${ueberschrieben(p, f) ? 'bg-warning-soft text-foreground' : 'bg-muted text-foreground'}`}
                                                         >
                                                             {ueberschrieben(
                                                                 p,
@@ -418,7 +418,7 @@ export default function ImportPreview({
                                                     (
                                                         p.geschuetzt ?? []
                                                     ).includes(f) ? (
-                                                        <span className="ml-1 rounded bg-destructive/10 px-1 text-[10px] font-medium text-destructive">
+                                                        <span className="ml-1 rounded bg-destructive/10 px-1 text-xs font-medium text-destructive">
                                                             im Glossary geändert
                                                         </span>
                                                     ) : null}
