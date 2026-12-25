@@ -37,6 +37,13 @@ describe('Sitemap (#771)', () => {
         expect(pfade(konto())).not.toContain('/vorschlaege/neu');
     });
 
+    it('öffnet die Administration mit dem Entwicklermodus allein nicht', () => {
+        const auth = konto('propose', 'system.develop');
+        expect(hasAdminArea(auth)).toBe(false);
+        expect(pfade(auth).some((p) => p.startsWith('/admin'))).toBe(false);
+        expect(hasAdminArea(konto('system.develop', 'lists'))).toBe(true);
+    });
+
     it('zeigt Unterseiten nur mit dem Recht des Menüpunkts', () => {
         const redaktion = pfade(konto('edit-terms'));
         expect(redaktion).toContain('/admin/begriffe/{term}/bearbeiten');

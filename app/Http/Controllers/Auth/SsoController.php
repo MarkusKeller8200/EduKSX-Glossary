@@ -151,7 +151,7 @@ class SsoController extends Controller
         IdentRoles::signedInLocally($user);
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();
 
-        return $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect('/');
+        return $user->mayAdministrate() ? redirect()->intended('/admin') : redirect('/');
     }
 
     /** @param  array{issuer: string, subject: string, tenant_id: string|null, email: string|null, given_name: string|null, family_name: string|null, name: string|null}  $claims */

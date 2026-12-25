@@ -72,6 +72,22 @@ final class IdentRollenTest extends TestCase
             ->where('konto.rollen_wirksam', [['name' => 'Moderation', 'ident' => true, 'bis' => now('UTC')->addMonths(3)->subSecond()->setTimezone((string) config('app.timezone'))->toDateString()]]));
     }
 
+    /** #901: Die Rolle «developer» aus Ident gibt nur den Entwicklermodus frei, die Betriebsrolle nicht. */
+    public function test_entwicklermodus_ueber_ident(): void
+    {
+        $user = $this->person();
+        $this->linkIdent($user);
+        foreach (['operator' => false, 'developer' => true] as $role => $allowed) {
+            $this->platformRoles($role);
+            $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');
+            $this->freshRequest();
+            $this->get('/')->assertOk()->assertInertia(fn (Assert $p) => $p->where('entwicklermodus', $allowed));
+            $this->get('/admin')->assertStatus($allowed ? 403 : 200);
+            $this->post('/abmelden');
+            $this->freshRequest();
+        }
+    }
+
     /** Das Menü der Administration zeigt alle Bereiche der Rollen aus Ident, auch wenn die Bestätigung schon abgelaufen ist. */
     public function test_menue_mit_allen_plattformrollen_ueber_ident(): void
     {

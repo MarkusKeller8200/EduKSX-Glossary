@@ -15,7 +15,12 @@ const GRUNDRECHTE = [
     'create-organization',
 ];
 
-/** Zugang zur Administration: irgendein Recht ausser den Grundrechten (wie `administration.access` auf dem Server). */
+/** Entwicklermodus (#901): zeigt nur Namen von Bausteinen und öffnet die Administration nicht. */
+const ENTWICKLERMODUS = 'system.develop';
+
+/** Zugang zur Administration (wie `administration.access` auf dem Server, App\Access\Permission::opensAdministration). */
 export function hasAdminArea(auth: Auth): boolean {
-    return Object.keys(auth.can).some((p) => !GRUNDRECHTE.includes(p));
+    return Object.keys(auth.can).some(
+        (p) => p !== ENTWICKLERMODUS && !GRUNDRECHTE.includes(p),
+    );
 }

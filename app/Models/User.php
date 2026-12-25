@@ -282,6 +282,12 @@ class User extends Authenticatable
         return array_intersect($this->permissions(), Permission::privilegedArea()) !== [];
     }
 
+    /** Hat mindestens ein Recht, das den Bereich /admin öffnet; der Entwicklermodus allein genügt nicht (#901). */
+    public function mayAdministrate(): bool
+    {
+        return array_filter($this->permissions(), Permission::opensAdministration(...)) !== [];
+    }
+
     /**
      * Gelten für das Konto die strengeren Regeln für erhöhte Rechte? Bei einem mit Ident verknüpften immer, weil seine
      * Rechte von dort ausserhalb seiner Sitzung nicht bekannt sind (#186, MX14).
