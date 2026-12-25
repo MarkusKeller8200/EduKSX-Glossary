@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Access\Schema2\Manifest;
+use App\Access\Service\ServiceAccessView;
 use App\Glossary\GlossaryService;
 use App\Models\Organization;
+use App\Models\Role;
 use App\Models\Term;
 use App\Support\GlossarySystemChecks;
 use EduKSX\Core\Access\AccessManifest;
@@ -12,6 +14,7 @@ use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Service\IdentServiceTokens;
 use EduKSX\Core\System\SystemCheck;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 use Tests\WithIdentRoles;
 
@@ -64,6 +67,12 @@ final class IdentDiensteTest extends TestCase
         $this->assertCount(2, $entries);
         $this->assertStringContainsString($this->ident->organization, (string) $entries[0]->details);
         $this->assertStringNotContainsString('eyJ', (string) json_encode($entries));
+        // und erscheint in der Ansicht des Betriebs (#852)
+        Gate::define('service-accounts.manage-all', fn (): bool => true);
+        $view = app(ServiceAccessView::class);
+        $viewer = $this->userWithRoles([Role::USER], 'betrieb@glossary.example');
+        $this->assertSame([2, 0, 'Schule Beispiel'], [$view->summary($viewer)[0]['zugriffe'], $view->summary($viewer)[0]['abgewiesen'], $view->summary($viewer)[0]['organisation']]);
+        $this->assertSame([[self::READ], 'ok'], [$view->latest($viewer)[0]['scopes'], $view->latest($viewer)[0]['ergebnis']]);
     }
 
     private function term(): Term

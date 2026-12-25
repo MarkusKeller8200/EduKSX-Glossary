@@ -198,6 +198,12 @@ const UNTERSEITEN: Record<string, SitemapPage[]> = {
     ],
     '/admin/servicekonten': [
         {
+            path: '/admin/servicekonten/dienste',
+            label: 'Zugriffe von Diensten',
+            reach: 'link',
+            via: 'Servicekonten › Zugriffe von Diensten mit EduKSX-Ident ansehen',
+        },
+        {
             path: '/admin/servicekonten/{account}',
             label: 'Servicekonto (Detail)',
             reach: 'link',

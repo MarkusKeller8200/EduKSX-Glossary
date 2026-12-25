@@ -8,6 +8,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Zugriffe von Diensten und Servicekonten einsehen (#852):** Eine Seite unter «Servicekonten» zeigt, welche Dienste mit
+  EduKSX-Ident wann auf welche Organisation zugegriffen haben und was abgewiesen wurde. Organisations-Admins sehen nur ihre
+  eigene Organisation. Eigene Servicekonten halten neu jeden Zugriff auf Vorschläge und auf Begriffe einer Organisation
+  einzeln fest; ihre Seite trennt Zugriffe und Änderungen. Bei der Darstellung der Organisation steht der Hinweis, keine Namen
+  von Personen einzutragen. **Zwei Migrationen** (je ein Index).
 - **Dienste mit Token von EduKSX-Ident (#188):** Ein Dienst, dem EduKSX-Ident den Scope `glossary:terms.read` für eine Organisation gibt, liest
   deren Darstellung unter `/api/v1/org/terms`, zusätzlich zu den Servicekonten. Es gilt nur für Organisationen, die EduKSX-Ident zugeordnet
   sind. Eine Sperre dort wirkt sofort, und jeder Zugriff steht im Protokoll. Vorschläge und Entwicklungs-Sync bleiben den Servicekonten

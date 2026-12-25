@@ -33,13 +33,15 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Zugang nach dem Lösen über die Benutzerverwaltung (#836, Plan `docs/plan/PLAN-836-ZUGANG-NACH-DEM-LOESEN-2026-12.md`): Im Test, für 0.25.0.
       Auf test braucht der Weg «neues Konto» den Mailversand. An VK4 e bis h angepasst (#858, EduKSX-Architektur #407). Offen: Ausweg ohne zweite Person (Auflage 207) und die Angabe aus dem Core, wer den Bestandsabgleich bestätigt hat (EduKSX-Core #517).
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
-      Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) ist nicht übernommen.
+      Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) kommt mit #852.
     - Vorgemerkte Konten mit eingeschränkter Bearbeitung löscht die Frist nicht mehr (#860): Im Test.
       Regel entschieden am 24.12.2026 (EduKSX-Architektur #417, DB-Standard B13 EB6); der Rest steht in #872 (`triage`), nach Entscheid vom 24.12.2026 ganz in 0.25.0: Offen.
     - Offene Testlisten und Vergleich mit EB6: `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
+    - Zugriffe von Diensten und Servicekonten einsehbar (#852, Auflagen 213, 215 bis 218): Im Test, für 0.25.0, baut auf #188 auf. Eigene
+      Servicekonten halten jeden Zugriff mit einem Fachrecht einzeln fest; zwei Migrationen (je ein Index).
     - Etappe 4 (#188): gebaut, ab Werk aus, für 0.25.0; Plan und Schritte auf test in
       [PLAN-188](plan/PLAN-188-DIENSTE-MIT-IDENT-TOKEN-2026-12.md). Etappe 5: EduKSX-Core #352.
 

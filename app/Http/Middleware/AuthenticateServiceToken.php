@@ -7,6 +7,7 @@ use Closure;
 use EduKSX\Core\Http\Middleware\AuthenticateServiceToken as CoreServiceToken;
 use EduKSX\Core\Problem\ProblemException;
 use EduKSX\Core\Service\IdentServiceTokens;
+use EduKSX\Core\Service\ServiceAccessLog;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -50,6 +51,11 @@ class AuthenticateServiceToken
             throw new ProblemException(403, 'organization_locked', 'Die Organisation dieses Servicekontos ist durch die Plattform gesperrt.', [
                 'Cache-Control' => 'no-store',
             ]);
+        }
+        // jeder Zugriff mit einem Fachrecht einzeln, gleich wie bei Diensten von EduKSX-Ident (#852); lässt er sich nicht
+        // festhalten, gibt es keinen Zugriff. Der Entwicklungs-Sync ist technisch und führt je Lauf einen eigenen Eintrag
+        if ($scope !== null && ! str_starts_with($scope, 'glossary:sync.')) {
+            $this->manager->logUse($token, ServiceAccessLog::ACCESS, array_filter(['organization' => $token->account->organization_id ?? null, 'scopes' => [$scope]]));
         }
         $request->attributes->set('service_token', $token);
 
