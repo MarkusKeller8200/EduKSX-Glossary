@@ -1,12 +1,11 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@eduksx/ui';
+import { Badge, DataTable } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
 import { KeyRound } from '@eduksx/ui/lucide';
 
@@ -61,17 +60,20 @@ export default function ServiceAccounts({
                 </p>
             ) : (
                 <div className="mt-6">
-                    <DataGrid
-                        id="admin.service-accounts"
+                    <DataTable<Konto>
+                        resizable
+                        storageKey="glossary.servicekonten"
+                        scroll="page"
+                        // Namen der Verantwortlichen: keine Ausgabe als Datei
+                        exportable={false}
                         caption="Servicekonten"
                         rows={konten}
-                        getRowId={(k: Konto) => k.id}
                         columns={[
                             {
-                                id: 'name',
-                                header: 'Name',
+                                key: 'name',
+                                label: 'Name',
                                 width: 200,
-                                sticky: 'left',
+                                pin: 'left',
                                 sortValue: (k) => k.name,
                                 cell: (k) => (
                                     <>
@@ -93,43 +95,43 @@ export default function ServiceAccounts({
                                 ),
                             },
                             {
-                                id: 'zweck',
-                                header: 'Zweck',
+                                key: 'zweck',
+                                label: 'Zweck',
                                 width: 280,
                                 sortValue: (k) => k.zweck,
-                                cell: (k) => k.zweck,
+                                cell: (k) => (
+                                    <span className="whitespace-normal">
+                                        {k.zweck}
+                                    </span>
+                                ),
                             },
                             {
-                                id: 'verantwortlich',
-                                header: 'Verantwortlich',
+                                key: 'verantwortlich',
+                                label: 'Verantwortlich',
                                 width: 180,
                                 sortValue: (k) => k.verantwortlich,
                                 cell: (k) => k.verantwortlich ?? '–',
                             },
                             {
-                                id: 'scopes',
-                                header: 'Scopes',
-                                width: 120,
+                                key: 'scopes',
+                                label: 'Scopes',
+                                width: 200,
                                 sortValue: (k) => k.scopes.join(', '),
                                 cell: (k) => k.scopes.join(', ') || '–',
                             },
                             {
-                                id: 'token',
-                                header: 'Token',
+                                key: 'aktive_token',
+                                type: 'number',
+                                label: 'Token',
                                 width: 110,
                                 sortValue: (k) => k.aktive_token,
                                 cell: (k) => `${k.aktive_token} gültig`,
                             },
                             {
-                                id: 'aktionen',
+                                key: 'aktionen',
                                 label: 'Aktionen',
-                                header: (
-                                    <span className="sr-only">Aktionen</span>
-                                ),
-                                width: 56,
-                                fixed: true,
-                                sticky: 'right',
-                                className: 'py-1',
+                                action: true,
+                                pin: 'right',
                                 cell: (k) => (
                                     <IconAction
                                         icon={KeyRound}

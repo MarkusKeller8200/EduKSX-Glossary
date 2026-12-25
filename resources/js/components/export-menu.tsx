@@ -7,17 +7,9 @@ import {
     FileText,
     Sheet,
 } from '@eduksx/ui/lucide';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { DropdownMenu, type MenuItem } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-
 type Format = 'xlsx' | 'csv' | 'md';
 
 /** Icon-Farben angelehnt an die Produkte (#247): Excel/CSV grün, PDF rot, Markdown neutral; dunkel heller. */
@@ -60,7 +52,6 @@ export default function ExportMenu({
     compact?: boolean;
 }) {
     const [busy, setBusy] = useState(false);
-    const pdfGewaehlt = useRef(false);
     const [error, setError] = useState<string | null>(null);
     const n = keys?.length ?? null;
 
@@ -144,72 +135,65 @@ export default function ExportMenu({
     }
 
     const zeilen = n === null ? 'alle Begriffe' : `sichtbare Zeilen (${n})`;
+    const leer = n === 0;
+    const eintraege: MenuItem[] = [
+        {
+            id: 'xlsx',
+            label: `Excel, sichtbare Spalten – ${zeilen}`,
+            icon: <FileSpreadsheet className={FARBE.xlsx} />,
+            disabled: leer,
+            onSelect: () => void download('xlsx', 'sichtbar'),
+        },
+        {
+            id: 'csv',
+            label: `CSV, sichtbare Spalten – ${zeilen}`,
+            icon: <Sheet className={FARBE.csv} />,
+            disabled: leer,
+            onSelect: () => void download('csv', 'sichtbar'),
+        },
+        {
+            id: 'vollstaendig',
+            label: `Excel vollständig (alle Daten) – ${zeilen}`,
+            icon: <FileSpreadsheet className={FARBE.xlsx} />,
+            disabled: leer,
+            separatorBefore: true,
+            onSelect: () => void download('xlsx', 'vollstaendig'),
+        },
+        ...(onPdf
+            ? [
+                  {
+                      id: 'pdf',
+                      label: `PDF … – ${zeilen}`,
+                      icon: <FileText className={FARBE.pdf} />,
+                      disabled: leer,
+                      onSelect: onPdf,
+                  },
+              ]
+            : []),
+        {
+            id: 'md',
+            label: `Markdown – ${zeilen}`,
+            icon: <FileCodeCorner className={FARBE.md} />,
+            disabled: leer,
+            onSelect: () => void download('md', 'sichtbar'),
+        },
+    ];
 
     return (
-        <span className="inline-flex flex-wrap items-center gap-2">
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="outline" disabled={busy}>
+        // Menü so breit wie sein Inhalt, sonst brechen die Einträge um
+        <span className="inline-flex flex-wrap items-center gap-2 [&_[role=menu]]:w-max">
+            <DropdownMenu
+                label="Export"
+                trigger={null}
+                items={eintraege}
+                renderTrigger={(p) => (
+                    <Button variant="outline" disabled={busy} {...p}>
                         <Download aria-hidden />
                         {busy ? 'Export läuft …' : 'Export'}
                         <ChevronDown aria-hidden />
                     </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                    align="start"
-                    onCloseAutoFocus={() => {
-                        // erst nach dem Schliessen des Menüs, damit der Dialog den Fokus an «Export» zurückgeben kann
-                        if (pdfGewaehlt.current) {
-                            pdfGewaehlt.current = false;
-                            window.setTimeout(() => onPdf?.());
-                        }
-                    }}
-                >
-                    <DropdownMenuLabel>
-                        Sichtbare Spalten in dieser Reihenfolge
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem
-                        disabled={n === 0}
-                        onSelect={() => void download('xlsx', 'sichtbar')}
-                    >
-                        <FileSpreadsheet aria-hidden className={FARBE.xlsx} />{' '}
-                        Excel – {zeilen}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                        disabled={n === 0}
-                        onSelect={() => void download('csv', 'sichtbar')}
-                    >
-                        <Sheet aria-hidden className={FARBE.csv} /> CSV –{' '}
-                        {zeilen}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                        disabled={n === 0}
-                        onSelect={() => void download('xlsx', 'vollstaendig')}
-                    >
-                        <FileSpreadsheet aria-hidden className={FARBE.xlsx} />{' '}
-                        Excel vollständig (alle Daten) – {zeilen}
-                    </DropdownMenuItem>
-                    {onPdf ? (
-                        <DropdownMenuItem
-                            disabled={n === 0}
-                            onSelect={() => {
-                                pdfGewaehlt.current = true;
-                            }}
-                        >
-                            <FileText aria-hidden className={FARBE.pdf} /> PDF …
-                            – {zeilen}
-                        </DropdownMenuItem>
-                    ) : null}
-                    <DropdownMenuItem
-                        disabled={n === 0}
-                        onSelect={() => void download('md', 'sichtbar')}
-                    >
-                        <FileCodeCorner aria-hidden className={FARBE.md} />{' '}
-                        Markdown – {zeilen}
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+                )}
+            />
             {error ? (
                 <span className="text-sm text-destructive" role="alert">
                     {error}

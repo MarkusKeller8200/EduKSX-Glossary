@@ -1,8 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
+import { DataTable } from '@eduksx/ui';
 import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { proposalStatusClass } from '@/lib/proposals';
-import DataGrid from '@/components/data-grid';
 import IconAction from '@/components/icon-action';
 import { Eye } from '@eduksx/ui/lucide';
 
@@ -65,18 +65,21 @@ export default function Proposals({
                 </p>
             ) : (
                 <div className="mt-6">
-                    <DataGrid
-                        id="admin.proposals"
+                    <DataTable<Vorschlag>
+                        resizable
+                        storageKey="glossary.vorschlaege"
+                        scroll="page"
+                        // Namen der Einreichenden: keine Ausgabe als Datei
+                        exportable={false}
                         caption="Vorschläge"
                         rows={vorschlaege}
-                        getRowId={(v: Vorschlag) => String(v.id)}
                         columns={[
                             {
-                                id: 'nr',
-                                header: 'Nr.',
+                                key: 'nummer',
+                                type: 'number',
+                                label: 'Nr.',
                                 width: 70,
-                                sticky: 'left',
-                                className: 'tabular-nums',
+                                pin: 'left',
                                 sortValue: (v) => v.nummer,
                                 cell: (v) => (
                                     <Link
@@ -88,37 +91,47 @@ export default function Proposals({
                                 ),
                             },
                             {
-                                id: 'begriff',
-                                header: 'Begriff',
-                                width: 240,
-                                noTranslate: true,
+                                key: 'titel',
+                                card: 'title',
+                                label: 'Begriff',
+                                width: 280,
+
                                 sortValue: (v) => v.titel,
                                 cell: (v) => (
                                     <>
                                         <span className="block text-xs text-muted-foreground">
                                             {v.art}
                                         </span>
-                                        {v.titel || '–'}
+                                        <span
+                                            translate="no"
+                                            className="block whitespace-normal"
+                                        >
+                                            {v.titel || '–'}
+                                        </span>
                                     </>
                                 ),
                             },
                             {
-                                id: 'felder',
-                                header: 'Felder',
-                                width: 200,
+                                key: 'felder',
+                                label: 'Felder',
+                                width: 300,
                                 sortValue: (v) => v.felder.join(', '),
-                                cell: (v) => v.felder.join(', '),
+                                cell: (v) => (
+                                    <span className="whitespace-normal">
+                                        {v.felder.join(', ')}
+                                    </span>
+                                ),
                             },
                             {
-                                id: 'von',
-                                header: 'Von',
+                                key: 'von',
+                                label: 'Von',
                                 width: 160,
                                 sortValue: (v) => v.von,
                                 cell: (v) => v.von,
                             },
                             {
-                                id: 'eingereicht',
-                                header: 'Eingereicht',
+                                key: 'eingereicht',
+                                label: 'Eingereicht',
                                 width: 120,
                                 sortValue: (v) => v.eingereicht ?? '',
                                 cell: (v) =>
@@ -129,8 +142,8 @@ export default function Proposals({
                                         : '–',
                             },
                             {
-                                id: 'status',
-                                header: 'Status',
+                                key: 'status_label',
+                                label: 'Status',
                                 width: 130,
                                 sortValue: (v) => v.status_label,
                                 cell: (v) => (
@@ -144,15 +157,10 @@ export default function Proposals({
                                 ),
                             },
                             {
-                                id: 'aktionen',
+                                key: 'aktionen',
                                 label: 'Aktionen',
-                                header: (
-                                    <span className="sr-only">Aktionen</span>
-                                ),
-                                width: 56,
-                                fixed: true,
-                                sticky: 'right',
-                                className: 'py-1',
+                                action: true,
+                                pin: 'right',
                                 cell: (v) => (
                                     <IconAction
                                         icon={Eye}

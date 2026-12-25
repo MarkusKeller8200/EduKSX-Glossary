@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { isColorName, palette } from '@/lib/colors';
 import { cn } from '@/lib/utils';
-import DataGrid from '@/components/data-grid';
+import { DataTable } from '@eduksx/ui';
 import IconAction from '@/components/icon-action';
 import { Pencil, Trash } from '@eduksx/ui/lucide';
 import { confirmAction } from '@/components/confirm-dialog';
@@ -144,138 +144,153 @@ function Tabelle({
                 <h2 className="text-xl font-semibold">{TITEL[liste]}</h2>
                 <ExcelListe liste={liste} />
             </div>
-            <div className="mt-3">
-                <DataGrid
-                    id={`admin.lists.${liste}`}
-                    caption={TITEL[liste]}
-                    rows={eintraege}
-                    getRowId={(e: Eintrag) => e.id}
-                    empty="Noch keine Einträge."
-                    columns={[
-                        {
-                            id: 'kuerzel',
-                            header: 'Kürzel',
-                            width: 110,
-                            sticky: 'left',
-                            className: 'font-medium',
-                            noTranslate: true,
-                            sortValue: (e) => e.abbreviation,
-                            cell: (e) => e.abbreviation,
-                        },
-                        {
-                            id: 'bezeichnung',
-                            header: 'Bezeichnung',
-                            width: 240,
-                            sortValue: (e) => e.name,
-                            cell: (e) => e.name,
-                        },
-                        {
-                            id: 'schluessel',
-                            header: 'Schlüssel',
-                            width: 130,
-                            className: 'font-mono text-xs',
-                            sortValue: (e) => e.key,
-                            cell: (e) => e.key,
-                        },
-                        {
-                            id: 'label',
-                            header: 'Label',
-                            width: 130,
-                            sortValue: (e) => e.label,
-                            cell: (e) => e.label,
-                        },
-                        {
-                            id: 'farbe',
-                            header: 'Farbe',
-                            width: 150,
-                            sortValue: (e) => e.color,
-                            cell: (e) => (
-                                <>
-                                    <ColorBadge
-                                        className={
-                                            palette[
-                                                isColorName(e.color)
-                                                    ? e.color
-                                                    : 'slate'
-                                            ].badge
-                                        }
+            {eintraege.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">
+                    Noch keine Einträge.
+                </p>
+            ) : (
+                <div className="mt-3">
+                    <DataTable<Eintrag>
+                        resizable
+                        storageKey={`glossary.listen.${liste}`}
+                        scroll="page"
+                        // Excel-Export steht über der Tabelle
+                        exportable={false}
+                        caption={TITEL[liste]}
+                        rows={eintraege}
+                        columns={[
+                            {
+                                key: 'abbreviation',
+                                label: 'Kürzel',
+                                width: 110,
+                                pin: 'left',
+
+                                sortValue: (e) => e.abbreviation,
+                                cell: (e) => (
+                                    <span
+                                        translate="no"
+                                        className="font-medium"
                                     >
-                                        {e.label || e.abbreviation || e.name}
-                                    </ColorBadge>
-                                    <span className="sr-only">
-                                        {' '}
-                                        Farbe {e.color ?? 'keine'}
+                                        {e.abbreviation}
                                     </span>
-                                </>
-                            ),
-                        },
-                        {
-                            id: 'url',
-                            header: 'URL',
-                            width: 200,
-                            className: 'break-all',
-                            sortValue: (e) => e.url,
-                            cell: (e) => e.url,
-                        },
-                        {
-                            id: 'reihenfolge',
-                            header: 'Reihenfolge',
-                            width: 110,
-                            className: 'tabular-nums',
-                            sortValue: (e) => e.sort_order,
-                            cell: (e) => e.sort_order,
-                        },
-                        {
-                            id: 'begriffe',
-                            header: 'Begriffe',
-                            width: 100,
-                            className: 'tabular-nums',
-                            sortValue: (e) => e.begriffe,
-                            cell: (e) => e.begriffe,
-                        },
-                        {
-                            id: 'aktionen',
-                            label: 'Aktionen',
-                            header: <span className="sr-only">Aktionen</span>,
-                            width: 96,
-                            fixed: true,
-                            sticky: 'right',
-                            className: 'py-1 whitespace-nowrap',
-                            cell: (e) => (
-                                <div className="flex">
-                                    <IconAction
-                                        icon={Pencil}
-                                        label={`«${e.name}» bearbeiten`}
-                                        onClick={() => setBearbeiten(e.id)}
-                                    />
-                                    <IconAction
-                                        icon={Trash}
-                                        destructive
-                                        label={
-                                            e.begriffe > 0
-                                                ? `«${e.name}» wird noch verwendet – nicht löschbar`
-                                                : `«${e.name}» löschen`
-                                        }
-                                        disabled={e.begriffe > 0}
-                                        onClick={async () => {
-                                            if (
-                                                await confirmAction(
-                                                    `«${e.name}» löschen?`,
-                                                )
-                                            ) {
-                                                router.delete(
-                                                    `/admin/listen/${liste}/${e.id}`,
-                                                    { preserveScroll: true },
-                                                );
+                                ),
+                            },
+                            {
+                                key: 'name',
+                                card: 'title',
+                                label: 'Bezeichnung',
+                                width: 240,
+                                sortValue: (e) => e.name,
+                                cell: (e) => e.name,
+                            },
+                            {
+                                key: 'key',
+                                label: 'Schlüssel',
+                                width: 130,
+                                sortValue: (e) => e.key,
+                                cell: (e) => (
+                                    <span className="font-mono text-xs">
+                                        {e.key}
+                                    </span>
+                                ),
+                            },
+                            {
+                                key: 'label',
+                                label: 'Label',
+                                width: 130,
+                                sortValue: (e) => e.label,
+                            },
+                            {
+                                key: 'color',
+                                label: 'Farbe',
+                                width: 150,
+                                sortValue: (e) => e.color,
+                                cell: (e) => (
+                                    <>
+                                        <ColorBadge
+                                            className={
+                                                palette[
+                                                    isColorName(e.color)
+                                                        ? e.color
+                                                        : 'slate'
+                                                ].badge
                                             }
-                                        }}
-                                    />
-                                </div>
-                            ),
-                        },
-                    ]}
-                />
-            </div>
+                                        >
+                                            {e.label ||
+                                                e.abbreviation ||
+                                                e.name}
+                                        </ColorBadge>
+                                        <span className="sr-only">
+                                            {' '}
+                                            Farbe {e.color ?? 'keine'}
+                                        </span>
+                                    </>
+                                ),
+                            },
+                            {
+                                key: 'url',
+                                label: 'URL',
+                                width: 200,
+                                sortValue: (e) => e.url,
+                            },
+                            {
+                                key: 'sort_order',
+                                type: 'number',
+                                label: 'Reihenfolge',
+                                width: 110,
+                                sortValue: (e) => e.sort_order,
+                            },
+                            {
+                                key: 'begriffe',
+                                type: 'number',
+                                label: 'Begriffe',
+                                width: 100,
+                                sortValue: (e) => e.begriffe,
+                            },
+                            {
+                                key: 'aktionen',
+                                label: 'Aktionen',
+                                width: 96,
+                                action: true,
+                                pin: 'right',
+                                cell: (e) => (
+                                    <div className="flex">
+                                        <IconAction
+                                            icon={Pencil}
+                                            label={`«${e.name}» bearbeiten`}
+                                            onClick={() => setBearbeiten(e.id)}
+                                        />
+                                        <IconAction
+                                            icon={Trash}
+                                            destructive
+                                            label={
+                                                e.begriffe > 0
+                                                    ? `«${e.name}» wird noch verwendet – nicht löschbar`
+                                                    : `«${e.name}» löschen`
+                                            }
+                                            disabled={e.begriffe > 0}
+                                            onClick={async () => {
+                                                if (
+                                                    await confirmAction(
+                                                        `«${e.name}» löschen?`,
+                                                    )
+                                                ) {
+                                                    router.delete(
+                                                        `/admin/listen/${liste}/${e.id}`,
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                ),
+                            },
+                        ]}
+                    />
+                </div>
+            )}
             {bearbeitet ? (
                 <div className="mt-3 rounded-lg border border-border p-4">
                     <h3 className="mb-3 font-semibold">

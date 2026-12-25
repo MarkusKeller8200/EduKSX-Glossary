@@ -21,8 +21,10 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **Eigene Bausteine der Oberfläche ablösen (25.12.2026, #866, Status: In Arbeit):** Knöpfe, Dialoge, Suche mit `Ctrl+K`,
   Mindestmasse, Hinweise, Labels und Karten (#881), Formularfelder, Tooltip und Seite `/sitemap` (#903) sind umgestellt, die
   unbenutzten Kopien unter `components/ui/` entfernt (Im Test). Die Kopfzeile mit Handy-Menü (#904) und die Tabellen
-  «Benutzer» und «Organisationen» (#905) kommen aus `@eduksx/ui` 0.16.0 (Im Test). Offen: die übrigen Tabellen,
-  Aufklappmenü, Ansichtswahl und die Testliste im Issue.
+  «Benutzer» und «Organisationen» (#905) kommen aus `@eduksx/ui` 0.16.0 (Im Test), ebenso die Tabellen Vorschläge,
+  Quellenprüfung, Servicekonten, Zugriffe und Listen sowie Export-Menü und Ansichtswahl (Im Test). Offen: Tabellen Begriffe,
+  Startseite und Import-Vorschau, die unbenutzten Kopien `ui/dropdown-menu`, `ui/toggle` und `ui/toggle-group` und die Testliste
+  im Issue.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
