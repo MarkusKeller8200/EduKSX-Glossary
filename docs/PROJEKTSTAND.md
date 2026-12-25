@@ -1,6 +1,6 @@
 # EduKSX-Glossary – Projektstand
 
-> Stand 2026-12-24: 0.24.0-beta.13 auf dev und test, 0.23.0 auf prod. Auf eduksx/core ^0.12.0-beta.12 und `@eduksx/ui`
+> Stand 2026-12-25: 0.24.0-beta.14 veröffentlicht, 0.23.0 auf prod. Auf eduksx/core ^0.12.0 und `@eduksx/ui`
 > ^0.13.0. Rollenmodell aus Core und Rollen aus Ident sind ab Werk aus und auf test eingeschaltet. In Arbeit:
 > #836, #188 und #852 (Pull Requests offen). Die eigenen Bausteine der Oberfläche löst #866 ab.
 >
