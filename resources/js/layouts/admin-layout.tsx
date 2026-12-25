@@ -11,11 +11,7 @@ import NewsQuestion from '@/components/news-question';
 import SiteHeader from '@/components/site-header';
 import { entwicklermodusUmschalten } from '@/components/site-search';
 import { Alert } from '@eduksx/ui';
-import {
-    pageWidthClass,
-    useViewWidth,
-    widthClass,
-} from '@/hooks/use-view-width';
+import { pageWidthClass, useViewWidth } from '@/hooks/use-view-width';
 import { can } from '@/lib/access';
 import { ADMIN_NAV as NAV } from '@/lib/admin-nav';
 import { cn } from '@/lib/utils';
@@ -33,10 +29,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 {/* Zeile 2 (#90): alle Menüpunkte; auf dem Handy im Flyout-Menü (#259) */}
                 <nav
                     aria-label="Administration"
-                    className={cn(
-                        'mx-auto hidden flex-wrap items-center gap-1 px-4 pb-2 text-sm desk:flex',
-                        widthClass(view, 'max-w-6xl'),
-                    )}
+                    className="-mx-3 hidden flex-wrap items-center gap-1 text-sm desk:flex"
                 >
                     {NAV.filter(
                         (item) => item.recht === null || can(auth, item.recht),
