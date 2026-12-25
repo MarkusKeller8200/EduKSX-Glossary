@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useRef } from 'react';
 import type { FormEvent } from 'react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { useScrollFocus } from '@/hooks/use-scroll-focus';
 
@@ -29,21 +29,19 @@ export default function Privacy({
         <>
             <Head title="Datenschutz" />
             {entwurf ? (
-                <Alert className="mb-6" role="note">
-                    <AlertTitle>Entwurf</AlertTitle>
-                    <AlertDescription>
-                        Diese Datenschutzerklärung ist noch nicht rechtlich
-                        geprüft und gilt als Entwurf (Version {version}).
-                    </AlertDescription>
+                <Alert className="mb-6" title="Entwurf">
+                    Diese Datenschutzerklärung ist noch nicht rechtlich geprüft
+                    und gilt als Entwurf (Version {version}).
                 </Alert>
             ) : null}
             {kenntnisnahme ? (
-                <Alert className="mb-6" role="status">
-                    <AlertTitle>Bitte zur Kenntnis nehmen</AlertTitle>
-                    <AlertDescription>
-                        Die Datenschutzerklärung hat eine neue Version (
-                        {version}). Bitte lesen und unten bestätigen.
-                    </AlertDescription>
+                <Alert
+                    className="mb-6"
+                    announce
+                    title="Bitte zur Kenntnis nehmen"
+                >
+                    Die Datenschutzerklärung hat eine neue Version ({version}).
+                    Bitte lesen und unten bestätigen.
                 </Alert>
             ) : null}
             <article

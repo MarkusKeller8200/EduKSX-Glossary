@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { proposalStatusClass } from '@/lib/proposals';
 import DataGrid from '@/components/data-grid';
@@ -134,14 +134,13 @@ export default function Proposals({
                                 width: 130,
                                 sortValue: (v) => v.status_label,
                                 cell: (v) => (
-                                    <Badge
-                                        variant="outline"
+                                    <ColorBadge
                                         className={proposalStatusClass(
                                             v.status,
                                         )}
                                     >
                                         {v.status_label}
-                                    </Badge>
+                                    </ColorBadge>
                                 ),
                             },
                             {

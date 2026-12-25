@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 
 export type CoreRights = {
     /** Seite «Rechte», die das eigene Konto öffnen kann; null ohne eine solche */
@@ -21,36 +21,36 @@ export default function CoreRightsNotice({
     }
 
     return (
-        <Alert className="mt-4" role="status">
-            <AlertTitle>Diese Rollen sind nur noch Anzeige</AlertTitle>
-            <AlertDescription>
-                <p>
-                    {rechte.pfad ? (
-                        <>
-                            Rechte ausser den Grundrechten vergeben und
-                            bestätigen Sie auf der Seite{' '}
-                            {/* Seite aus dem Core, kein Teil der Inertia-Oberfläche */}
-                            <a
-                                href={rechte.pfad}
-                                className="text-link underline underline-offset-4"
-                            >
-                                «Rechte»
-                            </a>
-                            .
-                        </>
-                    ) : (
-                        'Rechte ausser den Grundrechten vergibt der Plattformbetrieb.'
-                    )}
+        <Alert
+            className="mt-4"
+            announce
+            title="Diese Rollen sind nur noch Anzeige"
+        >
+            <p>
+                {rechte.pfad ? (
+                    <>
+                        Rechte ausser den Grundrechten vergeben und bestätigen
+                        Sie auf der Seite{' '}
+                        {/* Seite aus dem Core, kein Teil der Inertia-Oberfläche */}
+                        <a
+                            href={rechte.pfad}
+                            className="text-link underline underline-offset-4"
+                        >
+                            «Rechte»
+                        </a>
+                        .
+                    </>
+                ) : (
+                    'Rechte ausser den Grundrechten vergibt der Plattformbetrieb.'
+                )}
+            </p>
+            {rechte.ident ? (
+                <p className="mt-1">
+                    Für Personen, die sich mit EduKSX-Ident anmelden, werden sie
+                    dort vergeben. Das Glossary kennt diese Rollen nur, solange
+                    die Person angemeldet ist, und zeigt sie hier nicht.
                 </p>
-                {rechte.ident ? (
-                    <p>
-                        Für Personen, die sich mit EduKSX-Ident anmelden, werden
-                        sie dort vergeben. Das Glossary kennt diese Rollen nur,
-                        solange die Person angemeldet ist, und zeigt sie hier
-                        nicht.
-                    </p>
-                ) : null}
-            </AlertDescription>
+            ) : null}
         </Alert>
     );
 }

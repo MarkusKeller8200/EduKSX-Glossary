@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import ManualPanel from '@/components/manual-panel';
 import type { Anleitung } from '@/components/manual-panel';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import { palette } from '@/lib/colors';
 import { cn } from '@/lib/utils';
 
@@ -259,8 +259,7 @@ export default function Help({
                                                         {f.pflicht}
                                                     </td>
                                                     <td className="px-3 py-2">
-                                                        <Badge
-                                                            variant="outline"
+                                                        <ColorBadge
                                                             className={cn(
                                                                 'whitespace-normal',
                                                                 sichtbarClass(
@@ -269,7 +268,7 @@ export default function Help({
                                                             )}
                                                         >
                                                             {f.sichtbar}
-                                                        </Badge>
+                                                        </ColorBadge>
                                                     </td>
                                                     <td className="px-3 py-2">
                                                         {f.excel ?? '–'}

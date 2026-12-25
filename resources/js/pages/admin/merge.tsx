@@ -1,8 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Alert } from '@eduksx/ui';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { stateClasses } from '@/lib/colors';
 import { confirmAction } from '@/components/confirm-dialog';
@@ -111,10 +111,8 @@ export default function Merge({
             </p>
 
             {errors.form || errors.ziel || errors.ids ? (
-                <Alert variant="destructive" className="mt-6">
-                    <AlertDescription>
-                        {errors.form ?? errors.ziel ?? errors.ids}
-                    </AlertDescription>
+                <Alert variant="destructive" className="mt-6" announce>
+                    {errors.form ?? errors.ziel ?? errors.ids}
                 </Alert>
             ) : null}
 
@@ -137,8 +135,7 @@ export default function Merge({
                                     >
                                         <span translate="no">{b.titel}</span>
                                         <span className="mt-1 block">
-                                            <Badge
-                                                variant="outline"
+                                            <ColorBadge
                                                 className={
                                                     b.veroeffentlicht
                                                         ? stateClasses.published
@@ -148,7 +145,7 @@ export default function Merge({
                                                 {b.veroeffentlicht
                                                     ? 'veröffentlicht'
                                                     : 'Entwurf'}
-                                            </Badge>
+                                            </ColorBadge>
                                         </span>
                                     </th>
                                 ))}

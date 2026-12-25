@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@eduksx/ui';
 import { ListBadges } from '@/components/tags';
 import { confirmAction } from '@/components/confirm-dialog';
 
@@ -99,35 +99,40 @@ export default function Duplicates({
             <div className="mt-6 grid gap-4">
                 {gruppen.map((g) => (
                     <Card key={g.signatur}>
-                        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-                            <CardTitle className="text-base">
-                                <span className="font-normal text-muted-foreground">
-                                    {ART[g.art]}:
-                                </span>{' '}
-                                <span translate="no">{g.wert}</span>
-                            </CardTitle>
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={sending}
-                                    onClick={() =>
-                                        post('/admin/doppelte/belassen', {
-                                            signatur: g.signatur,
-                                        })
-                                    }
-                                >
-                                    Mehrdeutig belassen
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    disabled={sending}
-                                    onClick={() => zusammenfuehren(g)}
-                                >
-                                    Zusammenführen …
-                                </Button>
-                            </div>
-                        </CardHeader>
+                        <CardHeader
+                            className="flex-wrap [&>:last-child]:shrink"
+                            title={
+                                <>
+                                    <span className="font-normal text-muted-foreground">
+                                        {ART[g.art]}:
+                                    </span>{' '}
+                                    <span translate="no">{g.wert}</span>
+                                </>
+                            }
+                            action={
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={sending}
+                                        onClick={() =>
+                                            post('/admin/doppelte/belassen', {
+                                                signatur: g.signatur,
+                                            })
+                                        }
+                                    >
+                                        Mehrdeutig belassen
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        disabled={sending}
+                                        onClick={() => zusammenfuehren(g)}
+                                    >
+                                        Zusammenführen …
+                                    </Button>
+                                </div>
+                            }
+                        />
                         <CardContent>
                             <ul className="divide-y divide-border text-sm">
                                 {g.begriffe.map((b) => (

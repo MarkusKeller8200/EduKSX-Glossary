@@ -2,7 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useRef } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -90,8 +90,8 @@ export default function Register({
                     Absenden erhalten Sie einen Bestätigungslink per E-Mail.
                 </p>
                 {errors.form ? (
-                    <Alert variant="destructive" className="mt-4">
-                        <AlertDescription>{errors.form}</AlertDescription>
+                    <Alert variant="destructive" className="mt-4" announce>
+                        {errors.form}
                     </Alert>
                 ) : null}
                 <form onSubmit={submit} className="mt-6 space-y-4" noValidate>

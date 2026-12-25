@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 
 export type MailUebersicht = {

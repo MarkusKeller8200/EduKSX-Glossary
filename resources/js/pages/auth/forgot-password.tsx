@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,8 +27,8 @@ export default function ForgotPassword() {
                     (60 Minuten gültig).
                 </p>
                 {flash.status ? (
-                    <Alert className="mt-4" role="status">
-                        <AlertDescription>{flash.status}</AlertDescription>
+                    <Alert className="mt-4" announce>
+                        {flash.status}
                     </Alert>
                 ) : null}
                 <form onSubmit={submit} className="mt-6 space-y-4" noValidate>

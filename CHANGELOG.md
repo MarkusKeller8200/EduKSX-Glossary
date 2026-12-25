@@ -38,6 +38,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Aussehen nach EduKSX-UI 0.15.0 (#884):** Knöpfe und Auswahl sind hell im CI-Orange, dünne Markierungen bleiben dunkler. Die Fusszeile ist
   neu dieselbe wie in allen EduKSX-Modulen: Signatur rechts, Linktexte ohne Trennung, «Mit KI recherchieren» heisst dort
   «KI-Hinweise», Links nach aussen öffnen einen neuen Tab.
+- **Hinweise, Labels und Karten aus `@eduksx/ui` (#866):** Hinweise haben jetzt ein Symbol und eine Farbe nach ihrer Art
+  (Hinweis blau, Warnung orange, Fehler rot), und Bildschirmleser nennen die Art zuerst. Neue Token und
+  Wiederherstellungscodes erscheinen als Warnung, weil sie nur einmal zu sehen sind. Das Label «gesperrt» ist hellrot statt
+  kräftig rot, und die Karten der Administration sind etwas kompakter und haben echte Überschriften.
 
 ## [0.24.0] – 2026-12-25
 

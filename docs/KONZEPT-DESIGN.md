@@ -20,13 +20,15 @@ Farben und Marke das CI, für Bedienung und Barrierefreiheit `@eduksx/ui`; Barri
 
 ## GUI-Bausteine aus `@eduksx/ui`
 
-| Teil                                                                                                          | Herkunft heute                                                                    | Status         |
-| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------- |
-| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.15.0                                                               | 🟢 Erledigt    |
-| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.15.0                                                               | 🟢 Erledigt    |
-| Fusszeile (`AppFooter`, EduKSX-UI #277), Entwicklermodus (`DeveloperMode`, #884)                              | `@eduksx/ui` 0.15.0                                                               | Im Test        |
-| Kopfzeile, Tabellen                                                                                           | eigene Bausteine, bleiben (Entscheid 24.12.2026); Vorschläge EduKSX-UI #275, #274 | Eigene bleiben |
-| Hinweise, Labels, Karten                                                                                      | eigene Bausteine, meist aus Intranet                                              | Offen (#866)   |
+| Teil                                                                                                          | Herkunft heute                                                                                                 | Status         |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
+| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.15.0                                                                                            | 🟢 Erledigt    |
+| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.15.0                                                                                            | 🟢 Erledigt    |
+| Fusszeile (`AppFooter`, EduKSX-UI #277), Entwicklermodus (`DeveloperMode`, #884)                              | `@eduksx/ui` 0.15.0                                                                                            | Im Test        |
+| Kopfzeile, Tabellen                                                                                           | eigene Bausteine, bleiben (Entscheid 24.12.2026); Vorschläge EduKSX-UI #275, #274                              | Eigene bleiben |
+| Hinweise, Karten, Labels ohne eigene Farbe                                                                    | `@eduksx/ui` 0.15.0                                                                                            | Im Test        |
+| Labels in Palettenfarbe (`ColorBadge`)                                                                        | eigener Baustein in der Form von `@eduksx/ui`: `ValueBadge` kennt weder CI- noch Statusfarben und kein `title` | Eigene bleiben |
+| Tooltip der Symbol-Knöpfe, Seite `/sitemap`                                                                   | eigene Bausteine; `Tooltip` und `Sitemap` sind seit 0.14.0 im Paket                                            | Offen (#866)   |
 
 Neue Oberflächen nehmen den Baustein aus `@eduksx/ui`, wenn es ihn dort gibt.
 
@@ -149,5 +151,5 @@ Ansicht, Farbschema, Person mit Rolle bzw. «Gast», Anmelden/Abmelden.
 
 ## Offen
 
-- Eigene Bausteine durch `@eduksx/ui` ersetzen (#866).
+- Tooltip und Sitemap auf `@eduksx/ui` umstellen (#866).
 - Signet/Favicon (CI: separat zu entwickeln und freizugeben).

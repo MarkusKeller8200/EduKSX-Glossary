@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Alert, Badge } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import DataGrid from '@/components/data-grid';
@@ -316,7 +315,7 @@ export default function ImportPreview({
                 sortValue: (p: Zeile) => p.art,
                 cell: (p: Zeile) => (
                     <Badge
-                        className="max-w-full whitespace-normal"
+                        className="max-w-full whitespace-normal!"
                         variant={
                             p.art === 'fehler'
                                 ? 'destructive'
@@ -640,44 +639,36 @@ export default function ImportPreview({
 
             {ignorierteSpalten.length > 0 ? (
                 <Alert className="mt-6">
-                    <AlertDescription>
-                        Vollexport des Intranets – diese Spalten werden nicht
-                        übernommen: {ignorierteSpalten.join(', ')}
-                    </AlertDescription>
+                    Vollexport des Intranets – diese Spalten werden nicht
+                    übernommen: {ignorierteSpalten.join(', ')}
                 </Alert>
             ) : null}
             {doppelte.uebernommen.length > 0 ||
             doppelte.abweichend.length > 0 ? (
                 <Alert className="mt-6">
-                    <AlertDescription>
-                        {doppelte.uebernommen.length > 0
-                            ? `«Doppelte geprüft» wird als «mehrdeutig belassen» übernommen: ${doppelte.uebernommen.join(', ')}. `
-                            : null}
-                        {doppelte.abweichend.length > 0
-                            ? `Nicht übernommen, weil die Gruppe im Glossary andere Begriffe enthält: ${doppelte.abweichend.join(', ')} (unter «Doppelte» prüfen).`
-                            : null}
-                    </AlertDescription>
+                    {doppelte.uebernommen.length > 0
+                        ? `«Doppelte geprüft» wird als «mehrdeutig belassen» übernommen: ${doppelte.uebernommen.join(', ')}. `
+                        : null}
+                    {doppelte.abweichend.length > 0
+                        ? `Nicht übernommen, weil die Gruppe im Glossary andere Begriffe enthält: ${doppelte.abweichend.join(', ')} (unter «Doppelte» prüfen).`
+                        : null}
                 </Alert>
             ) : null}
             {fehlendeSpalten.length > 0 ? (
                 <Alert className="mt-6">
-                    <AlertDescription>
-                        Diese Spalten fehlen in der Datei und bleiben
-                        unverändert: {fehlendeSpalten.join(', ')}
-                    </AlertDescription>
+                    Diese Spalten fehlen in der Datei und bleiben unverändert:{' '}
+                    {fehlendeSpalten.join(', ')}
                 </Alert>
             ) : null}
             {neueListen.length > 0 ? (
                 <Alert className="mt-6">
-                    <AlertDescription>
-                        Wird neu angelegt –{' '}
-                        {listen.Kategorien.length > 0
-                            ? `Kategorien: ${listen.Kategorien.join(', ')}. `
-                            : ''}
-                        {listen.Herkunft.length > 0
-                            ? `Herkunft: ${listen.Herkunft.join(', ')}.`
-                            : ''}
-                    </AlertDescription>
+                    Wird neu angelegt –{' '}
+                    {listen.Kategorien.length > 0
+                        ? `Kategorien: ${listen.Kategorien.join(', ')}. `
+                        : ''}
+                    {listen.Herkunft.length > 0
+                        ? `Herkunft: ${listen.Herkunft.join(', ')}.`
+                        : ''}
                 </Alert>
             ) : null}
 

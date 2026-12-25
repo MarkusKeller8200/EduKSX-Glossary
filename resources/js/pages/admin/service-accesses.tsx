@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import DataGrid from '@/components/data-grid';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@eduksx/ui';
 
 type Zeile = {
     dienst: string | null;

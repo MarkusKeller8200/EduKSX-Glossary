@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import DataGrid from '@/components/data-grid';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@eduksx/ui';
 import { Input } from '@/components/ui/input';
 import UserAdminTabs from '@/components/user-admin-tabs';
 
