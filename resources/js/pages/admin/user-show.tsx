@@ -61,10 +61,38 @@ type Benutzer = {
 /** Verknüpfung mit EduKSX-Ident; die Kennung dort erscheint nie */
 type IdentStand = {
     verknuepft: boolean;
-    sperre: { freigegeben_bis: string | null } | null;
+    /** Organisation der eigenen Sitzung über Ident; nur für sie lässt sich ein anderes Konto freigeben (VK4 e) */
+    organisation: string | null;
+    sperre: {
+        freigegeben_bis: string | null;
+        /** Freigabe gilt für ein anderes Konto (irrtümlich verknüpft) */
+        anderes_konto: boolean;
+        /** Entscheid liegt vor, wirkt mit der nächsten Anmeldung der Person */
+        entschieden: boolean;
+    } | null;
     moeglich: boolean;
     /** Sitzung über EduKSX-Ident: Bestätigung dort statt mit eigenem Code */
     bei_ident: boolean;
+    /** Eigene Bestätigung ist noch frisch genug für den nächsten Schritt */
+    bestaetigt: boolean;
+    /** Ergebnis der eben geprüften Anfrage */
+    anfrage: IdentAnfrage | null;
+    /** Darf die angemeldete Person über eine Anfrage entscheiden? Null, solange das nicht feststeht */
+    entscheid: 'moeglich' | 'beteiligt' | 'unbekannt' | null;
+};
+
+type IdentAnfrage = {
+    bisherige: boolean;
+    passwort: boolean;
+    microsoft: boolean;
+    /** Anmeldung möglich: weder gesperrt noch ruhend */
+    nutzbar: boolean;
+    /** Ein neues Konto darf dieses ersetzen */
+    ersetzbar: boolean;
+    gueltig_bis: string;
+    /** Die eigene Sitzung gilt für die Organisation des anderen Kontos (VK4 e) */
+    zustimmbar: boolean;
+    ziel: { id: string; name: string; email: string } | null;
 };
 
 type Rolle = {
@@ -369,7 +397,8 @@ export default function UserShow({
 
 /** Verknüpfung mit EduKSX-Ident lösen oder eine neue freigeben, bestätigt mit dem eigenen zweiten Faktor. */
 function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
-    const form = useForm({ code: '' });
+    const form = useForm({ code: '', ziel_email: '' });
+    const [anderes, setAnderes] = useState(false);
     const frei = ident.sperre?.freigegeben_bis ?? null;
     const senden = async (e: FormEvent) => {
         e.preventDefault();
@@ -377,12 +406,21 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
             await confirmAction(
                 ident.verknuepft
                     ? 'Verknüpfung mit EduKSX-Ident lösen? Sitzungen darüber enden sofort. Eine neue Verknüpfung braucht danach Ihre Freigabe.'
-                    : 'Neue Verknüpfung mit EduKSX-Ident für 7 Tage freigeben? Nur nach überprüfter Identität der Person.',
+                    : anderes
+                      ? 'Verknüpfung für das andere Konto freigeben? Nur wenn die gelöste Verknüpfung irrtümlich bei diesem Konto war. Eine zweite Person muss zustimmen.'
+                      : 'Neue Verknüpfung mit EduKSX-Ident für 7 Tage freigeben? Nur nach überprüfter Identität der Person.',
             )
         ) {
             form.post(
                 `/admin/benutzer/${id}/ident/${ident.verknuepft ? 'loesen' : 'freigeben'}`,
-                { preserveScroll: true, onFinish: () => form.reset() },
+                {
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        form.reset();
+                        setAnderes(false);
+                    },
+                    onFinish: () => form.setData('code', ''),
+                },
             );
         }
     };
@@ -393,11 +431,70 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
                 {ident.verknuepft
                     ? 'Das Konto ist mit EduKSX-Ident verknüpft. Lösen, wenn die Person es nicht selbst kann oder die falsche Person verknüpft ist. Sie erhält eine Mail.'
-                    : frei
-                      ? `Eine neue Verknüpfung ist freigegeben bis ${datum(frei)}.`
-                      : 'Die Verknüpfung wurde gelöst. Eine neue ist erst nach der Freigabe möglich. Die Person erhält eine Mail.'}
+                    : ident.sperre?.entschieden
+                      ? 'Über die Anfrage ist entschieden. Der Entscheid wirkt, sobald sich die Person mit EduKSX-Ident anmeldet. Eine neue Freigabe hebt ihn auf.'
+                      : frei
+                        ? `Eine neue Verknüpfung ist freigegeben bis ${datum(frei)}${ident.sperre?.anderes_konto ? ', aber nur für ein anderes Konto' : ''}.`
+                        : 'Die Verknüpfung wurde gelöst. Eine neue ist erst nach der Freigabe möglich. Die Person erhält eine Mail.'}
             </p>
             <form onSubmit={senden} className="mt-3 grid max-w-sm gap-3">
+                {ident.verknuepft || ident.organisation ? null : (
+                    <p className="text-sm text-muted-foreground">
+                        War die Verknüpfung irrtümlich bei diesem Konto? Für ein
+                        anderes freigeben kann nur, wer über EduKSX-Ident für
+                        dessen Organisation angemeldet ist.
+                    </p>
+                )}
+                {ident.verknuepft || !ident.organisation ? null : (
+                    <div className="grid gap-2">
+                        <label className="flex items-start gap-2 text-sm">
+                            <Checkbox
+                                checked={anderes}
+                                onCheckedChange={(v) => {
+                                    setAnderes(v === true);
+                                    form.setData('ziel_email', '');
+                                }}
+                            />
+                            Die Verknüpfung gehörte zu einem anderen Konto der
+                            Organisation «{ident.organisation}»
+                        </label>
+                        {anderes ? (
+                            <>
+                                <Label htmlFor="ident_ziel">
+                                    E-Mail-Adresse des richtigen Kontos
+                                </Label>
+                                <Input
+                                    id="ident_ziel"
+                                    type="email"
+                                    maxLength={190}
+                                    autoComplete="off"
+                                    value={form.data.ziel_email}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'ziel_email',
+                                            e.target.value,
+                                        )
+                                    }
+                                    required
+                                    aria-invalid={
+                                        form.errors.ziel_email
+                                            ? true
+                                            : undefined
+                                    }
+                                    aria-describedby={
+                                        form.errors.ziel_email
+                                            ? 'ident_ziel_fehler'
+                                            : undefined
+                                    }
+                                />
+                                <InputError
+                                    id="ident_ziel_fehler"
+                                    message={form.errors.ziel_email}
+                                />
+                            </>
+                        ) : null}
+                    </div>
+                )}
                 {ident.bei_ident ? (
                     <div className="grid gap-2">
                         <p className="text-sm">
@@ -441,11 +538,324 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
                     >
                         {ident.verknuepft
                             ? 'Verknüpfung lösen'
-                            : 'Neue Verknüpfung freigeben'}
+                            : anderes
+                              ? 'Für das andere Konto freigeben'
+                              : 'Neue Verknüpfung freigeben'}
                     </Button>
                 </div>
             </form>
+            {frei &&
+            (ident.entscheid === null || ident.entscheid === 'moeglich') ? (
+                <IdentAnfrageForm id={id} ident={ident} />
+            ) : frei ? (
+                <p
+                    role="status"
+                    className="mt-6 max-w-2xl text-sm text-muted-foreground"
+                >
+                    {ident.entscheid === 'beteiligt'
+                        ? 'Über einen Code der Person entscheidet eine andere Person der Benutzerverwaltung: Sie waren am Lösen oder an der Freigabe beteiligt.'
+                        : 'Über einen Code der Person kann hier niemand entscheiden: Es ist nicht festgehalten, wer am Lösen beteiligt war. Die Person setzt über «Passwort vergessen» ein Passwort und bestätigt das Konto selbst.'}
+                </p>
+            ) : null}
         </>
+    );
+}
+
+type Entscheid = 'bestaetigen' | 'neu' | 'zustimmen';
+
+/** Was die zweite Person vor ihrem Entscheid ausserhalb des Glossary geprüft haben muss */
+const GEPRUEFT: Record<Entscheid, string> = {
+    bestaetigen:
+        'Ich habe die Identität der Person geprüft. Dieses Konto gehört ihr, und sie kann sich nicht mehr selbst anmelden.',
+    neu: 'Ich habe die Identität der Person geprüft. Dieses Konto gehört ihr und niemand anderem. Es darf gesperrt und gelöscht werden.',
+    zustimmen:
+        'Ich habe die Identität der Person geprüft. Das andere Konto gehört ihr.',
+};
+
+const KNOPF: Record<Entscheid, string> = {
+    bestaetigen: 'Konto bestätigen',
+    neu: 'Neues Konto erlauben',
+    zustimmen: 'Dem anderen Konto zustimmen',
+};
+
+/** Code einer Person, die ihr Konto nicht selbst bestätigen kann (#836): prüfen, dann entscheiden. */
+function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
+    const gefunden = ident.anfrage;
+    const form = useForm({
+        anfrage: '',
+        code: '',
+        ziel: '',
+        geprueft: false,
+        andere: false,
+    });
+    const [wahl, setWahl] = useState<Entscheid | null>(null);
+    const moeglich: Entscheid[] = !gefunden
+        ? []
+        : gefunden.ziel
+          ? gefunden.zustimmbar
+              ? ['zustimmen']
+              : []
+          : [
+                ...(gefunden.passwort || gefunden.microsoft || !gefunden.nutzbar
+                    ? []
+                    : (['bestaetigen'] as const)),
+                ...(gefunden.bisherige && gefunden.ersetzbar
+                    ? (['neu'] as const)
+                    : []),
+            ];
+    const gewaehlt = moeglich.length === 1 ? moeglich[0] : wahl;
+    const mitCode = !ident.bei_ident && !ident.bestaetigt;
+    // Wahl und Angaben gelten nur für den eben geprüften Code
+    const neuBeginnen = (anfrage: string) => {
+        setWahl(null);
+        form.setData((d) => ({
+            ...d,
+            anfrage,
+            geprueft: false,
+            andere: false,
+        }));
+    };
+    const senden = (e: FormEvent) => {
+        e.preventDefault();
+        form.transform((d) => ({ ...d, ziel: gefunden?.ziel?.id ?? '' }));
+        form.post(
+            `/admin/benutzer/${id}/ident-anfrage/${gefunden ? gewaehlt : 'pruefen'}`,
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => {
+                    if (!gefunden) {
+                        neuBeginnen(form.data.anfrage);
+                    }
+                },
+                onSuccess: () => {
+                    if (gefunden) {
+                        neuBeginnen('');
+                    }
+                },
+                onError: () => neuBeginnen(form.data.anfrage),
+                onFinish: () => form.setData('code', ''),
+            },
+        );
+    };
+
+    return (
+        <section aria-labelledby="ident_anfrage_titel">
+            <h3
+                id="ident_anfrage_titel"
+                className="mt-6 text-base font-semibold"
+            >
+                Code der Person prüfen
+            </h3>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                Kann die Person das Konto nicht selbst bestätigen, fordert sie
+                bei der Anmeldung mit EduKSX-Ident einen Code an und nennt ihn
+                Ihnen. Entscheiden muss eine andere Person als jene, die gelöst
+                oder freigegeben hat.
+            </p>
+            <form onSubmit={senden} className="mt-3 grid max-w-xl gap-3">
+                <div className="grid max-w-sm gap-2">
+                    <Label htmlFor="ident_anfrage">Code der Person</Label>
+                    <Input
+                        id="ident_anfrage"
+                        autoComplete="off"
+                        maxLength={20}
+                        value={form.data.anfrage}
+                        onChange={(e) => neuBeginnen(e.target.value)}
+                        readOnly={gefunden !== null}
+                        required
+                        aria-invalid={form.errors.anfrage ? true : undefined}
+                        aria-describedby={
+                            form.errors.anfrage
+                                ? 'ident_anfrage_fehler'
+                                : undefined
+                        }
+                    />
+                    <InputError
+                        id="ident_anfrage_fehler"
+                        message={form.errors.anfrage}
+                    />
+                </div>
+                <div role="status" className="text-sm">
+                    {gefunden ? (
+                        <p>
+                            {gefunden.bisherige
+                                ? 'Der Code stammt von derselben Anmeldung bei EduKSX-Ident, die von diesem Konto gelöst wurde.'
+                                : 'Achtung: Der Code stammt von einer anderen Anmeldung bei EduKSX-Ident als der gelösten. Prüfen Sie die Identität der Person besonders sorgfältig.'}{' '}
+                            Er gilt bis {datum(gefunden.gueltig_bis)}.
+                        </p>
+                    ) : null}
+                </div>
+                {gefunden ? (
+                    <div className="grid gap-3">
+                        {gefunden.nutzbar ? null : (
+                            <p className="text-sm">
+                                Dieses Konto ist gesperrt oder ruht. Bestätigen
+                                lässt es sich erst, wenn es sich wieder anmelden
+                                kann.
+                            </p>
+                        )}
+                        {gefunden.bisherige &&
+                        !gefunden.ersetzbar &&
+                        !gefunden.ziel ? (
+                            <p className="text-sm">
+                                Ein neues Konto ist hier nicht möglich, etwa
+                                weil dieses gesperrt ist, seit dem Lösen benutzt
+                                wurde, für die Verwaltung unentbehrlich ist oder
+                                der Mailversand fehlt.
+                            </p>
+                        ) : null}
+                        {gefunden.ziel ? (
+                            <p className="text-sm">
+                                Freigegeben ist das andere Konto:{' '}
+                                <strong>{gefunden.ziel.name}</strong> (
+                                {gefunden.ziel.email}).
+                                {gefunden.zustimmbar
+                                    ? null
+                                    : ' Zustimmen kann nur, wer über EduKSX-Ident für dessen Organisation angemeldet ist; das Konto muss dort weiterhin Mitglied sein.'}
+                            </p>
+                        ) : null}
+                        {gefunden.passwort && !gefunden.ziel ? (
+                            <p className="text-sm">
+                                Dieses Konto hat ein eigenes Passwort. Die
+                                Person kann es selbst bestätigen und das
+                                Passwort über «Passwort vergessen» neu setzen.
+                            </p>
+                        ) : null}
+                        {gefunden.microsoft && !gefunden.ziel ? (
+                            <p className="text-sm">
+                                Dieses Konto ist mit Microsoft verknüpft. Die
+                                Person setzt über «Passwort vergessen» ein
+                                eigenes Passwort und bestätigt das Konto damit
+                                selbst; die Anmeldung mit Microsoft allein
+                                genügt nicht.
+                                {gefunden.bisherige && gefunden.ersetzbar
+                                    ? ' Kann sie das nicht, bleibt nur ein neues Konto.'
+                                    : null}
+                            </p>
+                        ) : null}
+                        {moeglich.length > 1 ? (
+                            <fieldset className="grid gap-2 text-sm">
+                                <legend className="mb-1 font-medium">
+                                    Entscheid
+                                </legend>
+                                {moeglich.map((m) => (
+                                    <label
+                                        key={m}
+                                        className="flex items-start gap-2"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="ident_entscheid"
+                                            className="mt-1"
+                                            checked={wahl === m}
+                                            onChange={() => {
+                                                setWahl(m);
+                                                form.setData('geprueft', false);
+                                            }}
+                                        />
+                                        {KNOPF[m]}
+                                    </label>
+                                ))}
+                            </fieldset>
+                        ) : null}
+                        {gewaehlt === 'neu' ? (
+                            <p className="text-sm">
+                                Mit der nächsten Anmeldung der Person entsteht
+                                ein neues Konto. Dieses hier wird gesperrt,
+                                verliert seine E-Mail-Adresse, lässt sich nicht
+                                wiederherstellen und wird nach der Löschfrist
+                                gelöscht. Rollen und Beiträge gehen nicht über.
+                            </p>
+                        ) : null}
+                        {gewaehlt ? (
+                            <label className="flex items-start gap-2 text-sm">
+                                <Checkbox
+                                    checked={form.data.geprueft}
+                                    onCheckedChange={(v) =>
+                                        form.setData('geprueft', v === true)
+                                    }
+                                    required
+                                />
+                                {GEPRUEFT[gewaehlt]}
+                            </label>
+                        ) : null}
+                        {gewaehlt === 'bestaetigen' && !gefunden.bisherige ? (
+                            <label className="flex items-start gap-2 text-sm">
+                                <Checkbox
+                                    checked={form.data.andere}
+                                    onCheckedChange={(v) =>
+                                        form.setData('andere', v === true)
+                                    }
+                                    required
+                                />
+                                Ich weiss, dass der Code von einer anderen
+                                Anmeldung stammt, und habe den Grund geklärt.
+                            </label>
+                        ) : null}
+                        <InputError
+                            message={form.errors.geprueft ?? form.errors.ziel}
+                        />
+                    </div>
+                ) : null}
+                {mitCode ? (
+                    <div className="grid max-w-sm gap-2">
+                        <Label htmlFor="ident_anfrage_faktor">
+                            Code Ihres eigenen zweiten Faktors
+                        </Label>
+                        <Input
+                            id="ident_anfrage_faktor"
+                            autoComplete="one-time-code"
+                            value={form.data.code}
+                            onChange={(e) =>
+                                form.setData('code', e.target.value)
+                            }
+                            required
+                            aria-invalid={form.errors.code ? true : undefined}
+                            aria-describedby={
+                                form.errors.code
+                                    ? 'ident_anfrage_faktor_fehler'
+                                    : undefined
+                            }
+                        />
+                        <InputError
+                            id="ident_anfrage_faktor_fehler"
+                            message={form.errors.code}
+                        />
+                    </div>
+                ) : null}
+                <div>
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={
+                            form.processing || (gefunden !== null && !gewaehlt)
+                        }
+                    >
+                        {gefunden
+                            ? gewaehlt
+                                ? KNOPF[gewaehlt]
+                                : 'Entscheiden'
+                            : 'Code prüfen'}
+                    </Button>
+                    {gefunden ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="ml-2"
+                            onClick={() =>
+                                router.reload({
+                                    only: ['ident_verknuepfung'],
+                                    onSuccess: () => neuBeginnen(''),
+                                })
+                            }
+                        >
+                            Anderen Code prüfen
+                        </Button>
+                    ) : null}
+                </div>
+            </form>
+        </section>
     );
 }
 

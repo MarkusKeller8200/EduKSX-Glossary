@@ -45,7 +45,7 @@ final class DataModel
         'identity_links' => 'Verknüpfungen mit EduKSX-Ident (Core): Aussteller, Kennung, Konto, Zeitpunkt',
         'identity_link_blocks' => 'Verknüpfungen mit EduKSX-Ident, die eine Freigabe oder Klärung brauchen (Core): Konto, Aussteller, Zeitpunkte',
         'identity_link_block_identities' => 'Gelöste Verknüpfungen (Core): Prüfwert der Kennung, damit bis zur Freigabe kein neues Konto entsteht, höchstens 12 Monate',
-        'identity_link_requests' => 'Anfragen an die Benutzerverwaltung nach dem Lösen (Core): Prüfwerte von Kennung und Code, höchstens 7 Tage; noch ausgeschaltet',
+        'identity_link_requests' => 'Anfragen an die Benutzerverwaltung nach dem Lösen (Core): Prüfwerte von Kennung und Code, höchstens 7 Tage',
         'federation_logout_marks' => 'Abmeldungen, die EduKSX-Ident gemeldet hat (Core): Prüfwert und Zeitpunkt, höchstens 24 Stunden',
         'ident_reconciliation_marks' => 'Abgleich mit EduKSX-Ident (Core): Konten, die dort fehlen, bis zur Klärung gesperrt',
         'ident_reconciliation_runs' => 'Abgleich mit EduKSX-Ident (Core): Läufe mit Zahlen, ohne Personenbezug, 1 Jahr',

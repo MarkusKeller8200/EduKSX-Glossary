@@ -1444,6 +1444,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         },
         "x-eduksx-ability": "glossary:terms.read",
@@ -1514,6 +1517,12 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         },
         "x-eduksx-ability": "glossary:terms.read",
@@ -3146,13 +3155,40 @@
             }
           }
         }
+      },
+      "ServiceUnavailable": {
+        "description": "Das Token eines Dienstes aus EduKSX-Ident lässt sich im Moment nicht prüfen; später erneut versuchen (Retry-After)",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            },
+            "example": 60
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "https://docs.eduksx.ch/problems/service_unavailable",
+              "title": "Dienst nicht verfügbar.",
+              "status": 503,
+              "detail": "Das Token lässt sich im Moment nicht prüfen.",
+              "code": "service_unavailable",
+              "instance": "/api/v1/org/terms",
+              "request_id": "01JCX7Q3M5V8YB2D4N6P9R1T3W"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
       "serviceToken": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Token eines Servicekontos («glossary_sa_…»; ältere «gls_…» gelten bis zum Ablauf), in der Administration unter «Servicekonten» erstellt; befristet, widerrufbar. Scopes: `glossary:proposals.write`, `glossary:proposals.read`, `glossary:terms.read` (Konten einer Organisation sehen deren Darstellung). Der frühere Name `glossary:proposals.create` gilt bis 1.0 weiter."
+        "description": "Token eines Servicekontos («glossary_sa_…»; ältere «gls_…» gelten bis zum Ablauf), in der Administration unter «Servicekonten» erstellt; befristet, widerrufbar. Scopes: `glossary:proposals.write`, `glossary:proposals.read`, `glossary:terms.read` (Konten einer Organisation sehen deren Darstellung). Der frühere Name `glossary:proposals.create` gilt bis 1.0 weiter. Unter `/v1/org/terms` gilt, sofern eingeschaltet, auch das Zugriffstoken eines Dienstes aus EduKSX-Ident (OAuth2 Client Credentials) mit dem Scope `glossary:terms.read` für die Organisation; lässt es sich gerade nicht prüfen, lautet die Antwort 503."
       }
     },
     "parameters": {

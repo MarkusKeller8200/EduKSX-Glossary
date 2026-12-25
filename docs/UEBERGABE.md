@@ -1,17 +1,21 @@
 # Übergabe EduKSX-Glossary
 
-Stand 24.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 25.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
-- **Fertige 0.24.0 (24.12.2026, Status: In Arbeit):** 0.24.0-beta.14 enthält #763, #754, #751 (Entwurf), #758 und #797: Im Test. Es fehlen
-  die fertige EduKSX-Core 0.12.0, #772 (EduKSX-Core #396) und #688 (gemeinsames Basis-Image): Offen. Testlisten:
-  `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`. Danach PR #851, #855, #859 in dieser Reihenfolge. Neu `triage` für 0.25.0: #875, #876.
-- **Oberfläche aus `@eduksx/ui` (24.12.2026, #866, Status: In Arbeit):** Knöpfe und Dialoge sind umgestellt (#868). Entwürfe:
-  Reihenfolge der Links in der Fusszeile (#869), Suche mit `Ctrl+K` (#870), Schrift und Klickflächen (#871). Entscheid
-  24.12.2026: Kopfzeile, Tabelle und Darstellung der Fusszeile bleiben eigen; Vorschläge liegen als EduKSX-UI #275, #274 und #277.
+- **Fertige 0.24.0 (25.12.2026, Status: 🟢 Erledigt):** Auf Entscheid veröffentlicht, mit EduKSX-Core 0.12.0. prod übernimmt sie im Wartungsfenster vom
+  27.12.2026, 03:05; danach dort nachsehen (Offen). EduKSX-Ident bleibt auf prod aus, bis #822 erledigt ist. Fehlende Belege sammelt #882 (`triage`, 0.25.0).
+  Wo unten zu einem Issue aus 0.24.0 noch «Im Test» steht, gilt dieser Stand.
+- **Weiter mit 0.25.0 (Status: In Arbeit):** Auf main sind #188, #836, #852, #858, #891 und #895 (alle Im Test). Auf test läuft 0.25.0-beta.1 ohne EduKSX-Core
+  0.13.0; eine zweite Beta damit braucht eine Freigabe (Offen, #891). Danach die Testlisten dieser Issues auf test abhaken, dazu die Belege in #882.
+  Freizugeben: #872, #875, #876 und #892 bis #894 (`triage`). Vor der fertigen 0.25.0 die fertige EduKSX-Core 0.13.0 übernehmen. Vor EduKSX-Ident auf prod: #822 und
+  EduKSX-Architektur #449 (Auflage 232). Dependabot #887 braucht `php artisan glossary:ki-anleitung`, #888 passende Versionen von `vite` und `vite-plus`.
+- **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: Im Test):** Fusszeile `AppFooter`, CI-Orange,
+  Recht `system.develop`, nur auf dev und test (`App\Support\DeveloperMode`). Offen: eigene Modulrolle für den Entwicklermodus
+  im Rollenmodell des Core (heute Betriebsrolle, Plan RECHTE-MATRIX Abschnitt 2); PR #881 berührt dieselben Dokumente.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
@@ -30,16 +34,23 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Core 0.12.0-beta.9 (#834, Plan Abschnitt 13): Im Test, mit 0.24.0-beta.7 am 23.12.2026 veröffentlicht, nachdem EduKSX-Ident
       0.4.0-beta.10 auf test lief; danach das Manifest neu genehmigen. Drei Migrationen.
     - Core 0.12.0-beta.11 (Plan Abschnitt 13): Im Test. Klare Meldung ohne Rolle in Ident (EduKSX-Core #504). Die Anfrage an die
-      Benutzerverwaltung nach dem Lösen (`identity_link_requests`) bleibt bis #836 aus; eine Migration.
+      Benutzerverwaltung nach dem Lösen (`identity_link_requests`) schaltet #836 ein (nächster Punkt); eine Migration.
+    - Zugang nach dem Lösen über die Benutzerverwaltung (#836, Plan `docs/plan/PLAN-836-ZUGANG-NACH-DEM-LOESEN-2026-12.md`): Im Test, für 0.25.0.
+      Auf test braucht der Weg «neues Konto» den Mailversand. An VK4 e bis h angepasst (#858, EduKSX-Architektur #407). Offen: Ausweg ohne zweite Person (Auflage 207).
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
-      Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) ist nicht übernommen.
+      Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) kommt mit #852.
+    - Core 0.13.0-beta.1 (#891, #895, Plan Abschnitt 13): Im Test, für 0.25.0. Vor der fertigen 0.25.0 die fertige Core 0.13.0 übernehmen;
+      darauf bauen #892 bis #894 auf (`triage`). 0.25.0-beta.1 (25.12.2026) enthält noch Core 0.12.0.
     - Vorgemerkte Konten mit eingeschränkter Bearbeitung löscht die Frist nicht mehr (#860): Im Test.
       Regel entschieden am 24.12.2026 (EduKSX-Architektur #417, DB-Standard B13 EB6); der Rest steht in #872 (`triage`), nach Entscheid vom 24.12.2026 ganz in 0.25.0: Offen.
     - Offene Testlisten und Vergleich mit EB6: `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
-    - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
+    - Zugriffe von Diensten und Servicekonten einsehbar (#852, Auflagen 213, 215 bis 218): Im Test, für 0.25.0, baut auf #188 auf. Eigene
+      Servicekonten halten jeden Zugriff mit einem Fachrecht einzeln fest; zwei Migrationen (je ein Index).
+    - Etappe 4 (#188): gebaut, ab Werk aus, für 0.25.0; Plan und Schritte auf test in
+      [PLAN-188](plan/PLAN-188-DIENSTE-MIT-IDENT-TOKEN-2026-12.md). Etappe 5: EduKSX-Core #352.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues
   geschlossen. Core 0.10.0 und #776 sind auf dev und kommen mit der nächsten Beta auf test. Offen: #791; #778 im Test.

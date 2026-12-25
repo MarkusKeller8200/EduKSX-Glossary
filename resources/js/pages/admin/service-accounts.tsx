@@ -24,9 +24,11 @@ type Konto = {
 export default function ServiceAccounts({
     konten,
     scopes,
+    dienste,
 }: {
     konten: Konto[];
     scopes: Record<string, string>;
+    dienste: boolean;
 }) {
     return (
         <>
@@ -41,6 +43,17 @@ export default function ServiceAccounts({
                 widerrufbar. Lesen braucht kein Token – die öffentliche API ist
                 frei.
             </p>
+
+            {dienste ? (
+                <p className="mt-2 max-w-prose text-sm">
+                    <Link
+                        href="/admin/servicekonten/dienste"
+                        className="text-link underline-offset-4 hover:underline"
+                    >
+                        Zugriffe von Diensten mit EduKSX-Ident ansehen
+                    </Link>
+                </p>
+            ) : null}
 
             {konten.length === 0 ? (
                 <p className="mt-6 text-sm text-muted-foreground">

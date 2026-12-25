@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\FederatedSessions;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -67,6 +68,39 @@ final class IdentAbmeldungTest extends TestCase
         $this->melden(['sid' => null])->assertOk();
         $this->get('/konto')->assertOk();
         $this->assertAuthenticatedAs($user);
+    }
+
+    /** #895: Nahm Ident eine Abmeldung nicht an, verlangt auch nach dem Abmelden im Glossary die nächste Anmeldung dort eine neue Eingabe. */
+    public function test_eigene_abmeldung_behaelt_den_vermerk(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        foreach ([true, false] as $offen) {
+            $this->flushSession();
+            $this->post('/anmelden', ['email' => $user->email, 'password' => self::PASSWORD]);
+            $this->assertAuthenticatedAs($user);
+            session([Federation::SESSION_REAUTHENTICATE => 'ident', 'anderes' => 'x']);
+            if (! $offen) {
+                session()->forget(Federation::SESSION_REAUTHENTICATE);
+            }
+            $token = session()->token();
+
+            $this->post('/abmelden')->assertRedirect('/')->assertSessionMissing('anderes');
+
+            $this->assertGuest();
+            $this->assertNotSame($token, session()->token());
+            $ziel = (string) $this->get('/anmelden/extern/ident')->headers->get('Location');
+            $this->assertSame($offen, str_contains($ziel, 'prompt=login'));
+        }
+    }
+
+    /** Ein gesperrtes Konto verliert die Sitzung auf demselben Weg. */
+    public function test_sperre_behaelt_den_vermerk(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', false);
+        $user->forceFill(['status' => 'blocked'])->save();
+        $this->actingAs($user)->withSession([Federation::SESSION_REAUTHENTICATE => 'ident'])->get('/konto')->assertRedirect('/anmelden');
+        $this->assertGuest();
+        $this->assertSame('ident', session(Federation::SESSION_REAUTHENTICATE));
     }
 
     /** Die Abmeldung trifft auch eine Anmeldung, die noch auf den eigenen zweiten Faktor wartet. */

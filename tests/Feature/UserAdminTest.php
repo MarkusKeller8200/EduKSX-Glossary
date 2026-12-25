@@ -114,7 +114,7 @@ class UserAdminTest extends TestCase
         // ohne Rollenmodell des Core bleibt die Anzeige wie bisher (#838)
         $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('rechte_core', null)->where('auth.rolle', 'Admin'));
         $this->get('/konto')->assertOk()->assertInertia(fn (Assert $p) => $p->where('konto.rollen_wirksam', null)->where('konto.rollen', [Role::ADMIN]));
-        $this->get('/admin/rollen')->assertOk()->assertInertia(fn (Assert $p) => $p->component('admin/roles')->has('rollen', 6)->has('rechte', 14));
+        $this->get('/admin/rollen')->assertOk()->assertInertia(fn (Assert $p) => $p->component('admin/roles')->has('rollen', 6)->has('rechte', 15));
 
         $this->post('/admin/rollen', ['name' => 'Redaktion Schule'])->assertRedirect();
         $role = Role::byKey('redaktion-schule');
@@ -123,6 +123,7 @@ class UserAdminTest extends TestCase
 
         // systemkritisch nicht über die Matrix
         $this->put("/admin/rollen/{$role->id}", ['rechte' => ['system']])->assertSessionHasErrors('rechte');
+        $this->put("/admin/rollen/{$role->id}", ['rechte' => ['system.develop']])->assertSessionHasErrors('rechte');
         // Developer-Rolle nicht einstellbar
         $this->put('/admin/rollen/'.Role::byKey(Role::DEVELOPER)->id, ['rechte' => []])->assertSessionHasErrors('rechte');
     }

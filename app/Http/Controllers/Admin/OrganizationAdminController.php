@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccessDenied;
+use App\Access\AccountManager;
 use App\Access\Service\ServiceAccountManager;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
@@ -69,7 +70,7 @@ class OrganizationAdminController extends Controller
                     ->map(fn (OrganizationMember $m): array => [
                         'user_id' => $m->user_id,
                         'name' => $m->user->is_processing_restricted ? 'Bearbeitung eingeschränkt' : $m->user->name,
-                        'email' => $m->user->is_processing_restricted ? '' : $m->user->email,
+                        'email' => $m->user->is_processing_restricted ? '' : AccountManager::shownEmail($m->user),
                         'rolle' => $m->roleLabel(),
                         'status' => $m->status,
                         'zweiter_faktor' => $m->user->hasTwoFactor(),

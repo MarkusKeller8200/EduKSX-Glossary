@@ -165,7 +165,8 @@ class RechteUmschaltenTest extends TestCase
 
         $this->actingAs($person->fresh() ?? $person);
         $this->frischBestaetigt();
-        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Betrieb')->where('rechte_core', ['pfad' => '/rechte/plattform', 'ident' => false]));
+        // Entwicklermodus (#884): im Rollenmodell des Core vorerst über die Betriebsrolle
+        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Betrieb')->where('entwicklermodus', true)->where('rechte_core', ['pfad' => '/rechte/plattform', 'ident' => false]));
     }
 
     public function test_nach_uebernahme_und_bestaetigung_dieselben_rechte_wie_vorher(): void

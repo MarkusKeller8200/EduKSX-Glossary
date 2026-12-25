@@ -41,6 +41,12 @@ im Manifest wird daraus `step_up`. Kategorie nach E34.
 | 13  | `settings`                           | Allgemeine Einstellungen              | `settings.update`                                                       | admin          | system       | ja        | technical  | Im Test |
 | 14  | `system`                             | System und Sicherheit                 | `system.manage`                                                         | admin          | system       | ja        | technical  | Im Test |
 | 15  | `administration.access` (abgeleitet) | Zugang zum Bereich `/admin`           | kein eigenes Recht: gilt, sobald die Person ein Recht mit `step_up` hat | –              | –            | –         | –          | Im Test |
+| 16  | `system.develop`                     | Entwicklermodus (nur dev und test)    | vorerst `platform.operate`                                              | read           | system       | ja        | technical  | Im Test |
+
+Recht 16 (#884) heisst wie in EduKSX-Architektur KONZEPT-ROLLEN §4. **Abweichung:** Dort braucht es keine Betriebsrolle; hier
+hat es im Rollenmodell des Core vorerst nur die Betriebsrolle, damit das Manifest gleich bleibt. Eine eigene Modulrolle ist
+**offen**. Ausnahme bei der Bestätigung: Der Entwicklermodus verlangt den zweiten Faktor, aber keine frische
+Bestätigung vor dem Einschalten, weil er keine Daten zeigt und nichts sendet.
 
 ## 3. Rollen zuordnen
 

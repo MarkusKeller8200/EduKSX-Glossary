@@ -22,7 +22,7 @@ return [
 
     // Rechte nach dem Rollenmodell aus eduksx/core (#682, docs/ROLLEN-RECHTE.md «Umschalten»): ab Werk aus. Einmal
     // eingeschaltet, gilt das Modell weiter, bis nach dem Ausschalten glossary:rechte-zurueck --ausfuehren lief (Auflage 69)
-    'access_core' => (bool) env('GLOSSARY_ACCESS_CORE', false),
+    'access_core' => filter_var(env('GLOSSARY_ACCESS_CORE', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // Adresse des Plattformbetriebs für die Mail beim Umschalten des Rollenmodells (Auflage 70); nötig für das erste
     // Einschalten, wenn noch niemand die Betriebsrolle hat. Leer = nur Konten mit Betriebsrolle
@@ -57,10 +57,10 @@ return [
 
     // Suchmaschinen (#393): nur die öffentliche Instanz wird indexiert (prod: true). Aus = X-Robots-Tag noindex,
     // robots.txt sperrt alles, keine Sitemap – dev, test und selbst gehostete Kopien konkurrieren nicht mit dem Master.
-    'search_engines' => (bool) env('GLOSSARY_SUCHMASCHINEN', false),
+    'search_engines' => filter_var(env('GLOSSARY_SUCHMASCHINEN', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // Selbstregistrierung (#302): Vorgabe des Schalters in den Einstellungen; wirkt nur mit eingerichtetem Versand
-    'registration_open' => (bool) env('GLOSSARY_REGISTRATION_OPEN', false),
+    'registration_open' => filter_var(env('GLOSSARY_REGISTRATION_OPEN', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // Testkonten für die Bildschirmfotos der Anleitung (#671): nur auf test setzen (langer Zufallswert); leer = aus
     'doku_login_token' => (string) env('GLOSSARY_DOKU_LOGIN_TOKEN', ''),
@@ -71,10 +71,10 @@ return [
     'privacy_version' => env('GLOSSARY_PRIVACY_VERSION', '1.1'),
 
     // Passwörter (#585, KONZEPT-ANMELDUNG AN5): Abgleich mit bekannten Lecks über einen externen Dienst nur per Schalter
-    'password_check_external' => (bool) env('GLOSSARY_PASSWORD_CHECK_EXTERNAL', false),
+    'password_check_external' => filter_var(env('GLOSSARY_PASSWORD_CHECK_EXTERNAL', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // Datenschutzerklärung noch Entwurf (Hinweis auf /datenschutz), bis der Freigabecheck erledigt ist (#42)
-    'privacy_draft' => (bool) env('GLOSSARY_PRIVACY_DRAFT', false),
+    'privacy_draft' => filter_var(env('GLOSSARY_PRIVACY_DRAFT', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // Löschfristen (docs/LOESCHKONZEPT.md, #42)
     'retention' => [
@@ -96,24 +96,24 @@ return [
     // Zusätzlicher Schlüssel für «Jetzt aktualisieren» (#177); leer = nur Recht «system» mit zweitem Faktor
     'update_key' => env('GLOSSARY_UPDATE_KEY', ''),
     // Vollständiger Dump (#268): Passwort vorschreiben (Vorgabe aus, später an); Passwort für den Befehl ohne Eingabe
-    'dump_require_password' => (bool) env('GLOSSARY_DUMP_REQUIRE_PASSWORD', false),
+    'dump_require_password' => filter_var(env('GLOSSARY_DUMP_REQUIRE_PASSWORD', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
     'dump_password' => env('GLOSSARY_DUMP_PASSWORD', ''),
     // Sicherungen auf dev mit Wiederherstellung in der Administration (#355) – nur auf dev einschalten
-    'dev_backups' => (bool) env('GLOSSARY_DEV_BACKUPS', false),
+    'dev_backups' => filter_var(env('GLOSSARY_DEV_BACKUPS', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // Content Security Policy (#397): zuerst nur melden (Report-Only), mit true zusätzlich erzwingen
-    'csp_enforce' => (bool) env('GLOSSARY_CSP_ENFORCE', false),
+    'csp_enforce' => filter_var(env('GLOSSARY_CSP_ENFORCE', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // Statistik ohne Cookies (#495): Tageszähler; false schaltet das Zählen ab
-    'usage_enabled' => (bool) env('GLOSSARY_STATISTIK', true),
+    'usage_enabled' => filter_var(env('GLOSSARY_STATISTIK', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // MCP-Server (#261, DEC-029 O2): Vorgabe aus, auf glossary.eduksx.ch eingeschaltet
-    'mcp_enabled' => (bool) env('GLOSSARY_MCP', false),
+    'mcp_enabled' => filter_var(env('GLOSSARY_MCP', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     // KI-Recherche für Kandidaten (#605): Sprachmodell über eine OpenAI-kompatible Schnittstelle (Vorgabe: Infomaniak AI
     // Tools, Schweiz), nur mit Fundstellen aus öffentlichen Quellen; Ergebnis als Vorschlag des Servicekontos. Vorgabe aus.
     'ai_research' => [
-        'enabled' => (bool) env('GLOSSARY_AI_RESEARCH', false),
+        'enabled' => filter_var(env('GLOSSARY_AI_RESEARCH', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'base_url' => (string) env('GLOSSARY_AI_BASE_URL', ''),      // z. B. https://api.infomaniak.com/1/ai/<produkt-id>/openai
         'api_key' => (string) env('GLOSSARY_AI_API_KEY', ''),        // Geheimnis, nur auf dem Server
         'model' => (string) env('GLOSSARY_AI_MODEL', ''),
@@ -136,6 +136,8 @@ return [
         'member_role' => filter_var(env('GLOSSARY_IDENT_ZUGANGSROLLE', false), FILTER_VALIDATE_BOOL),
         'url' => env('EDUKSX_IDENT_URL'),
         'has_token' => (string) env('EDUKSX_IDENT_TOKEN', '') !== '',
+        // Dienste mit Zugriffstoken von Ident (#188); gilt auch für den Core (AppServiceProvider), der «off» sonst als ein läse
+        'service_tokens' => filter_var(env('EDUKSX_IDENT_SERVICE_TOKENS', false), FILTER_VALIDATE_BOOL),
         'trial' => filter_var(env('EDUKSX_IDENT_ERPROBUNG', false), FILTER_VALIDATE_BOOL),
     ],
 ];

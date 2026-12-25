@@ -8,6 +8,45 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Zugriffe von Diensten und Servicekonten einsehen (#852):** Eine Seite unter «Servicekonten» zeigt, welche Dienste mit
+  EduKSX-Ident wann auf welche Organisation zugegriffen haben und was abgewiesen wurde. Organisations-Admins sehen nur ihre
+  eigene Organisation. Eigene Servicekonten halten neu jeden Zugriff auf Vorschläge und auf Begriffe einer Organisation
+  einzeln fest; ihre Seite trennt Zugriffe und Änderungen. Bei der Darstellung der Organisation steht der Hinweis, keine Namen
+  von Personen einzutragen. **Zwei Migrationen** (je ein Index).
+- **Dienste mit Token von EduKSX-Ident (#188):** Ein Dienst, dem EduKSX-Ident den Scope `glossary:terms.read` für eine Organisation gibt, liest
+  deren Darstellung unter `/api/v1/org/terms`, zusätzlich zu den Servicekonten. Es gilt nur für Organisationen, die EduKSX-Ident zugeordnet
+  sind. Eine Sperre dort wirkt sofort, und jeder Zugriff steht im Protokoll. Vorschläge und Entwicklungs-Sync bleiben den Servicekonten
+  vorbehalten. Ab Werk aus; Einrichtung in `docs/UMGEBUNGSVARIABLEN.md`.
+- **Zugang nach dem Lösen über die Benutzerverwaltung (#836):** Wer sein bisheriges Konto nach dem Lösen nicht selbst bestätigen kann, fordert
+  bei der Anmeldung mit EduKSX-Ident einen Code an. Damit bestätigt eine zweite Person der Benutzerverwaltung das Konto oder erlaubt ein
+  neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
+  Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
+  Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
+- **Entwicklermodus (#884):** Developer sehen auf dev und test, welche gemeinsamen Bausteine eine Seite nutzt: in der Suche (`Ctrl+K`)
+  «UI-Bausteine anzeigen oder ausblenden» wählen. Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht
+  «Entwicklermodus»; auf prod ist er immer aus.
+
+### Geändert
+
+- **EduKSX-Core 0.13.0-beta.1 (#891):** Gilt das Konto bei EduKSX-Ident hier nicht, bietet die Anmeldeseite «Mit einem anderen Konto anmelden»
+  an. Die Benutzerverwaltung vergibt die Moderation neu selbst unter «Rechte», ohne zweite Person; der Plattformbetrieb erhält eine
+  Mail und sichtet. Sie sieht zudem, ob sie über den Code einer Person entscheiden darf. Wer einen Abgleich mit EduKSX-Ident bestätigt
+  hat, entscheidet und gibt auch nach dem Zurückspielen einer Sicherung nicht selbst frei. Schalter in der Umgebung verstehen `off` und `no` als aus.
+- **Abmelden an gemeinsam genutzten Geräten (#895):** Hat die Abmeldung bei EduKSX-Ident nicht geklappt, verlangt die nächste Anmeldung dort eine
+  neue Eingabe, auch wenn sich dazwischen
+  jemand im Glossary mit Passwort an- und abgemeldet hat.
+- **Aussehen nach EduKSX-UI 0.15.0 (#884):** Knöpfe und Auswahl sind hell im CI-Orange, dünne Markierungen bleiben dunkler. Die Fusszeile ist
+  neu dieselbe wie in allen EduKSX-Modulen: Signatur rechts, Linktexte ohne Trennung, «Mit KI recherchieren» heisst dort
+  «KI-Hinweise», Links nach aussen öffnen einen neuen Tab.
+- **Hinweise, Labels und Karten aus `@eduksx/ui` (#866):** Hinweise haben jetzt ein Symbol und eine Farbe nach ihrer Art
+  (Hinweis blau, Warnung orange, Fehler rot), und Bildschirmleser nennen die Art zuerst. Neue Token und
+  Wiederherstellungscodes erscheinen als Warnung, weil sie nur einmal zu sehen sind. Das Label «gesperrt» ist hellrot statt
+  kräftig rot, und die Karten der Administration sind etwas kompakter und haben echte Überschriften.
+
+## [0.24.0] – 2026-12-25
+
+### Neu
+
 - **Suche von jeder Seite aus (#866):** `Ctrl+K` (Mac: `⌘ K`), die Taste `/` oder die Lupe in der Kopfzeile öffnen eine
   Suche nach Begriffen und Seiten. Pfeiltasten wählen, Enter öffnet. Auf dem Handy steht «Suchen» im Menü. Seiten zeigt sie
   nur, wenn Ihre Rechte reichen; was Sie eingeben, bleibt im Browser.
@@ -70,10 +109,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   und Herkunft sehen aus wie in den anderen EduKSX-Anwendungen. Rückfragen stehen zuerst auf «Abbrechen»: Die Eingabetaste
   löst nichts mehr aus, was Sie nicht gewählt haben, und ein Klick daneben schliesst die Rückfrage nicht. Nach dem PDF-Dialog
   steht der Fokus wieder auf «Export».
-- **Hinweise, Labels und Karten aus `@eduksx/ui` (#866):** Hinweise haben jetzt ein Symbol und eine Farbe nach ihrer Art
-  (Hinweis blau, Warnung orange, Fehler rot), und Bildschirmleser nennen die Art zuerst. Neue Token und
-  Wiederherstellungscodes erscheinen als Warnung, weil sie nur einmal zu sehen sind. Das Label «gesperrt» ist hellrot statt
-  kräftig rot, und die Karten der Administration sind etwas kompakter und haben echte Überschriften.
 - **Neu anmelden nach dem Zurückspielen einer Sicherung:** Wer eine Sicherung zurückspielt, beendet damit alle Sitzungen
   (EduKSX-Core 0.12.0). Meldet sich im selben Browser eine andere Person an, gilt eine frühere Bestätigung mit dem zweiten
   Faktor nicht mehr.

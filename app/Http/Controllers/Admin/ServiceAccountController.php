@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\AccessDenied;
+use App\Access\Service\ServiceAccessView;
 use App\Access\Service\ServiceAccountManager;
 use App\Http\Controllers\Controller;
 use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
+use EduKSX\Core\Service\ServiceAccessLog;
 use EduKSX\Core\Service\ServiceAccountToken as CoreServiceAccountToken;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +29,10 @@ class ServiceAccountController extends Controller
         'token.created' => 'Token erstellt',
         'token.revoked' => 'Token widerrufen',
         'token.used' => 'Zugriff mit Token',
+        ServiceAccessLog::ACCESS => 'Zugriff',
+        'sync.items' => 'Entwicklungs-Sync: Datensätze gelesen',
+        'sync.dump' => 'Entwicklungs-Sync: Dump geholt',
+        'sync.upload' => 'Entwicklungs-Sync: Datensätze geschrieben',
         // MCP Phase 2 (#491)
         'mcp.propose_term' => 'MCP: Begriff vorgeschlagen',
         'mcp.propose_term_change' => 'MCP: Änderung vorgeschlagen',
@@ -36,7 +42,7 @@ class ServiceAccountController extends Controller
         'mcp.list_candidates' => 'MCP: Kandidaten aufgelistet',
     ];
 
-    public function __construct(private readonly ServiceAccountManager $manager) {}
+    public function __construct(private readonly ServiceAccountManager $manager, private readonly ServiceAccessView $accesses) {}
 
     public function index(Request $request): Response
     {
@@ -52,7 +58,25 @@ class ServiceAccountController extends Controller
             'aktive_token' => (int) $a->getAttribute('aktive_token'),
         ])->all();
 
-        return Inertia::render('admin/service-accounts', ['konten' => $accounts, 'scopes' => ServiceAccountManager::SCOPES]);
+        return Inertia::render('admin/service-accounts', [
+            'konten' => $accounts, 'scopes' => ServiceAccountManager::SCOPES,
+            'dienste' => $this->accesses->visible($this->currentUser($request)),
+        ]);
+    }
+
+    /** Zugriffe der Dienste mit Token von EduKSX-Ident (#852): der Betrieb alle, Organisations-Admins jene ihrer Organisation. */
+    public function services(Request $request): Response
+    {
+        $actor = $this->currentUser($request);
+        abort_unless($this->accesses->visible($actor), 404);
+
+        return Inertia::render('admin/service-accesses', [
+            'alle' => $this->accesses->all($actor),
+            'uebersicht' => $this->accesses->summary($actor),
+            'eintraege' => $this->accesses->latest($actor),
+            'tage' => ServiceAccessView::DAYS,
+            'hoechstens' => ServiceAccessView::LIMIT,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -78,7 +102,18 @@ class ServiceAccountController extends Controller
         $actor = $this->currentUser($request);
         abort_unless($this->manager->canManage($actor, $account), 403);
 
-        $names = User::query()->whereIn('id', ServiceAccountAudit::query()->where('service_account_id', $account->id)->whereNotNull('actor_id')->select('actor_id'))->pluck('name', 'id');
+        // Zugriffe getrennt: Seit #852 steht jeder einzeln im Protokoll und verdrängte sonst die Änderungen
+        $changes = ServiceAccessView::accountLog($account->id, true)->latest('id')->limit(50)->get();
+        $accesses = ServiceAccessView::accountLog($account->id, false)->latest('id')->limit(50)->get();
+        $names = User::query()->whereIn('id', $changes->concat($accesses)->pluck('actor_id')->filter()->unique())->pluck('name', 'id');
+        $entry = fn (ServiceAccountAudit $e): array => [
+            // Namen einmal laden statt je Eintrag (#137)
+            'am' => $e->created_at->toIso8601String(),
+            'aktion' => self::ACTIONS[$e->action] ?? $e->action,
+            'von' => $e->actor_id !== null ? (string) ($names[$e->actor_id] ?? '(gelöscht)') : $e->actor_label,
+            'ergebnis' => $e->result,
+            'details' => $e->details,
+        ];
 
         return Inertia::render('admin/service-account-show', [
             'konto' => [
@@ -101,15 +136,8 @@ class ServiceAccountController extends Controller
             ])->all(),
             // Klartext nur direkt nach dem Erstellen (Flash, einmalig)
             'neuesToken' => $request->session()->get('neues_token'),
-            'protokoll' => ServiceAccountAudit::query()->where('service_account_id', $account->id)->latest('id')->limit(50)->get()
-                ->map(fn (ServiceAccountAudit $e): array => [
-                    // Namen einmal laden statt je Eintrag (#137)
-                    'am' => $e->created_at->toIso8601String(),
-                    'aktion' => self::ACTIONS[$e->action] ?? $e->action,
-                    'von' => $e->actor_id !== null ? (string) ($names[$e->actor_id] ?? '(gelöscht)') : $e->actor_label,
-                    'ergebnis' => $e->result,
-                    'details' => $e->details,
-                ])->all(),
+            'protokoll' => $changes->map($entry)->all(),
+            'zugriffe' => $accesses->map($entry)->all(),
             'scopeNamen' => ServiceAccountManager::SCOPES,
             'maxTage' => ServiceAccountManager::MAX_DAYS,
         ]);

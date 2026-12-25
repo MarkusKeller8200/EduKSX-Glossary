@@ -37,26 +37,27 @@ Umsetzung (0.7.0, #47): Anlegen ab Recht `service-tokens` (Organisations-Admin, 
 
 ## 3. Berechtigungsmodell
 
-| Gate / Recht                       | Gast | Benutzer | Org.-Admin | Moderator | Admin         | Developer | Servicekonto (Default) |
-| ---------------------------------- | ---- | -------- | ---------- | --------- | ------------- | --------- | ---------------------- |
-| `propose`                          | nein | ja       | ja         | ja        | ja            | ja        | nur mit Scope          |
-| `export`                           | nein | ja       | ja         | ja        | ja            | ja        | nein                   |
-| `personal-display`                 | nein | ja       | ja         | ja        | ja            | ja        | nein                   |
-| `moderate`                         | nein | nein     | nein       | ja        | ja            | ja        | nein                   |
-| `edit-terms`                       | nein | nein     | nein       | ja        | ja            | ja        | nein                   |
-| `publish`                          | nein | nein     | nein       | nein      | ja            | ja        | nein                   |
-| `edit-official`                    | nein | nein     | nein       | nein      | ja            | ja        | nein                   |
-| `manage-users`                     | nein | nein     | nein       | nein      | ja (begrenzt) | ja        | nein                   |
-| `import`, `lists`                  | nein | nein     | nein       | nein      | ja            | ja        | nein                   |
-| `service-tokens`                   | nein | nein     | ja         | nein      | ja            | ja        | nein                   |
-| `system`                           | nein | nein     | nein       | nein      | nein          | ja        | nein                   |
-| Developer-Rolle vergeben/entziehen | nein | nein     | nein       | nein      | nein          | ja        | nein                   |
+| Gate / Recht                        | Gast | Benutzer | Org.-Admin | Moderator | Admin         | Developer | Servicekonto (Default) |
+| ----------------------------------- | ---- | -------- | ---------- | --------- | ------------- | --------- | ---------------------- |
+| `propose`                           | nein | ja       | ja         | ja        | ja            | ja        | nur mit Scope          |
+| `export`                            | nein | ja       | ja         | ja        | ja            | ja        | nein                   |
+| `personal-display`                  | nein | ja       | ja         | ja        | ja            | ja        | nein                   |
+| `moderate`                          | nein | nein     | nein       | ja        | ja            | ja        | nein                   |
+| `edit-terms`                        | nein | nein     | nein       | ja        | ja            | ja        | nein                   |
+| `publish`                           | nein | nein     | nein       | nein      | ja            | ja        | nein                   |
+| `edit-official`                     | nein | nein     | nein       | nein      | ja            | ja        | nein                   |
+| `manage-users`                      | nein | nein     | nein       | nein      | ja (begrenzt) | ja        | nein                   |
+| `import`, `lists`                   | nein | nein     | nein       | nein      | ja            | ja        | nein                   |
+| `service-tokens`                    | nein | nein     | ja         | nein      | ja            | ja        | nein                   |
+| `system`                            | nein | nein     | nein       | nein      | nein          | ja        | nein                   |
+| `system.develop` (nur dev und test) | nein | nein     | nein       | nein      | nein          | ja        | nein                   |
+| Developer-Rolle vergeben/entziehen  | nein | nein     | nein       | nein      | nein          | ja        | nein                   |
 
 Dies sind **Voreinstellungen**, nicht zwingend jede denkbare zukünftige Rolle. Zusätzliche Rollen (z. B. «Redaktion Schule») sind möglich. Für die Konfiguration gelten drei Klassen:
 
 1. **Normale Rechte** (`propose`, `export`, `personal-display`, `moderate`, `edit-terms`): durch autorisierte Rollenverwaltung anpassbar. Die Grundrechte `propose`, `export` und `personal-display` öffnen die Administration nicht und verlangen keinen zweiten Faktor.
 2. **Privilegierte Rechte** (`publish`, `edit-official`, `manage-users`, `import`, `lists`, `service-tokens`): nur mit ausdrücklich zugestandener Verwaltungsbefugnis veränderbar; eine Person darf eigene Berechtigungen weder direkt noch indirekt erhöhen. Die Vergabe eines Rechts darf niemals über die eigene Verwaltungsgrenze hinausgehen.
-3. **Systemkritische Rechte** (`system`, Developer-Vergabe, Sicherheitskonfiguration): ausschliesslich Developer, nicht über die Rollenmatrix umkonfigurierbar.
+3. **Systemkritische Rechte** (`system`, `system.develop`, Developer-Vergabe, Sicherheitskonfiguration): ausschliesslich Developer, nicht über die Rollenmatrix umkonfigurierbar.
 
 Die Developer-Rolle wird nur durch einen bereits berechtigten Developer oder über einen **gesicherten administrativen Serverprozess** zugewiesen beziehungsweise entzogen. Ein Admin kann weder sich selbst noch anderen Developer-Rechte geben. Bei der Migration erhalten vorhandene Admin-Konten zunächst **nur Admin**, niemals automatisch Developer. Die anfängliche Developer-Zuweisung ist explizit vorzunehmen und zu protokollieren. Schutz gegen Aussperren: Das letzte funktionsfähige Developer-Konto darf nicht über die GUI gesperrt, gelöscht oder seiner Rolle beraubt werden; ein kontrollierter, protokollierter Notfallzugang bleibt möglich. Das gilt auch für die letzte nutzbare Verwaltungsberechtigung.
 

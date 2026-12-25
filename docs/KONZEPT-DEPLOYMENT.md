@@ -243,7 +243,7 @@ vorbereitenden Arbeiten stehen in #185–#193.
 | (kein Schalter `GLOSSARY_ANMELDUNG`)                                              | Mit Ident gelten beide Wege. «Nur Ident» schaltet später die Verwaltung nach einer Probeanmeldung um (KONZEPT-ANMELDUNG §2, #202) |
 | `EDUKSX_IDENT_ISSUER`, `EDUKSX_IDENT_CLIENT_ID`, `EDUKSX_FEDERATION_IDENT_SECRET` | Anmeldung über Ident für bestehende Konten (#185); Rollen und Organisation aus den Claims folgen (#186)                           |
 | `EDUKSX_EREIGNISSE_SECRET_FILE`                                                   | Ereignisse und Back-Channel-Logout von Ident annehmen (#187)                                                                      |
-| `EDUKSX_DIENST_CLIENT_ID`, `…_SECRET_FILE`                                        | Zugriff auf andere Dienste mit Client Credentials (#188)                                                                          |
+| `EDUKSX_IDENT_SERVICE_TOKENS`, `EDUKSX_IDENT_SERVICE_AUDIENCE`                    | Dienste mit Token von Ident lesen die Organisations-API (#188); das Glossary selbst ruft keinen Dienst auf                        |
 | `EDUKSX_LEITSTAND_URL`                                                            | Heartbeat und Aufträge an den Leitstand, nur ausgehend (DEC-027 U14); leer = aus                                                  |
 | `/.well-known/eduksx-module.json`, `/health`                                      | Modul-Steckbrief und Zustand für Ident und Leitstand (#189), immer vorhanden                                                      |
 

@@ -17,6 +17,7 @@ export default function Login({
     ident,
     identFehler,
     identGrund,
+    identAnderesKonto = null,
 }: {
     registrierung: boolean;
     passwortVergessen: boolean;
@@ -25,6 +26,8 @@ export default function Login({
     identFehler: boolean;
     /** Grund, wenn die Verknüpfung ruht */
     identGrund: string | null;
+    /** Adresse zur Kontoauswahl bei EduKSX-Ident, wenn das Konto dort hier nicht gilt */
+    identAnderesKonto?: string | null;
 }) {
     const form = useForm({ email: '', password: '' });
     const { flash } = usePage().props;
@@ -54,6 +57,15 @@ export default function Login({
                     <Alert className="mt-4" variant="destructive" announce>
                         {identGrund ??
                             'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden.'}
+                        {/* volle Seitennavigation: Weiterleitung zum Anmeldedienst */}
+                        {identAnderesKonto ? (
+                            <a
+                                href={identAnderesKonto}
+                                className="mt-2 flex min-h-[24px] w-fit items-center font-medium underline underline-offset-4"
+                            >
+                                Mit einem anderen Konto anmelden
+                            </a>
+                        ) : null}
                     </Alert>
                 ) : null}
                 <form onSubmit={submit} className="mt-6 space-y-4" noValidate>

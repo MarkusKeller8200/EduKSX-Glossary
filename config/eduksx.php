@@ -41,7 +41,8 @@ return [
         'name' => 'EduKSX-Glossary',
         'operation_mode' => 'central',
         'api_versions' => ['v1'],
-        'scopes_offered' => [],
+        // Scope für Dienste mit Token von Ident (#188), nur eingeschaltet; Ident vergibt nichts, was hier nicht steht
+        'scopes_offered' => filter_var(env('EDUKSX_IDENT_SERVICE_TOKENS', false), FILTER_VALIDATE_BOOL) ? ['glossary:terms.read'] : [],
         'scopes_required' => [],
         'roles' => [],
         'events_emitted' => [],
@@ -128,6 +129,8 @@ return [
         'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         // vor dem Verknüpfen die bestätigte E-Mail-Adresse des Ident-Kontos zeigen (#808, VK13), nie ins Konto übernommen
         'link_label' => $identRoles && filter_var(env('GLOSSARY_IDENT_KONTO_ZEIGEN', false), FILTER_VALIDATE_BOOL) ? 'email' : null,
+        // nach dem Lösen: Code für die Benutzerverwaltung, die unter «Benutzer» entscheidet (#836, VK4)
+        'link_requests' => $ident,
         'link_view' => 'auth.ident-link',
         'account_view' => 'auth.ident-new-account',
         'account_created_view' => 'auth.ident-account-created',
@@ -153,7 +156,7 @@ return [
     'access_state' => [
         'enabled' => false,
         'local' => false,
-        'local_production' => (bool) env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false),
+        'local_production' => filter_var(env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'local_with_ident' => $identRoles,
         'ident_url' => $identRoles ? env('EDUKSX_IDENT_URL') : null,
         'token' => $identRoles ? env('EDUKSX_IDENT_TOKEN') : null,
@@ -167,7 +170,7 @@ return [
     | zusammengeführt wird.
     */
     'ident_reconciliation' => [
-        'enabled' => (bool) env('EDUKSX_IDENT_RECONCILIATION', false),
+        'enabled' => filter_var(env('EDUKSX_IDENT_RECONCILIATION', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'ident_url' => env('EDUKSX_IDENT_URL'),
         'token' => env('EDUKSX_IDENT_RECONCILIATION_TOKEN'),    // leer = EDUKSX_IDENT_TOKEN, nur mit GLOSSARY_IDENT_ROLLEN
         'hourly' => false,
@@ -219,7 +222,7 @@ return [
         'features' => ['list' => true, 'create' => true, 'download' => false, 'restore_command' => true],
         'sensitive' => false,
         'download_sensitive' => false,
-        'self_hosted' => (bool) env('EDUKSX_SELF_HOSTED', false),
+        'self_hosted' => filter_var(env('EDUKSX_SELF_HOSTED', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'public_key' => env('EDUKSX_BACKUP_PUBLIC_KEY'),
         'path' => env('EDUKSX_BACKUP_PATH'),                    // null = storage/app/eduksx/sicherungen
         'work_path' => env('EDUKSX_BACKUP_WORK_PATH'),          // null = storage/app/eduksx/sicherungen-arbeit
@@ -297,13 +300,15 @@ return [
             ['EDUKSX_IDENT_RECONCILIATION', 'Anmeldung', false, 'Täglicher Abgleich der Konten mit Ident'],
             ['EDUKSX_IDENT_RECONCILIATION_TOKEN', 'Anmeldung', true, 'Eigenes Dienst-Token für den Abgleich (leer = EDUKSX_IDENT_TOKEN)'],
             ['EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', 'Anmeldung', false, 'Lokale Rollen im Betrieb bestätigen'],
+            ['EDUKSX_IDENT_SERVICE_TOKENS', 'Anmeldung', false, 'Dienste mit Token von Ident lesen die Darstellung ihrer Organisation'],
+            ['EDUKSX_IDENT_SERVICE_AUDIENCE', 'Anmeldung', false, 'Zielgruppe der API des Glossary bei Ident'],
             ['EDUKSX_REST_REGISTER_KEY', 'Anmeldung', true, 'Schlüssel des Ruheregisters'],
             ['EDUKSX_REST_REGISTER_PATH', 'Anmeldung', false, 'Ablage des Ruheregisters auf einem eigenen Volume'],
             ['EDUKSX_IDENT_ERPROBUNG', 'Anmeldung', false, 'Nur test: zweiten Faktor und Refresh-Token von Ident erproben'],
             ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
             ['MICROSOFT_CLIENT_SECRET', 'Anmeldung', true, 'Geheimnis der Anmeldung mit Microsoft'],
         ],
-        'update_check' => (bool) env('EDUKSX_UPDATE_CHECK', false),
+        'update_check' => filter_var(env('EDUKSX_UPDATE_CHECK', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'update_repo' => env('EDUKSX_UPDATE_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
     ],
 
@@ -341,14 +346,14 @@ return [
     */
     'mail' => [
         'table' => 'mail_connections',
-        'environment' => env('MAIL_MAILER') !== null || (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
+        'environment' => env('MAIL_MAILER') !== null || (filter_var(env('EDUKSX_MAIL_ENVIRONMENT', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true),
         'routes' => true,
         'path' => 'admin/system/mail-verbindungen',
         'middleware' => ['web', 'auth', 'can:administration.access', RequireTwoFactor::class, 'can:system'],
         // Core 0.8 (#646): Standard-Verbindung gilt erst nach erfolgreicher Testmail; SMTP nur zu öffentlichen Adressen
         'default_requires_test' => true,
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
-        'smtp_private_hosts' => (bool) env('EDUKSX_MAIL_SMTP_PRIVATE_HOSTS', false),
+        'smtp_private_hosts' => filter_var(env('EDUKSX_MAIL_SMTP_PRIVATE_HOSTS', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'smtp_ports' => [25, 465, 587, 2525],
         'endpoints' => [
             'microsoft_login' => 'https://login.microsoftonline.com',

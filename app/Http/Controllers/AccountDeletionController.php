@@ -8,6 +8,7 @@ use App\Access\Audit;
 use App\Access\Sso\IdentLogin;
 use App\Mail\ConfirmAccountDeletion;
 use App\Models\User;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,8 +70,7 @@ class AccountDeletionController extends Controller
             }
             IdentLogin::forget($request);
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
         }
 
         return redirect('/')->with('status', 'Konto gelöscht.');

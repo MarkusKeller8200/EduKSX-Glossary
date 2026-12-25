@@ -171,7 +171,7 @@ export default function ProposalsBulk({
                         return (
                             <li
                                 key={v.id}
-                                className={`rounded-lg border p-4 ${an ? 'border-primary' : ''}`}
+                                className={`rounded-lg border p-4 ${an ? 'border-primary-mark' : ''}`}
                             >
                                 <label className="flex items-start gap-3">
                                     <input

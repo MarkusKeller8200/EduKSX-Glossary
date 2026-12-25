@@ -34,6 +34,8 @@ final class Permission
         'service-tokens' => ['label' => 'Servicekonten und Token verwalten', 'class' => self::PRIVILEGED],
         'settings' => ['label' => 'Allgemeine Einstellungen', 'class' => self::SYSTEM],
         'system' => ['label' => 'System und Sicherheit', 'class' => self::SYSTEM],
+        // Name nach EduKSX-Architektur KONZEPT-ROLLEN §4; wirkt nur auf dev und test (App\Support\DeveloperMode, #884)
+        'system.develop' => ['label' => 'Entwicklermodus (nur dev und test)', 'class' => self::SYSTEM],
     ];
 
     /**

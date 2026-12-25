@@ -9,6 +9,7 @@ use App\Access\Sso\IdentLogin;
 use App\Http\Controllers\Controller;
 use App\Mail\SecurityNotice;
 use App\Models\User;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\RedirectResponse;
@@ -81,6 +82,7 @@ class PasswordResetController extends Controller
                 'password_confirmation' => $request->input('password_confirmation')],
             function (User $user, string $password) use ($accounts): void {
                 $user->forceFill(['password' => $password, 'has_password' => true])->save();
+                IdentLogin::dropConfirmation($user);
                 $accounts->endSessions($user);
                 Audit::log($user, $user, 'account.password_reset');
                 // Hinweis per Mail (#351, ASVS 2.2.3)
@@ -96,8 +98,7 @@ class PasswordResetController extends Controller
             // angemeldet über «Mein Konto» gekommen (#837): Auch diese Sitzung endet, wie alle anderen
             IdentLogin::forget($request);
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
             $status = 'Passwort gesetzt, alle Sitzungen im Glossary sind beendet. Sie können sich jetzt anmelden. Bei Ihrem Anmeldedienst sind Sie vielleicht noch angemeldet: Melden Sie sich an einem gemeinsam genutzten Gerät auch dort ab.';
         }
 

@@ -178,6 +178,8 @@ final class CoreBackup
         self::$emptied = self::emptiedSince($createdAt);
         IdentLinkEffects::restSince($createdAt);
         $links = self::dropDissolvedLinks($createdAt);
+        self::dropDecisions();
+        self::replaceAgain($createdAt);
         $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
         Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
         Log::warning('glossary.restore.after', [
@@ -188,6 +190,26 @@ final class CoreBackup
             'verknuepfungen_geloest' => $links,
             'sicherung_vom' => $createdAt->toIso8601ZuluString(),
         ]);
+    }
+
+    /**
+     * Freigaben und Entscheide zu Verknüpfungen aus der Sicherung (#836): Ob sie seither genutzt oder aufgehoben sind, lässt sich nicht
+     * nachführen. Alle verfallen, die Sperren bleiben; die Person fordert einen neuen Code an.
+     */
+    private static function dropDecisions(): void
+    {
+        DB::table('identity_link_requests')->delete();
+        DB::table(IdentityLinks::BLOCKS)->update(['released_until' => null, 'released_to_id' => null]);
+    }
+
+    /** Seit der Sicherung durch ein neues Konto ersetzt (#836): Das bisherige bleibt zum Löschen vorgemerkt und ohne Adresse; zur Prüfung. */
+    private static function replaceAgain(CarbonImmutable $since): void
+    {
+        $ids = self::linkEvents($since)->where('action', 'identity.account_replaced')->distinct()->pluck('target_id')->map(strval(...))->filter(fn (string $id): bool => Str::isUuid($id))->all();
+        foreach (User::query()->whereKey($ids)->get() as $user) {
+            app(AccountManager::class)->releaseEmail($user);
+            self::$review = array_values(array_unique([...self::$review, (string) $user->id]));
+        }
     }
 
     /**
@@ -209,18 +231,49 @@ final class CoreBackup
 
         $issuer = IdentAccounts::issuer();
         $subjects = $links->where('issuer', $issuer)->pluck('subject', 'account_id');   // fehlt die Verknüpfung in der Sicherung, bleibt nur die Sperre des Kontos; es kommt zur Prüfung
-        $byManagement = self::linkEvents($since)->where('action', 'identity.unlinked')->whereNotIn('target_id', $ambiguous)->orderBy('occurred_at')->get(['target_id', 'details', 'occurred_at'])
-            ->filter(fn (object $e): bool => preg_match('/"by":\s*"(management|operator)"|"cause":\s*"reconciliation"|"anlass":\s*"'.RestingAccounts::CAUSE.'"/', (string) $e->details) === 1)->pluck('occurred_at', 'target_id');
-        foreach ($issuer !== null ? $byManagement : [] as $accountId => $at) {
+        $byManagement = self::linkEvents($since)->where('action', 'identity.unlinked')->whereNotIn('target_id', $ambiguous)->orderBy('occurred_at')->get(['target_id', 'details', 'occurred_at', 'actor_id'])
+            ->filter(fn (object $e): bool => preg_match('/"by":\s*"(management|operator)"|"cause":\s*"reconciliation"|"anlass":\s*"'.RestingAccounts::CAUSE.'"/', (string) $e->details) === 1)->keyBy('target_id');
+        foreach ($issuer !== null ? $byManagement : [] as $accountId => $event) {
             if (User::query()->whereKey($accountId)->exists()) {
-                IdentityLinks::block($issuer, (string) $accountId, subject: isset($subjects[$accountId]) ? (string) $subjects[$accountId] : null, unlinkedAt: CarbonImmutable::parse((string) $at, 'UTC'));
-                if (! isset($subjects[$accountId])) {
-                    self::$review = array_values(array_unique([...self::$review, (string) $accountId]));
-                }
+                // Wer gelöst oder den Abgleich bestätigt hat, entscheidet später nicht (#836)
+                $reconciled = preg_match('/"cause":\s*"reconciliation"/', (string) $event->details) === 1;
+                $involved = match (true) {
+                    is_string($event->actor_id) && Str::isUuid($event->actor_id) => [$event->actor_id],
+                    $reconciled => self::confirmedBy($since, (string) $accountId, (string) $event->details),
+                    default => [],
+                };
+                // wer den Abgleich bestätigt hat, gibt auch nicht selbst frei (VK14)
+                IdentityLinks::block($issuer, (string) $accountId, triggeredBy: $reconciled ? $involved : null, subject: isset($subjects[$accountId]) ? (string) $subjects[$accountId] : null, unlinkedAt: CarbonImmutable::parse((string) $event->occurred_at, 'UTC'),
+                    involved: $involved);
+                self::$review = array_values(array_unique([...self::$review, (string) $accountId]));   // ob das Konto seit dem Lösen benutzt wurde, weiss die Sicherung nicht (#836)
             }
         }
 
         return $links->count();
+    }
+
+    /**
+     * Wer Schritt 2 des Abgleichs bestätigt hat (Core #517): niemand, wenn er sich selbst bestätigt hat. Null, wenn das Protokoll es nicht
+     * sagt: Dann entscheidet niemand, und die Person bestätigt ihr Konto selbst, notfalls mit einem neuen Passwort (VK4 h).
+     *
+     * @return list<string>|null
+     */
+    private static function confirmedBy(CarbonImmutable $since, string $accountId, string $details): ?array
+    {
+        $entry = json_decode($details, true);
+        $confirmation = $entry['confirmation'] ?? null;
+        if ($confirmation === 'automatic') {
+            return [];
+        }
+        $case = $entry['case'] ?? null;
+        if ($confirmation !== 'person' || ! is_string($case)) {
+            return null;
+        }
+        $entries = self::linkEvents($since)->where('action', 'identity.unlink_confirmed')->where('target_id', $accountId)->get(['actor_id', 'details'])
+            ->filter(fn (object $e): bool => (json_decode((string) $e->details, true)['case'] ?? null) === $case);
+        $people = $entries->pluck('actor_id')->filter(fn ($id): bool => is_string($id) && Str::isUuid($id))->map(strval(...))->unique()->values()->all();
+
+        return $people === [] || count($people) < $entries->count() ? null : array_values($people);   // eine Person ohne Namen: nicht feststellbar
     }
 
     private static function linkEvents(CarbonImmutable $since): Builder

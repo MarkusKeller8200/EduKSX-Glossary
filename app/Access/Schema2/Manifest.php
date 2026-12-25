@@ -5,6 +5,7 @@ namespace App\Access\Schema2;
 use App\Access\CoreAccess;
 use App\Access\Permission;
 use EduKSX\Core\Access\RoleCatalog;
+use EduKSX\Core\Service\IdentServiceTokens;
 
 /**
  * Entwurf des Berechtigungsmanifests nach Schema 2 (Rollenkonzept des Core, Etappe 6b, Modus `hybrid`; #682).
@@ -43,6 +44,8 @@ final class Manifest
         'service-tokens' => ['service_accounts.manage', 'org_service_accounts.manage'],
         'settings' => ['settings.update'],
         'system' => ['system.manage'],
+        // Entwicklermodus (#884): vorerst über die Betriebsrolle, damit das Manifest gleich bleibt; eigene Modulrolle offen
+        'system.develop' => [self::OPERATOR_ABILITY],
     ];
 
     /**
@@ -106,8 +109,8 @@ final class Manifest
      */
     public const MEMBER_ROLE = 'member';
 
-    /** Bisherige Rechte, die nur die Betriebsrolle hat (Rechte 13 und 14, Schutzklasse `system` im Glossary). */
-    public const OPERATOR_PERMISSIONS = ['settings', 'system'];
+    /** Rechte, die nur die Betriebsrolle hat (Rechte 13, 14 und 16, Schutzklasse `system` im Glossary). */
+    public const OPERATOR_PERMISSIONS = ['settings', 'system', 'system.develop'];
 
     /** Bisherige Rolle, deren Recht 12 nur in der eigenen Organisation gilt (Plan U3). */
     public const ORGANIZATION_ROLE = 'org-admin';
@@ -117,6 +120,13 @@ final class Manifest
      * anderen steht die Aufgabe in der Mitgliedschaft.
      */
     public const ORGANIZATION_ABILITY = 'organizations.manage';
+
+    /**
+     * Recht hinter dem Scope `glossary:terms.read` für Dienste, die EduKSX-Ident führt (#188, RO26 DT2): Darstellung einer
+     * Organisation lesen. Keine Rolle enthält es. Nur mit `EDUKSX_IDENT_SERVICE_TOKENS` im Manifest, damit sich dieses ohne den
+     * Schalter nicht ändert.
+     */
+    public const SERVICE_READ_ABILITY = 'terms.read';
 
     /** Funktionsrolle des Katalogs, über die `org_service_manager` in der Organisation zugewiesen wird. */
     public const ORGANIZATION_FUNCTION_ROLE = 'org_admin';
@@ -151,6 +161,7 @@ final class Manifest
                 self::OPERATOR_ABILITY => self::platform('Plattformbetrieb: Einstellungen, System und Sicherheit', 'technical', 'admin'),
                 self::ORGANIZATION_ABILITY => self::organization('Organisation verwalten (Mitglieder, Darstellung)', 'access'),
                 'org_service_accounts.manage' => self::organization('Servicekonten der Organisation verwalten', 'technical'),
+                ...(IdentServiceTokens::enabled() ? [self::SERVICE_READ_ABILITY => self::serviceRead()] : []),
             ],
             'roles' => $member ? self::ROLES + [self::MEMBER_ROLE => []] : self::ROLES,
             ...($member ? ['access_role' => self::MEMBER_ROLE] : []),   // Zugangsrolle (GR1, EduKSX-Core #493)
@@ -266,6 +277,21 @@ final class Manifest
             'actors' => ['person'], 'scope_types' => ['organization'], 'scope_action' => 'admin',
             'inheritable' => false, 'delegable' => false, 'sensitive' => false, 'approval' => false,
             'step_up' => true, 'expiry_required' => false, 'audit' => true,
+        ];
+    }
+
+    /**
+     * Lesendes Recht nur für Dienste in ihrer Organisation; jeder Zugriff steht im Protokoll.
+     *
+     * @return array<string, mixed>
+     */
+    private static function serviceRead(): array
+    {
+        return [
+            'context' => 'organization', 'label' => 'Begriffe in der Darstellung der Organisation lesen (Dienste)', 'category' => 'functional', 'protection' => 'normal',
+            'actors' => ['service'], 'scope_types' => ['organization'], 'scope_action' => 'read',
+            'inheritable' => false, 'delegable' => false, 'sensitive' => false, 'approval' => false,
+            'step_up' => false, 'expiry_required' => true, 'audit' => true,
         ];
     }
 

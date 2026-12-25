@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DevBackupController;
 use App\Http\Controllers\Admin\DuplicateController;
 use App\Http\Controllers\Admin\ExcelController;
+use App\Http\Controllers\Admin\IdentRequestController;
 use App\Http\Controllers\Admin\ListController;
 use App\Http\Controllers\Admin\MasterSyncController;
 use App\Http\Controllers\Admin\OrganizationAdminController;
@@ -334,6 +335,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::post('benutzer/{user}/passwort-link', [UserController::class, 'sendPasswordReset'])->whereUuid('user')->middleware('throttle:10,1,admin.users.password-link')->name('admin.users.password-link');
         Route::post('benutzer/{user}/zwei-faktor', [UserController::class, 'resetTwoFactor'])->whereUuid('user')->name('admin.users.reset-2fa');
         Route::post('benutzer/{user}/ident/{aktion}', [UserController::class, 'ident'])->whereUuid('user')->whereIn('aktion', ['loesen', 'freigeben'])->middleware('throttle:10,1,admin.users.ident')->name('admin.users.ident');
+        Route::post('benutzer/{user}/ident-anfrage/{aktion}', IdentRequestController::class)->whereUuid('user')->whereIn('aktion', ['pruefen', 'bestaetigen', 'neu', 'zustimmen'])->middleware('throttle:20,1,admin.users.ident-request')->name('admin.users.ident-request');
         // Konto löschen mit Frist (#626); wiederherstellen prüft der AccountManager (nur Super-Admins)
         Route::post('benutzer/{user}/loeschen', [UserController::class, 'destroy'])->whereUuid('user')->name('admin.users.destroy');
         Route::post('benutzer/{user}/wiederherstellen', [UserController::class, 'restore'])->whereUuid('user')->name('admin.users.restore');
@@ -366,6 +368,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
     Route::middleware('can:service-tokens')->group(function () {
         Route::get('servicekonten', [ServiceAccountController::class, 'index'])->name('admin.service');
         Route::post('servicekonten', [ServiceAccountController::class, 'store'])->name('admin.service.store');
+        Route::get('servicekonten/dienste', [ServiceAccountController::class, 'services'])->name('admin.service.services');
         Route::get('servicekonten/{account}', [ServiceAccountController::class, 'show'])->whereUuid('account')->name('admin.service.show');
         Route::post('servicekonten/{account}/token', [ServiceAccountController::class, 'createToken'])->whereUuid('account')->middleware('throttle:10,1,admin.service.token')->name('admin.service.token');
         Route::put('servicekonten/{account}/scopes', [ServiceAccountController::class, 'updateScopes'])->whereUuid('account')->name('admin.service.scopes');

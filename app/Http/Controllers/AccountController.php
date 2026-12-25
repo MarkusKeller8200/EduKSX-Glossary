@@ -23,6 +23,7 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Support\History;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -79,7 +80,7 @@ class AccountController extends Controller
             'schularten' => array_values(array_map(fn (InstitutionKind $k): string => $k->value, array_filter(InstitutionKind::cases(), fn (InstitutionKind $k): bool => $k->isSchool()))),
             'microsoft' => $microsoft->enabled(),
             // Anmeldung mit EduKSX-Ident (#185): eigene Liste, die Verknüpfungen führt eduksx/core
-            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user), 'sperre' => IdentLogin::relinkBlock($user), 'erprobung' => IdentLogin::trialState($request, $user),
+            'ident' => ['moeglich' => IdentLogin::enabled(), 'verknuepfungen' => IdentLogin::links($user), 'sperre' => IdentLogin::ownRelinkBlock($user), 'erprobung' => IdentLogin::trialState($request, $user),
                 // Rollen aus Ident (#186): Was ändert sich mit dem Verknüpfen, und was steht ihm entgegen?
                 'rollen' => IdentRoles::enabled(), 'hindernis' => IdentLinkEffects::blocksLinking($user)],
             // E-Mail-Adresse ändern nur mit Mailversand (#416)
@@ -346,8 +347,7 @@ class AccountController extends Controller
         }
         IdentLogin::forget($request);
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
 
         return redirect('/')->with('status', 'Konto gelöscht.');
     }
