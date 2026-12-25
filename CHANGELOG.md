@@ -45,6 +45,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Formularfelder, Tooltip und Sitemap aus `@eduksx/ui` (#866):** Eingabefelder, Auswahlfelder und Kontrollkästchen sehen
   aus wie in den anderen EduKSX-Anwendungen. Die Sitemap hat eine Suche, einen Filter «Nur ohne Menüpunkt» und Sprungmarken
   zu den Abschnitten. Die Hinweise zu Symbol-Knöpfen sind dunkel statt orange und schliessen mit Escape.
+- **Kopfzeile aus `@eduksx/ui` (#866):** Die Kopfzeile ist dieselbe wie in den anderen EduKSX-Anwendungen und etwas niedriger.
+  Sie bleibt wie bisher beim Scrollen stehen. Das Menü auf dem Handy öffnet sich im gemeinsamen Seitenpanel.
 
 ## [0.24.0] – 2026-12-25
 

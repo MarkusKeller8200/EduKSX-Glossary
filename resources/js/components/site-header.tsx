@@ -1,22 +1,20 @@
-import { BrandWordmark } from '@eduksx/ui';
+import { AppHeader } from '@eduksx/ui';
 import { Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, LogIn, LogOut, UserRound } from '@eduksx/ui/lucide';
-import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
-import GlossaryIcon from '@/components/glossary-icon';
 import MobileMenu from '@/components/mobile-menu';
 import SiteSearch from '@/components/site-search';
 import { Button } from '@/components/ui/button';
 import ViewWidthTabs from '@/components/view-width-tabs';
 import { useViewWidth, widthClass } from '@/hooks/use-view-width';
 import { hasAdminArea } from '@/lib/access';
-import { cn } from '@/lib/utils';
 
 /**
- * Kopfzeile für Website und Administration, überall gleich (#146): Titel, Wechsel Website/Administration, Ansicht,
+ * Kopfzeile für Website und Administration, überall gleich (#146), mit `AppHeader` aus `@eduksx/ui`
+ * (EDX-UI:app-header; bleibt stehen und setzt --kopf-hoehe, #238): Titel, Wechsel Website/Administration, Ansicht,
  * Farbschema, angemeldete Person mit Rolle bzw. «Gast», Anmelden/Abmelden. Die Administration ergänzt darunter ihr
  * Menü (`children`). Auf dem Handy (#227, #259) eine Zeile: Flyout-Menü, Titel, Person und Ab-/Anmelde-Icon;
  * Farbschema und Wechsel stehen im Flyout-Menü.
@@ -35,58 +33,32 @@ export default function SiteHeader({
     const admin = hasAdminArea(auth);
     const rolle = auth.rolle;
 
-    const kopf = useRef<HTMLElement>(null);
-
-    // Höhe als CSS-Variable --kopf-hoehe, damit fixierte Leisten darunter stehen (#238)
-    useEffect(() => {
-        const el = kopf.current;
-        if (!el) {
-            return;
-        }
-        const setzen = () =>
-            document.documentElement.style.setProperty(
-                '--kopf-hoehe',
-                `${el.offsetHeight}px`,
-            );
-        setzen();
-        const ro = new ResizeObserver(setzen);
-        ro.observe(el);
-
-        return () => ro.disconnect();
-    }, []);
+    // Menü der Administration und Organisation der Sitzung (#186, OA9); die Organisation auch auf dem Handy
+    const zweiteZeile =
+        children || identOrganisation ? (
+            <div className="grid w-full gap-2">
+                {identOrganisation ? (
+                    <p className="text-xs text-muted-foreground">
+                        Angemeldet für{' '}
+                        <span className="font-medium text-foreground">
+                            {identOrganisation}
+                        </span>
+                    </p>
+                ) : null}
+                {children}
+            </div>
+        ) : undefined;
 
     return (
-        <header
-            ref={kopf}
-            className="sticky top-0 z-20 border-b border-border bg-background"
-        >
-            <div
-                className={cn(
-                    'mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3',
-                    widthClass(view, 'max-w-6xl'),
-                )}
-            >
-                {/* Handy (#259): Flyout-Menü links */}
-                <div className="flex min-w-0 items-center gap-1">
-                    <div className="desk:hidden">
-                        <MobileMenu area={area} rolle={rolle} />
-                    </div>
-                    <Link
-                        href={area === 'admin' ? '/admin' : '/'}
-                        className="flex shrink-0 items-center gap-2 rounded-sm text-lg focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none desk:text-xl"
-                    >
-                        <GlossaryIcon className="size-6 desk:size-7" />
-                        <BrandWordmark brand="education" suffix="Glossary" />
-                        {area === 'admin' ? (
-                            <span className="ml-2 hidden text-sm font-normal text-muted-foreground desk:inline">
-                                Administration
-                            </span>
-                        ) : null}
-                    </Link>
-                </div>
-
-                {/* Handy (#227): Person, Ab-/Anmelden und Ausklappen auf der Titelzeile */}
-                <div className="flex min-w-0 flex-1 items-center justify-end gap-1 text-sm desk:hidden">
+        <AppHeader
+            product="Glossary"
+            homeUrl={area === 'admin' ? '/admin' : '/'}
+            linkComponent={Link}
+            sticky
+            widthClassName={widthClass(view, 'max-w-6xl')}
+            mobileMenu={<MobileMenu area={area} rolle={rolle} />}
+            mobileActions={
+                <>
                     <Button
                         asChild
                         variant="ghost"
@@ -105,7 +77,7 @@ export default function SiteHeader({
                         <>
                             <Link
                                 href="/konto"
-                                className="flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 hover:bg-accent"
+                                className="flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm hover:bg-accent"
                                 title={`Mein Konto (${rolle})`}
                             >
                                 <UserRound
@@ -129,7 +101,7 @@ export default function SiteHeader({
                         </>
                     ) : (
                         <>
-                            <span className="flex items-center gap-1.5 px-2 py-1 text-muted-foreground">
+                            <span className="flex items-center gap-1.5 px-2 py-1 text-sm text-muted-foreground">
                                 <UserRound className="size-4" aria-hidden />
                                 Gast
                             </span>
@@ -149,95 +121,69 @@ export default function SiteHeader({
                             </Button>
                         </>
                     )}
-                </div>
+                </>
+            }
+            secondRow={zweiteZeile}
+        >
+            {area === 'admin' ? (
+                <Button asChild size="default" variant="ghost">
+                    <Link href="/">Website</Link>
+                </Button>
+            ) : admin ? (
+                <Button asChild size="default" variant="ghost">
+                    <Link href="/admin">Administration</Link>
+                </Button>
+            ) : null}
 
-                <div
-                    id="kopf-schaltflaechen"
-                    className="hidden flex-wrap items-center gap-2 text-sm desk:flex"
+            <ViewWidthTabs />
+            <AppearanceToggleTab />
+            <KontrastSchalter />
+            {/* Auch auf dem Handy geladen (Ctrl+K, Menüpunkt «Suchen»); der Knopf selbst nur hier */}
+            <SiteSearch />
+            <Button asChild variant="ghost" size="icon">
+                <Link
+                    href={hilfe}
+                    aria-label="Hilfe zu dieser Seite"
+                    title="Hilfe zu dieser Seite"
                 >
-                    {area === 'admin' ? (
-                        <Button asChild size="default" variant="ghost">
-                            <Link href="/">Website</Link>
-                        </Button>
-                    ) : admin ? (
-                        <Button asChild size="default" variant="ghost">
-                            <Link href="/admin">Administration</Link>
-                        </Button>
-                    ) : null}
-                    {/* Ansichtsbreite auf dem Handy nicht nötig (#241) */}
-                    <div className="hidden desk:block">
-                        <ViewWidthTabs />
-                    </div>
-                    <AppearanceToggleTab />
-                    <KontrastSchalter />
-                    {/* Auch auf dem Handy geladen (Ctrl+K, Menüpunkt «Suchen»); der Knopf selbst nur hier */}
-                    <SiteSearch />
-                    <Button asChild variant="ghost" size="icon">
-                        <Link
-                            href={hilfe}
-                            aria-label="Hilfe zu dieser Seite"
-                            title="Hilfe zu dieser Seite"
-                        >
-                            <CircleHelp aria-hidden />
+                    <CircleHelp aria-hidden />
+                </Link>
+            </Button>
+            {auth.user ? (
+                <>
+                    <Link
+                        href="/konto"
+                        className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm hover:bg-accent"
+                        title="Mein Konto"
+                    >
+                        <UserRound className="size-4" aria-hidden />
+                        <span>{auth.user.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                            ({rolle})
+                        </span>
+                    </Link>
+                    <Button
+                        variant="outline"
+                        size="default"
+
+                        onClick={() => router.post('/abmelden')}
+                    >
+                        <LogOut aria-hidden /> Abmelden
+                    </Button>
+                </>
+            ) : (
+                <>
+                    <span className="flex items-center gap-1.5 px-2 py-1 text-sm text-muted-foreground">
+                        <UserRound className="size-4" aria-hidden />
+                        Gast
+                    </span>
+                    <Button asChild variant="outline" size="default">
+                        <Link href="/anmelden">
+                            <LogIn aria-hidden /> Anmelden
                         </Link>
                     </Button>
-                    {auth.user ? (
-                        <>
-                            <Link
-                                href="/konto"
-                                className="hidden items-center gap-1.5 rounded-md px-2 py-1 hover:bg-accent desk:flex"
-                                title="Mein Konto"
-                            >
-                                <UserRound className="size-4" aria-hidden />
-                                <span>{auth.user.name}</span>
-                                <span className="text-xs text-muted-foreground">
-                                    ({rolle})
-                                </span>
-                            </Link>
-                            <Button
-                                variant="outline"
-                                size="default"
-                                className="hidden desk:inline-flex"
-                                onClick={() => router.post('/abmelden')}
-                            >
-                                <LogOut aria-hidden /> Abmelden
-                            </Button>
-                        </>
-                    ) : (
-                        <>
-                            <span className="hidden items-center gap-1.5 px-2 py-1 text-muted-foreground desk:flex">
-                                <UserRound className="size-4" aria-hidden />
-                                Gast
-                            </span>
-                            <Button
-                                asChild
-                                variant="outline"
-                                size="default"
-                                className="hidden desk:inline-flex"
-                            >
-                                <Link href="/anmelden">
-                                    <LogIn aria-hidden /> Anmelden
-                                </Link>
-                            </Button>
-                        </>
-                    )}
-                </div>
-            </div>
-            {/* Organisation der Sitzung (#186, OA9): auf jeder Seite, auch auf dem Handy */}
-            {identOrganisation ? (
-                <p
-                    className={cn(
-                        'mx-auto px-4 pb-2 text-xs text-muted-foreground',
-                        widthClass(view, 'max-w-6xl'),
-                    )}
-                >
-                    Angemeldet für{' '}
-                    <span className="font-medium text-foreground">
-                        {identOrganisation}
-                    </span>
-                </p>
-            ) : null}
-            {children}
-        </header>
+                </>
+            )}
+        </AppHeader>
     );
 }
