@@ -87,6 +87,7 @@ class UserController extends Controller
         'privacy.acknowledged' => 'Datenschutzerklärung zur Kenntnis genommen',
         'identity.linked' => 'Anmeldedienst verknüpft',
         'identity.unlinked' => 'Anmeldedienst gelöst',
+        'identity.unlink_confirmed' => 'Lösen durch den Abgleich mit EduKSX-Ident bestätigt',
         'identity.unlink_refused' => 'Lösen eines Anmeldedienstes abgewiesen',
         'identity.relink_released' => 'Neue Verknüpfung mit EduKSX-Ident freigegeben',
         'identity.redirect_released' => 'Verknüpfung mit EduKSX-Ident für ein anderes Konto freigegeben',
@@ -298,7 +299,7 @@ class UserController extends Controller
                 'selbst' => $actor->id === $user->id,
             ],
             // Verknüpfung mit Ident lösen und freigeben (Core #453); die Kennung bei Ident steht nirgends
-            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session(), 'organisation' => IdentOrganizations::ofSession($actor)?->name, 'bestaetigt' => StepUp::isFresh($request), 'anfrage' => $this->requestResult($request, $user)] : null,
+            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session(), 'organisation' => IdentOrganizations::ofSession($actor)?->name, 'bestaetigt' => StepUp::isFresh($request), 'anfrage' => $this->requestResult($request, $user), 'entscheid' => $this->decision($request, $actor, $user)] : null,
             'rollen' => $roles,
             'rechte_core' => CoreAccess::rightsNotice(),
             'protokoll' => $audit,
@@ -407,6 +408,31 @@ class UserController extends Controller
     }
 
     // ---------- intern ----------
+
+    /**
+     * Kann die angemeldete Person über eine Anfrage zu diesem Konto entscheiden (#891, Core #517)? Nur für die Anzeige, geprüft wird
+     * beim Entscheid. Wer beteiligt war, sagt die Seite nicht.
+     *
+     * @return 'moeglich'|'beteiligt'|'unbekannt'|null null ohne gültige Freigabe oder solange die eigene Bestätigung nicht frisch ist
+     */
+    private function decision(Request $request, User $actor, User $user): ?string
+    {
+        if (! StepUp::isFresh($request) || ! AccountManager::mayManage($actor, $user) || (IdentLogin::relinkBlock($user)['freigegeben_bis'] ?? null) === null) {
+            return null;
+        }
+
+        try {
+            $may = LinkManagement::mayDecide($request, (string) $user->id, IdentLogin::PROVIDER);
+        } catch (FederationFailed) {
+            return null;   // Bestätigung eben abgelaufen
+        }
+
+        return match (true) {
+            $may => 'moeglich',
+            IdentLogin::unknownInvolved($user) => 'unbekannt',
+            default => 'beteiligt',
+        };
+    }
 
     /** @return array<string, mixed>|null Ergebnis der eben geprüften Anfrage, nur bei diesem Konto (#836) */
     private function requestResult(Request $request, User $user): ?array

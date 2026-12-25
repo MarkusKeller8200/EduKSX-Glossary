@@ -235,20 +235,45 @@ final class CoreBackup
             ->filter(fn (object $e): bool => preg_match('/"by":\s*"(management|operator)"|"cause":\s*"reconciliation"|"anlass":\s*"'.RestingAccounts::CAUSE.'"/', (string) $e->details) === 1)->keyBy('target_id');
         foreach ($issuer !== null ? $byManagement : [] as $accountId => $event) {
             if (User::query()->whereKey($accountId)->exists()) {
-                // Wer gelöst hat, bestätigt später nicht (#836). Beim Abgleich nennt das Protokoll nicht, wer ihn freigegeben hat: Dann entscheidet
-                // niemand, und die Person bestätigt ihr Konto selbst, notfalls mit einem neuen Passwort
+                // Wer gelöst oder den Abgleich bestätigt hat, entscheidet später nicht (#836)
+                $reconciled = preg_match('/"cause":\s*"reconciliation"/', (string) $event->details) === 1;
                 $involved = match (true) {
                     is_string($event->actor_id) && Str::isUuid($event->actor_id) => [$event->actor_id],
-                    preg_match('/"cause":\s*"reconciliation"/', (string) $event->details) === 1 => null,
+                    $reconciled => self::confirmedBy($since, (string) $accountId, (string) $event->details),
                     default => [],
                 };
-                IdentityLinks::block($issuer, (string) $accountId, subject: isset($subjects[$accountId]) ? (string) $subjects[$accountId] : null, unlinkedAt: CarbonImmutable::parse((string) $event->occurred_at, 'UTC'),
+                // wer den Abgleich bestätigt hat, gibt auch nicht selbst frei (VK14)
+                IdentityLinks::block($issuer, (string) $accountId, triggeredBy: $reconciled ? $involved : null, subject: isset($subjects[$accountId]) ? (string) $subjects[$accountId] : null, unlinkedAt: CarbonImmutable::parse((string) $event->occurred_at, 'UTC'),
                     involved: $involved);
                 self::$review = array_values(array_unique([...self::$review, (string) $accountId]));   // ob das Konto seit dem Lösen benutzt wurde, weiss die Sicherung nicht (#836)
             }
         }
 
         return $links->count();
+    }
+
+    /**
+     * Wer Schritt 2 des Abgleichs bestätigt hat (Core #517): niemand, wenn er sich selbst bestätigt hat. Null, wenn das Protokoll es nicht
+     * sagt: Dann entscheidet niemand, und die Person bestätigt ihr Konto selbst, notfalls mit einem neuen Passwort (VK4 h).
+     *
+     * @return list<string>|null
+     */
+    private static function confirmedBy(CarbonImmutable $since, string $accountId, string $details): ?array
+    {
+        $entry = json_decode($details, true);
+        $confirmation = $entry['confirmation'] ?? null;
+        if ($confirmation === 'automatic') {
+            return [];
+        }
+        $case = $entry['case'] ?? null;
+        if ($confirmation !== 'person' || ! is_string($case)) {
+            return null;
+        }
+        $entries = self::linkEvents($since)->where('action', 'identity.unlink_confirmed')->where('target_id', $accountId)->get(['actor_id', 'details'])
+            ->filter(fn (object $e): bool => (json_decode((string) $e->details, true)['case'] ?? null) === $case);
+        $people = $entries->pluck('actor_id')->filter(fn ($id): bool => is_string($id) && Str::isUuid($id))->map(strval(...))->unique()->values()->all();
+
+        return $people === [] || count($people) < $entries->count() ? null : array_values($people);   // eine Person ohne Namen: nicht feststellbar
     }
 
     private static function linkEvents(CarbonImmutable $since): Builder

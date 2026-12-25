@@ -43,6 +43,8 @@ class LoginController extends Controller
             // ebenso, wenn kein neues Konto entstand (#826): Mit E-Mail und Passwort käme diese Person nicht weiter
             'identGrund' => collect(['eduksx::auth.federation_link_ambiguous', 'eduksx::auth.federation_account_failed', 'eduksx::auth.federation_organization_refused'])->map(fn (string $key): string => (string) __($key))->push(NewAccount::NO_EMAIL_TEXT)
                 ->first(fn (string $text): bool => $text === $request->session()->get(Federation::FAILURE)),
+            // gilt das Konto bei Ident hier nicht, führt ein Link dort zur Kontoauswahl (#891, Core #508)
+            'identAnderesKonto' => $request->session()->get(Federation::OTHER_ACCOUNT),
         ]);
     }
 
@@ -114,8 +116,7 @@ class LoginController extends Controller
             return IdentLogin::logout($request);
         }
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
 
         return redirect('/');
     }

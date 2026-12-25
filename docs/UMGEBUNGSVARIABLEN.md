@@ -12,6 +12,7 @@ Zeichen in den Tabellen: ★ = Pflicht oder wichtig · 🔒 = Geheimnis.
   `SESSION_DRIVER=database`, `SESSION_SECURE_COOKIE=true`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync` und SQLite im
   Volumen. Diese Werte müsst ihr auf dem Server nicht eintragen. Die Werte in `.env.example` für lokal gelten im
   Container nicht.
+- **Schalter:** `true` oder `false`. `off`, `no`, `0` und leer gelten ebenfalls als aus (#891); ein anderer, unlesbarer Text gilt als ein.
 - **Prüfen:** `php artisan glossary:pruefen` im Container.
 
 Alle Werte der Umgebung zeigt Administration › Einstellungen (Abschnitt «Umgebung», nur ansehen, #366); geändert

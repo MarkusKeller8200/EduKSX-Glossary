@@ -9,6 +9,7 @@ use App\Models\User;
 use Closure;
 use EduKSX\Core\Access\IdentClaims;
 use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,8 +38,7 @@ final class ResolveIdentRoles
             // seit der Anmeldung gesperrt oder nicht mehr zugeordnet (OA5, MX13)
             IdentLogin::forget($request);
             Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
 
             return redirect('/anmelden', $status)->withErrors(['email' => IdentOrganizations::refused()]);
         }

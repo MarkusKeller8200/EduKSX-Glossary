@@ -170,8 +170,7 @@ class IdentController extends Controller
         SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED);
         IdentLogin::forget($request);
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
 
         return redirect('/anmelden')->with('status', 'Verknüpfung mit '.IdentLogin::LABEL.' gelöst. Bitte neu anmelden.');
     }

@@ -338,8 +338,8 @@ final class CoreAccess
 
     /**
      * Hinweis in der Benutzerverwaltung, wo Rechte vergeben werden (S5): `pfad` nennt die erste Seite «Rechte», die das
-     * angemeldete Konto öffnen kann, null ohne eine solche. `/rechte` selbst gilt für die Rollen einer Organisation, der
-     * Plattformbetrieb arbeitet unter `/rechte/plattform`. Null: Das Rollenmodell ist aus.
+     * angemeldete Konto öffnen kann, null ohne eine solche. `/rechte` selbst gilt für die Rollen einer Organisation und führt
+     * sonst auf die erste erlaubte Seite (Core #507), der Plattformbetrieb arbeitet unter `/rechte/plattform`. Null: Das Rollenmodell ist aus.
      *
      * @return array{pfad: string|null, ident: bool}|null
      */
