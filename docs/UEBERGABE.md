@@ -7,8 +7,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 ## Zuerst klären
 
 - **Fertige 0.24.0 (25.12.2026, Status: In Arbeit):** Alle Issues im Beta-Test sind auf Entscheid abgehakt und geschlossen, der Meilenstein 0.24.0
-  hat keine offenen Issues mehr. #772, #688 und #731 sind nach 0.25.0 verschoben, fehlende Belege sammelt #882 (`triage`, 0.25.0). Es fehlt noch die
-  fertige EduKSX-Core 0.12.0 (main nutzt 0.12.0-beta.12) und die Freigabe der Version. Danach PR #851, #855, #859 in dieser Reihenfolge.
+  hat keine offenen Issues mehr. #772, #688 und #731 sind nach 0.25.0 verschoben, fehlende Belege sammelt #882 (`triage`, 0.25.0). main nutzt
+  die fertige EduKSX-Core 0.12.0 (🟢 Erledigt). Es fehlt noch die Freigabe der Version (Offen). Danach PR #851, #855, #859 in dieser Reihenfolge.
   Wo unten zu einem dieser Issues noch «Im Test» steht, gilt dieser Stand.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.

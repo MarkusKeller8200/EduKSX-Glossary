@@ -64,4 +64,4 @@ Entscheid vom 24.12.2026 (Kachel): Keines wird nach 0.25.0 verschoben, die ferti
 | #688  | ein gemeinsames Basis-Image; danach Umstellung bis prod                                                                         | Offen   |
 | #731  | Geprüft am 24.12.2026: alle Lizenzen unverändert, Liste nachgeführt; danach abhaken und schliessen                              | Im Test |
 
-Vor der fertigen 0.24.0 braucht es ausserdem die fertige EduKSX-Core 0.12.0: main nutzt heute 0.12.0-beta.12.
+Die fertige EduKSX-Core 0.12.0 ist seit dem 25.12.2026 übernommen: 🟢 Erledigt.
