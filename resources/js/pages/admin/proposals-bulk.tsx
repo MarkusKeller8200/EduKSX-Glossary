@@ -273,7 +273,7 @@ export default function ProposalsBulk({
                 </ul>
             )}
 
-            <div className="sticky bottom-0 mt-6 grid gap-3 border-t bg-background py-4">
+            <div className="sticky bottom-0 mt-6 grid gap-3 border-t bg-seite py-4">
                 {errors.ids ? (
                     <Alert variant="destructive" announce>
                         {errors.ids}

@@ -137,7 +137,7 @@ export default function Help({
                         className={cn(
                             '-mb-px rounded-t-md border border-transparent px-3 py-2 text-sm',
                             r.key === aktiv
-                                ? 'border-border border-b-background bg-background font-semibold'
+                                ? 'border-border border-b-(--stil-page) bg-seite font-semibold'
                                 : 'text-muted-foreground hover:text-foreground',
                         )}
                     >

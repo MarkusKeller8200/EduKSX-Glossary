@@ -1,4 +1,5 @@
 import {
+    APPEARANCE_COMMAND,
     COMMAND_PALETTE_EVENT,
     CommandPalette,
     IconButton,
@@ -91,6 +92,7 @@ export default function SiteSearch({ className }: { className?: string }) {
                 ...begriffZiele(index ?? [], eingabe),
                 ...seitenZiele(auth),
             ].map(befehl),
+            APPEARANCE_COMMAND,
             ...developerModeCommands(entwicklermodus),
         ],
         [index, auth, eingabe, entwicklermodus],

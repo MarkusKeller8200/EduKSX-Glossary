@@ -31,7 +31,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     const { view } = useViewWidth();
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="flex min-h-screen flex-col text-foreground">
             <SiteHeader area="website" />
             <AnnouncementBanner />
             <NewsQuestion />

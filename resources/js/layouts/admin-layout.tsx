@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     const { view } = useViewWidth();
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="flex min-h-screen flex-col text-foreground">
             <SiteHeader area="admin">
                 {/* Zeile 2 (#90): alle Menüpunkte; auf dem Handy im Flyout-Menü (#259) */}
                 <nav
