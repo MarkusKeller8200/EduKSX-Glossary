@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Support\DeveloperMode;
+use App\Support\Settings;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -41,6 +42,18 @@ final class EntwicklermodusTest extends TestCase
         config(['glossary.sync_role' => 'test']);
         $this->assertTrue(DeveloperMode::allowed($developer));
         $this->assertFalse(DeveloperMode::allowed(null));
+    }
+
+    public function test_einstellung_in_der_administration_schaltet_auf_prod_nichts_frei(): void
+    {
+        $developer = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+        config(['glossary.sync_role' => 'instance']);
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        Settings::set($developer, ['sync.role' => 'test']);
+
+        $this->assertSame('test', Settings::get('sync.role'));
+        $this->assertFalse(DeveloperMode::allowed($developer));
     }
 
     private function assertFreigabe(bool $allowed): void

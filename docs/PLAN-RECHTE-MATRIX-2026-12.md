@@ -45,7 +45,8 @@ im Manifest wird daraus `step_up`. Kategorie nach E34.
 
 Recht 16 (#884) heisst wie in EduKSX-Architektur KONZEPT-ROLLEN §4. **Abweichung:** Dort braucht es keine Betriebsrolle; hier
 hat es im Rollenmodell des Core vorerst nur die Betriebsrolle, damit das Manifest gleich bleibt. Eine eigene Modulrolle ist
-**offen**.
+**offen**. Ausnahme bei der Bestätigung: Der Entwicklermodus verlangt den zweiten Faktor, aber keine frische
+Bestätigung vor dem Einschalten, weil er keine Daten zeigt und nichts sendet.
 
 ## 3. Rollen zuordnen
 
