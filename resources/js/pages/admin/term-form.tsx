@@ -2,7 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -154,8 +154,8 @@ export default function TermForm({
             </p>
 
             {errors.form ? (
-                <Alert className="mt-4" variant="destructive">
-                    <AlertDescription>{errors.form}</AlertDescription>
+                <Alert className="mt-4" variant="destructive" announce>
+                    {errors.form}
                 </Alert>
             ) : null}
 

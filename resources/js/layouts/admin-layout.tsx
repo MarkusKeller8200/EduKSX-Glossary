@@ -8,7 +8,7 @@ import SiteFooter from '@/components/site-footer';
 import ModeratorNotice from '@/components/moderator-notice';
 import NewsQuestion from '@/components/news-question';
 import SiteHeader from '@/components/site-header';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert } from '@eduksx/ui';
 import {
     pageWidthClass,
     useViewWidth,
@@ -69,8 +69,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             >
                 <IdentNotice />
                 {flash.status ? (
-                    <Alert className="mb-6" role="status">
-                        <AlertDescription>{flash.status}</AlertDescription>
+                    <Alert className="mb-6" announce>
+                        {flash.status}
                     </Alert>
                 ) : null}
                 {children}

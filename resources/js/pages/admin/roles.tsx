@@ -1,9 +1,9 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
+import { Badge, Card, CardContent, CardHeader } from '@eduksx/ui';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -132,12 +132,9 @@ function Hierarchie({ rollen, rechte }: { rollen: Rolle[]; rechte: Recht[] }) {
                 {(['normal', 'privileged', 'system'] as const).map((k, i) => (
                     <span key={k}>
                         {i > 0 ? ', ' : null}
-                        <Badge
-                            variant="outline"
-                            className={cn(KLASSE_FARBE[k])}
-                        >
+                        <ColorBadge className={cn(KLASSE_FARBE[k])}>
                             {KLASSE[k]}
-                        </Badge>
+                        </ColorBadge>
                     </span>
                 ))}
                 . Geprüft wird immer das einzelne Recht.
@@ -177,24 +174,22 @@ function Hierarchie({ rollen, rechte }: { rollen: Rolle[]; rechte: Recht[] }) {
                                     </span>
                                 ) : null}
                                 {dazu.map((r) => (
-                                    <Badge
+                                    <ColorBadge
                                         key={r.key}
-                                        variant="outline"
                                         className={cn(KLASSE_FARBE[r.klasse])}
                                         title={KLASSE[r.klasse]}
                                     >
                                         + {r.label}
-                                    </Badge>
+                                    </ColorBadge>
                                 ))}
                                 {ohne.map((k) => (
-                                    <Badge
+                                    <ColorBadge
                                         key={k}
-                                        variant="outline"
                                         className="text-muted-foreground line-through"
                                         title="hat diese Stufe nicht"
                                     >
                                         ohne {recht(k)?.label ?? k}
-                                    </Badge>
+                                    </ColorBadge>
                                 ))}
                             </div>
                         </li>
@@ -231,27 +226,26 @@ function RolleKarte({
 
     return (
         <Card>
-            <CardHeader>
-                <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                    {rolle.name}
-                    {rolle.system ? (
-                        <Badge variant="secondary">Systemrolle</Badge>
-                    ) : null}
-                    {rolle.eigene ? (
-                        <Badge variant="outline">eigene Rolle</Badge>
-                    ) : null}
-                    <span className="text-sm font-normal text-muted-foreground">
-                        {rolle.konten === 1
-                            ? '1 Konto'
-                            : `${rolle.konten} Konten`}
+            <CardHeader
+                level={3}
+                title={
+                    <span className="flex flex-wrap items-center gap-2">
+                        {rolle.name}
+                        {rolle.system ? (
+                            <Badge variant="secondary">Systemrolle</Badge>
+                        ) : null}
+                        {rolle.eigene ? (
+                            <Badge variant="outline">eigene Rolle</Badge>
+                        ) : null}
+                        <span className="text-sm font-normal text-muted-foreground">
+                            {rolle.konten === 1
+                                ? '1 Konto'
+                                : `${rolle.konten} Konten`}
+                        </span>
                     </span>
-                </CardTitle>
-                {rolle.beschreibung ? (
-                    <p className="text-sm text-muted-foreground">
-                        {rolle.beschreibung}
-                    </p>
-                ) : null}
-            </CardHeader>
+                }
+                description={rolle.beschreibung}
+            />
             <CardContent>
                 <form onSubmit={submit} className="grid gap-2">
                     {rechte.map((r) => (

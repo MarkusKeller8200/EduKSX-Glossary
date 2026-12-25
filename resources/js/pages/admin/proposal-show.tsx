@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -76,12 +76,9 @@ export default function ProposalShow({
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">
                 Vorschlag Nr. {v.nummer}{' '}
-                <Badge
-                    variant="outline"
-                    className={proposalStatusClass(v.status)}
-                >
+                <ColorBadge className={proposalStatusClass(v.status)}>
                     {v.status_label}
-                </Badge>
+                </ColorBadge>
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
                 {korrektur ? 'Korrektur zu ' : 'Neuer Begriff'}
@@ -258,15 +255,14 @@ function Vergleich({
                                 <td className="sticky left-0 z-10 bg-background px-3 py-2 font-medium shadow-[inset_-1px_0_0_var(--border)]">
                                     {z.label}
                                     {z.konflikt ? (
-                                        <Badge
-                                            variant="outline"
+                                        <ColorBadge
                                             className={cn(
                                                 'ml-2',
                                                 palette.amber.badge,
                                             )}
                                         >
                                             Konflikt
-                                        </Badge>
+                                        </ColorBadge>
                                     ) : null}
                                     {z.erledigt ? (
                                         <span className="block text-xs text-muted-foreground">

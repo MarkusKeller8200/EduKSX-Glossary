@@ -3,7 +3,7 @@ import { Dialog } from '@eduksx/ui';
 import { ExternalLink } from '@eduksx/ui/lucide';
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import {
     isColorName,
     palette,
@@ -34,15 +34,14 @@ export function ListBadge({
     const { farben, labelInfo } = usePage().props;
     const color = farben[list][label];
     const badge = (
-        <Badge
-            variant="outline"
+        <ColorBadge
             className={cn(
                 palette[isColorName(color) ? color : 'slate'].badge,
                 className,
             )}
         >
             {label}
-        </Badge>
+        </ColorBadge>
     );
     const details = info ? labelInfo?.[list]?.[label] : undefined;
     if (!details) {
@@ -174,12 +173,9 @@ export function StatusBadge({
     className?: string;
 }) {
     return (
-        <Badge
-            variant="outline"
-            className={cn(termStatusClasses(status), className)}
-        >
+        <ColorBadge className={cn(termStatusClasses(status), className)}>
             {TERM_STATUS[termStatusValue(status)] ?? status}
-        </Badge>
+        </ColorBadge>
     );
 }
 
@@ -202,22 +198,20 @@ export function RevisionBadges({
     return (
         <span className="inline-flex flex-wrap gap-1">
             {published !== null ? (
-                <Badge
-                    variant="outline"
+                <ColorBadge
                     className={stateClasses.published}
                     title={`Veröffentlicht: Revision ${published}`}
                 >
                     V{published}
-                </Badge>
+                </ColorBadge>
             ) : null}
             {entwurf ? (
-                <Badge
-                    variant="outline"
+                <ColorBadge
                     className={stateClasses.draft}
                     title={`Entwurf: Revision ${revision}, nicht veröffentlicht`}
                 >
                     Entwurf V{revision}
-                </Badge>
+                </ColorBadge>
             ) : null}
         </span>
     );
@@ -231,11 +225,7 @@ export function StateBadge({
     state: 'inactive' | 'merged';
     children: string;
 }) {
-    return (
-        <Badge variant="outline" className={stateClasses[state]}>
-            {children}
-        </Badge>
-    );
+    return <ColorBadge className={stateClasses[state]}>{children}</ColorBadge>;
 }
 
 /** Version eines Begriffs als kurzer Tag «V1» (#425): Nummer der veröffentlichten Revision. */
@@ -281,13 +271,9 @@ export function ResearchBadge({
                 KI
             </span>
         ) : (
-            <Badge
-                variant="outline"
-                className={palette.slate.badge}
-                title={hinweis}
-            >
+            <ColorBadge className={palette.slate.badge} title={hinweis}>
                 KI-unterstützt recherchiert
-            </Badge>
+            </ColorBadge>
         );
     }
     if (compact) {
@@ -298,8 +284,7 @@ export function ResearchBadge({
             ? new Date(reviewedOn).toLocaleDateString('de-CH')
             : null;
         return (
-            <Badge
-                variant="outline"
+            <ColorBadge
                 className={statusClasses.success}
                 title={
                     datum
@@ -308,7 +293,7 @@ export function ResearchBadge({
                 }
             >
                 Von Mensch geprüft{datum ? ` · ${datum}` : ''}
-            </Badge>
+            </ColorBadge>
         );
     }
 

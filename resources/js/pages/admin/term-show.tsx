@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Alert } from '@eduksx/ui';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -394,44 +394,39 @@ export default function TermShow({
             </div>
 
             {formFehler ? (
-                <Alert className="mt-6" variant="destructive" role="alert">
-                    <AlertDescription>{formFehler}</AlertDescription>
+                <Alert className="mt-6" variant="destructive" announce>
+                    {formFehler}
                 </Alert>
             ) : null}
 
             {b.aus_master ? (
-                <Alert className="mt-6" role="note">
-                    <AlertDescription>
-                        Dieser Begriff stammt aus dem öffentlichen Glossary und
-                        ist hier schreibgeschützt. Änderungen bitte dort
-                        vorschlagen.{' '}
-                        {b.ausgeblendet
-                            ? 'Er ist ausgeblendet und erscheint nirgends öffentlich.'
-                            : null}{' '}
-                        <Link
-                            href="/admin/abgleich"
-                            className="text-link underline-offset-4 hover:underline"
-                        >
-                            Ein- und ausblenden unter «Abgleich»
-                        </Link>
-                        .
-                    </AlertDescription>
+                <Alert className="mt-6">
+                    Dieser Begriff stammt aus dem öffentlichen Glossary und ist
+                    hier schreibgeschützt. Änderungen bitte dort vorschlagen.{' '}
+                    {b.ausgeblendet
+                        ? 'Er ist ausgeblendet und erscheint nirgends öffentlich.'
+                        : null}{' '}
+                    <Link
+                        href="/admin/abgleich"
+                        className="text-link underline underline-offset-4"
+                    >
+                        Ein- und ausblenden unter «Abgleich»
+                    </Link>
+                    .
                 </Alert>
             ) : null}
 
             {b.zusammengefuehrt_in ? (
-                <Alert className="mt-6" role="note">
-                    <AlertDescription>
-                        Dieser Begriff wurde zusammengeführt in{' '}
-                        <Link
-                            href={`/admin/begriffe/${b.zusammengefuehrt_in.id}`}
-                            className="text-link underline-offset-4 hover:underline"
-                        >
-                            {b.zusammengefuehrt_in.titel}
-                        </Link>
-                        . Er ist nur noch eine Weiterleitung und kann nicht mehr
-                        bearbeitet werden.
-                    </AlertDescription>
+                <Alert className="mt-6">
+                    Dieser Begriff wurde zusammengeführt in{' '}
+                    <Link
+                        href={`/admin/begriffe/${b.zusammengefuehrt_in.id}`}
+                        className="text-link underline underline-offset-4"
+                    >
+                        {b.zusammengefuehrt_in.titel}
+                    </Link>
+                    . Er ist nur noch eine Weiterleitung und kann nicht mehr
+                    bearbeitet werden.
                 </Alert>
             ) : null}
 
@@ -561,14 +556,13 @@ export default function TermShow({
                                     : ''}
                             </span>
                             {e.veroeffentlicht_am ? (
-                                <Badge
-                                    variant="outline"
+                                <ColorBadge
                                     className={stateClasses.published}
                                     title={`veröffentlicht ${datum(e.veroeffentlicht_am)}`}
                                 >
                                     V{e.revision} ·{' '}
                                     {datum(e.veroeffentlicht_am)}
-                                </Badge>
+                                </ColorBadge>
                             ) : null}
                             {e.revision !== b.revision ? (
                                 <Link

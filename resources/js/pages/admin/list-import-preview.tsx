@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { palette } from '@/lib/colors';
 import { cn } from '@/lib/utils';
@@ -68,12 +68,9 @@ export default function ListImportPreview({
                             className="rounded-lg border border-border p-3"
                         >
                             <div className="flex flex-wrap items-center gap-2">
-                                <Badge
-                                    variant="outline"
-                                    className={cn(ART[p.art].cls)}
-                                >
+                                <ColorBadge className={cn(ART[p.art].cls)}>
                                     {ART[p.art].text}
-                                </Badge>
+                                </ColorBadge>
                                 <span className="text-muted-foreground">
                                     Zeile {p.zeile}
                                 </span>

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
+import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { proposalStatusClass } from '@/lib/proposals';
 
@@ -64,14 +64,13 @@ export default function ProposalIndex({
                                             ).toLocaleDateString('de-CH')}
                                         </span>
                                     ) : null}
-                                    <Badge
-                                        variant="outline"
+                                    <ColorBadge
                                         className={proposalStatusClass(
                                             v.status,
                                         )}
                                     >
                                         {v.status_label}
-                                    </Badge>
+                                    </ColorBadge>
                                 </span>
                             </Link>
                         </li>

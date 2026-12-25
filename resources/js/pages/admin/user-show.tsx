@@ -3,8 +3,7 @@ import HistoryPanel, { type VerlaufEintrag } from '@/components/history-panel';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Alert, Badge } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -329,8 +328,8 @@ export default function UserShow({
             </div>
 
             {errors.konto ? (
-                <Alert variant="destructive" className="mt-6">
-                    <AlertDescription>{errors.konto}</AlertDescription>
+                <Alert variant="destructive" className="mt-6" announce>
+                    {errors.konto}
                 </Alert>
             ) : null}
 
