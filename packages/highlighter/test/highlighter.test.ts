@@ -219,6 +219,29 @@ describe('Stand des Index (#634)', () => {
 });
 
 describe('loadIndex', () => {
+    it('behält den gespeicherten Index, wenn der Server in der Wartung mit 503 antwortet (#908)', async () => {
+        const memory = new Map<string, string>();
+        const store = {
+            get: async (k: string) => memory.get(k) ?? null,
+            set: async (k: string, v: string) => void memory.set(k, v),
+        };
+        let wartung = false;
+        const fetcher = (async () =>
+            wartung
+                ? new Response('{}', { status: 503 })
+                : new Response(JSON.stringify({ release: 1, terms: ENTRIES }), {
+                      status: 200,
+                  })) as typeof fetch;
+        const vorher = await loadIndex(ORIGIN, store, fetcher);
+        const gespeichert = [...memory.values()];
+        wartung = true;
+
+        expect(
+            await loadIndex(ORIGIN, store, fetcher, 'extension', true),
+        ).toEqual(vorher);
+        expect([...memory.values()]).toEqual(gespeichert);
+    });
+
     it('fragt mit «force» sofort nach, statt den Stand des Tages zu nutzen', async () => {
         const memory = new Map<string, string>();
         const store = {

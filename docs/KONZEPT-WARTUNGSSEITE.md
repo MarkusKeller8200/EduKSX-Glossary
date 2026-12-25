@@ -64,11 +64,13 @@ Gemeinsam für alle Fälle (EMPFOHLEN):
   `X-Robots-Tag: noindex` – Suchmaschinen merken sich die Wartungsseite nicht.
 - Automatisch neu laden nach `Retry-After` (Meta-Refresh, ohne JavaScript).
 - Keine technischen Angaben (Server, Proxy, Version), keine Fehlermeldung des Proxys.
-- Eine **Fehlernummer** (Anfrage-ID des Proxys) klein unten, wie bei den Fehlerseiten der Anwendung.
+- Keine Fehlernummer: Die gemeinsame Vorlage (E5, E7) ist für Proxy und Anwendung dieselbe Datei. In der Anwendung steht
+  sie weiter in der Kopfzeile `X-Request-Id`.
 - Für die **API** und Programme (`Accept: application/json`, Pfad `/api/…`, `/mcp`): statt HTML eine Antwort
-  `application/problem+json` mit `status: 503`, `code: "maintenance"` bzw. `"unavailable"` und `Retry-After`.
+  `application/problem+json` mit `status: 503` und `Retry-After`. Die Anwendung nennt den Code `service_unavailable` aus
+  `eduksx/core` (geprüft mit #908); der Proxy antwortet mit einfachem JSON.
 - **Browser-Erweiterung und Einbindung** zeigen nichts an: sie nutzen den gespeicherten Index weiter (bereits so,
-  24 Stunden) – zu prüfen, dass ein 503 den Speicher nicht leert (ZU PRÜFEN).
+  24 Stunden). Ein 503 leert den Speicher nicht (Test mit #908).
 
 ### 2.3 Ankündigung vor der Wartung (optional)
 
@@ -211,10 +213,10 @@ Alle starten mit `triage`; umgesetzt wird nach der Freigabe.
 
 | Issue                  | Inhalt                                                            | Status  |
 | ---------------------- | ----------------------------------------------------------------- | ------- |
-| EduKSX-UI#324          | Vorlage der Wartungsseite aus den Tokens (E5, E7)                 | Offen   |
-| MarKusSX-Operation#374 | Caddy wartet bis 15 s und zeigt danach die Wartungsseite (E1, E3) | Offen   |
+| EduKSX-UI#324          | Vorlage der Wartungsseite aus den Tokens (E5, E7)                 | Im Test |
+| MarKusSX-Operation#374 | Caddy wartet bis 15 s und zeigt danach die Wartungsseite (E1, E3) | Im Test |
 | #907                   | Banner zur Ankündigung (E6)                                       | Im Test |
-| #908                   | `errors/503` aus der gemeinsamen Vorlage, API im Wartungsmodus    | Offen   |
+| #908                   | `errors/503` aus der gemeinsamen Vorlage, API im Wartungsmodus    | Im Test |
 
 Noch ohne Issue: Traefik (dev auf Hostinger, Schulen mit `compose.traefik.yaml`). dev ist vorerst ausgenommen
 (MarKusSX-Operation, Entscheid 19.12.2026).
@@ -223,3 +225,4 @@ Noch ohne Issue: Traefik (dev auf Hostinger, Schulen mit `compose.traefik.yaml`)
 
 - 2026-12-05: Konzept als Entwurf angelegt (Auftrag im Chat 04.12.2026, «noch nichts ausführen»).
 - 2026-12-25: Mit der bestehenden Wartungsseite im Betriebs-Repo abgeglichen, E1, E3 und E5 bis E7 entschieden, Issues angelegt.
+- 2026-12-25: #907, EduKSX-UI#324 und MarKusSX-Operation#374 (nur test) gemergt, #908 umgesetzt.
