@@ -11,6 +11,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   Wo unten zu einem Issue aus 0.24.0 noch «Im Test» steht, gilt dieser Stand.
 - **Weiter mit 0.25.0 (Status: Offen):** PR #851, #855, #859 in dieser Reihenfolge mergen, je nach Freigabe. Nach dem Squash-Merge von #855 zuerst `main` in den
   Branch von #859 mischen.
+- **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: Im Test):** Fusszeile `AppFooter`, CI-Orange,
+  Recht `system.develop`, nur auf dev und test (`App\Support\DeveloperMode`). Offen: eigene Modulrolle für den Entwicklermodus
+  im Rollenmodell des Core (heute Betriebsrolle, Plan RECHTE-MATRIX Abschnitt 2); PR #881 berührt dieselben Dokumente.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in

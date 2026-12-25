@@ -119,7 +119,7 @@ export default function Candidates({
                     <Link
                         key={key}
                         href={`/admin/kandidaten?status=${key}`}
-                        className={`rounded-md border px-3 py-1 ${status === key ? 'border-primary font-medium' : 'border-border'}`}
+                        className={`rounded-md border px-3 py-1 ${status === key ? 'border-primary-mark font-medium' : 'border-border'}`}
                     >
                         {label}
                         {key === 'new' ? ` (${anzahl})` : ''}

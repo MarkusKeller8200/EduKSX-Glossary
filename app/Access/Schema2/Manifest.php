@@ -44,6 +44,8 @@ final class Manifest
         'service-tokens' => ['service_accounts.manage', 'org_service_accounts.manage'],
         'settings' => ['settings.update'],
         'system' => ['system.manage'],
+        // Entwicklermodus (#884): vorerst über die Betriebsrolle, damit das Manifest gleich bleibt; eigene Modulrolle offen
+        'system.develop' => [self::OPERATOR_ABILITY],
     ];
 
     /**
@@ -107,8 +109,8 @@ final class Manifest
      */
     public const MEMBER_ROLE = 'member';
 
-    /** Bisherige Rechte, die nur die Betriebsrolle hat (Rechte 13 und 14, Schutzklasse `system` im Glossary). */
-    public const OPERATOR_PERMISSIONS = ['settings', 'system'];
+    /** Rechte, die nur die Betriebsrolle hat (Rechte 13, 14 und 16, Schutzklasse `system` im Glossary). */
+    public const OPERATOR_PERMISSIONS = ['settings', 'system', 'system.develop'];
 
     /** Bisherige Rolle, deren Recht 12 nur in der eigenen Organisation gilt (Plan U3). */
     public const ORGANIZATION_ROLE = 'org-admin';

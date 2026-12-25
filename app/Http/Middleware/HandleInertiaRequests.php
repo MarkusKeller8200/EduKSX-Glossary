@@ -8,6 +8,7 @@ use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Models\User;
 use App\Support\AppVersion;
+use App\Support\DeveloperMode;
 use App\Support\Manual;
 use App\Support\Palette;
 use App\Support\Settings;
@@ -52,6 +53,8 @@ class HandleInertiaRequests extends Middleware
                 ? ['fehlt' => app(RoleRequests::class)->missing($user)]
                 : null,
             'appVersion' => AppVersion::info(),
+            // Entwicklermodus (#884): nur auf dev und test und nur mit dem Recht «system.develop»
+            'entwicklermodus' => DeveloperMode::allowed($user),
             // Kapitel der Anleitung zur aktuellen Seite (#671), für die Hilfe-Schaltfläche
             'hilfeKapitel' => fn (): ?string => (new Manual)->chapterFor($request->route()?->getName()),
             'links' => [

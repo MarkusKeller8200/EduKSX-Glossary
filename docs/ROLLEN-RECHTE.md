@@ -74,8 +74,9 @@ bisher. Entscheidend ist allein `App\Access\CoreAccess::active()`.
 | U6  | Rechte gelten nur mit frischer Bestätigung des zweiten Faktors (höchstens 10 Minuten); danach führt die Administration zur Bestätigungsseite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Im Test |
 | U7  | **Rückweg nur per Befehl (Kachel 19.12.2026):** Ist das Modell einmal eingeschaltet, gilt es weiter, auch wenn `GLOSSARY_ACCESS_CORE` wieder `false` ist (Warnung auf der Systemseite, Eintrag `access.core_switch_changed`). `php artisan glossary:rechte-zurueck` zeigt je Rolle, wie viele Konten sie erhalten bzw. verlieren; mit `--ausfuehren --grund=…` setzt er die bisherigen Rollen aus den wirksamen Zuweisungen des Core (eine Rolle nur, wenn alle ihre Teile wirksam sind) und schaltet das Modell aus (Auflage 69)                                                                                                                                                                                      | Im Test |
 
-Die Rechte 13 und 14 («Allgemeine Einstellungen», «System und Sicherheit») hat eingeschaltet nur die Betriebsrolle
-`operator`; sie tritt an die Stelle von «Developer». Grundrechte und Servicekonten prüft weiter das Glossary.
+Die Rechte 13, 14 und 16 («Allgemeine Einstellungen», «System und Sicherheit», «Entwicklermodus») hat eingeschaltet nur die
+Betriebsrolle `operator`. Der Entwicklermodus (#884) wirkt nur auf dev und test, liest nur Namen von Bausteinen und zeigt
+keine Daten. Eine eigene Rolle dafür ist offen (Plan Abschnitt 2). Die Betriebsrolle tritt an die Stelle von «Developer». Grundrechte und Servicekonten prüft weiter das Glossary.
 
 ## Rollen aus EduKSX-Ident (#185, #186)
 

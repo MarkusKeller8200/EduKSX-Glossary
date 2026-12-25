@@ -22,6 +22,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige
   Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
   Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
+- **Entwicklermodus (#884):** Developer sehen auf dev und test, welche gemeinsamen Bausteine eine Seite nutzt: in der Suche (`Ctrl+K`)
+  «UI-Bausteine anzeigen oder ausblenden» wählen. Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht
+  «Entwicklermodus»; auf prod ist er immer aus.
 
 ### Geändert
 
@@ -32,6 +35,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Abmelden an gemeinsam genutzten Geräten (#895):** Hat die Abmeldung bei EduKSX-Ident nicht geklappt, verlangt die nächste Anmeldung dort eine
   neue Eingabe, auch wenn sich dazwischen
   jemand im Glossary mit Passwort an- und abgemeldet hat.
+- **Aussehen nach EduKSX-UI 0.15.0 (#884):** Knöpfe und Auswahl sind hell im CI-Orange, dünne Markierungen bleiben dunkler. Die Fusszeile ist
+  neu dieselbe wie in allen EduKSX-Modulen: Signatur rechts, Linktexte ohne Trennung, «Mit KI recherchieren» heisst dort
+  «KI-Hinweise», Links nach aussen öffnen einen neuen Tab.
 
 ## [0.24.0] – 2026-12-25
 

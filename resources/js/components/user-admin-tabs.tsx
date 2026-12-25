@@ -29,7 +29,7 @@ export default function UserAdminTabs({
                     aria-current={aktiv === t.key ? 'page' : undefined}
                     className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
                         aktiv === t.key
-                            ? 'border-primary text-foreground'
+                            ? 'border-primary-mark text-foreground'
                             : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                 >

@@ -105,7 +105,7 @@ export default function Statistics({
                         key={t}
                         type="button"
                         onClick={() => filter({ tage: t })}
-                        className={`rounded-md border px-3 py-1 ${t === tage ? 'border-primary font-medium' : 'border-border'}`}
+                        className={`rounded-md border px-3 py-1 ${t === tage ? 'border-primary-mark font-medium' : 'border-border'}`}
                     >
                         {t} Tage
                     </button>
@@ -114,7 +114,7 @@ export default function Statistics({
                 <button
                     type="button"
                     onClick={() => filter({ kanal: '' })}
-                    className={`rounded-md border px-3 py-1 ${kanal === '' ? 'border-primary font-medium' : 'border-border'}`}
+                    className={`rounded-md border px-3 py-1 ${kanal === '' ? 'border-primary-mark font-medium' : 'border-border'}`}
                 >
                     alle Kanäle
                 </button>
@@ -123,7 +123,7 @@ export default function Statistics({
                         key={k}
                         type="button"
                         onClick={() => filter({ kanal: k })}
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 ${kanal === k ? 'border-primary font-medium' : 'border-border'}`}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 ${kanal === k ? 'border-primary-mark font-medium' : 'border-border'}`}
                     >
                         <span
                             className={`size-2.5 rounded-sm ${FARBE[k]}`}
