@@ -197,7 +197,7 @@ function Vergleich({
                     überschrieben.
                 </p>
             ) : null}
-            <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+            <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-background">
                 <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-left">
                         <tr>

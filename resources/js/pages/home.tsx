@@ -214,7 +214,7 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
             {/* Handy (#244, #245): ab dem Suchfeld fixiert, darunter Filter, Anzahl und Export */}
             <div
                 ref={suchleiste}
-                className="sticky top-[var(--kopf-hoehe,0px)] z-10 -mx-4 mt-6 bg-background px-4 py-2 desk:static desk:mx-0 desk:px-0 desk:py-0"
+                className="sticky top-[var(--kopf-hoehe,0px)] z-10 -mx-4 mt-6 bg-seite px-4 py-2 desk:static desk:mx-0 desk:px-0 desk:py-0"
             >
                 {/* Handy quer (#253): Suchfeld und Leiste auf einer Zeile */}
                 <div
@@ -322,7 +322,7 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
 
             {/* Desktop: Anzahl und Ansicht bleiben beim Scrollen unter der Kopfzeile (#238); Handy immer Kacheln (#246) */}
             {handy ? null : (
-                <div className="sticky top-[var(--kopf-hoehe,0px)] z-10 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 bg-background px-4 py-2">
+                <div className="sticky top-[var(--kopf-hoehe,0px)] z-10 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 bg-seite px-4 py-2">
                     {anzahl}
                     <div className="flex items-center gap-2">
                         {ansicht === 'balken' ? (

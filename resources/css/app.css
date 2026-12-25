@@ -6,7 +6,7 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
-/* Tokens aus @eduksx/ui (0.15.0): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
+/* Tokens aus @eduksx/ui (0.16.0): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
    hier (ContrastTest liest sie) und müssen mit EduKSX-UI tokens.json übereinstimmen. */
 @import '@eduksx/ui/tokens.css';
 /* Farbnamen und Textrollen (typo-*) für die Bausteine aus dem Paket (#866). Eigene Werte weiter unten gehen vor. */
@@ -220,6 +220,13 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/* Seitenfläche des gewählten Stils (#915) für stehende Leisten: deckend und nahtlos zum Hintergrund der Seite */
+@utility bg-seite {
+    background-color: var(--stil-page);
+    background-image: var(--stil-page-bild);
+    background-attachment: fixed;
 }
 
 /* Tabellen-Scrollbereich: Scrollleisten immer sichtbar und gut greifbar */

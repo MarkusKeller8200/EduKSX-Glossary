@@ -19,6 +19,10 @@ import { useEffect, useRef, useState } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
+import {
+    ErscheinungsbildKnopf,
+    erscheinungsbildOeffnen,
+} from '@/components/erscheinungsbild';
 import GlossaryIcon from '@/components/glossary-icon';
 import {
     entwicklermodusUmschalten,
@@ -53,7 +57,12 @@ export default function MobileMenu({
     const [offen, setOffen] = useState(false);
     const admin = hasAdminArea(auth);
     const zu = () => setOffen(false);
-    const suchen = useRef(false);
+    // Fenster erst nach dem Schliessen des Menüs öffnen, sonst sperrt es das neue Fenster
+    const naechstes = useRef<(() => void) | null>(null);
+    const danach = (oeffnen: () => void) => {
+        naechstes.current = oeffnen;
+        zu();
+    };
     // «App installieren» (#263): nicht in der installierten App
     const kann = useInstallierbar();
     const [app, setApp] = useState(false);
@@ -109,10 +118,9 @@ export default function MobileMenu({
                 <DialogPrimitive.Content
                     className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-background shadow-lg data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
                     onCloseAutoFocus={() => {
-                        // erst nach dem Schliessen des Menüs, sonst sperrt es die Suche
-                        if (suchen.current) {
-                            suchen.current = false;
-                            window.setTimeout(sucheOeffnen);
+                        if (naechstes.current) {
+                            window.setTimeout(naechstes.current);
+                            naechstes.current = null;
                         }
                     }}
                 >
@@ -200,10 +208,7 @@ export default function MobileMenu({
 
                         <button
                             type="button"
-                            onClick={() => {
-                                suchen.current = true;
-                                zu();
-                            }}
+                            onClick={() => danach(sucheOeffnen)}
                             aria-haspopup="dialog"
                             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
                         >
@@ -303,6 +308,9 @@ export default function MobileMenu({
                     <div className="flex items-center gap-2 border-t border-border px-4 py-3">
                         <AppearanceToggleTab />
                         <KontrastSchalter />
+                        <ErscheinungsbildKnopf
+                            onClick={() => danach(erscheinungsbildOeffnen)}
+                        />
                     </div>
                 </DialogPrimitive.Content>
             </DialogPrimitive.Portal>

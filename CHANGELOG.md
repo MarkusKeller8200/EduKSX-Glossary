@@ -27,6 +27,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   ausblenden». Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht «Entwicklermodus»; auf prod ist er
   immer aus. Im Rollenmodell aus EduKSX-Core gibt ihn die eigene Rolle «Entwicklung» frei, die sonst nichts darf; auch der
   Betrieb braucht dafür diese Rolle. Mit Rollen aus EduKSX-Ident ist dort zuerst das neue Manifest zu genehmigen.
+- **Erscheinungsbild wählen (#915):** Das neue Symbol mit der Palette in der Kopfzeile und im Menü auf dem Handy öffnet ein Fenster
+  für Stil (Klassisch, Campus, Bühne), Farbe, Informationsdichte, Animationen und Transparenz; auch die Suche findet es.
+  Vorgabe bleibt Klassisch. Die Wahl gilt nur im eigenen Browser.
 - **Lokal in Docker ist eine eigene Umgebung (#884):** `docker-lokal.bat` und `docker/lokal.sh` starten mit `APP_ENV=local`.
   An dev, test und prod ändert sich nichts.
 - **Ankündigung oben auf jeder Seite (#907):** Unter «Einstellungen» lässt sich ein Banner einschalten, zum Beispiel vor einer

@@ -6,6 +6,9 @@ import type { ReactNode } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
+import ErscheinungsbildFenster, {
+    ErscheinungsbildKnopf,
+} from '@/components/erscheinungsbild';
 import GlossaryIcon from '@/components/glossary-icon';
 import MobileMenu from '@/components/mobile-menu';
 import SiteSearch from '@/components/site-search';
@@ -170,6 +173,7 @@ export default function SiteHeader({
                     </div>
                     <AppearanceToggleTab />
                     <KontrastSchalter />
+                    <ErscheinungsbildKnopf />
                     {/* Auch auf dem Handy geladen (Ctrl+K, Menüpunkt «Suchen»); der Knopf selbst nur hier */}
                     <SiteSearch />
                     <Button asChild variant="ghost" size="icon">
@@ -238,6 +242,7 @@ export default function SiteHeader({
                 </p>
             ) : null}
             {children}
+            <ErscheinungsbildFenster />
         </header>
     );
 }
