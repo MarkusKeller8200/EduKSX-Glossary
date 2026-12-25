@@ -322,7 +322,7 @@ final class RestingAccounts
                 $link = IdentLogin::current($user);
                 $identity = $link !== null ? DB::table(Federation::TABLE)->where('id', $link)->first(['issuer', 'subject']) : null;
                 if ($identity !== null && IdentityLinks::drop((string) $link)) {
-                    IdentityLinks::block((string) $identity->issuer, (string) $user->id, subject: (string) $identity->subject);
+                    IdentityLinks::block((string) $identity->issuer, (string) $user->id, subject: (string) $identity->subject, involved: []);   // niemand hat gelöst, jede zweite Person darf bestätigen (#836)
                     Audit::log(null, $user, 'identity.unlinked', ['provider' => IdentLogin::PROVIDER, 'anlass' => self::CAUSE], 'ok', 'Löschfrist');
                     SecurityNotice::sendTo($user, SecurityNotice::IDENT_UNLINKED_ENDED);
                 }

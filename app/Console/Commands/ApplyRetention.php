@@ -43,6 +43,7 @@ use Throwable;
  * - Konten aus EduKSX-Ident ({@see RestingAccounts}): 30 Tage nach dem Ende bei der Schule löschen; ohne Anmeldung nach 12 Monaten.
  * - Audit-Protokoll: Einträge älter als die Aufbewahrungsfrist (vorläufig 5 Jahre) löschen.
  * - Vorschläge (#113): 24 Monate nach Abschluss ohne Personenbezug («Community»).
+ * - Zwischenspeicher: abgelaufene Einträge, z. B. pseudonyme Zähler der Drosselung (#763).
  * - Beitrittsanfragen an eine Organisation: nach 14 Tagen verfallen.
  *
  * `--ohne-inaktivitaet` lässt die inaktiven Konten aus: Nach einer Wiederherstellung ist `last_login_on` auf dem Stand
@@ -74,9 +75,9 @@ class ApplyRetention extends Command
             $this->deleteUser($user, 'Registrierung nicht bestätigt (7 Tage)', $dry);
         }
 
-        // 1b. Durch die Verwaltung gelöschte Konten (#626): nach der Frist endgültig
+        // 1b. Durch die Verwaltung gelöschte Konten (#626): nach der Frist endgültig; ist die Bearbeitung eingeschränkt, wartet die Löschung (#860)
         $deletionDays = Settings::int('retention.account_deletion_days');
-        $scheduled = User::query()->whereNotNull('deletion_scheduled_at')->where('deletion_scheduled_at', '<', now()->subDays($deletionDays))->get();
+        $scheduled = User::query()->where('is_processing_restricted', false)->whereNotNull('deletion_scheduled_at')->where('deletion_scheduled_at', '<', now()->subDays($deletionDays))->get();
         foreach ($scheduled as $user) {
             $this->deleteUser($user, "Durch die Verwaltung gelöscht ({$deletionDays} Tage)", $dry);
         }
@@ -163,6 +164,11 @@ class ApplyRetention extends Command
         $joins = $dry
             ? OrganizationJoinRequest::query()->where('created_at', '<=', now()->subDays(OrganizationJoinRequest::DAYS))->count()
             : OrganizationJoinRequest::purgeExpired();
+
+        // 6f. Abgelaufene Einträge im Zwischenspeicher (#763): Laravel löscht sie erst, wenn derselbe Schlüssel wieder gelesen wird
+        if (! $dry && config('cache.stores.'.config('cache.default').'.driver') === 'database') {
+            DB::table('cache')->where('expiration', '<=', now()->getTimestamp())->delete();
+        }
 
         // 7. Papierkorb (#286): nach der Frist endgültig löschen
         $trashed = 0;

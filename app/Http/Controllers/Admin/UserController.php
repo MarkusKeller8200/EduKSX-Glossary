@@ -7,9 +7,9 @@ use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
 use App\Access\RoleManager;
-use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
+use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
 use App\Enums\InstitutionKind;
@@ -28,7 +28,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -41,6 +40,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class UserController extends Controller
 {
+    use ConfirmsManager;
+
     /** Bezeichnungen der Protokoll-Aktionen. */
     public const ACTIONS = [
         'role.assigned' => 'Rolle vergeben',
@@ -88,6 +89,15 @@ class UserController extends Controller
         'identity.unlinked' => 'Anmeldedienst gelöst',
         'identity.unlink_refused' => 'Lösen eines Anmeldedienstes abgewiesen',
         'identity.relink_released' => 'Neue Verknüpfung mit EduKSX-Ident freigegeben',
+        'identity.redirect_released' => 'Verknüpfung mit EduKSX-Ident für ein anderes Konto freigegeben',
+        'identity.redirect_agreed' => 'Verknüpfung mit einem anderen Konto zugestimmt',
+        'identity.redirect_confirmed' => 'Verknüpfung mit EduKSX-Ident berichtigt',
+        'identity.link_confirmed' => 'Konto für EduKSX-Ident durch die Verwaltung bestätigt',
+        'identity.new_account_allowed' => 'Neues Konto statt dieses erlaubt',
+        'identity.account_replaced' => 'Durch ein neues Konto ersetzt',
+        'identity.release_withdrawn' => 'Freigabe zur Verknüpfung entfallen',
+        'identity.link_refused' => 'Verknüpfung mit EduKSX-Ident abgewiesen',
+        'identity.account_kept' => 'Konto trotz Löschung bei EduKSX-Ident behalten',
         'identity.ambiguous' => 'Zeit mit mehreren Verknüpfungen zu EduKSX-Ident',
         'identity.clarified' => 'Verknüpfung mit EduKSX-Ident geklärt',
         'login.succeeded' => 'Von EduKSX-Ident bestätigt',
@@ -137,7 +147,7 @@ class UserController extends Controller
             'name' => $u->name,
             'community_name' => $u->community_name,
             'einrichtung' => $u->institutionLabel(),
-            'email' => $u->email,
+            'email' => AccountManager::shownEmail($u),
             'rollen' => ($assignments[$u->id] ?? collect())->map(fn ($a): string => (string) ($roleNames[$a->role_id] ?? ''))->values()->all(),
             'status' => $u->status,
             'zweiter_faktor' => $u->hasTwoFactor(),
@@ -242,7 +252,7 @@ class UserController extends Controller
             'benutzer' => [
                 'id' => $user->id,
                 'name' => $user->name,
-                'email' => $user->email,
+                'email' => AccountManager::shownEmail($user),
                 'community_name' => $user->community_name,
                 'funktion' => $user->function,
                 'einrichtung' => $user->institutionLabel(),
@@ -256,7 +266,7 @@ class UserController extends Controller
                 // zum Löschen vorgemerkt (#626): vorläufig gelöscht am, endgültig am; wiederherstellen nur Super-Admins
                 'geloescht_am' => $user->deletion_scheduled_at?->toIso8601String(),
                 'loeschen_am' => AccountManager::deletionDue($user)?->toDateString(),
-                'darf_wiederherstellen' => $actor->hasPermission('system'),
+                'darf_wiederherstellen' => $actor->hasPermission('system') && ! AccountManager::isReplaced($user),
                 'zweiter_faktor' => $user->hasTwoFactor(),
                 'angelegt' => $user->created_at?->toIso8601String(),
                 // Alle Angaben lesend (#414), ohne Geheimnisse (Passwort, zweiter Faktor, Tokens) – docs/DATENKLASSEN.md
@@ -288,7 +298,7 @@ class UserController extends Controller
                 'selbst' => $actor->id === $user->id,
             ],
             // Verknüpfung mit Ident lösen und freigeben (Core #453); die Kennung bei Ident steht nirgends
-            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session()] : null,
+            'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session(), 'organisation' => IdentOrganizations::ofSession($actor)?->name, 'bestaetigt' => StepUp::isFresh($request), 'anfrage' => $this->requestResult($request, $user)] : null,
             'rollen' => $roles,
             'rechte_core' => CoreAccess::rightsNotice(),
             'protokoll' => $audit,
@@ -349,21 +359,22 @@ class UserController extends Controller
 
     /** Konto löschen (#626): sofort gesperrt, endgültig nach der Frist. */
     /** Verknüpfung mit EduKSX-Ident lösen oder eine neue freigeben (Core #453): nur mit eben bestätigtem eigenem zweitem Faktor. */
-    public function ident(Request $request, User $user, string $aktion, FederatedAccounts $federated): SymfonyResponse
+    public function ident(Request $request, User $user, string $aktion): SymfonyResponse
     {
         abort_unless(IdentLogin::enabled(), 404);
-        $actor = $this->currentUser($request);
-        if (IdentRoles::session()) {
-            // in einer Sitzung über Ident zählt nur die Bestätigung dort, nie ein eigener Code (R8)
-            if (! StepUp::isFresh($request)) {
-                $request->session()->put('url.intended', route('admin.users.show', $user));
-
-                return Inertia::location(route('eduksx.step-up'));
-            }
-        } else {
-            $this->confirmOwnFactor($request, $actor, $federated);
+        $data = $request->validate(['ziel_email' => ['nullable', 'string', 'max:190']]);
+        $email = strtolower(trim((string) ($data['ziel_email'] ?? '')));
+        if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user)) !== null) {
+            return $confirm;
         }
         try {
+            if ($aktion === 'freigeben' && $email !== '') {
+                // irrtümlich mit diesem Konto verknüpft (VK4 d); eine unbekannte Adresse erhält dieselbe Antwort wie ein unzulässiges Konto
+                $request->attributes->set(IdentLogin::RELEASING, true);
+                LinkManagement::releaseTo($request, (string) $user->id, IdentLogin::PROVIDER, (string) User::query()->where('email', $email)->value('id'));
+
+                return back()->with('status', 'Für das andere Konto freigegeben, 7 Tage gültig. Eine zweite Person muss mit dem Code der betroffenen Person zustimmen.');
+            }
             if ($aktion === 'freigeben') {
                 LinkManagement::release($request, (string) $user->id, IdentLogin::PROVIDER);
 
@@ -373,27 +384,13 @@ class UserController extends Controller
 
             return back()->with('status', 'Verknüpfung mit EduKSX-Ident gelöst, Sitzungen darüber beendet.');
         } catch (FederationFailed $e) {
-            throw ValidationException::withMessages(['code' => match ($e->reason) {
+            throw ValidationException::withMessages([$e->reason === 'link_target_refused' ? 'ziel_email' : 'code' => match ($e->reason) {
                 'unlink_no_other_login' => 'Dieses Konto hat kein eigenes Passwort und könnte sich danach nicht mehr anmelden. Die Person setzt zuerst eines über «Passwort vergessen». Sperren können Sie das Konto sofort.',
+                'link_target_refused' => 'Dieses Konto kommt nicht in Frage. Es muss aktiv sein, ein eigenes Passwort haben, schon einmal benutzt worden sein, Mitglied der Organisation sein, für die Sie über EduKSX-Ident angemeldet sind, und darf nicht Ihr eigenes oder schon mit EduKSX-Ident verknüpft sein.',
                 'release_by_other' => 'Diese Freigabe muss eine andere Person der Benutzerverwaltung erteilen.',
                 default => 'Das ist für dieses Konto nicht möglich.',
             }]);
         }
-    }
-
-    private function confirmOwnFactor(Request $request, User $actor, FederatedAccounts $federated): void
-    {
-        $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
-        $key = 'ident-admin|'.$actor->id;
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
-        }
-        RateLimiter::hit($key, 300);
-        if (! $federated->verifySecondFactor($actor, (string) $data['code'])) {
-            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht.']);
-        }
-        RateLimiter::clear($key);
-        StepUp::confirmed($request);
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
@@ -410,6 +407,19 @@ class UserController extends Controller
     }
 
     // ---------- intern ----------
+
+    /** @return array<string, mixed>|null Ergebnis der eben geprüften Anfrage, nur bei diesem Konto (#836) */
+    private function requestResult(Request $request, User $user): ?array
+    {
+        $result = $request->session()->get(IdentRequestController::RESULT);
+
+        if (! is_array($result) || ($result['konto'] ?? null) !== (string) $user->id) {
+            return null;
+        }
+        $target = is_string($result['ziel']) ? User::query()->find($result['ziel']) : null;
+
+        return ['ziel' => $target !== null ? ['id' => (string) $target->id, 'name' => $target->name, 'email' => $target->email] : null] + $result;
+    }
 
     private function account(callable $action, string $message): RedirectResponse
     {

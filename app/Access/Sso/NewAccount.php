@@ -52,12 +52,15 @@ final class NewAccount
         );
     }
 
-    /** @param  array<string, ?string>  $profile */
-    public static function possible(#[\SensitiveParameter] array $profile): bool
+    /**
+     * @param  array<string, ?string>  $profile
+     * @param  string|null  $replaced  Konto, das dieses ersetzt (#836): Seine Adresse wird dafür frei
+     */
+    public static function possible(#[\SensitiveParameter] array $profile, ?string $replaced = null): bool
     {
         $email = self::email($profile);
 
-        return IdentRoles::enabled() && $email !== null && ! User::query()->where('email', $email)->exists();
+        return IdentRoles::enabled() && $email !== null && ! User::query()->where('email', $email)->when($replaced !== null, fn ($q) => $q->whereKeyNot($replaced))->exists();
     }
 
     /** @param  array<string, ?string>  $profile */

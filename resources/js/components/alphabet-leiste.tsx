@@ -33,7 +33,7 @@ export default function AlphabetLeiste({
         setSchritt(
             Math.max(
                 1,
-                Math.ceil((buchstaben.length * 14) / Math.max(hoehe, 1)),
+                Math.ceil((buchstaben.length * 16) / Math.max(hoehe, 1)),
             ),
         );
     };
@@ -121,7 +121,7 @@ export default function AlphabetLeiste({
                 role="navigation"
                 aria-label="Springen zu Buchstabe"
                 className={cn(
-                    'fixed right-0 bottom-14 z-10 flex w-7 touch-none flex-col items-center justify-between rounded-l-lg py-1 text-[0.625rem] leading-none font-semibold select-none',
+                    'fixed right-0 bottom-14 z-10 flex w-7 touch-none flex-col items-center justify-between rounded-l-lg py-1 text-xs leading-none font-semibold select-none',
                     ziehen || sichtbar ? 'bg-muted/90' : 'bg-muted/50',
                 )}
                 style={{ top: oberkante }}

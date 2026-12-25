@@ -4,17 +4,34 @@
 im Intranet aus dem CI von MarKusSXCH; die **GUI-Bausteine** werden aus dem bestehenden Intranet übernommen und
 nicht neu entwickelt.
 
+**Nachgeführt am 24.12.2026:** Quelle der Bausteine ist heute `@eduksx/ui`, das die Bausteine des Intranets weiterführt
+(EduKSX-Architektur `docs/KONZEPT-DESIGN.md` §2, für alle Module verbindlich). Die Kopien aus dem Intranet, die das
+Glossary noch enthält, werden mit #866 abgelöst, ausser den Ausnahmen in der Tabelle unten.
+
 ## Zwei Quellen
 
 | Was                                                       | Quelle (verbindlich)                                                                                                                               |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wortmarke, Markenfarben, Schrift, Signatur, Schreibweisen | [markussxch/docs](https://github.com/MarkusKeller8200/markussxch/tree/main/docs): CI-Manual v1.0, Markenfortschreibung v1.1, EduKSX-Produktfamilie |
-| Bausteine, Verhalten, Barrierefreiheit, Theme-Technik     | sek-intranet: `resources/js/components` (40 GUI-Bausteine, `docs/GUI-KOMPONENTEN.md`), `resources/css/app.css`, `docs/KONZEPT-THEMES.md`           |
+| Bausteine, Verhalten, Barrierefreiheit, Theme-Technik     | `@eduksx/ui` ([EduKSX-UI](https://github.com/MarkusKeller8200/EduKSX-UI), dort `docs/GUIDELINE.md`); aus dem Intranet weitergeführt                |
 
-Das CI bestimmt **wie es aussieht**, das Intranet **was es ist und wie es sich bedient**. Bei Widerspruch gilt für
-Farben und Marke das CI, für Bedienung und Barrierefreiheit das Intranet; Barrierefreiheit geht in beiden vor.
+Das CI bestimmt **wie es aussieht**, `@eduksx/ui` **was es ist und wie es sich bedient**. Bei Widerspruch gilt für
+Farben und Marke das CI, für Bedienung und Barrierefreiheit `@eduksx/ui`; Barrierefreiheit geht in beiden vor.
 
-## GUI-Bausteine aus dem Intranet
+## GUI-Bausteine aus `@eduksx/ui`
+
+| Teil                                                                                                          | Herkunft heute                                                                          | Status         |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------- |
+| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.13.0                                                                     | 🟢 Erledigt    |
+| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.13.0                                                                     | 🟢 Erledigt    |
+| Kopfzeile, Tabellen, Darstellung der Fusszeile                                                                | eigene Bausteine, bleiben (Entscheid 24.12.2026); Vorschläge EduKSX-UI #275, #274, #277 | Eigene bleiben |
+| Hinweise, Labels, Karten                                                                                      | eigene Bausteine, meist aus Intranet                                                    | Offen (#866)   |
+
+Neue Oberflächen nehmen den Baustein aus `@eduksx/ui`, wenn es ihn dort gibt.
+
+## Übernahme aus dem Intranet (Stand 07.11.2026)
+
+Regeln für die Kopien, die es noch gibt:
 
 - Übernommen werden die shadcn/Radix-Bausteine unter `components/ui/` (Button, Formular, Dialog, Tabs, Badge,
   Karte, Tooltip, Hover-Karte, Befehlspalette …), die **Tabelle** `data-grid` (Suche, Filter, Gruppierung,
@@ -128,7 +145,5 @@ Ansicht, Farbschema, Person mit Rolle bzw. «Gast», Anmelden/Abmelden.
 
 ## Offen
 
-- Gemeinsames Paket der Bausteine, sobald ein weiteres EduKSX-Projekt sie braucht (Codex).
+- Eigene Bausteine durch `@eduksx/ui` ersetzen (#866).
 - Signet/Favicon (CI: separat zu entwickeln und freizugeben).
-- Welche Intranet-Bausteine als Nächstes übernommen werden (Tabelle, Formular, Import und Begriff) – mit den
-  Issues der Etappe 0.2.

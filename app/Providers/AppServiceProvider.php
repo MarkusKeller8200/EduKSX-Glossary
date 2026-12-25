@@ -102,10 +102,10 @@ class AppServiceProvider extends ServiceProvider
         // #776 (KW10 e): je Herkunft über alle Tokens, auch ungültige
         RateLimiter::for('mcp-herkunft', fn (Request $request) => Limit::perMinute(300)->by('mcp-herkunft:'.PseudonymousKey::of('glossary-mcp-herkunft', (string) $request->ip())));
         // Organisation melden (RO14 SG6): 5 je Stunde und Konto, eigener Zähler
-        RateLimiter::for('organization-report', fn (Request $request) => Limit::perHour(5)->by('org-report:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('organization-report', fn (Request $request) => Limit::perHour(5)->by('org-report:'.($request->user()?->getAuthIdentifier() ?? PseudonymousKey::of('glossary-org-report', (string) $request->ip()))));
         // Eigene Zähler (#761): Drosselungen ohne Namen und ohne Präfix teilen sich in Laravel einen Zähler je Adresse
         // bzw. Konto. So brauchten 24 CSP-Berichte das Limit der Anmeldung auf. Alle übrigen `throttle:n,m` tragen
-        // darum ein Präfix (Routenname), geprüft in DrosselungTest. IP-Adresse nur pseudonym im Cache (Core #309).
+        // darum ein Präfix (Routenname), geprüft in DrosselungTest. IP-Adresse nur pseudonym im Cache (Core #309, PseudonymousThrottle).
         $ip = fn (Request $request, string $zweck): string => 'ip:'.PseudonymousKey::of($zweck, (string) $request->ip());
         RateLimiter::for('anmeldung', fn (Request $request) => Limit::perMinute(10)->by($ip($request, 'glossary-anmeldung')));
         RateLimiter::for('anmeldung-code', fn (Request $request) => Limit::perMinute(10)->by($ip($request, 'glossary-anmeldung-code')));

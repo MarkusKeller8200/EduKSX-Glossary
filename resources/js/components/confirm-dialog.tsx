@@ -1,17 +1,10 @@
+import { AlertDialog } from '@eduksx/ui';
 import { useSyncExternalStore } from 'react';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 
 /**
  * Bestätigung als Dialog statt Browser-Fenster (#139): `await confirmAction('Frage?')` liefert true bzw. false.
- * Fokus im Dialog, Escape bricht ab, Text für Bildschirmleser. Der Host steckt in beiden Layouts.
+ * Rückfrage aus `@eduksx/ui` (#866): Fokus zuerst auf «Abbrechen», Escape bricht ab, ein Klick daneben schliesst
+ * nicht. Der Host steckt in beiden Layouts.
  */
 type Request = {
     message: string;
@@ -59,30 +52,14 @@ export default function ConfirmHost() {
     );
 
     return (
-        <Dialog
+        <AlertDialog
             open={request !== null}
             onOpenChange={(open) => !open && close(false)}
-        >
-            <DialogContent role="alertdialog">
-                <DialogHeader>
-                    <DialogTitle>Bitte bestätigen</DialogTitle>
-                    <DialogDescription>{request?.message}</DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => close(false)}>
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant={
-                            request?.destructive ? 'destructive' : 'default'
-                        }
-                        onClick={() => close(true)}
-                        autoFocus
-                    >
-                        {request?.confirmLabel}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            title="Bitte bestätigen"
+            description={request?.message}
+            confirmLabel={request?.confirmLabel ?? 'Bestätigen'}
+            tone={request?.destructive ? 'destructive' : 'default'}
+            onConfirm={() => close(true)}
+        />
     );
 }

@@ -23,7 +23,7 @@ werden sie in der `.env` des Servers, wirksam nach `docker compose up -d`.
 | ---------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | ★ `GLOSSARY_HOST`                  | `glossary-dev.markussx.ch`     | `glossary-test.eduksx.ch`                                                                                                                                 | `glossary.eduksx.ch`                               |
 | ★ `GLOSSARY_IMAGE`                 | `…/eduksx-glossary:main-<sha>` | `…/eduksx-glossary:beta`                                                                                                                                  | `…/eduksx-glossary:stable`                         |
-| `GLOSSARY_REDIRECT_HOST`           | `glossary.markussx.ch`         | –                                                                                                                                                         | –                                                  |
+| `GLOSSARY_REDIRECT_HOST`           | –                              | –                                                                                                                                                         | –                                                  |
 | `GLOSSARY_ALIAS` (Caddy)           | –                              | `glossary-test`                                                                                                                                           | `glossary`                                         |
 | `EDUKSX_UPDATE_CHECK`              | `true` (Opt-in)                | – (aus, Komodo aktualisiert)                                                                                                                              | – (aus, Komodo aktualisiert)                       |
 | `GLOSSARY_REGISTRATION_OPEN`       | nach Bedarf                    | nach Bedarf                                                                                                                                               | `false`, bis freigegeben                           |
@@ -213,20 +213,12 @@ erfolgreichen Testmail (#646); SMTP-Server mit interner Adresse nur mit `EDUKSX_
 
 ## 10. GitHub
 
-Repository → Settings → Secrets and variables → Actions. Nur dev wird aus GitHub ausgerollt. test und prod holen ihre
-Images selbst über Komodo (Repo MarKusSX-Operation), darum gibt es für sie keine GitHub-Environments.
+Kein Workflow dieses Repositorys rollt auf einen Server aus. dev, test und prod holen ihre Images über Komodo (Repo
+MarKusSX-Operation). Zum Ausrollen braucht es hier darum weder Variablen noch Secrets, nur `GITHUB_TOKEN`
+(automatisch).
 
-| Typ      | Name              | Inhalt                                                                |
-| -------- | ----------------- | --------------------------------------------------------------------- |
-| Variable | `DEPLOY_ENABLED`  | `true` (Repository); fehlt sie, wird nur geprüft und nicht ausgerollt |
-| Variable | `VPS_HOST`        | `76.13.156.138`                                                       |
-| Variable | `VPS_USER`        | `deploy` (Vorgabe)                                                    |
-| Variable | `GLOSSARY_HOST`   | `glossary-dev.markussx.ch` (Vorgabe)                                  |
-| Secret   | `VPS_SSH_KEY`     | privater Deploy-Schlüssel                                             |
-| Secret   | `VPS_KNOWN_HOSTS` | Ausgabe von `ssh-keyscan`                                             |
-| –        | `GITHUB_TOKEN`    | automatisch, nichts eintragen                                         |
-
-Ausser `DEPLOY_ENABLED` dürfen die Werte im Repository oder im Environment `dev` stehen; das Environment hat Vorrang.
+Freiwillig: Mit dem Secret `KOMODO_WEBHOOK_SECRET` und der Variable `KOMODO_TEST_STACKS` meldet der Workflow **image**
+eine neue Beta sofort an Komodo; sonst findet Komodo sie bei der nächsten Abfrage.
 
 ## 11. test und prod (Komodo)
 

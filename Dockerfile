@@ -44,6 +44,9 @@ FROM php:8.5-apache@sha256:5a8f5ee1cf2a7d60ea67723cc8447ac7932e894d3c36457e4df77
 # Apache-Konfiguration «zz-glossary.conf»: nach security.conf von Debian laden, sonst gilt dort «ServerTokens OS»
 # (#396). Kopfzeilen, die auch eduksx/core setzt, genau einmal: die Kopie aus PHP entfernen und für alle Antworten
 # (auch statische Dateien und Fehler) setzen. HSTS nur über HTTPS (hinter dem Proxy: X-Forwarded-Proto), #542.
+# Geschwindigkeit (#754): JSON wie HTML komprimieren (Wechsel innerhalb der Anwendung); Skripte und Stile tragen einen
+# Hash im Namen und bleiben ein Jahr im Browser, Fehlerantworten darunter nicht. ETag unverändert lassen: Mit dem
+# Anhang «-gzip» von Apache schlügen If-Match und If-None-Match der API fehl.
 # Rückkehr von einem Anmeldedienst (#185): ohne Abfrage protokollieren, sie enthält den Code der Anmeldung.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpq-dev sqlite3 \
@@ -69,6 +72,11 @@ RUN apt-get update \
         'Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"' \
         'Header onsuccess unset Strict-Transport-Security' \
         'Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{req:X-Forwarded-Proto} =~ /^https$/ || %{HTTPS} =~ /^on$/"' \
+        'AddOutputFilterByType DEFLATE application/json' \
+        'DeflateAlterETag NoChange' \
+        '<LocationMatch "^/build/assets/">' \
+        '    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_STATUS} =~ /^(200|206|304)$/"' \
+        '</LocationMatch>' \
         'SetEnvIf Request_URI "^/anmelden/(extern/[a-z0-9]+/rueck|microsoft/rueckkehr)" rueckkehr' \
         'LogFormat "%h %l %u %t \"%m %U %H\" %>s %O \"-\" \"%{User-Agent}i\"" rueckkehr' \
         > /etc/apache2/conf-enabled/zz-glossary.conf \

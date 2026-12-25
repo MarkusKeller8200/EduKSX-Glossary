@@ -1,14 +1,9 @@
 import { usePage } from '@inertiajs/react';
+import { Dialog } from '@eduksx/ui';
 import { ExternalLink } from '@eduksx/ui/lucide';
+import { useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Badge } from '@/components/ui/badge';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import {
     isColorName,
     palette,
@@ -55,47 +50,95 @@ export function ListBadge({
     }
 
     return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <button
-                    type="button"
-                    className="cursor-help rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                    aria-label={`${label}: Erklärung anzeigen`}
-                >
-                    {badge}
-                </button>
-            </DialogTrigger>
-            <DialogContent className="max-w-sm">
-                <DialogHeader>
-                    <DialogTitle className="flex flex-wrap items-center gap-2">
-                        {badge}
-                        {details.name ? <span>{details.name}</span> : null}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {list === 'kategorien' ? 'Kategorie' : 'Herkunft'}
-                    </DialogDescription>
-                </DialogHeader>
-                {details.beschreibung ? (
-                    <p className="text-sm whitespace-pre-line">
-                        {details.beschreibung}
-                    </p>
-                ) : null}
-                {details.url ? (
-                    <a
-                        href={details.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-w-0 items-center gap-1 text-sm text-link underline-offset-4 hover:underline"
-                    >
-                        <span className="truncate">{details.url}</span>
-                        <ExternalLink
-                            className="size-3.5 shrink-0"
-                            aria-hidden
-                        />
-                    </a>
-                ) : null}
-            </DialogContent>
-        </Dialog>
+        <LabelErklaerung
+            label={label}
+            art={list === 'kategorien' ? 'Kategorie' : 'Herkunft'}
+            badge={badge}
+            details={details}
+        />
+    );
+}
+
+/** Label als Knopf, der die Erklärung in einem Dialog zeigt. */
+function LabelErklaerung({
+    label,
+    art,
+    badge,
+    details,
+}: {
+    label: string;
+    art: string;
+    badge: ReactNode;
+    details: { name: string; beschreibung: string; url: string };
+}) {
+    const [offen, setOffen] = useState(false);
+    // Eine Liste zeigt viele Labels: Der Dialog entsteht erst beim ersten Öffnen und bleibt danach, damit er den Fokus
+    // an das Label zurückgeben kann. Er hängt am Ende der Seite, nicht im Label (sonst erbt er dessen Schrift).
+    const [gebraucht, setGebraucht] = useState(false);
+
+    return (
+        <>
+            <button
+                type="button"
+                className="cursor-help rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                aria-label={`${label}: Erklärung anzeigen`}
+                aria-haspopup="dialog"
+                onClick={() => {
+                    setGebraucht(true);
+                    setOffen(true);
+                }}
+            >
+                {badge}
+            </button>
+            {gebraucht
+                ? createPortal(
+                      <Dialog
+                          open={offen}
+                          onOpenChange={setOffen}
+                          size="sm"
+                          title={
+                              <span className="flex flex-wrap items-center gap-2">
+                                  {badge}
+                                  {details.name ? (
+                                      <span>{details.name}</span>
+                                  ) : null}
+                              </span>
+                          }
+                          description={art}
+                      >
+                          {/* Fokus auf den Inhalt: Der Hinweis von «Schliessen» deckt ihn sonst sofort zu */}
+                          <div
+                              data-autofocus=""
+                              tabIndex={-1}
+                              className="grid gap-4 outline-none"
+                          >
+                              {details.beschreibung ? (
+                                  <p className="text-sm whitespace-pre-line">
+                                      {details.beschreibung}
+                                  </p>
+                              ) : null}
+                              {details.url ? (
+                                  <a
+                                      href={details.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex min-w-0 items-center gap-1 text-sm text-link underline-offset-4 hover:underline"
+                                  >
+                                      <span className="truncate">
+                                          {details.url}
+                                      </span>
+                                      <ExternalLink
+                                          className="size-3.5 shrink-0"
+                                          aria-hidden
+                                      />
+                                  </a>
+                              ) : null}
+                          </div>
+                      </Dialog>,
+                      document.body,
+                  )
+                : null}
+        </>
     );
 }
 
@@ -203,7 +246,7 @@ export function VersionTag({ version }: { version: number | undefined }) {
 
     return (
         <span
-            className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-[0.7rem] leading-none text-muted-foreground"
+            className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-xs leading-none text-muted-foreground"
             title={`Version ${version} (veröffentlichte Revision)`}
         >
             V{version}
@@ -231,7 +274,7 @@ export function ResearchBadge({
         return compact ? (
             // gleiche Grösse wie der Tag «V1» und links daneben (Wunsch 21.11.2026)
             <span
-                className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-[0.7rem] leading-none text-muted-foreground"
+                className="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 font-mono text-xs leading-none text-muted-foreground"
                 title={hinweis}
                 aria-label={hinweis}
             >

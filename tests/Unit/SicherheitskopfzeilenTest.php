@@ -66,4 +66,14 @@ final class SicherheitskopfzeilenTest extends TestCase
         // HSTS nur über HTTPS, sonst sperrt es selbst gehostete Instanzen im Schulnetz aus
         $this->assertMatchesRegularExpression('/Strict-Transport-Security "[^"]+" "expr=%\\{req:X-Forwarded-Proto\\}/', $dockerfile);
     }
+
+    /** #754: JSON komprimiert, ohne den ETag der API zu ändern; nur erfolgreiche Antworten unter /build/assets bleiben im Browser. */
+    public function test_apache_komprimiert_json_und_speichert_nur_dateien_mit_hash(): void
+    {
+        $dockerfile = (string) file_get_contents(dirname(__DIR__, 2).'/Dockerfile');
+        $this->assertStringContainsString("'AddOutputFilterByType DEFLATE application/json'", $dockerfile);
+        $this->assertStringContainsString("'DeflateAlterETag NoChange'", $dockerfile);
+        $this->assertStringContainsString("'<LocationMatch \"^/build/assets/\">'", $dockerfile);
+        $this->assertStringContainsString('immutable" "expr=%{REQUEST_STATUS} =~ /^(200|206|304)$/"', $dockerfile);
+    }
 }
