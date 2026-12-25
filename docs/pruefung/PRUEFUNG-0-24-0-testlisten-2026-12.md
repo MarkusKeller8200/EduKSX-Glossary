@@ -1,6 +1,9 @@
 # Testlisten und offene Punkte zur fertigen 0.24.0
 
-Stand 24.12.2026, Grundlage 0.24.0-beta.13. «Belegt auf test» heisst: auf test beobachtet (Plan #185 Etappe 2, Abschnitt 14, und Übergabe).
+**Abschluss 25.12.2026 (Entscheid Projektverantwortliche:r, Status: 🟢 Erledigt):** Alle Issues im Beta-Test sind abgehakt, geschlossen und dem Meilenstein 0.24.0
+zugeordnet. #772, #688 und #731 sind nach 0.25.0 verschoben. Punkte ohne Beleg (unten «Offen» oder «Im Test») sammelt #882 (`triage`, 0.25.0): Offen.
+
+Stand der Tabellen: 24.12.2026, Grundlage 0.24.0-beta.13. «Belegt auf test» heisst: auf test beobachtet (Plan #185 Etappe 2, Abschnitt 14, und Übergabe).
 «Belegt durch Tests» heisst: nur automatisch geprüft, mit nachgebautem EduKSX-Ident. «Erledigt» heisst: im Issue
 abgehakt, Entscheid vom 24.12.2026 (Kachel).
 

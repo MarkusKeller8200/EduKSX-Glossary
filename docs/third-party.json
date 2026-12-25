@@ -685,9 +685,9 @@
                 "package": "vite"
             },
             "checked": {
-                "version": "8.4.5",
+                "version": "8.4.6",
                 "license": "MIT",
-                "date": "2026-12-23"
+                "date": "2026-12-24"
             }
         },
         {
@@ -829,9 +829,9 @@
                 "package": "vite-plus"
             },
             "checked": {
-                "version": "1.11.1",
+                "version": "1.12.0",
                 "license": "MIT",
-                "date": "2026-12-20"
+                "date": "2026-12-24"
             }
         },
         {
