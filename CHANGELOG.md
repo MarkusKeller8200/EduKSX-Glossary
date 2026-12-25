@@ -26,6 +26,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «UI-Bausteine anzeigen oder ausblenden» wählen. Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht
   «Entwicklermodus»; auf prod ist er immer aus. Im Rollenmodell aus EduKSX-Core gibt ihn die eigene Rolle «Entwicklung» frei, die sonst
   nichts darf; auch der Betrieb braucht dafür diese Rolle. Mit Rollen aus EduKSX-Ident ist dort zuerst das neue Manifest zu genehmigen.
+- **Ankündigung oben auf jeder Seite (#907):** Unter «Einstellungen» lässt sich ein Banner einschalten, zum Beispiel vor einer
+  geplanten Wartung. Text, Beginn und Ende sind frei wählbar, nach dem Ende verschwindet er von selbst. Ab Werk ist er aus.
 
 ### Geändert
 

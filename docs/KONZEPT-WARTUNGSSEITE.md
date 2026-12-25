@@ -209,12 +209,12 @@ an; bei reduzierter Bewegung steht nur der Text.
 
 Alle starten mit `triage`; umgesetzt wird nach der Freigabe.
 
-| Issue                  | Inhalt                                                            | Status |
-| ---------------------- | ----------------------------------------------------------------- | ------ |
-| EduKSX-UI#324          | Vorlage der Wartungsseite aus den Tokens (E5, E7)                 | Offen  |
-| MarKusSX-Operation#374 | Caddy wartet bis 15 s und zeigt danach die Wartungsseite (E1, E3) | Offen  |
-| #907                   | Banner zur Ankündigung (E6)                                       | Offen  |
-| #908                   | `errors/503` aus der gemeinsamen Vorlage, API im Wartungsmodus    | Offen  |
+| Issue                  | Inhalt                                                            | Status  |
+| ---------------------- | ----------------------------------------------------------------- | ------- |
+| EduKSX-UI#324          | Vorlage der Wartungsseite aus den Tokens (E5, E7)                 | Offen   |
+| MarKusSX-Operation#374 | Caddy wartet bis 15 s und zeigt danach die Wartungsseite (E1, E3) | Offen   |
+| #907                   | Banner zur Ankündigung (E6)                                       | Im Test |
+| #908                   | `errors/503` aus der gemeinsamen Vorlage, API im Wartungsmodus    | Offen   |
 
 Noch ohne Issue: Traefik (dev auf Hostinger, Schulen mit `compose.traefik.yaml`). dev ist vorerst ausgenommen
 (MarKusSX-Operation, Entscheid 19.12.2026).

@@ -21,6 +21,8 @@ type Einstellung = {
     unit?: string;
     pattern?: string;
     pattern_hint?: string;
+    /** Art des Eingabefelds, wenn sie sich nicht aus dem Typ ergibt */
+    input?: 'datetime-local';
     wert: Wert;
     vorgabe: Wert;
     gesetzt: boolean | null;
@@ -387,11 +389,17 @@ function Feld({
                             ? 'number'
                             : e.type === 'email'
                               ? 'email'
-                              : 'text'
+                              : (e.input ?? 'text')
                     }
                     min={e.min}
                     max={e.max}
-                    className={e.type === 'int' ? 'w-28' : 'max-w-md'}
+                    className={
+                        e.type === 'int'
+                            ? 'w-28'
+                            : e.input
+                              ? 'max-w-60'
+                              : 'max-w-md'
+                    }
                     aria-describedby={`${id}-hint`}
                     value={String(wert)}
                     onChange={(ev) =>

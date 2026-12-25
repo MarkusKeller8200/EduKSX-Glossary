@@ -40,6 +40,8 @@ export type SharedData = {
     identOrganisation: string | null;
     identHinweis: 'linked' | 'renew' | 'provider' | null;
     moderatorHinweis: { fehlt: string[] } | null;
+    /** Banner zur Ankündigung einer Wartung (#907); `bis` = Ende als ISO-Zeit */
+    ankuendigung: { text: string; bis: string } | null;
     appVersion: AppVersion;
     /** Freigabe des Entwicklermodus (#884); auf prod immer false */
     entwicklermodus: boolean;

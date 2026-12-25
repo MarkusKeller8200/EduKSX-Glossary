@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import IdentNotice from '@/components/ident-notice';
+import AnnouncementBanner from '@/components/announcement-banner';
 import ConfirmHost from '@/components/confirm-dialog';
 import CookieNotice from '@/components/cookie-notice';
 import UpdateNotice from '@/components/update-notice';
@@ -56,6 +57,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     ))}
                 </nav>
             </SiteHeader>
+            <AnnouncementBanner />
             <NewsQuestion />
             <ModeratorNotice />
             <UpdateNotice />

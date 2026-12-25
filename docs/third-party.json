@@ -97,24 +97,6 @@
             }
         },
         {
-            "id": "npm:@radix-ui/react-checkbox",
-            "group": "laufzeit",
-            "name": "@radix-ui/react-checkbox",
-            "use": "Zugängliche UI-Grundbausteine",
-            "license": "MIT",
-            "vermarkten": "ja",
-            "url": "https://radix-ui.com/primitives",
-            "check": {
-                "type": "npm",
-                "package": "@radix-ui/react-checkbox"
-            },
-            "checked": {
-                "version": "1.4.6",
-                "license": "MIT",
-                "date": "2026-12-20"
-            }
-        },
-        {
             "id": "npm:@radix-ui/react-collapsible",
             "group": "laufzeit",
             "name": "@radix-ui/react-collapsible",
@@ -169,24 +151,6 @@
             }
         },
         {
-            "id": "npm:@radix-ui/react-label",
-            "group": "laufzeit",
-            "name": "@radix-ui/react-label",
-            "use": "Zugängliche UI-Grundbausteine",
-            "license": "MIT",
-            "vermarkten": "ja",
-            "url": "https://radix-ui.com/primitives",
-            "check": {
-                "type": "npm",
-                "package": "@radix-ui/react-label"
-            },
-            "checked": {
-                "version": "2.1.21",
-                "license": "MIT",
-                "date": "2026-12-20"
-            }
-        },
-        {
             "id": "npm:@radix-ui/react-navigation-menu",
             "group": "laufzeit",
             "name": "@radix-ui/react-navigation-menu",
@@ -218,24 +182,6 @@
             },
             "checked": {
                 "version": "2.5.1",
-                "license": "MIT",
-                "date": "2026-12-20"
-            }
-        },
-        {
-            "id": "npm:@radix-ui/react-separator",
-            "group": "laufzeit",
-            "name": "@radix-ui/react-separator",
-            "use": "Zugängliche UI-Grundbausteine",
-            "license": "MIT",
-            "vermarkten": "ja",
-            "url": "https://radix-ui.com/primitives",
-            "check": {
-                "type": "npm",
-                "package": "@radix-ui/react-separator"
-            },
-            "checked": {
-                "version": "1.2.4",
                 "license": "MIT",
                 "date": "2026-12-20"
             }
@@ -290,24 +236,6 @@
             },
             "checked": {
                 "version": "1.2.6",
-                "license": "MIT",
-                "date": "2026-12-20"
-            }
-        },
-        {
-            "id": "npm:@radix-ui/react-tooltip",
-            "group": "laufzeit",
-            "name": "@radix-ui/react-tooltip",
-            "use": "Zugängliche UI-Grundbausteine",
-            "license": "MIT",
-            "vermarkten": "ja",
-            "url": "https://radix-ui.com/primitives",
-            "check": {
-                "type": "npm",
-                "package": "@radix-ui/react-tooltip"
-            },
-            "checked": {
-                "version": "1.5.1",
                 "license": "MIT",
                 "date": "2026-12-20"
             }
