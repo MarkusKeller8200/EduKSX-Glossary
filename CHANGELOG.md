@@ -25,6 +25,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Entwicklermodus (#884):** Developer sehen auf dev und test, welche gemeinsamen Bausteine eine Seite nutzt: in der Suche (`Ctrl+K`)
   «UI-Bausteine anzeigen oder ausblenden» wählen. Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht
   «Entwicklermodus»; auf prod ist er immer aus.
+- **Ankündigung oben auf jeder Seite (#907):** Unter «Einstellungen» lässt sich ein Banner einschalten, zum Beispiel vor einer
+  geplanten Wartung. Text, Beginn und Ende sind frei wählbar, nach dem Ende verschwindet er von selbst. Ab Werk ist er aus.
 
 ### Geändert
 

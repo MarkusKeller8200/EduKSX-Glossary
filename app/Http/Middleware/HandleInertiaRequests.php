@@ -7,6 +7,7 @@ use App\Access\RoleRequests;
 use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Models\User;
+use App\Support\Announcement;
 use App\Support\AppVersion;
 use App\Support\DeveloperMode;
 use App\Support\Manual;
@@ -52,6 +53,8 @@ class HandleInertiaRequests extends Middleware
             'moderatorHinweis' => fn (): ?array => $user !== null && app(RoleRequests::class)->consumeNotice($user)
                 ? ['fehlt' => app(RoleRequests::class)->missing($user)]
                 : null,
+            // Banner zur Ankündigung einer Wartung (#907), von Hand eingeschaltet; null = keiner
+            'ankuendigung' => fn (): ?array => Announcement::current(),
             'appVersion' => AppVersion::info(),
             // Entwicklermodus (#884): nur auf dev und test und nur mit dem Recht «system.develop»
             'entwicklermodus' => DeveloperMode::allowed($user),
