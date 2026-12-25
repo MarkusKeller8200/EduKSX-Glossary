@@ -48,6 +48,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Kopfzeile aus `@eduksx/ui` (#866):** Die Kopfzeile ist dieselbe wie in den anderen EduKSX-Anwendungen und etwas niedriger.
   Sie bleibt wie bisher beim Scrollen stehen. Das Menü auf dem Handy öffnet sich im gemeinsamen Seitenpanel.
 
+### Behoben
+
+- **Labels mit Erklärung auf gleicher Höhe (#866):** Ein Label, das beim Antippen eine Erklärung zeigt, sass beim Begriff etwa
+  3 Pixel tiefer als die Labels daneben.
+
 ## [0.24.0] – 2026-12-25
 
 ### Neu
