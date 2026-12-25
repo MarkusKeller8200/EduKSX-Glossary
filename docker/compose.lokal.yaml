@@ -6,7 +6,10 @@
 
 name: eduksx-glossary
 
-x-url: &url
+x-lokal: &lokal
+    # eigene Umgebung neben dev, test und prod (#884): gibt u. a. den Entwicklermodus frei. Das Image selbst setzt
+    # APP_ENV=production, darum gilt das nur mit dieser Datei.
+    APP_ENV: local
     APP_URL: http://localhost:${GLOSSARY_PORT:-8090}
 
 services:
@@ -22,16 +25,16 @@ services:
         ports: !override
             - '127.0.0.1:${GLOSSARY_PORT:-8090}:80'
         environment:
-            <<: *url
+            <<: *lokal
             # ohne HTTPS nähme der Browser das Sitzungs-Cookie sonst nicht an
             SESSION_SECURE_COOKIE: 'false'
 
     worker:
         container_name: eduksx-glossary-worker
         image: eduksx-glossary:lokal
-        environment: *url
+        environment: *lokal
 
     scheduler:
         container_name: eduksx-glossary-scheduler
         image: eduksx-glossary:lokal
-        environment: *url
+        environment: *lokal

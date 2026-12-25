@@ -15,9 +15,10 @@ final class DeveloperMode
     public const PERMISSION = 'system.develop';
 
     /**
-     * Nur dev und test (Liste statt Ausschluss). test läuft wie prod mit `APP_ENV=production` und ist nur an
-     * `GLOSSARY_SYNC_ROLE=test` zu erkennen. Es zählt die Umgebung, nicht die Einstellung in der Administration: Sonst liesse sich
-     * der Modus auf prod über die Oberfläche einschalten.
+     * Nur dev, test und lokal (Liste statt Ausschluss). Lokal in Docker setzt `docker/compose.lokal.yaml` `APP_ENV=local`.
+     * test läuft wie prod mit `APP_ENV=production` und ist nur an `GLOSSARY_SYNC_ROLE=test` zu erkennen. Es zählt die
+     * Umgebung, nicht die Einstellung in der Administration: Sonst liesse sich der Modus auf prod über die Oberfläche
+     * einschalten.
      */
     public static function available(): bool
     {
