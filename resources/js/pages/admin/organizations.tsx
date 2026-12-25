@@ -1,8 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
-import DataGrid from '@/components/data-grid';
-import { Badge } from '@eduksx/ui';
-import { Input } from '@/components/ui/input';
+import { Badge, DataTable } from '@eduksx/ui';
 import UserAdminTabs from '@/components/user-admin-tabs';
 
 type Organisation = {
@@ -23,13 +20,6 @@ export default function Organizations({
 }: {
     organisationen: Organisation[];
 }) {
-    const [suche, setSuche] = useState('');
-    const q = suche.trim().toLowerCase();
-    const liste = organisationen.filter(
-        (o) =>
-            !q || `${o.name} ${o.admins.join(' ')}`.toLowerCase().includes(q),
-    );
-
     return (
         <>
             <Head title="Organisationen" />
@@ -43,34 +33,19 @@ export default function Organizations({
                 umbenennen, sperren und als verifiziert markieren (im Detail).
             </p>
 
-            <div className="mt-6 w-full max-w-sm">
-                <label htmlFor="suche" className="sr-only">
-                    Organisationen filtern
-                </label>
-                <Input
-                    id="suche"
-                    type="search"
-                    placeholder="Name oder Organisations-Admin …"
-                    value={suche}
-                    onChange={(e) => setSuche(e.target.value)}
-                />
-            </div>
-
             <div className="mt-4">
-                <DataGrid
-                    id="admin.organizations"
+                <DataTable<Organisation>
                     caption="Organisationen"
-                    rows={liste}
-                    getRowId={(o: Organisation) => o.id}
-                    empty="Keine Organisationen."
-                    initialSort={{ id: 'name', desc: false }}
+                    rows={organisationen}
+                    resizable
+                    storageKey="glossary.organisationen"
+                    exportName="organisationen"
                     columns={[
                         {
-                            id: 'name',
-                            header: 'Name',
+                            key: 'name',
+                            label: 'Name',
                             width: 260,
-                            sticky: 'left',
-                            className: 'font-medium',
+                            pin: 'left',
                             sortValue: (o) => o.name,
                             cell: (o) => (
                                 <Link
@@ -82,11 +57,11 @@ export default function Organizations({
                             ),
                         },
                         {
-                            id: 'status',
-                            header: 'Status',
+                            key: 'status',
+                            label: 'Status',
                             width: 200,
                             sortValue: (o) =>
-                                (o.gesperrt ? 2 : 0) + (o.verifiziert ? 0 : 1),
+                                `${o.gesperrt ? 'gesperrt, ' : ''}${o.verifiziert ? 'verifiziert' : 'nicht verifiziert'}`,
                             cell: (o) => (
                                 <span className="flex flex-wrap gap-1">
                                     {o.verifiziert ? (
@@ -107,15 +82,16 @@ export default function Organizations({
                             ),
                         },
                         {
-                            id: 'mitglieder',
-                            header: 'Mitglieder',
+                            key: 'mitglieder',
+                            type: 'number',
+                            label: 'Mitglieder',
                             width: 110,
                             sortValue: (o) => o.mitglieder,
                             cell: (o) => o.mitglieder,
                         },
                         {
-                            id: 'admins',
-                            header: 'Organisations-Admins',
+                            key: 'adminNamen',
+                            label: 'Organisations-Admins',
                             width: 260,
                             sortValue: (o) => o.admins.join(', '),
                             cell: (o) =>
@@ -128,25 +104,26 @@ export default function Organizations({
                                 ),
                         },
                         {
-                            id: 'einladungen',
-                            header: 'Offene Einladungen',
+                            key: 'einladungen',
+                            type: 'number',
+                            label: 'Offene Einladungen',
                             width: 150,
                             sortValue: (o) => o.einladungen,
                             cell: (o) => o.einladungen,
                         },
                         {
-                            id: 'microsoft',
-                            header: 'Microsoft',
+                            key: 'microsoftKonto',
+                            label: 'Microsoft',
                             width: 120,
-                            sortValue: (o) => (o.microsoft ? 1 : 0),
+                            sortValue: (o) => (o.microsoft ? 'verknüpft' : ''),
                             cell: (o) =>
                                 o.microsoft ? (
                                     <Badge variant="outline">verknüpft</Badge>
                                 ) : null,
                         },
                         {
-                            id: 'angelegt',
-                            header: 'Angelegt',
+                            key: 'angelegt',
+                            label: 'Angelegt',
                             width: 120,
                             sortValue: (o) => o.angelegt ?? '',
                             cell: (o) => o.angelegt ?? '–',
