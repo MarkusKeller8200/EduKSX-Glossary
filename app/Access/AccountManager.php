@@ -11,6 +11,7 @@ use App\Glossary\TwoFactor;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\CoreBackup;
+use App\Support\DeveloperMode;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Events\IdentReconciliation;
@@ -357,7 +358,8 @@ final class AccountManager
         if (IdentRoles::linked($target) && ! $actor->isDeveloper()) {
             throw new AccessDenied('Dieses Konto ist mit EduKSX-Ident verknüpft. Verwalten kann es hier nur, wer auch zum Plattformbetrieb gehört, oder der Serverbefehl.');
         }
-        if (array_diff($target->permissions(), $actor->permissions()) !== []) {
+        // der Entwicklermodus gibt keinen Zugang zu Daten und schützt ein Konto darum nicht vor der Verwaltung (#901)
+        if (array_diff($target->permissions(), $actor->permissions(), [DeveloperMode::PERMISSION]) !== []) {
             throw new AccessDenied('Das Konto hat Rechte ausserhalb der eigenen Befugnis.');
         }
     }

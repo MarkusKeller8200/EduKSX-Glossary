@@ -129,9 +129,9 @@ class AppServiceProvider extends ServiceProvider
         if (CoreAccess::active()) {
             CoreAccess::boot();
         }
-        // Zugang zur Administration: irgendein Recht ausser den Grundrechten (Einrichtung des zweiten Faktors
+        // Zugang zur Administration: irgendein Recht ausser den Grundrechten und dem Entwicklermodus (Einrichtung des zweiten Faktors
         // ist dort möglich; die einzelnen Aktionen verlangen ihn)
-        Gate::define('administration.access', fn (User $user): bool => $user->isActive() && $user->needsTwoFactor());
+        Gate::define('administration.access', fn (User $user): bool => $user->isActive() && $user->mayAdministrate());
 
         // Ereignisse von EduKSX-Ident (#187): Empfang und Signatur über eduksx/core, Wirkung hier
         IdentEvents::register();

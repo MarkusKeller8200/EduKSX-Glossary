@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccessDenied;
+use App\Access\AccountManager;
 use App\Access\CoreAccess;
 use App\Access\Permission;
 use App\Access\RoleDisplay;
@@ -17,6 +18,7 @@ use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\DeveloperMode;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAudit;
@@ -165,8 +167,48 @@ class RechteUmschaltenTest extends TestCase
 
         $this->actingAs($person->fresh() ?? $person);
         $this->frischBestaetigt();
-        // Entwicklermodus (#884): im Rollenmodell des Core vorerst über die Betriebsrolle
-        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Betrieb')->where('entwicklermodus', true)->where('rechte_core', ['pfad' => '/rechte/plattform', 'ident' => false]));
+        // Entwicklermodus (#901): die Betriebsrolle allein genügt nicht
+        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Betrieb')->where('entwicklermodus', false)->where('rechte_core', ['pfad' => '/rechte/plattform', 'ident' => false]));
+    }
+
+    /** #901: eigene Modulrolle ohne Betriebsrolle, die nur den Entwicklermodus freigibt */
+    public function test_entwicklermodus_nur_mit_der_eigenen_rolle(): void
+    {
+        $manifest = Manifest::definition();
+        $this->assertSame(['developer'], array_keys(array_filter(Manifest::ROLES, fn (array $a): bool => in_array('system.develop', $a, true))));
+        $this->assertSame(['system.develop'], Manifest::ROLES['developer']);
+        $this->assertSame(['read', 'technical'], [$manifest['abilities']['system.develop']['scope_action'], $manifest['abilities']['system.develop']['category']]);
+
+        // das bisherige «Developer» gibt eingeschaltet nichts frei
+        $person = $this->userWithRoles([Role::DEVELOPER, Role::USER], 'entwicklung@plattform.example');
+        $this->einschalten();
+        $this->assertFalse(DeveloperMode::allowed($person->fresh()));
+
+        $now = CarbonImmutable::now('UTC');
+        $assignment = ['id' => (string) Str::uuid7(), 'actor' => 'person', 'subject' => (string) $person->id,
+            'role' => 'developer', 'valid_from' => $now->format('Y-m-d H:i:s'), 'valid_until' => $now->addMonths(3)->format('Y-m-d H:i:s'), 'state' => 'active', 'tier' => 'standard',
+            'requested_by_id' => 'konto-a', 'decided_by_id' => 'konto-b', 'decided_at' => $now->format('Y-m-d H:i:s'), 'reviewed_at' => $now->format('Y-m-d H:i:s'),
+            'created_at' => $now, 'updated_at' => $now];
+        DB::table('access_platform_assignments')->insert($assignment);
+        $person = $person->fresh() ?? $person;
+        $this->assertSame(['system.develop'], $this->privileged($person->permissions()));
+        $this->assertFalse($person->isDeveloper());   // keine Betriebsrolle
+        $this->assertTrue($person->needsTwoFactor());
+
+        // ohne frische Bestätigung, da der Modus keine Daten zeigt (Auflage 237); die Administration bleibt zu
+        $this->actingAs($person);
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Entwicklung')->where('entwicklermodus', true));
+        $this->frischBestaetigt();
+        $this->get('/admin')->assertForbidden();
+
+        // die Benutzerverwaltung verwaltet das Konto auch ohne dieses Recht
+        $manager = $this->userWithRoles([Role::USER], 'verwaltung@plattform.example');
+        DB::table('access_platform_assignments')->insert([...$assignment, 'id' => (string) Str::uuid7(), 'subject' => (string) $manager->id, 'role' => 'user_manager']);
+        $this->assertTrue(AccountManager::mayManage($manager->fresh() ?? $manager, $person));
+
+        $this->app->detectEnvironment(fn (): string => 'production');
+        config(['glossary.sync_role' => 'instance']);
+        $this->assertFalse(DeveloperMode::allowed($person));
     }
 
     public function test_nach_uebernahme_und_bestaetigung_dieselben_rechte_wie_vorher(): void

@@ -14,8 +14,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   Freizugeben: #872, #875, #876 und #892 bis #894 (`triage`). Vor der fertigen 0.25.0 die fertige EduKSX-Core 0.13.0 übernehmen. Vor EduKSX-Ident auf prod: #822 und
   EduKSX-Architektur #449 (Auflage 232). Dependabot #887 braucht `php artisan glossary:ki-anleitung`, #888 passende Versionen von `vite` und `vite-plus`.
 - **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: Im Test):** Fusszeile `AppFooter`, CI-Orange,
-  Recht `system.develop`, nur auf dev und test (`App\Support\DeveloperMode`). Offen: eigene Modulrolle für den Entwicklermodus
-  im Rollenmodell des Core (heute Betriebsrolle, Plan RECHTE-MATRIX Abschnitt 2); PR #881 berührt dieselben Dokumente.
+  Recht `system.develop`, nur auf dev und test (`App\Support\DeveloperMode`). Im Rollenmodell des Core gibt ihn die eigene Rolle `developer` frei
+  (#901, Im Test). Offen: auf test in EduKSX-Ident das neue Manifest genehmigen und die Rolle vergeben; PR #881 berührt dieselben Dokumente.
 - **Eigene Bausteine der Oberfläche ablösen (25.12.2026, #866, Status: In Arbeit):** Knöpfe, Dialoge, Suche mit `Ctrl+K`,
   Mindestmasse, Hinweise, Labels und Karten (#881), Formularfelder, Tooltip und Seite `/sitemap` (#903) sind umgestellt, die
   unbenutzten Kopien unter `components/ui/` entfernt (Im Test). Kopfzeile und Tabelle bleiben eigen, bis `@eduksx/ui`

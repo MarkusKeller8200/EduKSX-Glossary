@@ -2,6 +2,8 @@
 
 namespace App\Access;
 
+use App\Support\DeveloperMode;
+
 /**
  * Rechte des Glossary (docs/KONZEPT-BENUTZER.md Abschnitt 3, DEC-017). Rollen bündeln Rechte; geprüft wird immer das
  * Recht (Gate), nie der Rollenname. Drei Schutzklassen:
@@ -68,13 +70,22 @@ final class Permission
     }
 
     /**
-     * Rechte, für die die Administration (Bereich /admin) offensteht: alles ausser den Grundrechten (BASIC). Wer eines
-     * davon hat, braucht den zweiten Faktor (docs/KONZEPT-BENUTZER.md 5.3).
+     * Rechte, die den zweiten Faktor verlangen: alles ausser den Grundrechten (BASIC, docs/KONZEPT-BENUTZER.md 5.3).
+     * Welche davon die Administration öffnen, sagt {@see self::opensAdministration()}.
      *
      * @return list<string>
      */
     public static function privilegedArea(): array
     {
         return array_values(array_diff(self::keys(), self::BASIC));
+    }
+
+    /**
+     * Öffnet das Recht die Administration? Alle ausser den Grundrechten und dem Entwicklermodus (#901): Dieser verlangt den
+     * zweiten Faktor, gibt aber keinen Zugang zu Daten.
+     */
+    public static function opensAdministration(string $permission): bool
+    {
+        return ! self::isBasic($permission) && $permission !== DeveloperMode::PERMISSION;
     }
 }
