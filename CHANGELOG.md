@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.24.0] – 2026-12-25
+
 ### Neu
 
 - **Suche von jeder Seite aus (#866):** `Ctrl+K` (Mac: `⌘ K`), die Taste `/` oder die Lupe in der Kopfzeile öffnen eine
