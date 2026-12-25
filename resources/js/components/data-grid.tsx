@@ -400,7 +400,8 @@ export default function DataGrid<T>({
     const stickyClass = (c: GridColumn<T>) =>
         c.sticky
             ? cn(
-                  'z-10 bg-background',
+                  // beim Zeigen und im Fokus über dem Kopf (z-20), sonst schneidet er den Tooltip der Aktionen ab
+                  'z-10 bg-background focus-within:z-30 hover:z-30',
                   c.sticky === 'left'
                       ? 'shadow-[inset_-1px_0_0_var(--border)]'
                       : 'shadow-[inset_1px_0_0_var(--border)]',
@@ -460,7 +461,8 @@ export default function DataGrid<T>({
         <div
             ref={wrapper}
             // nur waagrecht scrollen (#370): senkrecht wächst die Seite, kein zweiter Balken
-            className="overflow-x-auto overflow-y-hidden rounded-lg border border-border"
+            // isolate: angehobene Zellen (Tooltip) bleiben unter der Kopfzeile der Seite
+            className="isolate overflow-x-auto overflow-y-hidden rounded-lg border border-border"
         >
             <table
                 className="text-sm"

@@ -42,6 +42,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   (Hinweis blau, Warnung orange, Fehler rot), und Bildschirmleser nennen die Art zuerst. Neue Token und
   Wiederherstellungscodes erscheinen als Warnung, weil sie nur einmal zu sehen sind. Das Label «gesperrt» ist hellrot statt
   kräftig rot, und die Karten der Administration sind etwas kompakter und haben echte Überschriften.
+- **Formularfelder, Tooltip und Sitemap aus `@eduksx/ui` (#866):** Eingabefelder, Auswahlfelder und Kontrollkästchen sehen
+  aus wie in den anderen EduKSX-Anwendungen. Die Sitemap hat eine Suche, einen Filter «Nur ohne Menüpunkt» und Sprungmarken
+  zu den Abschnitten. Die Hinweise zu Symbol-Knöpfen sind dunkel statt orange und schliessen mit Escape.
 
 ### Behoben
 

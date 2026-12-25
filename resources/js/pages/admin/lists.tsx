@@ -1,6 +1,8 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Checkbox } from '@/components/ui/checkbox';
 import InputError from '@/components/input-error';
 import { ColorBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -407,9 +409,9 @@ function Formular({
                     <Label htmlFor={`${liste}-${eintrag?.id ?? 'neu'}-sponsor`}>
                         Pate (monatlicher Hinweis)
                     </Label>
-                    <select
+                    <NativeSelect
                         id={`${liste}-${eintrag?.id ?? 'neu'}-sponsor`}
-                        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+
                         value={form.data.sponsor_id}
                         onChange={(e) =>
                             form.setData('sponsor_id', e.target.value)
@@ -421,21 +423,16 @@ function Formular({
                                 {p.name}
                             </option>
                         ))}
-                    </select>
+                    </NativeSelect>
                     <InputError message={errors.sponsor_id} />
                 </div>
             ) : (
                 <div className="space-y-1 sm:col-span-2">
-                    <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            checked={form.data.is_watched}
-                            onChange={(e) =>
-                                form.setData('is_watched', e.target.checked)
-                            }
-                        />
-                        Quelle beobachten (Adresse täglich prüfen)
-                    </label>
+                    <Checkbox
+                        label="Quelle beobachten (Adresse täglich prüfen)"
+                        checked={form.data.is_watched}
+                        onCheckedChange={(an) => form.setData('is_watched', an)}
+                    />
                     {eintrag?.is_watched && eintrag.watch_status ? (
                         <p className="text-xs text-muted-foreground">
                             Zuletzt geprüft {datum(eintrag.watch_checked_at)}:{' '}

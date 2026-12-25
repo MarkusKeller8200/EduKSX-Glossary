@@ -171,17 +171,9 @@ export default function Register({
                             }
                         />
                     </div>
-                    <div className="flex items-start gap-2">
-                        <Checkbox
-                            id="datenschutz"
-                            className="mt-0.5"
-                            checked={form.data.datenschutz}
-                            onCheckedChange={(v) =>
-                                form.setData('datenschutz', v === true)
-                            }
-                        />
-                        <Label htmlFor="datenschutz" className="leading-snug">
-                            <span>
+                    <Checkbox
+                        label={
+                            <>
                                 Ich habe die{' '}
                                 <a
                                     href="/datenschutz"
@@ -193,26 +185,30 @@ export default function Register({
                                 </a>{' '}
                                 (Version {datenschutzVersion}) zur Kenntnis
                                 genommen.
-                            </span>
-                        </Label>
-                    </div>
+                            </>
+                        }
+                        id="datenschutz"
+                        checked={form.data.datenschutz}
+                        onCheckedChange={(v) =>
+                            form.setData('datenschutz', v === true)
+                        }
+                    />
                     <InputError message={errors.datenschutz} />
                     {/* freiwillig, nicht vorausgewählt (#169) */}
-                    <div className="flex items-start gap-2">
-                        <Checkbox
-                            id="news"
-                            className="mt-0.5"
-                            checked={form.data.news}
-                            onCheckedChange={(v) =>
-                                form.setData('news', v === true)
-                            }
-                        />
-                        <Label htmlFor="news" className="leading-snug">
-                            Gelegentlich News zum Glossary per E-Mail erhalten
-                            (keine Werbung, jederzeit abbestellbar) –
-                            freiwillig.
-                        </Label>
-                    </div>
+                    <Checkbox
+                        label={
+                            <>
+                                Gelegentlich News zum Glossary per E-Mail
+                                erhalten (keine Werbung, jederzeit abbestellbar)
+                                – freiwillig.
+                            </>
+                        }
+                        id="news"
+                        checked={form.data.news}
+                        onCheckedChange={(v) =>
+                            form.setData('news', v === true)
+                        }
+                    />
                     {spam.provider === 'honeypot' ? (
                         // Falle für Bots: für Menschen unsichtbar, nicht erreichbar mit Tastatur und Screenreader
                         <div

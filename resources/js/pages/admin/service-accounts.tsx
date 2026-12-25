@@ -195,24 +195,23 @@ function NeuesKonto({ scopes }: { scopes: Record<string, string> }) {
             <fieldset className="grid gap-2">
                 <legend className="text-sm font-medium">Scopes</legend>
                 {Object.entries(scopes).map(([key, label]) => (
-                    <label key={key} className="flex items-start gap-3 text-sm">
-                        <Checkbox
-                            checked={form.data.scopes.includes(key)}
-                            onCheckedChange={(v) =>
-                                form.setData(
-                                    'scopes',
-                                    v === true
-                                        ? [...form.data.scopes, key]
-                                        : form.data.scopes.filter(
-                                              (s) => s !== key,
-                                          ),
-                                )
-                            }
-                        />
-                        <span>
-                            <code>{key}</code> – {label}
-                        </span>
-                    </label>
+                    <Checkbox
+                        key={key}
+                        label={
+                            <span>
+                                <code>{key}</code> – {label}
+                            </span>
+                        }
+                        checked={form.data.scopes.includes(key)}
+                        onCheckedChange={(v) =>
+                            form.setData(
+                                'scopes',
+                                v === true
+                                    ? [...form.data.scopes, key]
+                                    : form.data.scopes.filter((s) => s !== key),
+                            )
+                        }
+                    />
                 ))}
                 <InputError message={errors.scopes} />
             </fieldset>

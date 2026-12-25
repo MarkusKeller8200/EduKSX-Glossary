@@ -7,19 +7,13 @@ import type { SharedData } from '@/types';
  * Sitemap (#771, EduKSX-Architektur KONZEPT-MODULVORLAGE §4.5, S1–S7): entsteht aus denselben Menüdaten wie die Menüs
  * (`WEBSITE_NAV`, `ADMIN_NAV`). Von Hand gepflegt sind nur die Seiten ohne eigenen Menüpunkt, hier. Neue Seite? Hier
  * eintragen, sonst scheitert tests/Feature/SitemapTest.php. Knoten und Abschnitte haben dieselbe Form wie beim Baustein
- * `EDX-UI:sitemap`; ab @eduksx/ui 0.14.0 übernimmt er die Anzeige.
+ * `EDX-UI:sitemap`, der sie anzeigt.
  */
 
 type Auth = SharedData['auth'];
 
 /** Wie man hinkommt: Menüpunkt, Link auf einer Seite, Ablauf, Link aus einer Mail */
 export type SitemapReach = 'menu' | 'link' | 'flow' | 'mail';
-
-export const REACH_LABELS: Record<Exclude<SitemapReach, 'menu'>, string> = {
-    link: 'über Seite',
-    flow: 'Ablauf',
-    mail: 'Mail',
-};
 
 type SitemapPage = {
     /** Adresse wie in routes/web.php, mit Platzhaltern */

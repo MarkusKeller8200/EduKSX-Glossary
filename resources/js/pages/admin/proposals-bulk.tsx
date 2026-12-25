@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { NativeSelect } from '@/components/ui/native-select';
 import InputError from '@/components/input-error';
 import { Alert, Badge } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
@@ -91,8 +92,8 @@ export default function ProposalsBulk({
         );
     };
     const auswahl = (
-        <select
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        <NativeSelect
+            className="w-auto"
             aria-label="Eingereicht von"
             value={filter.konto}
             onChange={(e) => filtern('konto', e.target.value)}
@@ -104,7 +105,7 @@ export default function ProposalsBulk({
                     Servicekonto «{k.name}»
                 </option>
             ))}
-        </select>
+        </NativeSelect>
     );
 
     return (
@@ -131,15 +132,15 @@ export default function ProposalsBulk({
                 <label className="flex items-center gap-2">Von {auswahl}</label>
                 <label className="flex items-center gap-2">
                     Art
-                    <select
-                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                    <NativeSelect
+                        className="w-auto"
                         value={filter.art}
                         onChange={(e) => filtern('art', e.target.value)}
                     >
                         <option value="">alle</option>
                         <option value="new">Neue Begriffe</option>
                         <option value="change">Korrekturen</option>
-                    </select>
+                    </NativeSelect>
                 </label>
                 <Button
                     variant="outline"

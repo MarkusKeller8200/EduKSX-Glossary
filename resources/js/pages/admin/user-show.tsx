@@ -347,27 +347,23 @@ export default function UserShow({
             </p>
             <form onSubmit={submit} className="mt-3 grid max-w-2xl gap-3">
                 {rollen.map((r) => (
-                    <label
+                    <Checkbox
                         key={r.key}
-                        className="flex items-start gap-3 rounded-md border border-border p-3"
-                    >
-                        <Checkbox
-                            className="mt-0.5"
-                            checked={form.data.rollen.includes(r.key)}
-                            disabled={!r.aenderbar}
-                            onCheckedChange={(v) =>
-                                umschalten(r.key, v === true)
-                            }
-                        />
-                        <span>
-                            <span className="font-medium">{r.name}</span>
-                            {r.beschreibung ? (
-                                <span className="block text-sm text-muted-foreground">
-                                    {r.beschreibung}
-                                </span>
-                            ) : null}
-                        </span>
-                    </label>
+                        className="rounded-md border border-border p-3"
+                        label={
+                            <span>
+                                <span className="font-medium">{r.name}</span>
+                                {r.beschreibung ? (
+                                    <span className="block text-sm text-muted-foreground">
+                                        {r.beschreibung}
+                                    </span>
+                                ) : null}
+                            </span>
+                        }
+                        checked={form.data.rollen.includes(r.key)}
+                        disabled={!r.aenderbar}
+                        onCheckedChange={(v) => umschalten(r.key, v === true)}
+                    />
                 ))}
                 <InputError message={errors.rollen} />
                 <div>
@@ -447,17 +443,20 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
                 )}
                 {ident.verknuepft || !ident.organisation ? null : (
                     <div className="grid gap-2">
-                        <label className="flex items-start gap-2 text-sm">
-                            <Checkbox
-                                checked={anderes}
-                                onCheckedChange={(v) => {
-                                    setAnderes(v === true);
-                                    form.setData('ziel_email', '');
-                                }}
-                            />
-                            Die Verknüpfung gehörte zu einem anderen Konto der
-                            Organisation «{ident.organisation}»
-                        </label>
+                        <Checkbox
+                            label={
+                                <>
+                                    Die Verknüpfung gehörte zu einem anderen
+                                    Konto der Organisation «{ident.organisation}
+                                    »
+                                </>
+                            }
+                            checked={anderes}
+                            onCheckedChange={(v) => {
+                                setAnderes(v === true);
+                                form.setData('ziel_email', '');
+                            }}
+                        />
                         {anderes ? (
                             <>
                                 <Label htmlFor="ident_ziel">
@@ -769,29 +768,30 @@ function IdentAnfrageForm({ id, ident }: { id: string; ident: IdentStand }) {
                             </p>
                         ) : null}
                         {gewaehlt ? (
-                            <label className="flex items-start gap-2 text-sm">
-                                <Checkbox
-                                    checked={form.data.geprueft}
-                                    onCheckedChange={(v) =>
-                                        form.setData('geprueft', v === true)
-                                    }
-                                    required
-                                />
-                                {GEPRUEFT[gewaehlt]}
-                            </label>
+                            <Checkbox
+                                label={GEPRUEFT[gewaehlt]}
+                                checked={form.data.geprueft}
+                                onCheckedChange={(v) =>
+                                    form.setData('geprueft', v === true)
+                                }
+                                required
+                            />
                         ) : null}
                         {gewaehlt === 'bestaetigen' && !gefunden.bisherige ? (
-                            <label className="flex items-start gap-2 text-sm">
-                                <Checkbox
-                                    checked={form.data.andere}
-                                    onCheckedChange={(v) =>
-                                        form.setData('andere', v === true)
-                                    }
-                                    required
-                                />
-                                Ich weiss, dass der Code von einer anderen
-                                Anmeldung stammt, und habe den Grund geklärt.
-                            </label>
+                            <Checkbox
+                                label={
+                                    <>
+                                        Ich weiss, dass der Code von einer
+                                        anderen Anmeldung stammt, und habe den
+                                        Grund geklärt.
+                                    </>
+                                }
+                                checked={form.data.andere}
+                                onCheckedChange={(v) =>
+                                    form.setData('andere', v === true)
+                                }
+                                required
+                            />
                         ) : null}
                         <InputError
                             message={form.errors.geprueft ?? form.errors.ziel}
