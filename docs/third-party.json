@@ -37,9 +37,9 @@
                 "package": "@eduksx/ui"
             },
             "checked": {
-                "version": "v0.13.0",
+                "version": "v0.15.0",
                 "license": "MIT",
-                "date": "2026-12-17"
+                "date": "2026-12-25"
             }
         },
         {

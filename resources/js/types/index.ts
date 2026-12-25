@@ -41,6 +41,8 @@ export type SharedData = {
     identHinweis: 'linked' | 'renew' | 'provider' | null;
     moderatorHinweis: { fehlt: string[] } | null;
     appVersion: AppVersion;
+    /** Freigabe des Entwicklermodus (#884); auf prod immer false */
+    entwicklermodus: boolean;
     /** Kapitel der Anleitung zur aktuellen Seite (#671); null = Anfang der Anleitung */
     hilfeKapitel: string | null;
     links: {

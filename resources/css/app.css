@@ -6,7 +6,7 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
-/* Tokens aus @eduksx/ui (0.5.1): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
+/* Tokens aus @eduksx/ui (0.15.0): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
    hier (ContrastTest liest sie) und müssen mit EduKSX-UI tokens.json übereinstimmen. */
 @import '@eduksx/ui/tokens.css';
 /* Farbnamen und Textrollen (typo-*) für die Bausteine aus dem Paket (#866). Eigene Werte weiter unten gehen vor. */
@@ -59,6 +59,7 @@
 
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-mark: var(--primary-mark);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -117,7 +118,8 @@
     --popover: #ffffff;
     --popover-foreground: #222222;
     /* Hauptknopf: Orange als Fläche mit dunkler Schrift (6.73 : 1), nie weiss (2.36 : 1) */
-    --primary: #d97400; /* UI-Orange hell (DS19): 3 : 1 zu Hintergrund; Marken-Orange #ff8a00 nur Wortmarke/Icons/dunkel */
+    --primary: #ff8a00; /* CI-Orange auf Flächen (DS19, EduKSX-UI 0.15.0) */
+    --primary-mark: #d97400; /* dünne Markierungen ohne Schrift (Striche, Rahmen, Auswahl): 3 : 1 zum Hintergrund */
     --primary-foreground: #222222;
     --secondary: #fff3e5;
     --secondary-foreground: #5c3200;
@@ -172,6 +174,7 @@
     --popover: #1b2330;
     --popover-foreground: #f2f5f8;
     --primary: #ff8a00;
+    --primary-mark: #ff8a00;
     --primary-foreground: #151b24;
     --secondary: #3a2a10;
     --secondary-foreground: #ffd9a8;

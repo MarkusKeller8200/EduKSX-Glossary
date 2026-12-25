@@ -178,7 +178,7 @@ export default function Sync({
                         {gegenstellen.map((g) => (
                             <li
                                 key={g.id}
-                                className={`rounded-lg border p-3 ${g.id === aktiv ? 'border-primary' : 'border-border'}`}
+                                className={`rounded-lg border p-3 ${g.id === aktiv ? 'border-primary-mark' : 'border-border'}`}
                             >
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Link

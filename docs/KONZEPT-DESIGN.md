@@ -20,12 +20,13 @@ Farben und Marke das CI, für Bedienung und Barrierefreiheit `@eduksx/ui`; Barri
 
 ## GUI-Bausteine aus `@eduksx/ui`
 
-| Teil                                                                                                          | Herkunft heute                                                                          | Status         |
-| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------- |
-| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.13.0                                                                     | 🟢 Erledigt    |
-| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.13.0                                                                     | 🟢 Erledigt    |
-| Kopfzeile, Tabellen, Darstellung der Fusszeile                                                                | eigene Bausteine, bleiben (Entscheid 24.12.2026); Vorschläge EduKSX-UI #275, #274, #277 | Eigene bleiben |
-| Hinweise, Labels, Karten                                                                                      | eigene Bausteine, meist aus Intranet                                                    | Offen (#866)   |
+| Teil                                                                                                          | Herkunft heute                                                                    | Status         |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------- |
+| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.15.0                                                               | 🟢 Erledigt    |
+| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.15.0                                                               | 🟢 Erledigt    |
+| Fusszeile (`AppFooter`, EduKSX-UI #277), Entwicklermodus (`DeveloperMode`, #884)                              | `@eduksx/ui` 0.15.0                                                               | Im Test        |
+| Kopfzeile, Tabellen                                                                                           | eigene Bausteine, bleiben (Entscheid 24.12.2026); Vorschläge EduKSX-UI #275, #274 | Eigene bleiben |
+| Hinweise, Labels, Karten                                                                                      | eigene Bausteine, meist aus Intranet                                              | Offen (#866)   |
 
 Neue Oberflächen nehmen den Baustein aus `@eduksx/ui`, wenn es ihn dort gibt.
 
@@ -58,7 +59,9 @@ Regeln für die Kopien, die es noch gibt:
   dekorativ, Farben nur über Tokens. Der einzige neue Baustein; er gehört in die GUI-Prototypen des Intranets
   zurückgemeldet. Seit #708 (18.12.2026) kommt er aus `@eduksx/ui`; die Wortmarke gilt als Logo (WCAG 1.4.3, keine
   Kontrastanforderung, `data-wortmarke`, EduKSX-UI KONZEPT-MARKE 5.1), der Endtest nimmt sie von `color-contrast` aus.
-- Fusszeile: «Developed by MarKusSXCH», Link auf markussx.ch/eduksx. Kein Arbeitgeber im öffentlichen Auftritt.
+- Fusszeile: `AppFooter` mit den Pflichtlinks nach EduKSX-UI GUIDELINE §4.1 und «Developed by MarKusSXCH», Link auf
+  markussx.ch/eduksx. Kein Arbeitgeber im öffentlichen Auftritt. **Abweichung:** Ko-fi (W12) fehlt, weil es dafür keine
+  Einstellung gibt.
 - Kein selbst erfundenes Favicon/Signet; bis zur Freigabe eines Signets ein neutrales Platzhalter-Favicon.
 
 ### Farben
@@ -66,17 +69,18 @@ Regeln für die Kopien, die es noch gibt:
 Markenfarben gemäss CI; für Bedienelemente kontrastgeprüfte **funktionale** Töne (CI-Manual Abschnitt 2 und 5:
 EduKSX hat Orange als primären UI-Akzent, Blau und Violett ergänzend). Kontraste nach WCAG berechnet.
 
-| Farbwert (wie Intranet)            | Hell                              | Dunkel                            | Prüfung                                                                                   |
-| ---------------------------------- | --------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `--brand-violet/-orange/-blue`     | `#7952B3` / `#FF8A00` / `#007EBB` | `#B59AFF` / `#FF8A00` / `#32B8F2` | nur Wortmarke und Akzente                                                                 |
-| `--background`, `--card`           | `#FFFFFF`                         | `#151B24`                         |                                                                                           |
-| `--foreground`                     | `#222222`                         | `#F2F5F8`                         | 15.9 : 1                                                                                  |
-| `--muted-foreground`               | `#5A6678`                         | `#AAB6C7`                         | 5.37 : 1 auf `--muted` / 6.96 : 1 – CI-Wert `#64748B` erreicht auf `--muted` nur 4.39 : 1 |
-| `--primary` (Hauptknopf)           | `#FF8A00`                         | `#FF8A00`                         | Orange als Fläche                                                                         |
-| `--primary-foreground`             | `#222222`                         | `#151B24`                         | 6.73 : 1 / 7.32 : 1 – **dunkle Schrift auf Orange**, nie weiss (2.36 : 1)                 |
-| Links (`--link`), `--ring` (Fokus) | `#0272AD`                         | `#32B8F2`                         | 5.23 : 1 / 7.64 : 1                                                                       |
-| `--term-underline`                 | `#7952B3`                         | `#B59AFF`                         | Linie, mind. 3 : 1                                                                        |
-| Status (Erfolg, Warnung, Fehler)   | wie Intranet                      | wie Intranet                      | nicht durch Markenfarben ersetzen                                                         |
+| Farbwert (wie Intranet)               | Hell                              | Dunkel                            | Prüfung                                                                                   |
+| ------------------------------------- | --------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `--brand-violet/-orange/-blue`        | `#7952B3` / `#FF8A00` / `#007EBB` | `#B59AFF` / `#FF8A00` / `#32B8F2` | nur Wortmarke und Akzente                                                                 |
+| `--background`, `--card`              | `#FFFFFF`                         | `#151B24`                         |                                                                                           |
+| `--foreground`                        | `#222222`                         | `#F2F5F8`                         | 15.9 : 1                                                                                  |
+| `--muted-foreground`                  | `#5A6678`                         | `#AAB6C7`                         | 5.37 : 1 auf `--muted` / 6.96 : 1 – CI-Wert `#64748B` erreicht auf `--muted` nur 4.39 : 1 |
+| `--primary` (Hauptknopf)              | `#FF8A00`                         | `#FF8A00`                         | Orange als Fläche                                                                         |
+| `--primary-mark` (dünne Markierungen) | `#D97400`                         | `#FF8A00`                         | Striche, Rahmen, Auswahl ohne Schrift, mind. 3 : 1 (EduKSX-Architektur DS19)              |
+| `--primary-foreground`                | `#222222`                         | `#151B24`                         | 6.73 : 1 / 7.32 : 1 – **dunkle Schrift auf Orange**, nie weiss (2.36 : 1)                 |
+| Links (`--link`), `--ring` (Fokus)    | `#0272AD`                         | `#32B8F2`                         | 5.23 : 1 / 7.64 : 1                                                                       |
+| `--term-underline`                    | `#7952B3`                         | `#B59AFF`                         | Linie, mind. 3 : 1                                                                        |
+| Status (Erfolg, Warnung, Fehler)      | wie Intranet                      | wie Intranet                      | nicht durch Markenfarben ersetzen                                                         |
 
 Befunde aus der Prüfung:
 

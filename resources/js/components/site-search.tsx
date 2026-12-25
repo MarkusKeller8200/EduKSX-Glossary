@@ -5,6 +5,7 @@ import {
     useCommandPaletteShortcut,
 } from '@eduksx/ui';
 import type { CommandItem } from '@eduksx/ui';
+import { DeveloperMode, developerModeCommands } from '@eduksx/ui/experimental';
 import { BookOpenText, FileText, Search } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { router, usePage } from '@inertiajs/react';
@@ -47,7 +48,7 @@ export function sucheOeffnen() {
  * Browser-Erweiterung. Die Eingabe bleibt im Browser. Einmal je Seite einsetzen.
  */
 export default function SiteSearch({ className }: { className?: string }) {
-    const { auth } = usePage().props;
+    const { auth, entwicklermodus } = usePage().props;
     const [offen, setOffen] = useState(false);
     const [index, setIndex] = useState<IndexEintrag[] | null>(null);
     const [fehler, setFehler] = useState(false);
@@ -76,11 +77,14 @@ export default function SiteSearch({ className }: { className?: string }) {
     useCommandPaletteShortcut(oeffne);
 
     const items = useMemo(
-        () =>
-            [...begriffZiele(index ?? [], eingabe), ...seitenZiele(auth)].map(
-                befehl,
-            ),
-        [index, auth, eingabe],
+        () => [
+            ...[
+                ...begriffZiele(index ?? [], eingabe),
+                ...seitenZiele(auth),
+            ].map(befehl),
+            ...developerModeCommands(entwicklermodus),
+        ],
+        [index, auth, eingabe, entwicklermodus],
     );
 
     return (
@@ -122,6 +126,8 @@ export default function SiteSearch({ className }: { className?: string }) {
                 </div>,
                 document.body,
             )}
+            {/* Entwicklermodus (#884): Bausteine der Seite zeigen, nur mit Freigabe des Servers */}
+            <DeveloperMode allowed={entwicklermodus} />
         </>
     );
 }

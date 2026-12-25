@@ -148,7 +148,7 @@ export default function Curation({
                         onClick={() => setTab(t.key)}
                         className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${
                             tab === t.key
-                                ? 'border-primary text-foreground'
+                                ? 'border-primary-mark text-foreground'
                                 : 'border-transparent text-muted-foreground hover:text-foreground'
                         }`}
                     >

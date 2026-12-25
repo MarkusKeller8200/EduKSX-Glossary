@@ -33,6 +33,10 @@ class ContrastTest extends TestCase
         ['ring', 'background', 3.0],
         ['input', 'background', 3.0],
         ['term-underline', 'background', 3.0],
+        // Dünne Markierungen in Orange (DS19, EduKSX-UI 0.15.0)
+        ['primary-mark', 'background', 3.0],
+        ['primary-mark', 'card', 3.0],
+        ['primary-mark', 'muted', 3.0],
     ];
 
     public function test_farbpaare_hell_und_dunkel(): void
