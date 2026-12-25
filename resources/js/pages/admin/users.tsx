@@ -30,6 +30,14 @@ type Konto = {
     ident_gemeldet: 'sperre' | 'loeschung' | null;
 };
 
+const FILTER = [
+    ['aktive', 'Aktive'],
+    ['alle', 'Alle'],
+    ['gesperrt', 'Gesperrt'],
+    ['ohne2fa', 'Ohne zweiten Faktor'],
+] as const;
+type Filter = (typeof FILTER)[number][0];
+
 /** Benutzerverwaltung (#38): Liste mit Suche und Filter, Konto anlegen. */
 export default function Users({
     benutzer,
@@ -40,9 +48,7 @@ export default function Users({
     rechte_core: CoreRights | null;
 }) {
     // Vorgabe «Aktive»: gesperrte Konten nur auf Wunsch
-    const [filter, setFilter] = useState<
-        'aktive' | 'alle' | 'gesperrt' | 'ohne2fa'
-    >('aktive');
+    const [filter, setFilter] = useState<Filter>('aktive');
     const [neu, setNeu] = useState(false);
     const gesperrt = benutzer.filter((b) => b.status === 'blocked').length;
     const liste = benutzer.filter(
@@ -81,42 +87,37 @@ export default function Users({
 
             {neu ? <NeuesKonto onDone={() => setNeu(false)} /> : null}
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-                {(
-                    [
-                        ['aktive', 'Aktive'],
-                        ['alle', 'Alle'],
-                        ['gesperrt', 'Gesperrt'],
-                        ['ohne2fa', 'Ohne zweiten Faktor'],
-                    ] as const
-                ).map(([wert, text]) => (
-                    <Button
-                        key={wert}
-                        size="sm"
-                        variant={filter === wert ? 'default' : 'outline'}
-                        aria-pressed={filter === wert}
-                        onClick={() => setFilter(wert)}
-                    >
-                        {text}
-                    </Button>
-                ))}
-            </div>
-
-            <div className="mt-4">
+            <div className="mt-6">
                 <DataTable<Konto>
                     caption="Benutzer"
                     rows={liste}
                     groupKeys={['org']}
+                    groupsCollapsed
                     resizable
+                    scroll="page"
                     storageKey="glossary.benutzer"
-                    exportName="benutzer"
+                    // Personendaten: keine Ausgabe als Datei
+                    exportable={false}
+                    toolbarStart={FILTER.map(([wert, text]) => (
+                        <Button
+                            key={wert}
+                            size="sm"
+                            variant={filter === wert ? 'default' : 'outline'}
+                            aria-pressed={filter === wert}
+                            onClick={() => setFilter(wert)}
+                        >
+                            {text}
+                        </Button>
+                    ))}
                     columns={[
                         {
-                            key: 'name',
+                            // eigener Schlüssel, damit die Suche auch Community-Name und Einrichtung findet
+                            key: 'person',
                             label: 'Name',
                             width: 220,
                             pin: 'left',
-                            sortValue: (b) => b.name,
+                            sortValue: (b) =>
+                                `${b.name} ${b.community_name ?? ''} ${b.einrichtung}`,
                             cell: (b) => (
                                 <>
                                     <Link

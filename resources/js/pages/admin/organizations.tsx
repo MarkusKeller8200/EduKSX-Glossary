@@ -33,104 +33,115 @@ export default function Organizations({
                 umbenennen, sperren und als verifiziert markieren (im Detail).
             </p>
 
-            <div className="mt-4">
-                <DataTable<Organisation>
-                    caption="Organisationen"
-                    rows={organisationen}
-                    resizable
-                    storageKey="glossary.organisationen"
-                    exportName="organisationen"
-                    columns={[
-                        {
-                            key: 'name',
-                            label: 'Name',
-                            width: 260,
-                            pin: 'left',
-                            sortValue: (o) => o.name,
-                            cell: (o) => (
-                                <Link
-                                    href={`/admin/organisationen/${o.id}`}
-                                    className="text-link underline-offset-4 hover:underline"
-                                >
-                                    {o.name}
-                                </Link>
-                            ),
-                        },
-                        {
-                            key: 'status',
-                            label: 'Status',
-                            width: 200,
-                            sortValue: (o) =>
-                                `${o.gesperrt ? 'gesperrt, ' : ''}${o.verifiziert ? 'verifiziert' : 'nicht verifiziert'}`,
-                            cell: (o) => (
-                                <span className="flex flex-wrap gap-1">
-                                    {o.verifiziert ? (
-                                        <Badge variant="outline">
-                                            verifiziert
-                                        </Badge>
-                                    ) : (
-                                        <Badge variant="outline">
-                                            nicht verifiziert
-                                        </Badge>
-                                    )}
-                                    {o.gesperrt ? (
-                                        <Badge variant="destructive">
-                                            gesperrt
-                                        </Badge>
-                                    ) : null}
-                                </span>
-                            ),
-                        },
-                        {
-                            key: 'mitglieder',
-                            type: 'number',
-                            label: 'Mitglieder',
-                            width: 110,
-                            sortValue: (o) => o.mitglieder,
-                            cell: (o) => o.mitglieder,
-                        },
-                        {
-                            key: 'adminNamen',
-                            label: 'Organisations-Admins',
-                            width: 260,
-                            sortValue: (o) => o.admins.join(', '),
-                            cell: (o) =>
-                                o.admins.length > 0 ? (
-                                    o.admins.join(', ')
-                                ) : (
-                                    <span className="text-muted-foreground">
-                                        keine
+            {organisationen.length === 0 ? (
+                <p className="mt-6 text-sm text-muted-foreground">
+                    Keine Organisationen.
+                </p>
+            ) : (
+                <div className="mt-6">
+                    <DataTable<Organisation>
+                        caption="Organisationen"
+                        rows={organisationen}
+                        resizable
+                        storageKey="glossary.organisationen"
+                        scroll="page"
+                        // Namen der Organisations-Admins: keine Ausgabe als Datei
+                        exportable={false}
+                        columns={[
+                            {
+                                key: 'name',
+                                label: 'Name',
+                                width: 260,
+                                pin: 'left',
+                                sortValue: (o) => o.name,
+                                cell: (o) => (
+                                    <Link
+                                        href={`/admin/organisationen/${o.id}`}
+                                        className="text-link underline-offset-4 hover:underline"
+                                    >
+                                        {o.name}
+                                    </Link>
+                                ),
+                            },
+                            {
+                                key: 'status',
+                                label: 'Status',
+                                width: 200,
+                                sortValue: (o) =>
+                                    `${o.gesperrt ? 'gesperrt, ' : ''}${o.verifiziert ? 'verifiziert' : 'nicht verifiziert'}`,
+                                cell: (o) => (
+                                    <span className="flex flex-wrap gap-1">
+                                        {o.verifiziert ? (
+                                            <Badge variant="outline">
+                                                verifiziert
+                                            </Badge>
+                                        ) : (
+                                            <Badge variant="outline">
+                                                nicht verifiziert
+                                            </Badge>
+                                        )}
+                                        {o.gesperrt ? (
+                                            <Badge variant="destructive">
+                                                gesperrt
+                                            </Badge>
+                                        ) : null}
                                     </span>
                                 ),
-                        },
-                        {
-                            key: 'einladungen',
-                            type: 'number',
-                            label: 'Offene Einladungen',
-                            width: 150,
-                            sortValue: (o) => o.einladungen,
-                            cell: (o) => o.einladungen,
-                        },
-                        {
-                            key: 'microsoftKonto',
-                            label: 'Microsoft',
-                            width: 120,
-                            sortValue: (o) => (o.microsoft ? 'verknüpft' : ''),
-                            cell: (o) =>
-                                o.microsoft ? (
-                                    <Badge variant="outline">verknüpft</Badge>
-                                ) : null,
-                        },
-                        {
-                            key: 'angelegt',
-                            label: 'Angelegt',
-                            width: 120,
-                            sortValue: (o) => o.angelegt ?? '',
-                            cell: (o) => o.angelegt ?? '–',
-                        },
-                    ]}
-                />
-            </div>
+                            },
+                            {
+                                key: 'mitglieder',
+                                type: 'number',
+                                label: 'Mitglieder',
+                                width: 110,
+                                sortValue: (o) => o.mitglieder,
+                                cell: (o) => o.mitglieder,
+                            },
+                            {
+                                key: 'adminNamen',
+                                label: 'Organisations-Admins',
+                                width: 260,
+                                sortValue: (o) => o.admins.join(', '),
+                                cell: (o) =>
+                                    o.admins.length > 0 ? (
+                                        o.admins.join(', ')
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            keine
+                                        </span>
+                                    ),
+                            },
+                            {
+                                key: 'einladungen',
+                                type: 'number',
+                                label: 'Offene Einladungen',
+                                width: 150,
+                                sortValue: (o) => o.einladungen,
+                                cell: (o) => o.einladungen,
+                            },
+                            {
+                                key: 'microsoftKonto',
+                                label: 'Microsoft',
+                                width: 120,
+                                sortValue: (o) =>
+                                    o.microsoft ? 'verknüpft' : '',
+                                cell: (o) =>
+                                    o.microsoft ? (
+                                        <Badge variant="outline">
+                                            verknüpft
+                                        </Badge>
+                                    ) : null,
+                            },
+                            {
+                                key: 'angelegt',
+                                label: 'Angelegt',
+                                width: 120,
+                                sortValue: (o) => o.angelegt ?? '',
+                                cell: (o) => o.angelegt ?? '–',
+                            },
+                        ]}
+                    />
+                </div>
+            )}
         </>
     );
 }
