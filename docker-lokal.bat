@@ -6,6 +6,7 @@ rem  Doppelklick: neuesten Stand holen, Image neu bauen, Container "eduksx-gloss
 rem  docker-lokal.bat BRANCH        zuerst diesen Branch auschecken
 rem  docker-lokal.bat main          zurueck auf main
 rem  docker-lokal.bat --ohne-pull   nichts von GitHub holen, ausgecheckten Stand bauen
+rem  docker-lokal.bat --nur-bauen   nur das Image bauen, der laufende Container bleibt
 rem
 rem  Der Ablauf steht in docker\lokal.sh und laeuft in der Git Bash (kommt mit Git fuer Windows).
 rem ---------------------------------------------------------------------------------------------

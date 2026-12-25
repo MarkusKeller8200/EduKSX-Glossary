@@ -59,12 +59,16 @@ Rechner: dev, test und prod verwenden diese Dateien nicht.
 | `docker-lokal.bat`             | `docker/lokal.sh`             | neuesten Stand holen, Image bauen, Container ersetzen |
 | `docker-lokal.bat BRANCH`      | `docker/lokal.sh BRANCH`      | zuerst diesen Branch auschecken (zurück mit `main`)   |
 | `docker-lokal.bat --ohne-pull` | `docker/lokal.sh --ohne-pull` | ausgecheckten Stand bauen, auch mit nicht Committetem |
+| `docker-lokal.bat --nur-bauen` | `docker/lokal.sh --nur-bauen` | nur das Image bauen, der laufende Container bleibt    |
 
 - Container: `eduksx-glossary` (Website), dazu `eduksx-glossary-worker` und `eduksx-glossary-scheduler`; Adresse
   http://localhost:8090. Anderer Port: `GLOSSARY_PORT=8091` in `docker/.env`.
 - Ersten Admin anlegen: `docker exec -it eduksx-glossary php artisan glossary:admin`.
 - Die Daten liegen in den Volumes `eduksx-glossary_…` und bleiben beim Ersetzen erhalten. Schlägt das Bauen fehl, läuft
   der bisherige Container weiter.
+- Für Werkzeuge, die alle Module gleich bedienen (#920): keine Rückfrage, Rückgabewert 0 nur bei Erfolg, letzte Zeile dann
+  `Bereit: <Adresse> (Stand <Commit>)`. Vertrag in `docs/GITHUB-ABLAUF.md` §6 des GitHub-Blueprints ab 0.17.0, Angaben
+  dazu in `.github/blueprint.toml` unter `[lokal]`.
 - Lokal ist eine eigene Umgebung (`APP_ENV=local`, #884): Developer mit zweitem Faktor können den Entwicklermodus öffnen,
   Menüpunkt «UI-Bausteine» in der Administration. Sie dürfen dort auch einen Dump herunterladen wie auf dev.
 - `glossary:pruefen` meldet lokal «Sichere Cookies» als Fehler: ohne HTTPS ist das so gewollt.
