@@ -108,7 +108,10 @@ final class IdentRollenTest extends TestCase
         $this->platformRoles('user_manager');
         $this->viaIdent('/anmelden/extern/ident');
         $this->freshRequest();
-        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('rechte_core', ['pfad' => null, 'ident' => true]));
+        $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('rechte_core', ['pfad' => '/rechte/plattform', 'ident' => true]));
+        // Core #507: Die Benutzerverwaltung vergibt dort nur fachliche Plattformrollen, den Betrieb sieht sie nicht
+        $this->get('/rechte')->assertRedirect('/rechte/plattform');
+        $this->get('/rechte/plattform')->assertOk()->assertSee('value="moderator"', false)->assertDontSee('value="operator"', false);
 
         $this->post('/abmelden');
         $this->freshRequest();
@@ -119,7 +122,7 @@ final class IdentRollenTest extends TestCase
             $this->get($page)->assertOk()->assertInertia(fn (Assert $p) => $p->where('rechte_core.pfad', '/rechte/plattform'));
         }
         $this->get('/rechte/plattform')->assertOk();
-        $this->get('/rechte')->assertForbidden();   // Rollen einer Organisation
+        $this->get('/rechte')->assertRedirect('/rechte/plattform');   // erste erlaubte Seite (Core #507)
     }
 
     /** Core #504: Stellt Ident für das Glossary kein Token aus, sagt die Anmeldeseite, an wen man sich wendet, statt zum Wiederholen aufzufordern. */
@@ -130,6 +133,11 @@ final class IdentRollenTest extends TestCase
 
         $this->viaIdent('/anmelden/extern/ident')->assertSessionHas(Federation::FAILURE, fn (string $text): bool => ! str_contains($text, 'nochmals') && str_contains($text, 'wenden'));
         $this->assertGuest();
+        // Core #508: Der Link auf der Anmeldeseite führt bei Ident zur Kontoauswahl
+        $weiter = route('eduksx.federation.redirect', ['provider' => 'ident', 'konto' => 'waehlen']);
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFehler', true)->where('identAnderesKonto', $weiter));
+        $this->assertStringContainsString('prompt=select_account', (string) $this->get($weiter)->headers->get('Location'));
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identAnderesKonto', null));
         $this->assertStringContainsString('token_refused', (string) json_encode(DB::table('security_events')->get()));
     }
 

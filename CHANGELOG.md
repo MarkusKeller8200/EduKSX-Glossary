@@ -23,6 +23,16 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Konto frei; sie und die Person selbst sind dafür über EduKSX-Ident für dieselbe Organisation angemeldet, und das Konto ist dort Mitglied. Ist ein
   Konto mit Microsoft verknüpft, bestätigt es nur die Person selbst. Die Betroffenen erhalten eine E-Mail.
 
+### Geändert
+
+- **EduKSX-Core 0.13.0-beta.1 (#891):** Gilt das Konto bei EduKSX-Ident hier nicht, bietet die Anmeldeseite «Mit einem anderen Konto anmelden»
+  an. Die Benutzerverwaltung vergibt die Moderation neu selbst unter «Rechte», ohne zweite Person; der Plattformbetrieb erhält eine
+  Mail und sichtet. Sie sieht zudem, ob sie über den Code einer Person entscheiden darf. Wer einen Abgleich mit EduKSX-Ident bestätigt
+  hat, entscheidet und gibt auch nach dem Zurückspielen einer Sicherung nicht selbst frei. Schalter in der Umgebung verstehen `off` und `no` als aus.
+- **Abmelden an gemeinsam genutzten Geräten (#895):** Hat die Abmeldung bei EduKSX-Ident nicht geklappt, verlangt die nächste Anmeldung dort eine
+  neue Eingabe, auch wenn sich dazwischen
+  jemand im Glossary mit Passwort an- und abgemeldet hat.
+
 ## [0.24.0] – 2026-12-25
 
 ### Neu

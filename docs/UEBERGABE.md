@@ -31,9 +31,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Core 0.12.0-beta.11 (Plan Abschnitt 13): Im Test. Klare Meldung ohne Rolle in Ident (EduKSX-Core #504). Die Anfrage an die
       Benutzerverwaltung nach dem Lösen (`identity_link_requests`) schaltet #836 ein (nächster Punkt); eine Migration.
     - Zugang nach dem Lösen über die Benutzerverwaltung (#836, Plan `docs/plan/PLAN-836-ZUGANG-NACH-DEM-LOESEN-2026-12.md`): Im Test, für 0.25.0.
-      Auf test braucht der Weg «neues Konto» den Mailversand. An VK4 e bis h angepasst (#858, EduKSX-Architektur #407). Offen: Ausweg ohne zweite Person (Auflage 207) und die Angabe aus dem Core, wer den Bestandsabgleich bestätigt hat (EduKSX-Core #517).
+      Auf test braucht der Weg «neues Konto» den Mailversand. An VK4 e bis h angepasst (#858, EduKSX-Architektur #407). Offen: Ausweg ohne zweite Person (Auflage 207).
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
       Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) kommt mit #852.
+    - Core 0.13.0-beta.1 (#891, #895, Plan Abschnitt 13): Im Test, für 0.25.0. Vor der fertigen 0.25.0 die fertige Core 0.13.0 übernehmen;
+      darauf bauen #892 bis #894 auf (`triage`). 0.25.0-beta.1 (25.12.2026) enthält noch Core 0.12.0.
     - Vorgemerkte Konten mit eingeschränkter Bearbeitung löscht die Frist nicht mehr (#860): Im Test.
       Regel entschieden am 24.12.2026 (EduKSX-Architektur #417, DB-Standard B13 EB6); der Rest steht in #872 (`triage`), nach Entscheid vom 24.12.2026 ganz in 0.25.0: Offen.
     - Offene Testlisten und Vergleich mit EB6: `docs/pruefung/PRUEFUNG-0-24-0-testlisten-2026-12.md`.

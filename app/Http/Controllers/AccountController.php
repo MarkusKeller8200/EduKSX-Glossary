@@ -23,6 +23,7 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Support\History;
+use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -346,8 +347,7 @@ class AccountController extends Controller
         }
         IdentLogin::forget($request);
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
 
         return redirect('/')->with('status', 'Konto gelöscht.');
     }

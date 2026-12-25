@@ -78,6 +78,8 @@ type IdentStand = {
     bestaetigt: boolean;
     /** Ergebnis der eben geprüften Anfrage */
     anfrage: IdentAnfrage | null;
+    /** Darf die angemeldete Person über eine Anfrage entscheiden? Null, solange das nicht feststeht */
+    entscheid: 'moeglich' | 'beteiligt' | 'unbekannt' | null;
 };
 
 type IdentAnfrage = {
@@ -543,7 +545,19 @@ function IdentVerwaltung({ id, ident }: { id: string; ident: IdentStand }) {
                     </Button>
                 </div>
             </form>
-            {frei ? <IdentAnfrageForm id={id} ident={ident} /> : null}
+            {frei &&
+            (ident.entscheid === null || ident.entscheid === 'moeglich') ? (
+                <IdentAnfrageForm id={id} ident={ident} />
+            ) : frei ? (
+                <p
+                    role="status"
+                    className="mt-6 max-w-2xl text-sm text-muted-foreground"
+                >
+                    {ident.entscheid === 'beteiligt'
+                        ? 'Über einen Code der Person entscheidet eine andere Person der Benutzerverwaltung: Sie waren am Lösen oder an der Freigabe beteiligt.'
+                        : 'Über einen Code der Person kann hier niemand entscheiden: Es ist nicht festgehalten, wer am Lösen beteiligt war. Die Person setzt über «Passwort vergessen» ein Passwort und bestätigt das Konto selbst.'}
+                </p>
+            ) : null}
         </>
     );
 }

@@ -156,7 +156,7 @@ return [
     'access_state' => [
         'enabled' => false,
         'local' => false,
-        'local_production' => (bool) env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false),
+        'local_production' => filter_var(env('EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'local_with_ident' => $identRoles,
         'ident_url' => $identRoles ? env('EDUKSX_IDENT_URL') : null,
         'token' => $identRoles ? env('EDUKSX_IDENT_TOKEN') : null,
@@ -170,7 +170,7 @@ return [
     | zusammengeführt wird.
     */
     'ident_reconciliation' => [
-        'enabled' => (bool) env('EDUKSX_IDENT_RECONCILIATION', false),
+        'enabled' => filter_var(env('EDUKSX_IDENT_RECONCILIATION', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'ident_url' => env('EDUKSX_IDENT_URL'),
         'token' => env('EDUKSX_IDENT_RECONCILIATION_TOKEN'),    // leer = EDUKSX_IDENT_TOKEN, nur mit GLOSSARY_IDENT_ROLLEN
         'hourly' => false,
@@ -222,7 +222,7 @@ return [
         'features' => ['list' => true, 'create' => true, 'download' => false, 'restore_command' => true],
         'sensitive' => false,
         'download_sensitive' => false,
-        'self_hosted' => (bool) env('EDUKSX_SELF_HOSTED', false),
+        'self_hosted' => filter_var(env('EDUKSX_SELF_HOSTED', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'public_key' => env('EDUKSX_BACKUP_PUBLIC_KEY'),
         'path' => env('EDUKSX_BACKUP_PATH'),                    // null = storage/app/eduksx/sicherungen
         'work_path' => env('EDUKSX_BACKUP_WORK_PATH'),          // null = storage/app/eduksx/sicherungen-arbeit
@@ -308,7 +308,7 @@ return [
             ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
             ['MICROSOFT_CLIENT_SECRET', 'Anmeldung', true, 'Geheimnis der Anmeldung mit Microsoft'],
         ],
-        'update_check' => (bool) env('EDUKSX_UPDATE_CHECK', false),
+        'update_check' => filter_var(env('EDUKSX_UPDATE_CHECK', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'update_repo' => env('EDUKSX_UPDATE_REPO', 'MarkusKeller8200/EduKSX-Glossary'),
     ],
 
@@ -346,14 +346,14 @@ return [
     */
     'mail' => [
         'table' => 'mail_connections',
-        'environment' => env('MAIL_MAILER') !== null || (bool) env('EDUKSX_MAIL_ENVIRONMENT', false),
+        'environment' => env('MAIL_MAILER') !== null || (filter_var(env('EDUKSX_MAIL_ENVIRONMENT', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true),
         'routes' => true,
         'path' => 'admin/system/mail-verbindungen',
         'middleware' => ['web', 'auth', 'can:administration.access', RequireTwoFactor::class, 'can:system'],
         // Core 0.8 (#646): Standard-Verbindung gilt erst nach erfolgreicher Testmail; SMTP nur zu öffentlichen Adressen
         'default_requires_test' => true,
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
-        'smtp_private_hosts' => (bool) env('EDUKSX_MAIL_SMTP_PRIVATE_HOSTS', false),
+        'smtp_private_hosts' => filter_var(env('EDUKSX_MAIL_SMTP_PRIVATE_HOSTS', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'smtp_ports' => [25, 465, 587, 2525],
         'endpoints' => [
             'microsoft_login' => 'https://login.microsoftonline.com',

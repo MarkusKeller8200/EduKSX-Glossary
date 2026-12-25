@@ -24,6 +24,7 @@ use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -434,6 +435,27 @@ final class IdentAnfrageTest extends TestCase
         }
     }
 
+    /** #891: Die Seite des Kontos zeigt das Feld für den Code nur, wer entscheiden darf. */
+    public function test_seite_zeigt_wer_entscheiden_darf(): void
+    {
+        $user = $this->ohnePasswort();
+        $sicht = function (User $admin) use ($user): ?string {
+            $this->flushSession();
+            $this->freshRequest();
+            $this->actingAs($admin->refresh())->withSession([StepUp::SESSION => now()->getTimestamp()]);
+
+            return $this->get("/admin/benutzer/{$user->id}")->assertOk()->viewData('page')['props']['ident_verknuepfung']['entscheid'];
+        };
+        IdentityLinks::block(FakeIdent::ISSUER, (string) $user->id, subject: 'fake-sub-0001', involved: [(string) $this->erste->id]);
+        $this->assertNull($sicht($this->dritte));   // noch nicht freigegeben
+        $this->geloest($user);
+        $this->assertSame(['beteiligt', 'beteiligt', 'moeglich'], array_map($sicht, [$this->erste, $this->zweite, $this->dritte]));
+
+        DB::table(IdentityLinks::BLOCKS)->update(['involved_ids' => null]);
+        $this->assertSame('unbekannt', $sicht($this->dritte));
+        $this->assertCount(0, DB::table('security_events')->where('action', 'identity.unlink_refused')->get());   // Ansehen ist kein Versuch
+    }
+
     /** Auch ein verknüpftes Microsoft-Konto ist ein eigenes Anmeldemittel (VK4 f): Dann bestätigt nur die Person selbst. */
     public function test_mit_microsoft_bestaetigt_nur_die_person(): void
     {
@@ -553,7 +575,41 @@ final class IdentAnfrageTest extends TestCase
         $this->assertSame([$anzahl, 'lea@schule.example', 'active'], [User::query()->count(), $user->fresh()->email, $user->fresh()->status]);
     }
 
-    /** Nach dem Zurückspielen bleibt ausgeschlossen, wer gelöst hat; beim Abgleich ist es nicht bekannt, dann entscheidet niemand. */
+    /** Der Core hält fest, wie der Abgleich bestätigt wurde (Core #517): Das gilt auch nach dem Zurückspielen. */
+    public function test_wiederherstellung_kennt_die_bestaetigung_des_abgleichs(): void
+    {
+        $sicherung = CarbonImmutable::now()->subMinute();
+        $dritte = (string) $this->dritte->id;
+        $faelle = [
+            'automatic' => ['automatic', [], []],
+            'person' => ['person', [[$dritte, true]], [$dritte]],
+            'fremder-vorgang' => ['person', [[$dritte, false]], null],
+            'ohne-namen' => ['person', [], null],
+            'unknown' => ['unknown', [], null],
+        ];
+        foreach ($faelle as $name => [$bestaetigung, $personen, $erwartet]) {
+            $user = $this->person("{$name}@schule.example");
+            $this->linkIdent($user, "fake-sub-{$name}");
+            DB::table(Federation::TABLE)->where('account_id', $user->id)->update(['linked_at' => now()->subDay()]);
+            $case = (string) Str::uuid7();
+            FederationAudit::link('identity.unlinked', 'ident', (string) $user->id, Actor::system(), 'provider', ['cause' => 'reconciliation', 'confirmation' => $bestaetigung, 'case' => $case]);
+            foreach ($personen as [$id, $gleich]) {
+                FederationAudit::link('identity.unlink_confirmed', 'ident', (string) $user->id, new Actor('console', $id), 'operator', ['cause' => 'reconciliation', 'case' => $gleich ? $case : (string) Str::uuid7()]);
+            }
+            $konten[(string) $user->id] = $erwartet;
+        }
+        CoreBackup::afterRestore($sicherung);
+        foreach ($konten as $id => $erwartet) {
+            $this->assertSame($erwartet, json_decode((string) DB::table(IdentityLinks::BLOCKS)->where('account_id', $id)->value('involved_ids'), true));
+            if ($erwartet === [$dritte]) {   // wer bestätigt hat, gibt auch nicht frei (VK14)
+                $user = User::query()->findOrFail($id);
+                $this->als($this->dritte, $user, 'ident/freigeben')->assertSessionHasErrors('code');
+                $this->als($this->zweite, $user, 'ident/freigeben')->assertSessionHasNoErrors();
+            }
+        }
+    }
+
+    /** Nach dem Zurückspielen bleibt ausgeschlossen, wer gelöst hat; beim Abgleich ohne Angabe im Protokoll entscheidet niemand. */
     public function test_wiederherstellung_kennt_die_beteiligten(): void
     {
         $sicherung = CarbonImmutable::now()->subMinute();
