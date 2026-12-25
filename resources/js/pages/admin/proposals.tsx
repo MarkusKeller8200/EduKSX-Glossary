@@ -94,7 +94,7 @@ export default function Proposals({
                                 key: 'titel',
                                 card: 'title',
                                 label: 'Begriff',
-                                width: 240,
+                                width: 280,
 
                                 sortValue: (v) => v.titel,
                                 cell: (v) => (
@@ -114,7 +114,7 @@ export default function Proposals({
                             {
                                 key: 'felder',
                                 label: 'Felder',
-                                width: 200,
+                                width: 300,
                                 sortValue: (v) => v.felder.join(', '),
                                 cell: (v) => (
                                     <span className="whitespace-normal">
