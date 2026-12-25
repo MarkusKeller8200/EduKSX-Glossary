@@ -41,11 +41,14 @@ im Manifest wird daraus `step_up`. Kategorie nach E34.
 | 13  | `settings`                           | Allgemeine Einstellungen              | `settings.update`                                                       | admin          | system       | ja        | technical  | Im Test |
 | 14  | `system`                             | System und Sicherheit                 | `system.manage`                                                         | admin          | system       | ja        | technical  | Im Test |
 | 15  | `administration.access` (abgeleitet) | Zugang zum Bereich `/admin`           | kein eigenes Recht: gilt, sobald die Person ein Recht mit `step_up` hat | –              | –            | –         | –          | Im Test |
-| 16  | `system.develop`                     | Entwicklermodus (nur dev und test)    | vorerst `platform.operate`                                              | read           | system       | ja        | technical  | Im Test |
+| 16  | `system.develop`                     | Entwicklermodus (nur dev und test)    | `system.develop`                                                        | read           | system       | ja        | technical  | Im Test |
 
-Recht 16 (#884) heisst wie in EduKSX-Architektur KONZEPT-ROLLEN §4. **Abweichung:** Dort braucht es keine Betriebsrolle; hier
-hat es im Rollenmodell des Core vorerst nur die Betriebsrolle, damit das Manifest gleich bleibt. Eine eigene Modulrolle ist
-**offen**. Ausnahme bei der Bestätigung: Der Entwicklermodus verlangt den zweiten Faktor, aber keine frische
+Recht 15 gilt nicht mit Recht 16 allein.
+
+Recht 16 (#884) heisst wie in EduKSX-Architektur KONZEPT-ROLLEN §4. Im Rollenmodell des Core hat es seit #901 die eigene
+Modulrolle `developer` («Entwicklung»), ohne Betriebsrolle (entschieden am 25.12.2026, Status: Im Test). Die Rolle enthält nur
+dieses Recht und öffnet die Administration nicht. Im Manifest steht es als `privileged`, weil der Core Rechte der Schutzklasse
+`system` in keiner Modulrolle zulässt. EduKSX-Ident muss das neue Manifest genehmigen, bevor es die Rolle vergeben kann. Ausnahme bei der Bestätigung: Der Entwicklermodus verlangt den zweiten Faktor, aber keine frische
 Bestätigung vor dem Einschalten, weil er keine Daten zeigt und nichts sendet.
 
 ## 3. Rollen zuordnen
@@ -115,8 +118,10 @@ drei Gruppen (D1), keine Ausnahme vom Rollenkonzept. Umgesetzt wird mit #682. Gr
 | Benutzerverwaltung             | `user_manager`        | 9                            | access     | Plattform    | Recht 9 von `admin`      | Im Test |
 | Servicekonten                  | `service_manager`     | 12                           | technical  | Plattform    | Recht 12 von `admin`     | Im Test |
 | Servicekonten der Organisation | `org_service_manager` | 12, nur in der Organisation  | technical  | Organisation | Recht 12 von `org-admin` | Im Test |
+| Entwicklung                    | `developer`           | 16                           | technical  | Plattform    | neu (#901)               | Im Test |
 
-`developer` bleibt ausserhalb der Modulrollen (Abschnitt 3). Die Rechte 13 und 14 haben die Schutzklasse `system` und
+Die bisherige Rolle `developer` bleibt ausserhalb der Modulrollen (Abschnitt 3) und wird nicht übernommen; die Modulrolle mit
+demselben Schlüssel gibt nur den Entwicklermodus frei. Die Rechte 13 und 14 haben die Schutzklasse `system` und
 stehen in keiner Modulrolle.
 
 ### 6.3 Übernahme der bestehenden Konten

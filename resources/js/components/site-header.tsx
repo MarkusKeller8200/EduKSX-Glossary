@@ -5,6 +5,11 @@ import type { ReactNode } from 'react';
 import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
+import ErscheinungsbildFenster, {
+    ErscheinungsbildKnopf,
+    erscheinungsbildOeffnen,
+} from '@/components/erscheinungsbild';
+import GlossaryIcon from '@/components/glossary-icon';
 import MobileMenu from '@/components/mobile-menu';
 import SiteSearch from '@/components/site-search';
 import { Button } from '@/components/ui/button';
@@ -15,7 +20,7 @@ import { hasAdminArea } from '@/lib/access';
 /**
  * Kopfzeile für Website und Administration, überall gleich (#146), mit `AppHeader` aus `@eduksx/ui`
  * (EDX-UI:app-header; bleibt stehen und setzt --kopf-hoehe, #238): Titel, Wechsel Website/Administration, Ansicht,
- * Farbschema, angemeldete Person mit Rolle bzw. «Gast», Anmelden/Abmelden. Die Administration ergänzt darunter ihr
+ * Farbschema, Erscheinungsbild, angemeldete Person mit Rolle bzw. «Gast», Anmelden/Abmelden. Die Administration ergänzt darunter ihr
  * Menü (`children`). Auf dem Handy (#227, #259) eine Zeile: Flyout-Menü, Titel, Person und Ab-/Anmelde-Icon;
  * Farbschema und Wechsel stehen im Flyout-Menü.
  */
@@ -52,11 +57,24 @@ export default function SiteHeader({
     return (
         <AppHeader
             product="Glossary"
+            icon={<GlossaryIcon />}
+            area={area === 'admin' ? 'Administration' : undefined}
             homeUrl={area === 'admin' ? '/admin' : '/'}
             linkComponent={Link}
             sticky
             widthClassName={widthClass(view, 'max-w-6xl')}
-            mobileMenu={<MobileMenu area={area} rolle={rolle} />}
+            mobileMenu={(close) => (
+                <MobileMenu area={area} rolle={rolle} close={close} />
+            )}
+            mobileMenuFooter={(close) => (
+                <div className="flex items-center gap-2">
+                    <AppearanceToggleTab />
+                    <KontrastSchalter />
+                    <ErscheinungsbildKnopf
+                        onClick={() => close(erscheinungsbildOeffnen)}
+                    />
+                </div>
+            )}
             mobileActions={
                 <>
                     <Button
@@ -138,6 +156,8 @@ export default function SiteHeader({
             <ViewWidthTabs />
             <AppearanceToggleTab />
             <KontrastSchalter />
+            <ErscheinungsbildKnopf />
+            <ErscheinungsbildFenster />
             {/* Auch auf dem Handy geladen (Ctrl+K, Menüpunkt «Suchen»); der Knopf selbst nur hier */}
             <SiteSearch />
             <Button asChild variant="ghost" size="icon">

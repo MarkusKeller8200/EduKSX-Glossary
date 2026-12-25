@@ -24,6 +24,12 @@ export default defineConfig({
                     // Ohne Zusatzpaket «fontaine»: Fallback ist system-ui (app.css --font-sans)
                     optimizedFallbacks: false,
                 }),
+                // Titelschrift der Stile Campus und Bühne (#915), erst geladen, wenn ein Stil sie braucht
+                bunny('Space Grotesk', {
+                    weights: [600, 700],
+                    optimizedFallbacks: false,
+                    preload: false,
+                }),
             ],
         }),
         inertia(),

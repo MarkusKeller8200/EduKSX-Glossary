@@ -104,7 +104,7 @@ class LoginController extends Controller
         IdentRoles::signedInLocally($user);
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
-        $response = $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect()->intended('/');
+        $response = $user->mayAdministrate() ? redirect()->intended('/admin') : redirect()->intended('/');
 
         return $weak !== null ? $response->with('status', $weak) : $response;
     }

@@ -88,7 +88,7 @@ class TwoFactorController extends Controller
         IdentLogin::completed($request, $user);
         $user->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // nur das Datum (Löschfristen, #39, #42)
 
-        $response = $user->needsTwoFactor() ? redirect()->intended('/admin') : redirect('/');
+        $response = $user->mayAdministrate() ? redirect()->intended('/admin') : redirect('/');
 
         return is_string($notice) ? $response->with('status', $notice) : $response;
     }

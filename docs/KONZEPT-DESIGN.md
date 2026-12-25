@@ -22,14 +22,15 @@ Farben und Marke das CI, für Bedienung und Barrierefreiheit `@eduksx/ui`; Barri
 
 | Teil                                                                                                          | Herkunft heute                                                                                                 | Status         |
 | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
-| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.15.0                                                                                            | 🟢 Erledigt    |
-| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.15.0                                                                                            | 🟢 Erledigt    |
-| Fusszeile (`AppFooter`, EduKSX-UI #277), Entwicklermodus (`DeveloperMode`, #884)                              | `@eduksx/ui` 0.15.0                                                                                            | Im Test        |
-| Kopfzeile mit Handy-Menü (`AppHeader`)                                                                        | `@eduksx/ui` 0.15.0                                                                                            | Im Test        |
-| Tabellen                                                                                                      | eigener Baustein, bleibt (Entscheid 24.12.2026); Vorschlag EduKSX-UI #274                                      | Eigene bleiben |
-| Hinweise, Karten, Labels ohne eigene Farbe                                                                    | `@eduksx/ui` 0.15.0                                                                                            | Im Test        |
+| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail | `@eduksx/ui` 0.16.0                                                                                            | 🟢 Erledigt    |
+| Knöpfe, Dialoge                                                                                               | `@eduksx/ui` 0.16.0                                                                                            | 🟢 Erledigt    |
+| Fusszeile (`AppFooter`, EduKSX-UI #277), Entwicklermodus (`DeveloperMode`, #884)                              | `@eduksx/ui` 0.16.0                                                                                            | Im Test        |
+| Kopfzeile mit Handy-Menü (`AppHeader`)                                                                        | `@eduksx/ui` 0.16.0                                                                                            | Im Test        |
+| Tabellen                                                                                                      | eigener Baustein; mit 0.16.0 sind EduKSX-UI #304 und #305 umgesetzt, Umstellung in #905 (25.12.2026)           | Eigene bleiben |
+| Fenster «Erscheinungsbild» mit Stil und Theme (`AppearanceDialog`, #915)                                      | `@eduksx/ui` 0.16.0, Vorgabe Klassisch                                                                         | Im Test        |
+| Hinweise, Karten, Labels ohne eigene Farbe                                                                    | `@eduksx/ui` 0.16.0                                                                                            | Im Test        |
 | Labels in Palettenfarbe (`ColorBadge`)                                                                        | eigener Baustein in der Form von `@eduksx/ui`: `ValueBadge` kennt weder CI- noch Statusfarben und kein `title` | Eigene bleiben |
-| Formularfelder, Tooltip der Symbol-Knöpfe, Seite `/sitemap`                                                   | `@eduksx/ui` 0.15.0; einzelne Radio- und Kontrollfelder in Vorschautabellen bleiben Felder des Browsers        | Im Test        |
+| Formularfelder, Tooltip der Symbol-Knöpfe, Seite `/sitemap`                                                   | `@eduksx/ui` 0.16.0; einzelne Radio- und Kontrollfelder in Vorschautabellen bleiben Felder des Browsers        | Im Test        |
 | Aufklappmenü, Ansichtswahl (`ui/dropdown-menu`, `ui/toggle-group`)                                            | eigene Bausteine aus dem Intranet                                                                              | Offen (#866)   |
 
 Neue Oberflächen nehmen den Baustein aus `@eduksx/ui`, wenn es ihn dort gibt.
@@ -103,6 +104,9 @@ Befunde aus der Prüfung:
 
 - Schrift **Inter** (CI), Fallback `system-ui, sans-serif`; selbst gehostet, kein Google-Fonts-Abruf. Wortmarke
   600–700, Fliesstext 400–500. Das Intranet nutzt Open Sans – nur dieser Farbwert (`--font-sans`) weicht ab.
+- **Stile (#915):** Vorgabe Klassisch; wählbar Campus und Bühne mit der Titelschrift **Space Grotesk**, ebenfalls selbst
+  gehostet. Den Hintergrund der Seite färbt der Stil am `body`: keine deckende Fläche über der ganzen Seite, stehende
+  Leisten nehmen `bg-seite`.
 - Radius, Abstände, Schatten und Grössen wie im Intranet (`--radius` usw.).
 - Hell/Dunkel wie im Intranet (Klasse `dark`); die Wortmarke wechselt nur zwischen den zwei CI-Varianten.
 
@@ -153,5 +157,4 @@ Ansicht, Farbschema, Person mit Rolle bzw. «Gast», Anmelden/Abmelden.
 
 ## Offen
 
-- Tooltip und Sitemap auf `@eduksx/ui` umstellen (#866).
 - Signet/Favicon (CI: separat zu entwickeln und freizugeben).

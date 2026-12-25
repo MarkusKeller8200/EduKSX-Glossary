@@ -462,7 +462,7 @@ export default function DataGrid<T>({
             ref={wrapper}
             // nur waagrecht scrollen (#370): senkrecht wächst die Seite, kein zweiter Balken
             // isolate: angehobene Zellen (Tooltip) bleiben unter der Kopfzeile der Seite
-            className="isolate overflow-x-auto overflow-y-hidden rounded-lg border border-border"
+            className="isolate overflow-x-auto overflow-y-hidden rounded-lg border border-border bg-background"
         >
             <table
                 className="text-sm"

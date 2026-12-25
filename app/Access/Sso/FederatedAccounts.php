@@ -165,7 +165,7 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
             return redirect('/konto');
         }
 
-        return redirect()->intended(! $roles && $user->needsTwoFactor() ? '/admin' : '/');
+        return redirect()->intended(! $roles && $user->mayAdministrate() ? '/admin' : '/');
     }
 
     public function lock(string $accountId): void

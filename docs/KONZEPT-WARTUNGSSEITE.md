@@ -1,6 +1,10 @@
 # Konzept: Wartungsseite bei Update, Wartung und Ausfall
 
-Stand: 2026-12-05 (Vorschlag, noch keinem Meilenstein zugeordnet) · Status: **ENTWURF**
+Stand: 2026-12-25 · Status: **BESCHLOSSEN** (Entscheide E1–E7 in Abschnitt 4); umgesetzt ist erst der Teil im
+Betriebs-Repo (MarKusSX-Operation#227).
+
+> Seit dem 20.12.2026 gibt es im Betriebs-Repo eine gemeinsame Wartungsseite mit Schalter. Wo die Abschnitte 2 und 3 noch
+> den Vorschlag vom 05.12.2026 beschreiben, gelten die Entscheide in Abschnitt 4.
 
 Ein Konzept ist eine Entscheidungsgrundlage, keine Freigabe: umgesetzt wird erst, was als Issue mit `_1 bereit`
 freigegeben ist.
@@ -36,13 +40,13 @@ Heute:
 
 ### 2.1 Fälle
 
-| Fall                                                         | Was passiert                                                 | Wer antwortet                                         | Dauer typisch      | Stufe      |
-| ------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------ | ---------- |
-| **A – Kurzer Neustart** (Update ohne Migration)              | Container wird ersetzt                                       | Proxy hält die Anfrage kurz zurück, dann Anwendung    | 2–15 s             | EMPFOHLEN  |
-| **B – Update mit Migration**                                 | Entrypoint sichert und migriert, Webserver noch nicht bereit | Proxy: Wartungsseite «Aktualisierung»                 | 15 s – wenige Min. | EMPFOHLEN  |
-| **C – Geplante Wartung** (So 03:00–05:00, Wiederherstellung) | Bewusst eingeschaltet                                        | Proxy (Schalter) oder Anwendung (`artisan down`)      | bis Fensterende    | EMPFOHLEN  |
-| **D – Störung** (Container abgestürzt, Datenbank weg)        | Ungeplant                                                    | Proxy: Wartungsseite «Störung»; Uptime Kuma alarmiert | offen              | EMPFOHLEN  |
-| **E – Server offline** (prod-01 aus, Netz weg)               | Proxy selbst nicht erreichbar                                | nur eine Stelle ausserhalb des Servers                | offen              | OFFEN (E4) |
+| Fall                                                         | Was passiert                                                 | Wer antwortet                                         | Dauer typisch      | Stufe     |
+| ------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------- | ------------------ | --------- |
+| **A – Kurzer Neustart** (Update ohne Migration)              | Container wird ersetzt                                       | Proxy hält die Anfrage kurz zurück, dann Anwendung    | 2–15 s             | EMPFOHLEN |
+| **B – Update mit Migration**                                 | Entrypoint sichert und migriert, Webserver noch nicht bereit | Proxy: Wartungsseite «Aktualisierung»                 | 15 s – wenige Min. | EMPFOHLEN |
+| **C – Geplante Wartung** (So 03:00–05:00, Wiederherstellung) | Bewusst eingeschaltet                                        | Proxy (Schalter) oder Anwendung (`artisan down`)      | bis Fensterende    | EMPFOHLEN |
+| **D – Störung** (Container abgestürzt, Datenbank weg)        | Ungeplant                                                    | Proxy: Wartungsseite «Störung»; Uptime Kuma alarmiert | offen              | EMPFOHLEN |
+| **E – Server offline** (prod-01 aus, Netz weg)               | Proxy selbst nicht erreichbar                                | nur eine Stelle ausserhalb des Servers                | offen              | E4        |
 
 ### 2.2 Was Besucher:innen sehen
 
@@ -70,7 +74,8 @@ Gemeinsam für alle Fälle (EMPFOHLEN):
 
 Vor einer geplanten Wartung zeigt die Anwendung oben einen **Banner** (Baustein «Banner» aus EduKSX-UI, Info):
 «Am Sonntag von 03:00 bis 05:00 Uhr ist das Glossary wegen Wartung nicht erreichbar.» Quelle: Einstellung im
-Admin-Bereich oder Komodo-Variable, ab Ankündigung (Fr 12:00) bis Fensterende. – OFFEN (E6)
+Admin-Bereich oder Komodo-Variable, ab Ankündigung (Fr 12:00) bis Fensterende. – Beschlossen ist die
+Einstellung im Admin-Bereich, von Hand eingeschaltet (E6).
 
 ## 3. Umsetzung (Vorschlag)
 
@@ -110,7 +115,7 @@ sie auch erscheint, wenn die Anwendung nicht läuft.
 - `errors/503.blade.php` und die Proxy-Seite sehen **gleich** aus und kommen aus derselben Vorlage (3.3).
 - API: Die Anwendung antwortet im Wartungsmodus mit Problem-JSON (prüfen, ob eduksx/core das schon macht – ZU PRÜFEN).
 
-**Ebene 3 – ausserhalb des Servers (Fall E, OFFEN E4).** Nur eine Stelle, die nicht auf prod-01 läuft, kann
+**Ebene 3 – ausserhalb des Servers (Fall E, E4).** Nur eine Stelle, die nicht auf prod-01 läuft, kann
 antworten, wenn prod-01 weg ist. Möglichkeiten: DNS-Failover beim DNS-Anbieter auf eine statische Seite (z. B. auf
 waechter-01 oder GitHub Pages), ein vorgeschaltetes CDN mit «immer online»-Seite, oder bewusst nichts (der Ausfall
 wird über Uptime Kuma gemeldet, Besucher:innen sehen die Browser-Fehlerseite). Kosten, Datenschutz (Vorschalten eines
@@ -182,30 +187,39 @@ an; bei reduzierter Bewegung steht nur der Text.
 
 ## 4. Entscheide
 
-| Nr. | Frage                                                                  | Optionen                                                         | Entscheid | Status |
-| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------------- | --------- | ------ |
-| E1  | Proxy hält Anfragen bei kurzem Neustart zurück?                        | ja, bis 15 s / nein, sofort Wartungsseite                        | –         | OFFEN  |
-| E2  | Geplante Wartung: Schalter im Proxy oder `artisan down`?               | Proxy (wirkt auch bei gestopptem Container) / Anwendung / beides | –         | OFFEN  |
-| E3  | Zugang fürs IT-Team während der Wartung                                | über VPN-Adressen / geheime Adresse (`--secret`) / keiner        | –         | OFFEN  |
-| E4  | Fall «Server offline» abdecken?                                        | DNS-Failover auf statische Seite / CDN / bewusst nicht           | –         | OFFEN  |
-| E5  | Vorlage gemeinsam für alle Module in EduKSX-UI?                        | ja / vorerst nur im Glossary                                     | –         | OFFEN  |
-| E6  | Banner zur Ankündigung in der Anwendung?                               | ja, ab Fr 12:00 / nein                                           | –         | OFFEN  |
-| E7  | Aussehen nach 3.3 (Standard, Hell/Dunkel, Hoher Kontrast nach System)? | ja / anderer Stil                                                | –         | OFFEN  |
+| Nr. | Frage                                                    | Entscheid                                                                                                                                                                                                                                   | Status      |
+| --- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| E1  | Proxy hält Anfragen bei kurzem Neustart zurück?          | **Ja, bis 15 s**, danach die Wartungsseite (test und prod; 25.12.2026)                                                                                                                                                                      | BESCHLOSSEN |
+| E2  | Geplante Wartung: Schalter im Proxy oder `artisan down`? | **Proxy.** Schalter im Caddy für test und prod vorhanden (`scripts/wartung.py`, MarKusSX-Operation#227)                                                                                                                                     | Umgesetzt   |
+| E3  | Zugang fürs IT-Team während der Wartung                  | **Keiner**, die Seite gilt für alle (25.12.2026)                                                                                                                                                                                            | BESCHLOSSEN |
+| E4  | Fall «Server offline» abdecken?                          | test: Umschalten auf Cloudflare, umgesetzt (MarKusSX-Operation#227); prod: offen in MarKusSX-Operation#241                                                                                                                                  | Teilweise   |
+| E5  | Vorlage gemeinsam für alle Module in EduKSX-UI?          | **Ja**, EduKSX-UI erzeugt die Seite aus den Tokens (25.12.2026)                                                                                                                                                                             | BESCHLOSSEN |
+| E6  | Banner zur Ankündigung in der Anwendung?                 | **Ja, von Hand einschaltbar** mit Text, Beginn und Ende; nichts erscheint automatisch (25.12.2026)                                                                                                                                          | BESCHLOSSEN |
+| E7  | Aussehen                                                 | **EduKSX-Auftritt** nach 3.3 (Wortmarke, Leiste in Orange, Hell/Dunkel und hoher Kontrast nach System), Deutsch und Englisch, lädt jede Minute neu. **Eine Seite mit einem Text für alle Fälle**, statt der drei Texte aus 2.2 (25.12.2026) | BESCHLOSSEN |
 
 ## 5. Tests (EMPFOHLEN)
 
 - Automatisch: Vorlage auf Kontrast (hell, dunkel, hoher Kontrast) und auf fehlende externe Verweise prüfen;
   `errors/503` und Proxy-Seite stimmen überein; API liefert im Wartungsmodus Problem-JSON mit `Retry-After`.
 - Von Hand auf test-01: Container stoppen → Wartungsseite «Störung» mit 503; Schalter setzen → «Wartung» für alle,
-  über VPN die Anwendung; Update mit Migration → «Aktualisierung», danach automatisch zurück; Erweiterung zeigt
+  auch über VPN; Update mit Migration → «Aktualisierung», danach automatisch zurück; Erweiterung zeigt
   weiter Markierungen.
 
 ## 6. Issues
 
-| Issue | Inhalt                                    | Status |
-| ----- | ----------------------------------------- | ------ |
-| –     | noch keine (nach Entscheid E1–E7 anlegen) | –      |
+Alle starten mit `triage`; umgesetzt wird nach der Freigabe.
+
+| Issue                  | Inhalt                                                            | Status  |
+| ---------------------- | ----------------------------------------------------------------- | ------- |
+| EduKSX-UI#324          | Vorlage der Wartungsseite aus den Tokens (E5, E7)                 | Offen   |
+| MarKusSX-Operation#374 | Caddy wartet bis 15 s und zeigt danach die Wartungsseite (E1, E3) | Offen   |
+| #907                   | Banner zur Ankündigung (E6)                                       | Im Test |
+| #908                   | `errors/503` aus der gemeinsamen Vorlage, API im Wartungsmodus    | Offen   |
+
+Noch ohne Issue: Traefik (dev auf Hostinger, Schulen mit `compose.traefik.yaml`). dev ist vorerst ausgenommen
+(MarKusSX-Operation, Entscheid 19.12.2026).
 
 ## 7. Verlauf
 
 - 2026-12-05: Konzept als Entwurf angelegt (Auftrag im Chat 04.12.2026, «noch nichts ausführen»).
+- 2026-12-25: Mit der bestehenden Wartungsseite im Betriebs-Repo abgeglichen, E1, E3 und E5 bis E7 entschieden, Issues angelegt.
