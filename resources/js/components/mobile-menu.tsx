@@ -11,6 +11,7 @@ import {
     Search,
     Share,
     ShieldCheck,
+    SquareDashed,
     UserRound,
     X,
 } from '@eduksx/ui/lucide';
@@ -19,7 +20,10 @@ import AppearanceToggleTab, {
     KontrastSchalter,
 } from '@/components/appearance-tabs';
 import GlossaryIcon from '@/components/glossary-icon';
-import { sucheOeffnen } from '@/components/site-search';
+import {
+    entwicklermodusUmschalten,
+    sucheOeffnen,
+} from '@/components/site-search';
 import { Button } from '@/components/ui/button';
 import { can, hasAdminArea } from '@/lib/access';
 import { ADMIN_NAV } from '@/lib/admin-nav';
@@ -44,7 +48,7 @@ export default function MobileMenu({
     area: 'website' | 'admin';
     rolle: string;
 }) {
-    const { auth } = usePage().props;
+    const { auth, entwicklermodus } = usePage().props;
     const path = usePage().url.split('?')[0];
     const [offen, setOffen] = useState(false);
     const admin = hasAdminArea(auth);
@@ -240,6 +244,25 @@ export default function MobileMenu({
                                       path === i.href,
                                   ),
                               )}
+
+                        {/* Entwicklermodus (#884): nur auf dev und test für Developer */}
+                        {entwicklermodus ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    entwicklermodusUmschalten();
+                                    zu();
+                                }}
+                                title="UI-Bausteine anzeigen oder ausblenden"
+                                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
+                            >
+                                <SquareDashed
+                                    className="size-4 shrink-0"
+                                    aria-hidden
+                                />
+                                UI-Bausteine
+                            </button>
+                        ) : null}
 
                         {app ? (
                             <>
