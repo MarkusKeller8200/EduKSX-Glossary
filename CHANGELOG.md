@@ -32,6 +32,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Vorgabe bleibt Klassisch. Die Wahl gilt nur im eigenen Browser.
 - **Lokal in Docker ist eine eigene Umgebung (#884):** `docker-lokal.bat` und `docker/lokal.sh` starten mit `APP_ENV=local`.
   An dev, test und prod ändert sich nichts.
+- **Einheitlicher Einstieg für lokales Docker (#920):** `docker/lokal.sh --nur-bauen` baut nur das Image, der laufende Container
+  bleibt. Die letzte Zeile nennt neu Adresse und Commit, damit ein Werkzeug neue Stände von selbst starten kann.
 - **Ankündigung oben auf jeder Seite (#907):** Unter «Einstellungen» lässt sich ein Banner einschalten, zum Beispiel vor einer
   geplanten Wartung. Text, Beginn und Ende sind frei wählbar, nach dem Ende verschwindet er von selbst. Ab Werk ist er aus.
 
