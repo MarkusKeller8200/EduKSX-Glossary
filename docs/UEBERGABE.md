@@ -310,3 +310,5 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   `app/Data/Purposes.php`; Excel-Spalten geändert → `glossary:ki-anleitung`.
 - Bildschirmfotos: `php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`
   im Container (Ordner `public`), puppeteer-core in `/tmp/shot` mit `/usr/bin/google-chrome`.
+
+<!-- Probe für den Wächter (my-github-blueprint#247), wird nicht gemergt. -->
