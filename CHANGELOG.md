@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Dienste mit Token von EduKSX-Ident (#188):** Ein Dienst, dem EduKSX-Ident den Scope `glossary:terms.read` für eine Organisation gibt, liest
+  deren Darstellung unter `/api/v1/org/terms`, zusätzlich zu den Servicekonten. Es gilt nur für Organisationen, die EduKSX-Ident zugeordnet
+  sind. Eine Sperre dort wirkt sofort, und jeder Zugriff steht im Protokoll. Vorschläge und Entwicklungs-Sync bleiben den Servicekonten
+  vorbehalten. Ab Werk aus; Einrichtung in `docs/UMGEBUNGSVARIABLEN.md`.
 - **Zugang nach dem Lösen über die Benutzerverwaltung (#836):** Wer sein bisheriges Konto nach dem Lösen nicht selbst bestätigen kann, fordert
   bei der Anmeldung mit EduKSX-Ident einen Code an. Damit bestätigt eine zweite Person der Benutzerverwaltung das Konto oder erlaubt ein
   neues; das bisherige wird dann gesperrt und gelöscht. War die falsche Person verknüpft, geben zwei Personen das richtige

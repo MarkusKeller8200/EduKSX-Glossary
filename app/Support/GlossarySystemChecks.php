@@ -16,6 +16,7 @@ use EduKSX\Core\Events\IdentAccountEvents;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\ProfileClaims;
+use EduKSX\Core\Service\IdentServiceTokens;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\System\SystemCheck;
 use EduKSX\Core\System\SystemChecks;
@@ -159,6 +160,18 @@ final class GlossarySystemChecks
         return $checks;
     }
 
+    /** Dienste mit Zugriffstoken von EduKSX-Ident (#188): was fehlt, damit der Schalter wirkt. */
+    private static function identServices(): SystemCheck
+    {
+        $name = 'Dienste mit Token von EduKSX-Ident';
+        if (! IdentServiceTokens::enabled()) {
+            return SystemCheck::ok('Dienste', $name, 'aus');
+        }
+        $problem = IdentServiceTokens::misconfiguration();
+
+        return $problem === null ? SystemCheck::ok('Dienste', $name, 'eingeschaltet') : SystemCheck::error('Dienste', $name, $problem);
+    }
+
     /**
      * Bestandsabgleich mit EduKSX-Ident (#820), Befunde aus dem Core; ohne Befund die Zeit des letzten Laufs in Ortszeit.
      *
@@ -217,6 +230,7 @@ final class GlossarySystemChecks
                 : SystemCheck::error('Dienste', 'Erprobung mit EduKSX-Ident', 'EDUKSX_IDENT_ERPROBUNG ist gesetzt, wirkt aber nur auf test (Anmeldedienst von test und GLOSSARY_SYNC_ROLE=test). Bitte entfernen.');
         }
         array_push($checks, ...self::reconciliation(), ...self::identRoles());
+        $checks[] = self::identServices();
         $refused = IdentRoles::enabled() ? DB::table('security_events')->where('action', 'login.failed')->where('occurred_at', '>=', now('UTC')->subDays(30)->toDateTimeString())
             ->whereLike('details', '%"'.NewAccount::NO_EMAIL_REASON.'"%')->count() : 0;
         if ($refused > 0) {

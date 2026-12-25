@@ -40,7 +40,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - Anzeige der wirksamen Rolle in Kopfzeile, «Mein Konto» und Benutzerliste (#838, `RoleDisplay`): Im Test.
     - Auf test belegt (Plan Abschnitt 14): Anmeldung, automatisches Konto und alle fünf Plattformrollen aus Ident und die
       Meldung für Konten ohne Rolle, Austritt und Wecken. Offen: gelöste Identität (#834).
-    - Etappe 4 (#188): wartet auf Etappe 2 (Organisationen zuordnen); EduKSX-Ident #132 ist gemergt. Etappe 5: EduKSX-Core #352.
+    - Etappe 4 (#188): gebaut, ab Werk aus, für 0.25.0; Plan und Schritte auf test in
+      [PLAN-188](plan/PLAN-188-DIENSTE-MIT-IDENT-TOKEN-2026-12.md). Etappe 5: EduKSX-Core #352.
 
 - **Sicherheit und Fehler für 0.24.0 (22.12.2026, #774, #775, #760, #771, #776, #783, Status: 🟢 Erledigt):** Issues
   geschlossen. Core 0.10.0 und #776 sind auf dev und kommen mit der nächsten Beta auf test. Offen: #791; #778 im Test.
