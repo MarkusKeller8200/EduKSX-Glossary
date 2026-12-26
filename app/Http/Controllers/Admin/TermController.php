@@ -33,7 +33,7 @@ use InvalidArgumentException;
 
 /**
  * Redaktion (#14): Liste, Detail mit Verlauf, Formular, Veröffentlichen/Zurückziehen. Alle Änderungen laufen über
- * GlossaryService (Regeln, Revisionen). Bearbeiten direkt in der Tabelle (data-grid aus dem Intranet) folgt.
+ * GlossaryService (Regeln, Revisionen).
  */
 class TermController extends Controller
 {

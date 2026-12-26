@@ -11,7 +11,6 @@ steht unter MIT (DEC-021, `LICENSE`).
 
 | Datei im Glossary                                                                                                               | Herkunft im Intranet |
 | ------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `resources/js/components/ui/{toggle,toggle-group}.tsx` (#112), `ui/dropdown-menu.tsx` (#131)                                    | gleicher Pfad        |
 | `resources/js/hooks/use-appearance.tsx`, `resources/js/lib/utils.ts`                                                            | gleicher Pfad        |
 | `resources/js/components/{input-error,text-link,appearance-tabs}.tsx`                                                           | gleicher Pfad        |
 | `resources/js/types/vite-env.d.ts`                                                                                              | gleicher Pfad        |
@@ -54,4 +53,4 @@ Umsetzungen ohne Paket: TOTP (`App\Support\Totp`, seit #692 aus Core), Excel les
 
 ## Als Nächstes (mit den jeweiligen Issues)
 
-`data-grid` (Tabelle) mit `@tanstack/react-table` (eigenes Issue), `term.tsx`/`term-text.tsx`, Seitenleiste.
+`term.tsx`/`term-text.tsx`, Seitenleiste.
