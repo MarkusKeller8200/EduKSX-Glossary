@@ -67,7 +67,8 @@ class ApplyRetention extends Command
         $proposalMonths = Settings::int('retention.proposal_months');
 
         // 1. Unbestätigte Registrierungen
-        $pending = User::query()->where('status', 'pending')->where('created_at', '<', now()->subDays(7))->get();
+        $pending = User::query()->where('status', 'pending')->where('created_at', '<', now()->subDays(InactiveAccounts::PENDING_DAYS))
+            ->where('is_processing_restricted', false)->where(ProcessingRestriction::withoutGrace(...))->get();
         foreach ($pending as $user) {
             $this->deleteUser($user, 'Registrierung nicht bestätigt (7 Tage)', $dry);
         }

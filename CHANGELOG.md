@@ -11,7 +11,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Löschfristen bei eingeschränkter Bearbeitung (#872):** Eine Einschränkung braucht eine Geschäftsnummer und ein Datum der Überprüfung,
   höchstens ein Jahr voraus. Löschfristen laufen weiter, die Löschung wartet; ist die Frist am Ende abgelaufen, gelten einmalig 30 Tage
   Nachfrist mit einer E-Mail an die Person. Fällige Überprüfungen stehen unter «System» und «Benutzer». Verlängern, Aufheben und
-  Löschen auf Gesuch über `glossary:einschraenken` (docs/LOESCHKONZEPT.md). **Migration:** Bestehende Einschränkungen erhalten eine
+  Löschen auf Gesuch über `glossary:einschraenken`, immer mit der handelnden Person (`--durch`, docs/LOESCHKONZEPT.md). **Migration:** Bestehende Einschränkungen erhalten eine
   Überprüfung in 90 Tagen.
 - **Nachfolge regeln (#821):** Hat eine Organisation keinen wirksamen Organisations-Admin mehr, ernennt die Verwaltung der Plattform
   ein Mitglied, nie sich selbst. Die Person erhält eine E-Mail. Für ein Servicekonto lässt sich eine neue verantwortliche Person vorschlagen;

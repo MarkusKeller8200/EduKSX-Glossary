@@ -22,16 +22,19 @@ class EinschraenkungTest extends TestCase
 
     private const COMMAND = 'glossary:einschraenken';
 
+    private const BY = 'durch@schule.example';
+
     protected function setUp(): void
     {
         parent::setUp();
         Mail::fake();
         config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example']);
+        $this->userWithRoles([Role::ADMIN], self::BY);
     }
 
     private function restrict(User $user, string $case = 'DS-2026-001', int $days = 80): void
     {
-        $this->artisan(self::COMMAND, ['konto' => $user->id, '--auftrag' => $case, '--bis' => now()->addDays($days)->toDateString()])->assertSuccessful();
+        $this->artisan(self::COMMAND, ['konto' => $user->id, '--durch' => self::BY, '--auftrag' => $case, '--bis' => now()->addDays($days)->toDateString()])->assertSuccessful();
     }
 
     private function daily(): void
@@ -45,13 +48,13 @@ class EinschraenkungTest extends TestCase
         $valid = now()->addYear()->toDateString();
         foreach ([[], ['--auftrag' => 'DS-1'], ['--bis' => $valid], ['--auftrag' => 'Lea Muster', '--bis' => $valid], ['--auftrag' => 'DS-1', '--bis' => now()->toDateString()],
             ['--auftrag' => 'DS-1', '--bis' => now()->addYear()->addDay()->toDateString()], ['--auftrag' => 'DS-1', '--bis' => '2027-02-31']] as $options) {
-            $this->artisan(self::COMMAND, ['konto' => $lea->id] + $options)->assertFailed();
+            $this->artisan(self::COMMAND, ['konto' => $lea->id, '--durch' => self::BY] + $options)->assertFailed();
         }
         $this->assertFalse($lea->fresh()->is_processing_restricted);
         $this->assertSame(7, DB::table('security_events')->where('action', 'account.processing_restricted')->where('result', 'denied')->count());
 
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--auftrag' => 'DS-1', '--bis' => $valid])->assertSuccessful();
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--auftrag' => 'DS-2', '--bis' => $valid])->assertFailed();   // schon eingeschränkt
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--durch' => self::BY, '--auftrag' => 'DS-1', '--bis' => $valid])->assertSuccessful();
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--durch' => self::BY, '--auftrag' => 'DS-2', '--bis' => $valid])->assertFailed();   // schon eingeschränkt
         $this->assertSame('DS-1', $lea->fresh()->restriction_case_ref);
     }
 
@@ -62,18 +65,18 @@ class EinschraenkungTest extends TestCase
         app(AccountManager::class)->scheduleDeletion(null, $lea);
         $this->restrict($lea);
         $this->travel(40)->days();
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true])->assertSuccessful();
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true, '--durch' => self::BY])->assertSuccessful();
         Mail::assertQueued(RestrictionEnded::class, fn (RestrictionEnded $m): bool => ! $m->keepable && $m->deleteOn === now()->addDays(30)->format('d.m.Y'));
         $this->assertSame(now()->addDays(30)->toDateString(), AccountManager::deletionDue($lea->fresh())?->toDateString());
 
         $this->travel(20)->days();
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--auftrag' => 'DS-2026-001', '--bis' => now()->addDays(80)->toDateString()])->assertFailed();   // neue Nummer nötig
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--auftrag' => 'DS-2026-002', '--bis' => now()->addDays(91)->toDateString()])->assertFailed();   // höchstens 90 Tage
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--durch' => self::BY, '--auftrag' => 'DS-2026-001', '--bis' => now()->addDays(80)->toDateString()])->assertFailed();   // neue Nummer nötig
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--durch' => self::BY, '--auftrag' => 'DS-2026-002', '--bis' => now()->addDays(91)->toDateString()])->assertFailed();   // höchstens 90 Tage
         $this->restrict($lea, 'DS-2026-002');
         $this->travel(60)->days();
         $this->daily();
         $this->assertNotNull($lea->fresh());
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true])->assertSuccessful();
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true, '--durch' => self::BY])->assertSuccessful();
         $this->travel(9)->days();
         $this->daily();
         $this->assertNotNull($lea->fresh());
@@ -88,7 +91,7 @@ class EinschraenkungTest extends TestCase
         app(AccountManager::class)->scheduleDeletion(null, $lea);
         $this->restrict($lea);
         $this->travel(10)->days();
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true])->assertSuccessful();
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true, '--durch' => self::BY])->assertSuccessful();
         $this->assertNull($lea->fresh()->restriction_grace_until);
         $this->assertNull($lea->fresh()->restriction_case_ref);
         Mail::assertNotQueued(RestrictionEnded::class);
@@ -110,7 +113,7 @@ class EinschraenkungTest extends TestCase
         $this->daily();
         Mail::assertNotQueued(InactivityNotice::class);
         foreach ([$lea, $tim] as $user) {
-            $this->artisan(self::COMMAND, ['konto' => $user->id, '--aufheben' => true])->assertSuccessful();
+            $this->artisan(self::COMMAND, ['konto' => $user->id, '--aufheben' => true, '--durch' => self::BY])->assertSuccessful();
         }
         Mail::assertQueued(RestrictionEnded::class, fn (RestrictionEnded $m): bool => $m->keepable);
         $tim->refresh()->forceFill(['last_login_on' => today(), 'inactivity_notice_sent_at' => null])->save();   // meldet sich wieder an
@@ -164,9 +167,76 @@ class EinschraenkungTest extends TestCase
     {
         $lea = $this->userWithRoles([Role::USER], 'lea@schule.example');
         $this->restrict($lea);
+        $request = ['konto' => $lea->id, '--aufheben' => true, '--loeschgesuch' => true, '--no-interaction' => true];
         $this->artisan(self::COMMAND, ['konto' => $lea->id, '--loeschgesuch' => true])->assertFailed();
-        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true, '--loeschgesuch' => true, '--no-interaction' => true])->assertSuccessful();
+        foreach ([[], ['--durch' => self::BY], ['--auftrag' => 'DS-2026-009'], ['--durch' => self::BY, '--auftrag' => 'DS-2026-001']] as $options) {   // Person und eigene Nummer des Gesuchs
+            $this->artisan(self::COMMAND, $request + $options)->assertFailed();
+        }
+        $this->assertNotNull($lea->fresh());
+        $this->artisan(self::COMMAND, $request + ['--durch' => self::BY, '--auftrag' => 'DS-2026-009'])->assertSuccessful();
         $this->assertNull($lea->fresh());
+        $this->assertSame(4, DB::table('security_events')->where('action', 'account.processing_unrestricted')->where('result', 'denied')->count());
+    }
+
+    public function test_letztes_verwaltungskonto_bleibt_mit_eintrag(): void
+    {
+        $by = User::query()->where('email', self::BY)->firstOrFail();
+        $operator = $this->userWithRoles([Role::DEVELOPER], 'betrieb@schule.example');
+        $this->restrict($operator);
+        $this->artisan(self::COMMAND, ['konto' => $operator->id, '--aufheben' => true, '--loeschgesuch' => true, '--no-interaction' => true, '--durch' => self::BY, '--auftrag' => 'DS-2026-009'])->assertFailed();
+        $this->assertTrue($operator->fresh()->is_processing_restricted);
+        $this->assertDatabaseHas('security_events', ['action' => 'account.processing_unrestricted', 'target_id' => $operator->id, 'actor_id' => $by->id, 'result' => 'denied']);
+    }
+
+    /** Ohne handelnde Person mit dem Recht «Benutzer und Rollen verwalten» geschieht nichts. */
+    public function test_handelnde_person_ist_pflicht(): void
+    {
+        $lea = $this->userWithRoles([Role::USER], 'lea@schule.example');
+        $this->userWithRoles([Role::MODERATOR], 'mod@schule.example');
+        $set = ['konto' => $lea->id, '--auftrag' => 'DS-1', '--bis' => now()->addDays(10)->toDateString()];
+        $this->artisan(self::COMMAND, $set)->assertFailed();
+        $this->artisan(self::COMMAND, $set + ['--durch' => 'mod@schule.example'])->assertFailed();
+        $this->artisan(self::COMMAND, $set + ['--durch' => 'lea@schule.example'])->assertFailed();
+        // wer nicht in Frage kommt, steht nicht als Urheber
+        $this->assertSame([null], DB::table('security_events')->where('action', 'account.processing_restricted')->where('result', 'denied')->distinct()->pluck('actor_id')->all());
+        $this->assertFalse($lea->fresh()->is_processing_restricted);
+        $this->restrict($lea);
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true])->assertFailed();
+        $this->assertTrue($lea->fresh()->is_processing_restricted);
+    }
+
+    /** Eine unbestätigte Registrierung bleibt während der Einschränkung; danach gilt die Nachfrist, ohne mögliche Mitteilung. */
+    public function test_unbestaetigte_registrierung(): void
+    {
+        $lea = $this->userWithRoles([Role::USER], 'lea@schule.example');
+        $lea->forceFill(['status' => 'pending', 'email_verified_at' => null])->save();
+        $this->restrict($lea);
+        $this->travel(10)->days();
+        $this->daily();
+        $this->assertNotNull($lea->fresh());
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true, '--durch' => self::BY])->expectsOutputToContain('nicht per E-Mail benachrichtigen')->assertSuccessful();
+        $this->travel(29)->days();
+        $this->daily();
+        $this->assertNotNull($lea->fresh());
+        $this->travel(2)->days();
+        $this->daily();
+        $this->assertNull($lea->fresh());
+    }
+
+    /** Fällt der Grund der Löschung weg, endet die Nachfrist mit ihrer Geschäftsnummer. */
+    public function test_nachfrist_endet_mit_dem_grund_der_loeschung(): void
+    {
+        $lea = $this->userWithRoles([Role::USER], 'lea@schule.example');
+        app(AccountManager::class)->scheduleDeletion(null, $lea);
+        $this->restrict($lea);
+        $this->travel(40)->days();
+        $this->artisan(self::COMMAND, ['konto' => $lea->id, '--aufheben' => true, '--durch' => self::BY])->assertSuccessful();
+        $lea->refresh()->forceFill(['first_name' => 'Lea'])->save();
+        $this->assertNotNull($lea->fresh()->restriction_grace_until);
+        app(AccountManager::class)->restoreDeletion(null, $lea->fresh());
+        $this->assertNull($lea->fresh()->restriction_grace_until);
+        $this->assertNull($lea->fresh()->restriction_case_ref);
+        $this->assertFalse(ProcessingRestriction::expired($lea->fresh()));
     }
 
     /** Nach einer Wiederherstellung gelten Nummer, Datum und Nachfrist weiter. */
@@ -181,7 +251,7 @@ class EinschraenkungTest extends TestCase
         $this->restrict($tim, 'DS-2026-002');
         $review = $lea->fresh()->restriction_review_on;
         $this->travel(40)->days();
-        $this->artisan(self::COMMAND, ['konto' => $tim->id, '--aufheben' => true])->assertSuccessful();
+        $this->artisan(self::COMMAND, ['konto' => $tim->id, '--aufheben' => true, '--durch' => self::BY])->assertSuccessful();
         $until = $tim->fresh()->restriction_grace_until;
         User::query()->update(['is_processing_restricted' => false, 'restriction_case_ref' => null, 'restriction_started_at' => null, 'restriction_review_on' => null, 'restriction_grace_until' => null]);
 
@@ -192,5 +262,17 @@ class EinschraenkungTest extends TestCase
         $this->assertTrue($until->equalTo($tim->fresh()->restriction_grace_until));
         $this->daily();
         $this->assertNotNull($tim->fresh());
+
+        // erneut eingeschränkt: Der ruhende Rest überlebt eine Wiederherstellung auch
+        $this->travel(10)->days();
+        $backup = CarbonImmutable::now()->addMinute();
+        $this->travel(2)->minutes();
+        $this->restrict($tim, 'DS-2026-003');
+        $left = $tim->fresh()->restriction_grace_left_days;
+        $this->assertSame(20, $left);
+        $tim->fresh()->forceFill(['is_processing_restricted' => false, 'restriction_case_ref' => 'DS-2026-002', 'restriction_grace_left_days' => null, 'restriction_grace_until' => $until])->save();
+        CoreBackup::reapplyAccountState($backup);
+        $this->assertSame($left, $tim->fresh()->restriction_grace_left_days);
+        $this->assertNull($tim->fresh()->restriction_grace_until);
     }
 }

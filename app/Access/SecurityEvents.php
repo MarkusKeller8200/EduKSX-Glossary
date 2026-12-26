@@ -159,7 +159,7 @@ final class SecurityEvents
         'durch', 'proposal', 'mailer', 'ziel', 'von', 'anlass', 'verschluesselt', 'tabellen', 'zeilen',
         'anonymisiert', 'entfallen', 'konten_behalten', 'version', 'schluessel_neu', 'rows', 'pushed', 'pulled',
         'conflicts', 'errors', 'adressen', 'ziele', 'akteure', 'servicekonten',
-        'geschaeft', 'ueberpruefung', 'nachfrist_bis',   // eingeschränkte Bearbeitung (#872): Geschäftsnummer ohne Namen, Daten
+        'geschaeft', 'ueberpruefung', 'nachfrist_bis', 'nachfrist_rest',   // eingeschränkte Bearbeitung (#872): Geschäftsnummer ohne Namen, Daten
     ];
 
     /** Bezeichnung eines Serverbefehls → Auslöser (K7); Namen von Personen stehen nie hier. */

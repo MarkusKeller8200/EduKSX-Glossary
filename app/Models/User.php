@@ -6,6 +6,7 @@ use App\Access\Audit;
 use App\Access\BasicRights;
 use App\Access\CoreAccess;
 use App\Access\Permission;
+use App\Access\ProcessingRestriction;
 use App\Access\Sso\IdentRoles;
 use App\Enums\InstitutionKind;
 use App\Glossary\Journal;
@@ -154,6 +155,7 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         // Anzeigename aus Vor- und Nachname; ohne diese (z. B. ältere Aufrufe mit «name») den Namen aufteilen
+        static::saved(ProcessingRestriction::settle(...));
         static::saving(function (User $user): void {
             if (($user->first_name ?? '') === '' && ($user->last_name ?? '') === '' && ($user->name ?? '') !== '') {
                 $parts = preg_split('/\s+/', trim($user->name)) ?: [];

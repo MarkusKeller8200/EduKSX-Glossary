@@ -83,14 +83,16 @@ final class RestingAccounts
     /**
      * Die eingeschränkte Bearbeitung ist aufgehoben: Die Frist beginnt neu, nach einer erneuten Einschränkung nur mit dem Rest der Nachfrist (#872). Während der Einschränkung ging keine Mitteilung
      * hinaus, und das Konto liess sich weder übernehmen noch löschen; sonst löschte es schon der nächste Lauf.
+     *
+     * @return bool true: Die Person erhielt die Mitteilung «Ihr Konto ruht»
      */
-    public static function restart(User $user, int $days = self::DAYS): void
+    public static function restart(User $user, int $days = self::DAYS): bool
     {
         $rests = DB::transaction(function () use ($user, $days): bool {
             $since = now()->subDays(self::DAYS - $days);
             // zuerst die Vermerke, wie der Core; er löscht nach dem Beginn, der dort steht
             $marks = IdentReconciliation::installed() ? DB::table(IdentReconciliation::MARKS)->where('account_id', (string) $user->id)->lockForUpdate()->pluck('id', 'organization_id') : collect();
-            if ($marks->has(IdentReconciliation::ACCOUNT_SCOPE) || (IdentHeld::open()[(string) $user->id] ?? null) === IdentHeld::DELETE) {
+            if (self::deletedInIdent($user)) {
                 return false;   // in Ident gelöscht: keine neue Frist
             }
 
@@ -99,7 +101,7 @@ final class RestingAccounts
                     return false;
                 }
                 $user->forceFill(['ident_ended_at' => $since])->save();
-                Audit::log(null, $user, 'account.ident_restarted');
+                Audit::log(null, $user, 'account.ident_restarted', ['nachfrist_bis' => CarbonImmutable::parse($since)->addDays(self::DAYS)->toIso8601String()]);   // damit das mitgeteilte Datum eine Wiederherstellung übersteht
                 if ($marks->has(IdentReconciliation::REST_SCOPE)) {
                     DB::table(IdentReconciliation::MARKS)->where('id', $marks->get(IdentReconciliation::REST_SCOPE))->update(['first_seen_at' => $since->utc()->toDateTimeString()]);
                 }
@@ -107,9 +109,20 @@ final class RestingAccounts
                 return $user->is_from_ident;
             }) === true;
         });
-        if ($rests) {
-            self::notify($user);
-        }
+
+        return $rests && self::notify($user);
+    }
+
+    /** Gibt es dieses Konto in Ident nicht mehr, laut Abgleich oder nach einer zurückgehaltenen Meldung? */
+    public static function deletedInIdent(User $user): bool
+    {
+        return IdentReconciliation::isSuspended((string) $user->id) || self::deletionHeld($user);
+    }
+
+    /** Hat Ident die Löschung gemeldet, und eine Schutzregel hielt sie zurück? */
+    public static function deletionHeld(User $user): bool
+    {
+        return (IdentHeld::open()[(string) $user->id] ?? null) === IdentHeld::DELETE;
     }
 
     /**
@@ -342,15 +355,19 @@ final class RestingAccounts
         return URL::temporarySignedRoute('account.resting', self::until($user) ?? now(), ['user' => $user->id, 'hash' => sha1($user->email)]);
     }
 
-    private static function notify(User $user): void
+    private static function notify(User $user): bool
     {
         if (! self::available($user) || ! MailConnections::configured()) {
-            return;   // gesperrt oder eingeschränkt: Weder Übernahme noch Frist gelten
+            return false;   // gesperrt oder eingeschränkt: Weder Übernahme noch Frist gelten
         }
         try {
             Mail::to($user->email)->send(new AccountResting(self::url($user), (string) self::until($user)?->format('d.m.Y'), self::adoptable($user)));
         } catch (Throwable $e) {
             report($e);   // die Frist läuft trotzdem: Ohne Rolle der Schule fehlt der Grund, das Konto länger zu behalten
+
+            return false;
         }
+
+        return true;
     }
 }

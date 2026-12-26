@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\DB;
 /** Inaktive Community-Konten (docs/LOESCHKONZEPT.md): aktiv, ohne Recht der Administration und nicht Developer (#110). */
 final class InactiveAccounts
 {
+    /** Tage bis zur Löschung einer nicht bestätigten Registrierung */
+    public const PENDING_DAYS = 7;
+
     /** Monate ohne Anmeldung bis zur Löschung; Konten aus EduKSX-Ident früher (GR8). */
     public static function months(bool $fromIdent): int
     {

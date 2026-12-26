@@ -368,6 +368,9 @@ final class CoreBackup
                 }
                 $at = CarbonImmutable::parse((string) $row->occurred_at, 'UTC')->setTimezone((string) config('app.timezone'));   // `users` steht in Ortszeit
                 if ($group === 'ident') {
+                    if (($until = self::detail($row->details, 'nachfrist_bis')) !== null) {
+                        $at = CarbonImmutable::parse($until)->subDays(RestingAccounts::DAYS)->setTimezone((string) config('app.timezone'));   // Rest der Nachfrist (#872)
+                    }
                     if ($user->ident_ended_at === null || $row->action === 'account.ident_restarted') {
                         $values = ['ident_ended_at' => $at, 'ident_last_ended_at' => $at] + ($user->is_from_ident ? ['status' => 'blocked'] : []) + $values;
                     }
@@ -390,11 +393,15 @@ final class CoreBackup
                     $values['deletion_scheduled_at'] = $at;
                     $values['deletion_scheduled_by_id'] = is_string($row->actor_id) && Str::isUuid($row->actor_id) ? $row->actor_id : null;
                 }
-                if ($group === 'restriction' && ! $user->is_processing_restricted) {
+                if ($group === 'restriction') {   // auch wenn das Konto in der Sicherung schon eingeschränkt war: neue Nummer, neuer Rest
                     $values['is_processing_restricted'] = true;
                     $values['restriction_started_at'] = $at;
                     $values['restriction_case_ref'] = self::detail($row->details, 'geschaeft') ?? ProcessingRestriction::LEGACY_CASE;
                     $values['restriction_review_on'] = self::detail($row->details, 'ueberpruefung') ?? CarbonImmutable::today()->addDays(ProcessingRestriction::EXPIRED_REVIEW_DAYS)->toDateString();
+                    // eine laufende Nachfrist ruht seither mit ihrem Rest
+                    $left = self::detail($row->details, 'nachfrist_rest');
+                    $values['restriction_grace_left_days'] = $left !== null ? (int) $left : null;
+                    $values['restriction_grace_until'] = null;
                 }
             }
             if ($values !== []) {
