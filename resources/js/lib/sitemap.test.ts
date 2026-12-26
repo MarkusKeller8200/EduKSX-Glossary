@@ -24,7 +24,10 @@ describe('Sitemap (#771)', () => {
         expect(pfade(gast)).toContain('/anmelden');
         expect(
             pfade(gast).filter((p) =>
-                /^\/(admin|konto|vorschlaege|organisation)/.test(p),
+                // der Link zum neuen zweiten Faktor gilt ohne Anmeldung (#894)
+                /^\/(admin|konto(?!\/zweiter-faktor)|vorschlaege|organisation)/.test(
+                    p,
+                ),
             ),
         ).toEqual([]);
     });
