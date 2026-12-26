@@ -24,7 +24,7 @@ Bei Zugriffen können IP-Adresse, Zeitpunkt, angefragte URL, Browser-/Client-Ken
 - Sicherheit und Betrieb: Rollen, Kontostatus, E-Mail-Bestätigung, Datum der letzten Anmeldung, MFA-Status, verschlüsselte TOTP-Geheimnisse und nur gehashte Wiederherstellungscodes.
 - Externe Anmeldedienste: Anbieter, Ausstellerkennung und stabile pseudonyme beziehungsweise technische Benutzerkennung; weitere Attribute nur soweit erforderlich.
 - Änderung der E-Mail-Adresse: Bestätigungslink an die neue Adresse (60 Minuten), Hinweis an die bisherige Adresse; die neue Adresse steht bis zur Bestätigung nur verschlüsselt im Link und wird nicht gespeichert.
-- Zurücksetzen des zweiten Faktors per Link (nur Konten ohne erhöhte Rechte) bzw. durch Administration oder Organisations-Admin; das Konto erhält jeweils eine Mail.
+- Zurücksetzen des zweiten Faktors per Link (nur Konten ohne erhöhte Rechte) bzw. durch Administration oder Organisations-Admin. Setzt die Administration ihn bei einem mit EduKSX-Ident verknüpften Konto zurück, endet dabei die Verknüpfung, und das Konto erhält eine Mail.
 - **Verlauf** von Konto und Organisation: wer wann was geändert hat (auch Änderungen durch Administration und Organisations-Admins). Sichtbar für die Person selbst, für Organisations-Admins (nur Verlauf der Organisation) und die Administration. Personenbezogene Werte erscheinen dort nur als «geändert», Geheimnisse nie. Aufbewahrung wie Rollen- und Sicherheits-Audits.
 - Dokumentation der **Kenntnisnahme** dieser Erklärung: Version und Zeitpunkt. Zweckgebundene **Einwilligungen** werden gesondert protokolliert, wenn sie erforderlich sind.
 

@@ -7,6 +7,7 @@ use App\Access\Schema2\Manifest;
 use App\Access\Service\ServiceAccountManager;
 use App\Enums\MemberRole;
 use App\Glossary\GlossaryService;
+use App\Mail\OrganizationChangedByPlatform;
 use App\Mail\OrganizationInvitationMail;
 use App\Mail\TwoFactorRemoved;
 use App\Models\Organization;
@@ -485,5 +486,62 @@ class OrganizationTest extends TestCase
         $own->forceFill(['admin_dormant_at' => null, 'status' => 'blocked'])->save();
         $this->assertSame([], $own->abilities());
         $this->assertFalse($this->organizations->mayManage($admin, $organization));
+    }
+
+    /** #821: Die Plattform ernennt nur, wenn niemand die Organisation wirksam verwaltet, und nie sich selbst */
+    public function test_plattform_ernennt_nachfolge_ohne_wirksamen_admin(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
+        [$organization, $admin] = $this->organisation();
+        $member = $this->member($organization, 'm@schule.ch');
+        $row = OrganizationMember::query()->where('user_id', $member->id)->firstOrFail();
+        $platform = $this->userWithRoles([Role::ADMIN], 'plattform@example.org');
+        $url = "/admin/organisationen/{$organization->id}/mitglieder/{$row->id}/admin";
+
+        $this->actingAs($platform);
+        $this->get("/admin/organisationen/{$organization->id}")->assertInertia(fn (Assert $p) => $p->where('organisation.ohne_admin', false)->where('organisation.mitglieder.1.ernennbar', false));
+        $this->post($url)->assertSessionHasErrors('mitglied');
+        $this->assertFalse($row->fresh()?->isAdmin());
+        $this->assertSame(['denied'], array_column($this->securityEvents('organization.admin_granted'), 'result'));
+
+        $admin->forceFill(['status' => 'blocked'])->save();
+        $this->get("/admin/organisationen/{$organization->id}")->assertInertia(fn (Assert $p) => $p->where('organisation.ohne_admin', true)->where('organisation.mitglieder.0.ernennbar', false)->where('organisation.mitglieder.1.ernennbar', true));
+
+        // ohne das Recht «Benutzer und Rollen verwalten» nicht
+        $this->actingAs($this->userWithRoles([Role::MODERATOR], 'mod@example.org'))->post($url)->assertForbidden();
+        $this->assertFalse($row->fresh()?->isAdmin());
+
+        $this->actingAs($platform)->post($url)->assertSessionHasNoErrors();
+        $this->assertTrue($row->fresh()?->isAdmin());
+        $this->assertContains(Role::ORG_ADMIN, $member->roleKeys());
+        $events = $this->securityEvents('organization.admin_granted');
+        $this->assertSame('ok', $events[1]->result);
+        $this->assertSame([$platform->id, $member->id, 'Plattform'], [$events[1]->actor_id, $events[1]->target_id, $events[1]->details['durch'] ?? null]);
+        Mail::assertQueued(OrganizationChangedByPlatform::class, fn (OrganizationChangedByPlatform $m): bool => $m->change === 'admin_appointed' && $m->hasTo('m@schule.ch'));
+
+        // danach wieder zu
+        $this->post($url)->assertSessionHasErrors('mitglied');
+    }
+
+    /** #821: nie sich selbst, nie ein Mitglied einer anderen Organisation, nie ein gesperrtes oder eingeschränktes Konto */
+    public function test_plattform_ernennt_niemand_ungeeigneten(): void
+    {
+        [$organization, $admin] = $this->organisation();
+        $platform = $this->userWithRoles([Role::ADMIN], 'plattform@example.org');
+        $own = OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $platform->id, 'role' => 'member', 'status' => 'active']);
+        $blocked = $this->member($organization, 'gesperrt@schule.ch');
+        $blocked->forceFill(['status' => 'blocked'])->save();
+        $restricted = $this->member($organization, 'eingeschraenkt@schule.ch');
+        $restricted->forceFill(['is_processing_restricted' => true])->save();
+        $other = $this->organizations->create($this->userWithRoles([Role::USER], 'x@andere.ch'), 'Andere Schule');
+        $foreign = $this->member($other, 'fremd@andere.ch');
+        $admin->forceFill(['status' => 'blocked'])->save();
+
+        $this->actingAs($platform);
+        foreach ([$own->id, ...OrganizationMember::query()->whereIn('user_id', [$blocked->id, $restricted->id, $foreign->id])->pluck('id')->all()] as $id) {
+            $this->post("/admin/organisationen/{$organization->id}/mitglieder/{$id}/admin")->assertSessionHasErrors('mitglied');
+        }
+        $this->assertSame([$admin->id], OrganizationMember::query()->where('organization_id', $organization->id)->where('role', 'admin')->pluck('user_id')->all());
     }
 }

@@ -12,6 +12,7 @@ use App\Models\ServiceAccountToken;
 use App\Models\User;
 use EduKSX\Core\Service\ServiceAccessLog;
 use EduKSX\Core\Service\ServiceAccountToken as CoreServiceAccountToken;
+use EduKSX\Core\Service\ServiceResponsibles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,11 @@ class ServiceAccountController extends Controller
         'service.enabled' => 'Servicekonto entsperrt',
         'service.disabled' => 'Servicekonto gesperrt',
         'service.scopes' => 'Scopes geändert',
+        'service.responsible_proposed' => 'Verantwortliche Person vorgeschlagen',
+        'service.responsible_accepted' => 'Verantwortung angenommen',
+        'service.responsible_lost' => 'Verantwortliche Person ohne Zugang',
+        'service.responsible_restored' => 'Verantwortliche Person wieder mit Zugang',
+        'service.responsible_suspended' => 'Gesperrt: ohne verantwortliche Person',
         'token.created' => 'Token erstellt',
         'token.revoked' => 'Token widerrufen',
         'token.used' => 'Zugriff mit Token',
@@ -60,6 +66,11 @@ class ServiceAccountController extends Controller
 
         return Inertia::render('admin/service-accounts', [
             'konten' => $accounts, 'scopes' => ServiceAccountManager::SCOPES,
+            // Vorschläge an die angemeldete Person (#821)
+            'vorschlaege' => $this->manager->proposedTo($this->currentUser($request))->map(fn (ServiceAccount $a): array => [
+                'id' => $a->id, 'name' => $a->name, 'zweck' => $a->purpose, 'scopes' => ServiceAccountManager::current($a->scopes),
+                'bis' => self::proposalEnds($a),
+            ])->all(),
             'dienste' => $this->accesses->visible($this->currentUser($request)),
         ]);
     }
@@ -121,6 +132,9 @@ class ServiceAccountController extends Controller
                 'name' => $account->name,
                 'zweck' => $account->purpose,
                 'verantwortlich' => self::responsible($account),
+                // Frist nach MX15 und offener Vorschlag (#821), ohne Namen der vorgeschlagenen Person
+                'ohne_zugang_seit' => $account->responsible_lost_at?->toDateString(),
+                'vorschlag_bis' => self::proposalEnds($account),
                 'status' => $account->status,
                 'scopes' => ServiceAccountManager::current($account->scopes),
                 'angelegt' => $account->created_at?->toDateString(),
@@ -192,6 +206,40 @@ class ServiceAccountController extends Controller
         }
 
         return back()->with('status', $active ? 'Servicekonto entsperrt.' : 'Servicekonto gesperrt – Token gelten nicht mehr.');
+    }
+
+    /** Neue verantwortliche Person vorschlagen (#821). */
+    public function proposeResponsible(Request $request, ServiceAccount $account): RedirectResponse
+    {
+        abort_unless($this->manager->canManage($this->currentUser($request), $account), 403);
+        $data = $request->validate(['email' => ['required', 'string', 'max:190']]);
+        try {
+            $this->manager->proposeResponsible($this->currentUser($request), $account, (string) $data['email']);
+        } catch (AccessDenied $e) {
+            throw ValidationException::withMessages(['email' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Vorschlag gesendet. Er wirkt erst, wenn die Person ihn unter «Servicekonten» annimmt.');
+    }
+
+    /** Verantwortung annehmen: nur die vorgeschlagene Person selbst (#821). */
+    public function acceptResponsibility(Request $request, ServiceAccount $account): RedirectResponse
+    {
+        try {
+            $this->manager->acceptResponsibility($this->currentUser($request), $account);
+        } catch (AccessDenied $e) {
+            throw ValidationException::withMessages(['verantwortung' => $e->getMessage()]);
+        }
+
+        return redirect("/admin/servicekonten/{$account->id}")->with('status', 'Sie sind jetzt verantwortlich. Bisherige Token sind widerrufen; erstellen Sie bei Bedarf ein neues.');
+    }
+
+    /** Letzter Tag, an dem sich ein offener Vorschlag annehmen lässt; null ohne gültigen. */
+    private static function proposalEnds(ServiceAccount $account): ?string
+    {
+        $end = $account->responsible_proposed_at?->addDays(ServiceResponsibles::PROPOSAL_DAYS);
+
+        return $end !== null && $end->isFuture() ? $end->toDateString() : null;
     }
 
     /** Verantwortliche Person, bei Servicekonten einer Organisation mit deren Namen (#148). */

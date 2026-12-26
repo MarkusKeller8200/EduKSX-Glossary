@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Nachfolge regeln (#821):** Hat eine Organisation keinen wirksamen Organisations-Admin mehr, ernennt die Verwaltung der Plattform
+  ein Mitglied, nie sich selbst. Die Person erhält eine E-Mail. Für ein Servicekonto lässt sich eine neue verantwortliche Person vorschlagen;
+  sie nimmt innert 14 Tagen selbst an, danach sind alle bisherigen Token widerrufen. Servicekonten einer Organisation bleiben bei
+  deren Organisations-Admins.
 - **Personen in Protokollen nur mit eigenem Recht (#766):** Empfänger im Mail-Protokoll und die Person bei Updates und Änderungen
   der Einstellungen zeigt die Administration nur noch mit dem Recht «Personen in Protokollen der Administration sehen», sonst
   steht «ausgeblendet». Developer sehen sie wie bisher. Im Rollenmodell aus EduKSX-Core braucht es dafür die neue Rolle
@@ -47,6 +51,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zweiten Faktor zurücksetzen löst die Verknüpfung mit EduKSX-Ident (#828):** Beides geschieht in einem Schritt oder gar nicht. Wer
+  zurücksetzt, bestätigt mit dem eigenen Code und gibt die neue Verknüpfung nicht selbst frei. Die Person erhält eine E-Mail. Der
+  Serverbefehl `glossary:admin --reset-2fa` verlangt bei verknüpften Konten `--durch` und `--auftrag`. Ohne Verknüpfung bleibt
+  alles wie bisher.
 - **Aufgaben der Organisations-Admins als Recht (#765):** Sie hängen neu am Recht `organizations.manage`. Niemand gewinnt oder
   verliert dadurch Rechte.
 - **Weniger Einträge im Sicherheitsprotokoll (#804):** Ob eine Seite ein Feld oder einen Knopf zeigt, steht nicht mehr im

@@ -12,6 +12,10 @@ type Konto = {
     name: string;
     zweck: string;
     verantwortlich: string | null;
+    /** Die verantwortliche Person hat keinen Zugang mehr (MX15) */
+    ohne_zugang_seit: string | null;
+    /** Offener Vorschlag für eine neue verantwortliche Person (#821) */
+    vorschlag_bis: string | null;
     status: string;
     scopes: string[];
     angelegt: string | null;
@@ -94,7 +98,23 @@ export default function ServiceAccountShow({
                 <dt className="text-muted-foreground">Zweck</dt>
                 <dd>{konto.zweck}</dd>
                 <dt className="text-muted-foreground">Verantwortlich</dt>
-                <dd>{konto.verantwortlich ?? '–'}</dd>
+                <dd>
+                    {konto.verantwortlich ?? '–'}
+                    {konto.ohne_zugang_seit ? (
+                        <p className="mt-1">
+                            Ohne Zugang seit {konto.ohne_zugang_seit}. Ohne neue
+                            verantwortliche Person wird das Servicekonto
+                            gesperrt.
+                        </p>
+                    ) : null}
+                    {konto.vorschlag_bis ? (
+                        <p className="mt-1 text-muted-foreground">
+                            Eine neue Person ist vorgeschlagen und kann bis{' '}
+                            {konto.vorschlag_bis} annehmen.
+                        </p>
+                    ) : null}
+                    <VerantwortungUebergeben id={konto.id} />
+                </dd>
                 <dt className="text-muted-foreground">Scopes</dt>
                 <dd>
                     {konto.scopes.length
@@ -370,6 +390,74 @@ function ScopesAendern({
                         form.reset();
                         setOffen(false);
                     }}
+                >
+                    Abbrechen
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+/** Neue verantwortliche Person vorschlagen (#821): Sie nimmt selbst an, danach sind alle Token widerrufen. */
+function VerantwortungUebergeben({ id }: { id: string }) {
+    const [offen, setOffen] = useState(false);
+    const form = useForm({ email: '' });
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.post(`/admin/servicekonten/${id}/verantwortung`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                setOffen(false);
+            },
+        });
+    };
+    if (!offen) {
+        return (
+            <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0"
+                onClick={() => setOffen(true)}
+            >
+                Andere Person vorschlagen
+            </Button>
+        );
+    }
+
+    return (
+        <form onSubmit={submit} className="mt-2 grid max-w-md gap-2">
+            <Label htmlFor="verantwortung-email">
+                E-Mail-Adresse der neuen verantwortlichen Person
+            </Label>
+            <Input
+                id="verantwortung-email"
+                type="email"
+                autoComplete="off"
+                value={form.data.email}
+                onChange={(e) => form.setData('email', e.target.value)}
+                required
+                aria-invalid={form.errors.email ? true : undefined}
+                aria-describedby="verantwortung-hinweis"
+            />
+            <InputError message={form.errors.email} />
+            <p
+                id="verantwortung-hinweis"
+                className="text-sm text-muted-foreground"
+            >
+                Die Person erhält eine E-Mail und nimmt innert 14 Tagen selbst
+                an. Danach sind alle bisherigen Token widerrufen und müssen neu
+                erstellt werden.
+            </p>
+            <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={form.processing}>
+                    Vorschlagen
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOffen(false)}
                 >
                     Abbrechen
                 </Button>

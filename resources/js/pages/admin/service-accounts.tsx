@@ -1,4 +1,5 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/components/confirm-dialog';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Badge, DataTable } from '@eduksx/ui';
@@ -19,13 +20,85 @@ type Konto = {
     aktive_token: number;
 };
 
+type Vorschlag = {
+    id: string;
+    name: string;
+    zweck: string;
+    scopes: string[];
+    bis: string | null;
+};
+
+/** Vorschläge an die angemeldete Person: Verantwortung für ein Servicekonto übernehmen (#821). */
+function Vorschlaege({
+    vorschlaege,
+    scopes,
+}: {
+    vorschlaege: Vorschlag[];
+    scopes: Record<string, string>;
+}) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const annehmen = async (v: Vorschlag) => {
+        if (
+            await confirmAction(
+                `Verantwortung für «${v.name}» übernehmen? Alle bisherigen Token werden widerrufen; der Dienst braucht danach ein neues.`,
+                { confirmLabel: 'Übernehmen' },
+            )
+        ) {
+            router.post(
+                `/admin/servicekonten/${v.id}/verantwortung/annehmen`,
+                {},
+                { preserveScroll: true },
+            );
+        }
+    };
+
+    return (
+        <section className="mt-6 max-w-2xl">
+            <h2 className="text-lg font-semibold">Vorschläge an Sie</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+                Sie sind als neue verantwortliche Person vorgeschlagen. Wenn Sie
+                nichts tun, verfällt der Vorschlag.
+            </p>
+            <ul className="mt-2 grid gap-2">
+                {vorschlaege.map((v) => (
+                    <li
+                        key={v.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm"
+                    >
+                        <div>
+                            <p className="font-medium">{v.name}</p>
+                            <p>{v.zweck}</p>
+                            <p className="text-muted-foreground">
+                                {v.scopes
+                                    .map((s) => scopes[s] ?? s)
+                                    .join('; ') || 'keine Scopes'}{' '}
+                                · gültig bis {v.bis ?? '–'}
+                            </p>
+                        </div>
+                        <Button
+                            size="sm"
+                            aria-label={`Verantwortung für ${v.name} übernehmen`}
+                            onClick={() => void annehmen(v)}
+                        >
+                            Übernehmen
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+            <InputError message={errors.verantwortung} />
+        </section>
+    );
+}
+
 /** Servicekonten (#47): technische Integrationen ohne Login, mit Token. */
 export default function ServiceAccounts({
     konten,
     scopes,
     dienste,
+    vorschlaege,
 }: {
     konten: Konto[];
+    vorschlaege: Vorschlag[];
     scopes: Record<string, string>;
     dienste: boolean;
 }) {
@@ -52,6 +125,10 @@ export default function ServiceAccounts({
                         Zugriffe von Diensten mit EduKSX-Ident ansehen
                     </Link>
                 </p>
+            ) : null}
+
+            {vorschlaege.length > 0 ? (
+                <Vorschlaege vorschlaege={vorschlaege} scopes={scopes} />
             ) : null}
 
             {konten.length === 0 ? (

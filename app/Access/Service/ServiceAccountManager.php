@@ -4,6 +4,8 @@ namespace App\Access\Service;
 
 use App\Access\AccessDenied;
 use App\Access\CoreAccess;
+use App\Access\Sso\IdentOrganizations;
+use App\Mail\ServiceResponsibleProposed;
 use App\Models\Organization;
 use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
@@ -11,10 +13,16 @@ use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use Closure;
+use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Service\ServiceAccountDenied;
 use EduKSX\Core\Service\ServiceAccounts;
+use EduKSX\Core\Service\ServiceResponsibles;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * Einzige Stelle, die Servicekonten und Token ändert und Token prüft (#47, KONZEPT-BENUTZER 2.2, DEC-017).
@@ -92,6 +100,8 @@ final class ServiceAccountManager
     public const PREFIX = 'glossary_sa_';
 
     public const LEGACY_PREFIX = 'gls_';
+
+    private const UNSUITABLE = 'Diese Person kann die Verantwortung nicht übernehmen. Sie braucht ein aktives Konto mit Zugang; bei einem Servicekonto einer Organisation ist sie dort Organisations-Admin.';
 
     public const MAX_DAYS = ServiceAccounts::MAX_DAYS;
 
@@ -242,6 +252,55 @@ final class ServiceAccountManager
     public function setStatus(User $actor, ServiceAccount $account, bool $active): void
     {
         $this->denied(fn () => $this->core->setStatus($actor, $account, $active));
+    }
+
+    /**
+     * Neue verantwortliche Person vorschlagen (MX15, #821). Sie nimmt innert {@see ServiceResponsibles::PROPOSAL_DAYS} Tagen selbst an.
+     * Ein Servicekonto einer Organisation bleibt bei ihren Organisations-Admins; führt EduKSX-Ident die Organisation, zeigt sich das erst beim
+     * Annehmen, weil Rollen von dort nur in der eigenen Sitzung bekannt sind. Jede Abweisung der Person hat denselben Text: Er verrät
+     * nicht, ob es ein Konto mit dieser Adresse gibt.
+     */
+    public function proposeResponsible(User $actor, ServiceAccount $account, string $email): void
+    {
+        $person = User::query()->where('email', mb_strtolower(trim($email)))->first();
+        $organization = $account->organization_id !== null ? Organization::query()->find($account->organization_id) : null;
+        $unsuitable = $person === null || $person->is_processing_restricted || ($account->organization_id !== null && ($organization === null
+            || (! IdentOrganizations::leads($organization) && ! $this->organizations->mayManage($person, $organization))));
+        if ($this->canManage($actor, $account) && $person?->id !== $actor->id && ($unsuitable
+            || ServiceResponsibles::standing((string) $person->id, $account->organization_id) !== ServiceResponsibles::PRESENT)) {
+            $this->deny($actor, $account, 'service.responsible_proposed', self::UNSUITABLE, []);
+        }
+        $this->denied(fn () => $this->core->proposeResponsible($actor, $account, $person ?? $actor));
+        if ($person !== null && MailConnections::configured()) {
+            try {
+                Mail::to($person->email)->send(new ServiceResponsibleProposed(ServiceResponsibles::PROPOSAL_DAYS));
+            } catch (Throwable $e) {
+                Log::warning('Mail «Verantwortung für ein Servicekonto» fehlgeschlagen', ['exception' => $e::class]);
+            }
+        }
+    }
+
+    /**
+     * Verantwortung in der eigenen Sitzung annehmen (#821). Alle bisherigen Token sind danach widerrufen. Für ein Servicekonto einer Organisation
+     * braucht es das Recht, genau diese zu verwalten; der Core prüft nur die Scopes.
+     */
+    public function acceptResponsibility(User $person, ServiceAccount $account): void
+    {
+        if ($account->organization_id !== null && $this->adminOrganization($person) !== $account->organization_id) {
+            $this->deny($person, $account, 'service.responsible_accepted', 'Das Servicekonto gehört einer Organisation, die Sie nicht verwalten.', []);
+        }
+        $this->denied(fn () => $this->core->acceptResponsibility($person, $account));
+    }
+
+    /**
+     * Gültige Vorschläge an diese Person.
+     *
+     * @return Collection<int, ServiceAccount>
+     */
+    public function proposedTo(User $person): Collection
+    {
+        return ServiceAccount::query()->where('responsible_proposed_id', $person->id)
+            ->where('responsible_proposed_at', '>', now()->subDays(ServiceResponsibles::PROPOSAL_DAYS))->orderBy('name')->get();
     }
 
     /**

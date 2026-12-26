@@ -50,14 +50,17 @@ class OrganizationAdminController extends Controller
         return Inertia::render('admin/organizations', ['organisationen' => $organizations]);
     }
 
-    public function show(Organization $organization): Response
+    public function show(Request $request, Organization $organization, OrganizationService $organizations): Response
     {
+        $actor = $this->currentUser($request);
+        $appointing = $organizations->appointingBlockedReason($organization) === null;   // ohne wirksamen Organisations-Admin (#821)
         $creator = $organization->created_by_id !== null ? User::query()->find($organization->created_by_id) : null;
 
         return Inertia::render('admin/organization-show', [
             'organisation' => [
                 'id' => $organization->id,
                 'name' => $organization->name,
+                'ohne_admin' => $appointing,
                 'plattform_id' => $organization->platform_id,
                 'microsoft_tenant' => $organization->entra_tenant_id,
                 'domain' => $organization->email_domain,
@@ -68,7 +71,9 @@ class OrganizationAdminController extends Controller
                 'angelegt_von' => $creator?->name,
                 'mitglieder' => $organization->members()->with('user')->orderBy('created_at')->get()
                     ->map(fn (OrganizationMember $m): array => [
+                        'id' => $m->id,
                         'user_id' => $m->user_id,
+                        'ernennbar' => $appointing && $m->user_id !== $actor->id && $organizations->appointable($m),
                         'name' => $m->user->is_processing_restricted ? 'Bearbeitung eingeschränkt' : $m->user->name,
                         'email' => $m->user->is_processing_restricted ? '' : AccountManager::shownEmail($m->user),
                         'rolle' => $m->roleLabel(),
@@ -121,6 +126,12 @@ class OrganizationAdminController extends Controller
     public function unlock(Request $request, Organization $organization, OrganizationService $organizations): RedirectResponse
     {
         return $this->run(fn () => $organizations->lockByPlatform($this->currentUser($request), $organization, false), 'Organisation entsperrt.');
+    }
+
+    /** Organisations-Admin ernennen, wenn die Organisation keinen wirksamen hat (#821). */
+    public function appointAdmin(Request $request, Organization $organization, OrganizationMember $member, OrganizationService $organizations): RedirectResponse
+    {
+        return $this->run(fn () => $organizations->appointAdminByPlatform($this->currentUser($request), $organization, $member), 'Organisations-Admin ernannt.', 'mitglied');
     }
 
     /** Als verifiziert markieren (RO14 SG6). */
