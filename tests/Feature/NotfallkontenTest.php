@@ -6,6 +6,7 @@ use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\ProcessingRestriction;
 use App\Access\RoleManager;
+use App\Mail\TwoFactorResetLink;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\CoreBackup;
@@ -78,18 +79,30 @@ final class NotfallkontenTest extends TestCase
         $this->assertGuest();
     }
 
+    /** Der Link für den zweiten Faktor gilt nicht; der Versuch meldet sich wie ein falscher Code. */
+    public function test_zweiter_faktor_laesst_sich_bei_der_anmeldung_nicht_zuruecksetzen(): void
+    {
+        [$user, $credentials] = $this->emergency();
+        $this->post('/anmelden', ['email' => $credentials['login'], 'password' => $credentials['password']])->assertRedirect('/anmelden/code');
+        $this->post('/anmelden/code/zuruecksetzen')->assertSessionHasErrors('code');
+        $this->assertDatabaseHas('security_events', ['action' => 'breakglass.code_failed', 'target_id' => $user->id]);
+        Mail::assertNotQueued(TwoFactorResetLink::class);
+        $this->assertTrue($user->fresh()->hasTwoFactor());
+    }
+
     /** Kein anderer Weg ändert ein Notfallkonto. */
     public function test_nichts_ausser_dem_befehl_aendert_ein_notfallkonto(): void
     {
         Notification::fake();
         [$user, $credentials] = $this->emergency();
         $before = (array) DB::table('users')->where('id', $user->id)->first();
+        $admin = $this->admin();
         $accounts = app(AccountManager::class);
         $attempts = [
             fn () => $accounts->block(null, $user), fn () => $accounts->delete(null, $user), fn () => $accounts->resetTwoFactor(null, $user),
             fn () => $accounts->scheduleDeletion(null, $user), fn () => $accounts->sendPasswordReset(null, $user),
             fn () => app(RoleManager::class)->assign(null, $user, Role::byKey(Role::ADMIN)),
-            fn () => app(ProcessingRestriction::class)->restrict($user, 'DS-1', now()->addDays(10)->toDateString()),
+            fn () => app(ProcessingRestriction::class)->restrict($user, 'DS-1', now()->addDays(10)->toDateString(), $admin),
             fn () => $user->fresh()->forceFill(['email' => 'anders@schule.example'])->save(), fn () => $user->fresh()->forceFill(['emergency_number' => null])->save(),
             fn () => $user->fresh()->delete(),
             fn () => $this->userWithRoles([Role::USER], 'lea@schule.example')->forceFill(['emergency_number' => 2])->save(),
@@ -105,11 +118,13 @@ final class NotfallkontenTest extends TestCase
         Notification::assertNothingSentTo($user);
         $this->assertSame($before, (array) DB::table('users')->where('id', $user->id)->first());
 
-        $this->actingAs($this->admin());
+        $this->actingAs($admin);
         $this->get('/admin/benutzer')->assertInertia(fn (Assert $p) => $p->where('benutzer', fn ($rows): bool => collect($rows)
             ->contains(fn ($r): bool => $r['name'] === 'Notfallkonto 1' && $r['email'] === '' && $r['notfallkonto'])));
         $this->get("/admin/benutzer/{$user->id}")->assertRedirect('/admin/benutzer');
         $this->post("/admin/benutzer/{$user->id}/sperren")->assertSessionHasErrors();
+        $this->get("/admin/benutzer/{$user->id}/daten")->assertForbidden();
+        $this->assertDatabaseMissing('security_events', ['action' => 'account.data_exported', 'target_id' => $user->id]);
 
         $this->travel(30)->months();
         $this->artisan('glossary:loeschfristen')->assertSuccessful();

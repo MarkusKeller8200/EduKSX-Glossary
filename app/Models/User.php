@@ -274,6 +274,9 @@ class User extends Authenticatable
         if ($this->permissionCache !== null) {
             return $this->permissionCache;
         }
+        if ($this->isEmergency()) {
+            return $this->permissionCache = [];   // erst mit #202, nur auf dem Server (#893)
+        }
         $core = CoreAccess::active();
         if (! $core && $this->isDeveloper()) {
             return $this->permissionCache = array_values(array_filter(Permission::keys(), BasicRights::enabled(...)));

@@ -282,6 +282,15 @@ final class CoreAccess
     }
 
     /**
+     * Kann das Konto Rollen und Rechte haben? Ein Notfallkonto nie, auch wenn ihm jemand unter «Rechte» eine Rolle zuweist: Seine Rolle legt erst #202
+     * fest, nur auf dem Server (#893, P48 Auflage 264). Der Core schützt es erst, wenn EduKSX-Ident angeschlossen ist.
+     */
+    private static function mayHold(User $user): bool
+    {
+        return $user->isActive() && ! $user->isEmergency();
+    }
+
+    /**
      * Rechte (bisherige Schlüssel ohne Grundrechte), die das Konto über wirksame Zuweisungen hat: Plattformrollen und
      * Rollen der aktiven Organisation. Ohne Prüfung des Step-up und ohne Eintrag im Protokoll: nur für Anzeige und
      * Regeln, nie als Ersatz für das Gate.
@@ -290,7 +299,7 @@ final class CoreAccess
      */
     public static function permissionsOf(User $user): array
     {
-        if (! $user->isActive()) {
+        if (! self::mayHold($user)) {
             return [];
         }
 
@@ -305,7 +314,7 @@ final class CoreAccess
      */
     public static function localPermissionsOf(User $user): array
     {
-        if (! $user->isActive()) {
+        if (! self::mayHold($user)) {
             return [];
         }
         $abilities = [];
@@ -335,7 +344,7 @@ final class CoreAccess
      */
     public static function rolesInEffect(User $user): array
     {
-        if (! $user->isActive()) {
+        if (! self::mayHold($user)) {
             return [];
         }
         if (! IdentRoles::session($user)) {
@@ -479,7 +488,7 @@ final class CoreAccess
     /** Hat das Konto wirksam die Betriebsrolle der Plattform (ersetzt «Developer»)? */
     public static function isOperator(User $user): bool
     {
-        if (! $user->isActive()) {
+        if (! self::mayHold($user)) {
             return false;
         }
         if (IdentRoles::session($user)) {
@@ -492,7 +501,7 @@ final class CoreAccess
     /** Betriebsrolle aus den lokalen Zuweisungen, unabhängig von der laufenden Sitzung. */
     public static function isLocalOperator(User $user): bool
     {
-        if (! $user->isActive()) {
+        if (! self::mayHold($user)) {   // auch als «anderes Konto des Betriebs» zählt ein Notfallkonto nie
             return false;
         }
         try {
@@ -527,7 +536,7 @@ final class CoreAccess
     /** Claim der Organisation; ohne aktive Organisation keiner (Auflage 74). */
     public static function claimOf(mixed $user): ?RoleClaim
     {
-        if (! $user instanceof User || ! $user->isActive()) {
+        if (! $user instanceof User || ! self::mayHold($user)) {
             return null;
         }
         $organization = app(OrganizationService::class)->activeOrganizationOf($user);
@@ -546,7 +555,7 @@ final class CoreAccess
     /** Claim der Plattform über den lokalen Baustein (`platformClaimOf`, Auflage 74). */
     public static function platformClaimOf(mixed $user): ?PlatformClaim
     {
-        if (! $user instanceof User || ! $user->isActive()) {
+        if (! $user instanceof User || ! self::mayHold($user)) {
             return null;
         }
         try {

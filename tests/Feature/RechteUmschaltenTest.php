@@ -18,6 +18,7 @@ use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
+use App\Organizations\OrganizationService;
 use App\Support\DeveloperMode;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
@@ -25,6 +26,7 @@ use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAudit;
 use EduKSX\Core\Access\AccessManifest;
 use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Access\EmergencyAccountSetup;
 use EduKSX\Core\Access\PlatformAssignments;
 use EduKSX\Core\Access\PlatformAudit;
 use EduKSX\Core\Access\RoleProposals;
@@ -559,6 +561,40 @@ class RechteUmschaltenTest extends TestCase
             CarbonImmutable::setTestNow();
         }
         $this->assertSame(0, DB::table('access_role_proposals')->where('subject', $admin->id)->where('state', 'open')->count());
+    }
+
+    /** Mit dem Rollenmodell des Core und ohne EduKSX-Ident lässt sich unter «Rechte» eine Rolle zuweisen: Sie bleibt ohne Wirkung (P48 Auflage 264). */
+    public function test_notfallkonto_bleibt_ohne_rechte(): void
+    {
+        config(['eduksx.federation.emergency_contacts' => 'betrieb@eduksx.example, leitung@eduksx.example', 'mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example']);
+        EmergencyAccountSetup::store(1, EmergencyAccountSetup::credentials(1), 0, 'DS-2026-001');
+        $user = User::query()->where('emergency_number', 1)->firstOrFail();
+        $admin = $this->userWithRoles([Role::USER], 'verwaltung@eduksx.example');
+        $organization = Organization::query()->create(['name' => 'Schule Beispiel', 'created_by_id' => $admin->id]);
+        $organization->members()->create(['user_id' => $user->id, 'role' => 'admin', 'status' => 'active']);
+        $this->einschalten();
+        foreach ([$user, $admin] as $account) {
+            foreach (['user_manager', 'operator'] as $role) {
+                $this->zuweisen($account, $role);
+            }
+        }
+        $admin = $admin->fresh();
+        $this->assertContains('manage-users', $admin->permissions());   // Gegenprobe: Die Zuweisung wirkt sonst
+        $user = $user->fresh();
+        $this->assertSame([], $user->permissions());
+        $this->assertSame([], CoreAccess::localPermissionsOf($user));
+        $this->assertFalse(CoreAccess::isOperator($user));
+        $this->assertFalse(CoreAccess::isLocalOperator($user));
+        $this->assertTrue(app(AccountManager::class)->isLastAdministrator($admin));   // das Notfallkonto ist kein Ersatz für das letzte echte
+        $this->assertFalse($user->mayAdministrate());
+        $this->actingAs($user)->withSession([StepUp::SESSION => now()->getTimestamp()]);
+        $this->assertNull(CoreAccess::platformClaimOf($user));
+        $this->assertNull(CoreAccess::claimOf($user));
+        $this->assertFalse(app(OrganizationService::class)->mayManage($user, $organization));
+        $this->get('/admin/benutzer')->assertForbidden();
+        foreach (['/rechte', '/rechte/plattform'] as $path) {
+            $this->assertContains($this->get($path)->status(), [302, 403, 404], $path);
+        }
     }
 
     /** Wie beim Start mit GLOSSARY_ACCESS_CORE=true (register und boot des AppServiceProvider). */

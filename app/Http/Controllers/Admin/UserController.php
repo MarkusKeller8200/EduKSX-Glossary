@@ -219,6 +219,7 @@ class UserController extends Controller
     /** Daten eines Kontos für eine Anfrage per Brief (#312, DB-Standard B8); Aufruf im Sicherheitsprotokoll. */
     public function data(Request $request, User $user): JsonResponse
     {
+        abort_if($user->isEmergency(), 403, 'Ein Notfallkonto gehört zu keiner Person.');
         Audit::log($this->currentUser($request), $user, 'account.data_exported');
 
         return AccountController::download($user);
