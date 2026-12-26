@@ -32,6 +32,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\RestingAccountController;
+use App\Http\Controllers\Auth\SecondFactorSetupController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\TwoFactorResetController;
@@ -190,6 +191,10 @@ Route::middleware('guest')->group(function () {
 // Neues Passwort setzen: auch angemeldet, der Link kommt dann aus «Mein Konto» (#837)
 Route::get('passwort-zuruecksetzen/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
 Route::post('passwort-zuruecksetzen', [PasswordResetController::class, 'update'])->middleware('throttle:10,1,password.update')->name('password.update');
+// Neuen zweiten Faktor einrichten, nachdem die Benutzerverwaltung ihn zurückgesetzt hat (#894); Pfad: `eduksx.account_management.link`
+Route::get('konto/zweiter-faktor', [SecondFactorSetupController::class, 'done'])->name('second-factor.done');
+Route::get('konto/zweiter-faktor/{token}', [SecondFactorSetupController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:20,1,second-factor.setup')->name('second-factor.setup');
+Route::post('konto/zweiter-faktor/{token}', [SecondFactorSetupController::class, 'store'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1,second-factor.store')->name('second-factor.store');
 // Testkonten für die Bildschirmfotos der Anleitung (#671, E7): nur mit GLOSSARY_DOKU_LOGIN_TOKEN, sonst 404
 Route::post('doku/anmelden', [DokuLoginController::class, 'store'])
     ->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:10,1,doku.login')->name('doku.login');
@@ -334,6 +339,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::post('benutzer/{user}/entsperren', [UserController::class, 'unblock'])->whereUuid('user')->name('admin.users.unblock');
         Route::post('benutzer/{user}/passwort-link', [UserController::class, 'sendPasswordReset'])->whereUuid('user')->middleware('throttle:10,1,admin.users.password-link')->name('admin.users.password-link');
         Route::post('benutzer/{user}/zwei-faktor', [UserController::class, 'resetTwoFactor'])->whereUuid('user')->name('admin.users.reset-2fa');
+        Route::post('benutzer/{user}/zwei-faktor/{reset}/{aktion}', [UserController::class, 'decideReset'])->whereUuid('user')->whereUuid('reset')->whereIn('aktion', ['bestaetigen', 'ablehnen'])->middleware('throttle:20,1,admin.users.decide-reset')->name('admin.users.decide-reset');
         Route::post('benutzer/{user}/ident/{aktion}', [UserController::class, 'ident'])->whereUuid('user')->whereIn('aktion', ['loesen', 'freigeben'])->middleware('throttle:10,1,admin.users.ident')->name('admin.users.ident');
         Route::post('benutzer/{user}/ident-anfrage/{aktion}', IdentRequestController::class)->whereUuid('user')->whereIn('aktion', ['pruefen', 'bestaetigen', 'neu', 'zustimmen'])->middleware('throttle:20,1,admin.users.ident-request')->name('admin.users.ident-request');
         // Konto löschen mit Frist (#626); wiederherstellen prüft der AccountManager (nur Super-Admins)

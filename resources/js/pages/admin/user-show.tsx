@@ -23,6 +23,7 @@ type Benutzer = {
     letzte_anmeldung: string | null;
     status: string;
     gesperrt_am: string | null;
+    sperrgrund: string | null;
     ident_gesperrt_am: string | null;
     /** Die Sperre aus EduKSX-Ident gilt noch; aufheben kann sie nur eine Anmeldung dort */
     ident_sperrt: boolean;
@@ -33,9 +34,6 @@ type Benutzer = {
     loeschen_am: string | null;
     darf_wiederherstellen: boolean;
     zweiter_faktor: boolean;
-    /** Zurücksetzen löst die Verknüpfung mit EduKSX-Ident und braucht den eigenen Code */
-    ident_verknuepft: boolean;
-    zweiter_faktor_mit_code: boolean;
     angelegt: string | null;
     angaben: {
         vorname: string;
@@ -98,6 +96,29 @@ type IdentAnfrage = {
     ziel: { id: string; name: string; email: string } | null;
 };
 
+/** Sperren und zweiter Faktor nach den Regeln des Core (#894); fehlt, wenn die eigenen Rechte dafür nicht reichen */
+type Sicherheit = {
+    gruende: Record<string, string>;
+    /** Eigene Bestätigung ist noch frisch genug */
+    bestaetigt: boolean;
+    /** Sitzung über EduKSX-Ident: Bestätigung dort statt mit eigenem Code */
+    bei_ident: boolean;
+    /** Zurücksetzen löst die Verknüpfung mit EduKSX-Ident (#828) */
+    loest_ident: boolean;
+    war_ident: boolean;
+    /** Zurückgesetzt, die Person hat den neuen Faktor noch nicht eingerichtet */
+    wartet_auf_person: boolean;
+    zweite_person: boolean;
+    antrag: {
+        id: string;
+        am: string | null;
+        bis: string;
+        eigener: boolean;
+    } | null;
+    /** Nur in der Antwort nach dem Zurücksetzen */
+    code: string | null;
+};
+
 type Rolle = {
     key: string;
     name: string;
@@ -122,12 +143,14 @@ export default function UserShow({
     verlauf,
     ident_verknuepfung: ident = null,
     rechte_core: rechteCore = null,
+    sicherheit = null,
 }: {
     benutzer: Benutzer;
     rollen: Rolle[];
     verlauf: VerlaufEintrag[];
     ident_verknuepfung?: IdentStand | null;
     rechte_core?: CoreRights | null;
+    sicherheit?: Sicherheit | null;
 }) {
     const form = useForm<{ rollen: string[] }>({
         rollen: rollen.filter((r) => r.zugewiesen).map((r) => r.key),
@@ -210,6 +233,9 @@ export default function UserShow({
                                 {b.gesperrt_am || !b.ident_gesperrt_am ? (
                                     <Badge variant="secondary">
                                         gesperrt seit {datum(b.gesperrt_am)}
+                                        {b.sperrgrund
+                                            ? `, Grund: ${b.sperrgrund}`
+                                            : null}
                                     </Badge>
                                 ) : null}
                                 {b.ident_gesperrt_am ? (
@@ -253,34 +279,6 @@ export default function UserShow({
                     </div>
                 ) : (
                     <div className="flex flex-wrap gap-2">
-                        {b.ruht_bis ? null : b.status === 'blocked' &&
-                          (b.gesperrt_am || !b.ident_sperrt) ? (
-                            <Button
-                                variant="outline"
-                                disabled={sending}
-                                onClick={() =>
-                                    aktion(
-                                        'entsperren',
-                                        'Konto wieder freigeben?',
-                                    )
-                                }
-                            >
-                                Entsperren
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="outline"
-                                disabled={sending}
-                                onClick={() =>
-                                    aktion(
-                                        'sperren',
-                                        'Konto sperren? Laufende Sitzungen werden sofort beendet.',
-                                    )
-                                }
-                            >
-                                Sperren
-                            </Button>
-                        )}
                         {b.status !== 'blocked' ? (
                             <Button
                                 variant="outline"
@@ -300,20 +298,6 @@ export default function UserShow({
                                 Daten exportieren
                             </a>
                         </Button>
-                        {b.zweiter_faktor && !b.zweiter_faktor_mit_code ? (
-                            <Button
-                                variant="outline"
-                                disabled={sending}
-                                onClick={() =>
-                                    aktion(
-                                        'zwei-faktor',
-                                        'Zweiten Faktor zurücksetzen? Nur nach überprüfter Identität (z. B. Handy verloren).',
-                                    )
-                                }
-                            >
-                                Zweiten Faktor zurücksetzen
-                            </Button>
-                        ) : null}
                         <Button
                             variant="destructive"
                             disabled={sending}
@@ -341,12 +325,8 @@ export default function UserShow({
                 <IdentVerwaltung id={b.id} ident={ident} />
             ) : null}
 
-            {b.zweiter_faktor_mit_code ? (
-                <FaktorZuruecksetzen
-                    id={b.id}
-                    beiIdent={ident?.bei_ident === true}
-                    verknuepft={b.ident_verknuepft}
-                />
+            {sicherheit && !b.selbst && !b.geloescht_am && !b.ruht_bis ? (
+                <KontoSicherheit b={b} s={sicherheit} />
             ) : null}
 
             <h2 className="mt-8 text-lg font-semibold">Rollen</h2>
@@ -402,88 +382,239 @@ export default function UserShow({
     );
 }
 
-/** Zweiten Faktor eines Kontos zurücksetzen, das mit EduKSX-Ident verknüpft ist oder war: löst die Verknüpfung (#828). */
-function FaktorZuruecksetzen({
-    id,
-    beiIdent,
-    verknuepft,
-}: {
-    id: string;
-    verknuepft: boolean;
-    beiIdent: boolean;
-}) {
-    const form = useForm({ code: '' });
-    const senden = async (e: FormEvent) => {
-        e.preventDefault();
-        if (
-            await confirmAction(
-                'Zweiten Faktor zurücksetzen? Nur nach überprüfter Identität (z. B. Handy verloren). Die Verknüpfung mit EduKSX-Ident endet dabei, alle Sitzungen auch.',
-            )
-        ) {
-            form.post(`/admin/benutzer/${id}/zwei-faktor`, {
+/** Sperren, Entsperren und Zurücksetzen des zweiten Faktors (#894), bestätigt mit dem eigenen zweiten Faktor. */
+function KontoSicherheit({ b, s }: { b: Benutzer; s: Sicherheit }) {
+    const form = useForm({ grund: '', mit_code: false, code: '' });
+    const fehler = form.errors as Record<string, string | undefined>;
+    const entsperrbar =
+        b.status === 'blocked' && (b.gesperrt_am !== null || !b.ident_sperrt);
+    const antrag = s.antrag;
+    // Endet eine Verknüpfung mit EduKSX-Ident, genügt eine frühere Bestätigung nicht (VK14)
+    const codeNoetig = !s.bei_ident && (!s.bestaetigt || s.war_ident);
+    const senden = async (pfad: string, frage: string) => {
+        if (await confirmAction(frage)) {
+            form.post(`/admin/benutzer/${b.id}/${pfad}`, {
                 preserveScroll: true,
-                onFinish: () => form.reset(),
+                onSuccess: () => form.reset(),
+                onError: () => form.setData('code', ''),
             });
         }
     };
+    const FRAGE_FAKTOR =
+        'Zweiten Faktor zurücksetzen? Nur nach überprüfter Identität (z. B. Handy verloren). Alle Sitzungen enden' +
+        (s.loest_ident ? ', die Verknüpfung mit EduKSX-Ident auch.' : '.');
 
     return (
-        <>
-            <h2 className="mt-8 text-lg font-semibold">
-                Zweiten Faktor zurücksetzen
+        <section className="mt-8 max-w-2xl">
+            <h2 className="text-lg font-semibold">
+                Sperren und zweiter Faktor
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                {verknuepft
-                    ? 'Das löst auch die Verknüpfung mit EduKSX-Ident.'
-                    : 'Die Verknüpfung mit EduKSX-Ident ist schon gelöst; eine bereits erteilte Freigabe gilt danach nicht mehr.'}{' '}
-                Eine neue Verknüpfung gibt eine andere Person der
-                Benutzerverwaltung frei, nicht Sie. Die Person erhält eine
-                E-Mail.
-            </p>
-            <form onSubmit={senden} className="mt-3 grid max-w-md gap-4">
-                {beiIdent ? (
-                    <p className="text-sm">
-                        Ist Ihre letzte Bestätigung älter als 10 Minuten,
-                        bestätigen Sie sich zuerst bei EduKSX-Ident. Danach
-                        wählen Sie die Aktion nochmals.
+            {s.code ? (
+                <Alert
+                    variant="warning"
+                    className="mt-3"
+                    announce
+                    title="Code für die Person"
+                >
+                    <p>
+                        Geben Sie diesen Code der Person persönlich, nicht per
+                        E-Mail. Sie braucht ihn auf der Seite hinter dem Link.
+                        Er wird nur jetzt angezeigt.
                     </p>
-                ) : (
-                    <div className="grid gap-2">
-                        <Label htmlFor="faktor_code">
-                            Code Ihres eigenen zweiten Faktors
-                        </Label>
-                        <Input
-                            id="faktor_code"
-                            autoComplete="one-time-code"
-                            value={form.data.code}
-                            onChange={(e) =>
-                                form.setData('code', e.target.value)
-                            }
-                            required
-                            aria-invalid={form.errors.code ? true : undefined}
-                            aria-describedby={
-                                form.errors.code
-                                    ? 'faktor_code_fehler'
-                                    : undefined
-                            }
-                        />
-                        <InputError
-                            id="faktor_code_fehler"
-                            message={form.errors.code}
-                        />
-                    </div>
-                )}
-                <div>
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        disabled={form.processing}
+                    <p
+                        className="mt-2 font-mono text-base tracking-wider"
+                        translate="no"
                     >
-                        Zweiten Faktor zurücksetzen
-                    </Button>
+                        {s.code}
+                    </p>
+                </Alert>
+            ) : null}
+            {s.wartet_auf_person ? (
+                <p className="mt-2 text-sm">
+                    Der zweite Faktor ist zurückgesetzt. Bis die Person über den
+                    Link in der E-Mail einen neuen eingerichtet hat, ist keine
+                    Anmeldung möglich. Ist der Link abgelaufen, setzen Sie den
+                    zweiten Faktor nochmals zurück.
+                </p>
+            ) : null}
+            {s.bei_ident ? (
+                <p className="mt-2 text-sm">
+                    Ist Ihre letzte Bestätigung älter als 10 Minuten, bestätigen
+                    Sie sich zuerst bei EduKSX-Ident. Danach wählen Sie die
+                    Aktion nochmals.
+                </p>
+            ) : codeNoetig ? (
+                <div className="mt-3 grid max-w-md gap-2">
+                    <Label htmlFor="eigener_code">
+                        Code Ihres eigenen zweiten Faktors
+                    </Label>
+                    <Input
+                        id="eigener_code"
+                        autoComplete="one-time-code"
+                        value={form.data.code}
+                        onChange={(e) => form.setData('code', e.target.value)}
+                        aria-invalid={fehler.code ? true : undefined}
+                        aria-describedby={
+                            fehler.code
+                                ? 'eigener_code_fehler'
+                                : 'eigener_code_hinweis'
+                        }
+                    />
+                    <p
+                        id="eigener_code_hinweis"
+                        className="text-sm text-muted-foreground"
+                    >
+                        Nötig für jede Aktion in diesem Abschnitt.
+                    </p>
+                    <InputError
+                        id="eigener_code_fehler"
+                        message={fehler.code}
+                    />
                 </div>
-            </form>
-        </>
+            ) : null}
+
+            <h3 className="mt-5 font-medium">Zugang</h3>
+            {entsperrbar ? (
+                <Button
+                    className="mt-2"
+                    variant="outline"
+                    disabled={form.processing}
+                    onClick={() =>
+                        senden('entsperren', 'Konto wieder freigeben?')
+                    }
+                >
+                    Entsperren
+                </Button>
+            ) : (
+                <div className="mt-2 grid max-w-md gap-2">
+                    <Label htmlFor="sperrgrund">Grund der Sperre</Label>
+                    <select
+                        id="sperrgrund"
+                        className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                        value={form.data.grund}
+                        onChange={(e) => form.setData('grund', e.target.value)}
+                        aria-invalid={fehler.grund ? true : undefined}
+                        aria-describedby={
+                            fehler.grund ? 'sperrgrund_fehler' : undefined
+                        }
+                    >
+                        <option value="">Bitte wählen</option>
+                        {Object.entries(s.gruende).map(([k, text]) => (
+                            <option key={k} value={k}>
+                                {text}
+                            </option>
+                        ))}
+                    </select>
+                    <InputError id="sperrgrund_fehler" message={fehler.grund} />
+                    <div>
+                        <Button
+                            variant="outline"
+                            disabled={form.processing || !form.data.grund}
+                            onClick={() =>
+                                senden(
+                                    'sperren',
+                                    'Konto sperren? Laufende Sitzungen werden sofort beendet.',
+                                )
+                            }
+                        >
+                            Sperren
+                        </Button>
+                    </div>
+                </div>
+            )}
+
+            {b.zweiter_faktor || s.wartet_auf_person || antrag ? (
+                <>
+                    <h3 className="mt-5 font-medium">
+                        Zweiten Faktor zurücksetzen
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Die Person erhält einen Link per E-Mail und richtet den
+                        neuen Faktor selbst ein.
+                        {s.war_ident
+                            ? ` ${
+                                  s.loest_ident
+                                      ? 'Das löst auch die Verknüpfung mit EduKSX-Ident.'
+                                      : 'Die Verknüpfung mit EduKSX-Ident ist schon gelöst; eine bereits erteilte Freigabe gilt danach nicht mehr.'
+                              } Eine neue Verknüpfung gibt eine andere Person der Benutzerverwaltung frei, nicht Sie.`
+                            : null}
+                        {s.zweite_person && !antrag
+                            ? ' Das Konto hat erhöhte Rechte: Eine zweite Person der Benutzerverwaltung muss bestätigen.'
+                            : null}
+                    </p>
+                    {antrag ? (
+                        <p className="mt-2 text-sm">
+                            {antrag.eigener
+                                ? 'Sie haben das Zurücksetzen beantragt'
+                                : 'Eine andere Person hat das Zurücksetzen beantragt'}{' '}
+                            ({datum(antrag.am)}). Der Antrag verfällt am{' '}
+                            {datum(antrag.bis)}.
+                            {antrag.eigener
+                                ? ' Bestätigen muss ihn eine zweite Person.'
+                                : ' Bestätigen Sie nur, wenn Sie die Identität selbst überprüft haben.'}
+                        </p>
+                    ) : null}
+                    {antrag?.eigener ? null : (
+                        <Checkbox
+                            className="mt-3"
+                            label="Die Person kennt ihr Passwort nicht oder hat es eben zurückgesetzt: Code anzeigen, den ich ihr persönlich gebe"
+                            checked={form.data.mit_code}
+                            onCheckedChange={(v) =>
+                                form.setData('mit_code', v === true)
+                            }
+                        />
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {antrag ? (
+                            <>
+                                {antrag.eigener ? null : (
+                                    <Button
+                                        variant="outline"
+                                        disabled={form.processing}
+                                        onClick={() =>
+                                            senden(
+                                                `zwei-faktor/${antrag.id}/bestaetigen`,
+                                                FRAGE_FAKTOR,
+                                            )
+                                        }
+                                    >
+                                        Zurücksetzen bestätigen
+                                    </Button>
+                                )}
+                                <Button
+                                    variant="outline"
+                                    disabled={form.processing}
+                                    onClick={() =>
+                                        senden(
+                                            `zwei-faktor/${antrag.id}/ablehnen`,
+                                            antrag.eigener
+                                                ? 'Antrag zurückziehen?'
+                                                : 'Antrag ablehnen? Der zweite Faktor bleibt, wie er ist.',
+                                        )
+                                    }
+                                >
+                                    {antrag.eigener
+                                        ? 'Antrag zurückziehen'
+                                        : 'Antrag ablehnen'}
+                                </Button>
+                            </>
+                        ) : (
+                            <Button
+                                variant="outline"
+                                disabled={form.processing}
+                                onClick={() =>
+                                    senden('zwei-faktor', FRAGE_FAKTOR)
+                                }
+                            >
+                                {s.zweite_person
+                                    ? 'Zurücksetzen beantragen'
+                                    : 'Zweiten Faktor zurücksetzen'}
+                            </Button>
+                        )}
+                    </div>
+                </>
+            ) : null}
+        </section>
     );
 }
 

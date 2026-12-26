@@ -6,6 +6,7 @@ use App\Access\CoreAccess;
 use App\Access\Permission;
 use App\Support\DeveloperMode;
 use EduKSX\Core\Access\RoleCatalog;
+use EduKSX\Core\Accounts\AccountRights;
 use EduKSX\Core\Service\IdentServiceTokens;
 
 /**
@@ -81,7 +82,7 @@ final class Manifest
     public const ROLES = [
         'moderator' => ['proposals.review', 'terms.update'],
         'editor' => ['proposals.review', 'terms.update', 'terms.publish', 'terms.update_official', 'terms.import', 'lists.update'],
-        'user_manager' => ['users.manage'],
+        'user_manager' => ['users.manage', ...AccountRights::MANAGEMENT],   // Benutzerverwaltung des Core (#894)
         'service_manager' => ['service_accounts.manage'],
         'org_service_manager' => ['org_service_accounts.manage'],
         'org_manager' => [self::ORGANIZATION_ABILITY],
@@ -167,6 +168,9 @@ final class Manifest
                 'terms.import' => self::platform('Excel-Import', 'functional', 'write'),
                 'lists.update' => self::platform('Listen (Kategorien, Herkunft) pflegen', 'functional', 'write'),
                 'users.manage' => self::platform('Benutzer und Rollen verwalten', 'access', 'admin'),
+                AccountRights::VIEW => self::platform('Konten ansehen', 'access', 'read'),
+                AccountRights::LOCK => self::platform('Konten sperren und entsperren', 'access', 'admin'),
+                AccountRights::RESET_FACTOR => self::platform('Zweiten Faktor eines Kontos zurücksetzen', 'access', 'admin'),
                 'service_accounts.manage' => self::platform('Servicekonten und Token verwalten', 'technical', 'admin'),
                 'settings.update' => self::platform('Allgemeine Einstellungen', 'technical', 'admin', protection: 'system'),
                 'system.manage' => self::platform('System und Sicherheit', 'technical', 'admin', ['person', 'service'], 'system'),
@@ -218,7 +222,7 @@ final class Manifest
                 $ability = 'org_service_accounts.manage';
             }
             $category = (string) self::definition()['abilities'][$ability]['category'];
-            $parts[$category][] = $ability;
+            array_push($parts[$category], $ability, ...($ability === self::GRANT_ABILITY ? AccountRights::MANAGEMENT : []));
         }
         foreach ($parts as $abilities) {
             if ($abilities === []) {

@@ -6,6 +6,7 @@ use App\Access\AccountManager;
 use App\Access\ProcessingRestriction;
 use App\Models\Role;
 use App\Models\User;
+use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -36,7 +37,7 @@ final class KontoLoeschenVerwaltungTest extends TestCase
             ->where('benutzer.darf_wiederherstellen', false));
 
         // Entsperren geht erst nach dem Wiederherstellen
-        $this->post("/admin/benutzer/{$user->id}/entsperren")->assertSessionHasErrors('konto');
+        $this->post("/admin/benutzer/{$user->id}/entsperren", ['code' => Totp::code(self::TOTP_SECRET)])->assertSessionHasErrors('konto');
         $this->assertFalse($user->refresh()->isActive());
 
         // vor der Frist bleibt das Konto
@@ -114,7 +115,7 @@ final class KontoLoeschenVerwaltungTest extends TestCase
         $this->assertNull($user->deletion_scheduled_at);
         $this->assertFalse($user->isActive());   // bleibt gesperrt
 
-        $this->post("/admin/benutzer/{$user->id}/entsperren")->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$user->id}/entsperren", ['code' => Totp::code(self::TOTP_SECRET)])->assertSessionHasNoErrors();
         $this->assertTrue($user->refresh()->isActive());
 
         // nach dem Wiederherstellen löscht die Frist nichts mehr

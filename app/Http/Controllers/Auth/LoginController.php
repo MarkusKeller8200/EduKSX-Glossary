@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Access\AccountManager;
 use App\Access\PasswordPolicy;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
@@ -30,6 +31,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class LoginController extends Controller
 {
+    /** Zurückgesetzter zweiter Faktor (#894, PP6): Vor dem neuen öffnet keine Anmeldung eine Sitzung. */
+    public const USE_LINK = 'Ihr zweiter Faktor wurde zurückgesetzt. Richten Sie zuerst über den Link in der E-Mail einen neuen ein. Ist der Link abgelaufen, wenden Sie sich an die Administration.';
+
     public function create(Request $request): Response
     {
         return Inertia::render('auth/login', [
@@ -79,6 +83,9 @@ class LoginController extends Controller
         }
         if (! $user->maySignIn()) {
             throw ValidationException::withMessages(['email' => 'Anmeldung nicht möglich. Bitte an die Administration wenden.']);
+        }
+        if (AccountManager::mustUseLink($user)) {
+            throw ValidationException::withMessages(['email' => self::USE_LINK]);
         }
 
         IdentLogin::forget($request);   // Reste einer angefangenen Anmeldung mit Ident gelten nicht für diese Sitzung

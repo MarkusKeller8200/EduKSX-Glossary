@@ -44,6 +44,19 @@ final class TwoFactor
         return $this->newRecoveryCodes($user);
     }
 
+    /**
+     * Neuen Schlüssel mit seinem ersten Code übernehmen, für die Seite hinter dem Link nach dem Zurücksetzen (#894). Bei falschem Code bleibt
+     * nichts gespeichert, wenn die aufrufende Transaktion abbricht.
+     *
+     * @return list<string>|null null = Code falsch
+     */
+    public function confirmSecret(User $user, #[\SensitiveParameter] string $secret, string $code): ?array
+    {
+        $user->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => null, 'two_factor_recovery_codes' => null, 'two_factor_last_step' => null])->save();
+
+        return $this->confirm($user, $code);
+    }
+
     /** Code aus der App oder Wiederherstellungscode prüfen (Wiederherstellungscode wird verbraucht). */
     public function check(User $user, string $code): bool
     {

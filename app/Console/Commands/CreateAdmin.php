@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
+use App\Access\Audit;
 use App\Access\RoleManager;
 use App\Models\Role;
 use App\Models\User;
@@ -53,7 +54,7 @@ class CreateAdmin extends Command
             $by = trim((string) $this->option('durch'));
             $reference = trim((string) $this->option('auftrag'));
             try {
-                $accounts->resetTwoFactor(null, $user, $by !== '' ? User::query()->where('email', strtolower($by))->first() : null, $reference !== '' ? $reference : null);
+                $accounts->resetTwoFactorOnServer($user, $by !== '' ? User::query()->where('email', strtolower($by))->first() : null, $reference !== '' ? $reference : null);
             } catch (AccessDenied $e) {
                 $this->error($e->getMessage());
 
@@ -91,6 +92,10 @@ class CreateAdmin extends Command
         $parts = preg_split('/\s+/', trim($name)) ?: [];
         $last = count($parts) > 1 ? (string) array_pop($parts) : '';
         $user->fill(['first_name' => implode(' ', $parts), 'last_name' => $last, 'password' => $password])->save();
+        if ($exists) {
+            // Passwort durch andere gesetzt: Ein Zurücksetzen des zweiten Faktors geht danach 7 Tage nur mit Code (#894, PP6)
+            Audit::log(null, $user, 'account.password_set_on_server');
+        }
         $roles->assign(null, $user, Role::byKey(Role::ADMIN));
 
         $this->info($exists ? "Passwort und Rechte für {$user->email} aktualisiert." : "Admin {$user->email} angelegt.");

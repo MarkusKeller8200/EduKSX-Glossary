@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
@@ -61,7 +62,7 @@ class TwoFactorController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         $id = $request->session()->get('login.id');
         $user = is_string($id) ? User::query()->find($id) : null;
-        if ($user === null || ! $user->maySignIn()) {
+        if ($user === null || ! $user->maySignIn() || AccountManager::mustUseLink($user)) {
             $request->session()->forget('login.id');
 
             return redirect('/anmelden');
@@ -100,6 +101,7 @@ class TwoFactorController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        abort_if(AccountManager::mustUseLink($user), 403, LoginController::USE_LINK);
         $secret = null;
         if (! $user->hasTwoFactor()) {
             $secret = $user->two_factor_secret ?? $this->twoFactor->start($user);
@@ -120,6 +122,7 @@ class TwoFactorController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         /** @var User $user */
         $user = $request->user();
+        abort_if(AccountManager::mustUseLink($user), 403, LoginController::USE_LINK);
         $codes = $this->twoFactor->confirm($user, (string) $data['code']);
         if ($codes === null) {
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht. Uhrzeit des Handys prüfen und den aktuellen Code eingeben.']);

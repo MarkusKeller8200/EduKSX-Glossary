@@ -15,15 +15,21 @@ use App\Models\User;
 use App\Support\CoreBackup;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
+use Closure;
 use EduKSX\Core\Access\LinkManagement;
+use EduKSX\Core\Accounts\AccountManagement;
+use EduKSX\Core\Accounts\FactorReset;
+use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -41,15 +47,61 @@ final class AccountManager
 
     public function block(?User $actor, User $target): void
     {
-        $this->authorize($actor, $target, 'account.blocked', function () use ($actor, $target): void {
-            if ($actor !== null && $actor->id === $target->id) {
-                throw new AccessDenied('Das eigene Konto kann nicht gesperrt werden.');
-            }
-            $this->assertNotLast($target, 'gesperrt');
-        });
+        $this->authorize($actor, $target, 'account.blocked', fn () => $this->assertBlockable($actor, $target));
+        $this->applyBlock($target);
+    }
 
-        RestingAccounts::locked($target, fn (User $user): bool => $user->forceFill(['status' => 'blocked', 'blocked_at' => now()])->save());
+    /**
+     * Sperren unter «Benutzer» nach den Regeln des Core (#894): eigener zweiter Faktor eben bestätigt, Grund aus einer festen Liste. Die eigenen
+     * Schutzregeln gelten zuerst und nennen den genauen Grund einer Abweisung; den Eintrag im Protokoll schreibt der Core (`accounts.locked`).
+     */
+    public function lock(Request $request, User $target, string $reason): void
+    {
+        $actor = self::actor($request);
+        $this->authorize($actor, $target, 'account.blocked', fn () => $this->assertBlockable($actor, $target), log: false);
+        if ($target->blocked_at === null && ! $target->maySignIn()) {
+            // ruht, unbestätigt oder von Ident gesperrt: Für den Core ist es schon gesperrt, die Sperre der Verwaltung kommt daneben (MX13)
+            if (! isset(AccountManagement::LOCK_REASONS[$reason]) || ! StepUp::isFresh($request)) {
+                throw new AccessDenied('Bitte einen Grund wählen und mit dem zweiten Faktor bestätigen.');
+            }
+            Audit::log($actor, $target, 'account.blocked', ['cause' => $reason]);
+            $this->applyBlock($target, $reason);
+
+            return;
+        }
+        app(AccountManagement::class)->lock($request, (string) $target->id, $reason);
+        $target->refresh();
+    }
+
+    /** Entsperren unter «Benutzer» nach den Regeln des Core (#894). */
+    public function unlock(Request $request, User $target): void
+    {
+        $actor = self::actor($request);
+        $this->authorize($actor, $target, 'account.unblocked', fn () => $this->assertUnblockable($actor, $target), log: false);
+        app(AccountManagement::class)->unlock($request, (string) $target->id);
+        $target->refresh();
+    }
+
+    /** @internal ohne Prüfung und ohne Eintrag im Protokoll */
+    public function applyBlock(User $target, ?string $reason = null): void
+    {
+        RestingAccounts::locked($target, fn (User $user): bool => $user->forceFill(['status' => 'blocked', 'blocked_at' => now(), 'blocked_reason' => $reason])->save());
         $this->endSessions($target);
+    }
+
+    private function assertBlockable(?User $actor, User $target): void
+    {
+        if ($actor !== null && $actor->id === $target->id) {
+            throw new AccessDenied('Das eigene Konto kann nicht gesperrt werden.');
+        }
+        $this->assertNotLast($target, 'gesperrt');
+    }
+
+    private static function actor(Request $request): User
+    {
+        $actor = $request->user();
+
+        return $actor instanceof User ? $actor : throw new AccessDenied('Dafür fehlt das Recht «Benutzer und Rollen verwalten».');
     }
 
     /**
@@ -91,18 +143,27 @@ final class AccountManager
 
     public function unblock(?User $actor, User $target): void
     {
-        $this->authorize($actor, $target, 'account.unblocked', function () use ($actor, $target): void {
-            if ($target->deletion_scheduled_at !== null) {
-                throw new AccessDenied('Das Konto ist zum Löschen vorgemerkt; zuerst wiederherstellen.');
-            }
-            if (RestingAccounts::rests($target)) {
-                throw new AccessDenied('Das Konto ruht, weil die Schule die Person in EduKSX-Ident nicht mehr führt. Nur die Person selbst kann es übernehmen oder sich neu anmelden.');
-            }
-            // der Serverbefehl bleibt der Ausweg, wenn Ident ausfällt
-            if ($actor !== null && $target->blocked_at === null && self::blockedByIdent($target)) {
-                throw new AccessDenied('EduKSX-Ident hat das Konto gesperrt. Die Sperre endet, sobald sie dort aufgehoben ist und die Person sich wieder mit EduKSX-Ident anmeldet.');
-            }
-        });
+        $this->authorize($actor, $target, 'account.unblocked', fn () => $this->assertUnblockable($actor, $target));
+        $this->applyUnblock($actor, $target);
+    }
+
+    private function assertUnblockable(?User $actor, User $target): void
+    {
+        if ($target->deletion_scheduled_at !== null) {
+            throw new AccessDenied('Das Konto ist zum Löschen vorgemerkt; zuerst wiederherstellen.');
+        }
+        if (RestingAccounts::rests($target)) {
+            throw new AccessDenied('Das Konto ruht, weil die Schule die Person in EduKSX-Ident nicht mehr führt. Nur die Person selbst kann es übernehmen oder sich neu anmelden.');
+        }
+        // der Serverbefehl bleibt der Ausweg, wenn Ident ausfällt
+        if ($actor !== null && $target->blocked_at === null && self::blockedByIdent($target)) {
+            throw new AccessDenied('EduKSX-Ident hat das Konto gesperrt. Die Sperre endet, sobald sie dort aufgehoben ist und die Person sich wieder mit EduKSX-Ident anmeldet.');
+        }
+    }
+
+    /** @internal ohne Prüfung; `$actor` null ist der Serverprozess */
+    public function applyUnblock(?User $actor, User $target): void
+    {
         // mit dem aktuellen Stand: Meldet Ident gerade eine Sperre, bleibt sie
         RestingAccounts::locked($target, function (User $user) use ($actor): bool {
             $stays = $actor !== null && self::blockedByIdent($user);
@@ -110,7 +171,7 @@ final class AccountManager
                 Audit::log($actor, $user, 'account.ident_unblocked');
             }
 
-            return $user->forceFill(['blocked_at' => null] + ($stays ? [] : ['status' => 'active', 'ident_blocked_at' => null]))->save();
+            return $user->forceFill(['blocked_at' => null, 'blocked_reason' => null] + ($stays ? [] : ['status' => 'active', 'ident_blocked_at' => null]))->save();
         });
     }
 
@@ -121,55 +182,144 @@ final class AccountManager
     }
 
     /**
-     * Zweiten Faktor zurücksetzen (Handy verloren): danach bei der nächsten Anmeldung neu einrichten. Eine Verknüpfung mit
-     * EduKSX-Ident endet im selben Schritt (KONZEPT-ANMELDUNG VK14, #828): Alles gilt oder nichts, und wer zurücksetzt, gibt die
-     * neue Verknüpfung nicht selbst frei. Dafür nennt der Serverbefehl (`$actor` null) die handelnde Person und eine Geschäftsnummer.
+     * Zweiten Faktor zurücksetzen (Handy verloren) nach den Regeln des Core (#894, KONZEPT-ANMELDUNG ZF1 bis ZF7, PP6): Die Person richtet den
+     * neuen über einen Link per Mail ein, mit ihrem Passwort oder einem Code, den ihr die Verwaltung persönlich gibt. Bis dahin öffnet das Passwort
+     * allein nichts ({@see mustUseLink()}). Bei erhöhten Rechten bestätigt zuerst eine zweite Person.
+     *
+     * Eine Verknüpfung mit EduKSX-Ident endet im selben Schritt (VK14, #828): Alles gilt oder nichts, und wer zurücksetzt, gibt die neue
+     * Verknüpfung nicht selbst frei.
+     *
+     * @return array{status: 'pending'|'issued', code: string|null} der Code erscheint nur hier
      */
-    public function resetTwoFactor(?User $actor, User $target, ?User $onServer = null, ?string $reference = null): void
+    public function resetFactor(Request $request, User $target, bool $withCode): array
+    {
+        $actor = self::actor($request);
+        $this->authorize($actor, $target, 'mfa.reset', function () use ($actor, $target): void {
+            if ($actor->id === $target->id) {
+                throw new AccessDenied('Den eigenen zweiten Faktor setzt eine andere Person der Administration oder der Serverbefehl zurück.');
+            }
+            self::assertMail();
+        }, log: false);
+
+        return self::unlinking($target, fn (): array => app(AccountManagement::class)->resetFactor($request, (string) $target->id, $withCode));
+    }
+
+    /**
+     * Als zweite Person bestätigen; den Code erhält sie, wenn sie es so wählt.
+     *
+     * @return array{code: string|null}
+     */
+    public function confirmReset(Request $request, User $target, string $reset, bool $withCode): array
+    {
+        $actor = self::actor($request);
+        $this->authorize($actor, $target, 'mfa.reset', self::assertMail(...), log: false);
+
+        return self::unlinking($target, fn (): array => app(AccountManagement::class)->confirmReset($request, $reset, $withCode));
+    }
+
+    /** Ohne Mail käme der Link nie an, und das Konto bliebe zu. */
+    private static function assertMail(): void
+    {
+        if (! MailConnections::configured()) {
+            throw new AccessDenied('Der Mailversand ist nicht eingerichtet; die Person erhielte den Link nicht. Zurücksetzen geht dann nur auf dem Server (php artisan glossary:admin --reset-2fa).');
+        }
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $step
+     * @return T
+     */
+    private static function unlinking(User $target, Closure $step): mixed
+    {
+        $result = null;
+        FederatedAccounts::noticeOnUnlink(SecurityNotice::IDENT_UNLINKED_FACTOR, function () use (&$result, $step): void {
+            $result = $step();
+        });
+        $target->refresh();
+
+        return $result;
+    }
+
+    /** Zweiter Faktor zurückgesetzt und noch nicht über den Link neu eingerichtet: Bis dahin öffnet keine Anmeldung eine Sitzung (PP6). */
+    public static function mustUseLink(User $user): bool
+    {
+        return AccountManagement::mustUseLink((string) $user->id);
+    }
+
+    /**
+     * Zweiten Faktor auf dem Server löschen (`glossary:admin --reset-2fa`): der Ausweg, wenn niemand sonst zurücksetzen kann oder der Mailversand
+     * fehlt. Ein wartender Link ist danach hinfällig; die Person richtet den Faktor bei der nächsten Anmeldung neu ein. Ist oder war das Konto mit
+     * EduKSX-Ident verknüpft, braucht es die handelnde Person und eine Geschäftsnummer (#828).
+     */
+    public function resetTwoFactorOnServer(User $target, ?User $by = null, ?string $reference = null): void
     {
         $linked = self::hasIdentLink($target);
-        $this->authorize($actor, $target, 'mfa.reset', function () use ($actor, $target, $onServer, $reference, $linked): void {
-            if (($actor ?? $onServer)?->id === $target->id) {
+        $this->authorize(null, $target, 'mfa.reset', function () use ($target, $by, $reference, $linked): void {
+            if ($by?->id === $target->id) {
                 throw new AccessDenied('Den eigenen zweiten Faktor setzt die Administration oder der Serverbefehl zurück.');
             }
-            if ($linked && $actor === null && ($onServer === null || $reference === null)) {
+            if ($linked && ($by === null || $reference === null)) {
                 throw new AccessDenied('Das Konto ist oder war mit EduKSX-Ident verknüpft. Nötig sind die handelnde Person (--durch) und eine Geschäftsnummer (--auftrag).');
             }
-            if ($linked && $actor === null && ! self::mayActOnServer($onServer)) {
+            if ($linked && ! self::mayActOnServer($by)) {
                 throw new AccessDenied(self::NOT_RESPONSIBLE);
             }
         }, log: ! $linked);
-        if (! $linked) {
-            $this->twoFactor->reset($target);
-            $this->endSessions($target);
+        if (! $linked || $by === null) {
+            DB::transaction(function () use ($target): void {
+                $this->twoFactor->reset($target);
+                $this->endSessions($target);
+                self::closeResets($target);
+            });
             SecurityNotice::sendTo($target, SecurityNotice::TWO_FACTOR_RESET);
 
             return;
         }
-        $by = $actor ?? $onServer;
-        $active = self::hasActiveIdentLink($target);
         try {
-            FederatedAccounts::noticeOnUnlink(SecurityNotice::IDENT_UNLINKED_FACTOR, fn () => DB::transaction(function () use ($actor, $target, $by, $reference): void {
-                $this->twoFactor->reset($target);
-                $this->endSessions($target);
-                LinkManagement::unlinkAfterChange((string) $target->id, LinkManagement::SECOND_FACTOR_RESET, (string) $by?->id,
-                    $actor === null ? $reference : null, sessionsEnded: config('session.driver') === 'database');
-                Audit::log($by, $target, 'mfa.reset', $actor === null && $by !== null ? self::onServer($by) + ['reason' => 'Geschäftsnummer '.$reference] : null);
+            FederatedAccounts::noticeOnUnlink(SecurityNotice::IDENT_UNLINKED_FACTOR, fn () => DB::transaction(function () use ($target, $by, $reference): void {
+                $this->clearLinkedFactor($target, $by, $reference);
+                self::closeResets($target);
+                Audit::log($by, $target, 'mfa.reset', self::onServer($by) + ['reason' => 'Geschäftsnummer '.$reference]);
             }));
-        } catch (FederationFailed|InvalidArgumentException $e) {
+        } catch (ValidationException $e) {
             $target->refresh();
             Audit::log($by, $target, 'mfa.reset', ['reason' => 'Verknüpfung nicht gelöst'], 'failed');
 
-            throw new AccessDenied($e instanceof InvalidArgumentException
+            throw new AccessDenied($e->getMessage());
+        }
+        SecurityNotice::sendTo($by, SecurityNotice::ACTED_ON_SERVER);
+    }
+
+    /** Wartende Vorgänge des Core gelten nach dem Serverbefehl nicht mehr. Wer zurückgesetzt hat, bleibt vermerkt (ZF6: 24 Stunden kein Passwort-Link). */
+    private static function closeResets(User $target): void
+    {
+        $resets = FactorReset::query()->where('account_id', (string) $target->id);
+        (clone $resets)->where('status', 'pending')->update(['status' => 'expired']);
+        $resets->whereNotNull('reset_at')->where('status', '<>', 'used')->update(['status' => 'used', 'token_hash' => null, 'code_hash' => null]);
+    }
+
+    /**
+     * Zweiten Faktor löschen und die Verknüpfung mit EduKSX-Ident lösen, in der laufenden Transaktion (#828).
+     *
+     * @internal ohne Prüfung und ohne Eintrag im Protokoll
+     */
+    public function clearLinkedFactor(User $target, User $by, ?string $reference = null): void
+    {
+        $active = self::hasActiveIdentLink($target);
+        try {
+            $this->twoFactor->reset($target);
+            $this->endSessions($target);
+            LinkManagement::unlinkAfterChange((string) $target->id, LinkManagement::SECOND_FACTOR_RESET, (string) $by->id, $reference, sessionsEnded: config('session.driver') === 'database');
+        } catch (FederationFailed|InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['account' => $e instanceof InvalidArgumentException
                 ? 'Die Geschäftsnummer besteht aus Buchstaben, Ziffern, Punkt, Schrägstrich und Bindestrich, höchstens 50 Zeichen, ohne Namen. Der zweite Faktor ist unverändert.'
-                : 'Die Verknüpfung mit EduKSX-Ident liess sich nicht lösen. Der zweite Faktor ist unverändert.');
+                : 'Die Verknüpfung mit EduKSX-Ident liess sich nicht lösen. Der zweite Faktor ist unverändert.']);
         }
         // Ohne bestehende Verknüpfung meldet der Core nichts (P47 Auflage 244)
         if (! $active) {
-            SecurityNotice::sendTo($target, SecurityNotice::TWO_FACTOR_RESET_BLOCKED);
-        }
-        if ($actor === null && $onServer !== null) {
-            SecurityNotice::sendTo($onServer, SecurityNotice::ACTED_ON_SERVER);
+            DB::afterCommit(fn () => SecurityNotice::sendTo($target, SecurityNotice::TWO_FACTOR_RESET_BLOCKED));
         }
     }
 
@@ -220,6 +370,10 @@ final class AccountManager
             }
             if (! MailConnections::configured()) {
                 throw new AccessDenied('Der Mailversand ist nicht eingerichtet.');
+            }
+            // Wer eben den zweiten Faktor zurückgesetzt hat, hätte sonst beide Faktoren in der Hand (ZF6)
+            if ($actor !== null && ! AccountManagement::mayChangeCredentials($actor, (string) $target->id)) {
+                throw new AccessDenied('Sie haben den zweiten Faktor dieses Kontos in den letzten 24 Stunden zurückgesetzt. Den Passwort-Link sendet eine andere Person, oder die Person wählt selbst «Passwort vergessen».');
             }
         });
         Password::sendResetLink(['email' => $target->email]);

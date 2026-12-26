@@ -37,6 +37,7 @@ final class SecurityEvents
         'account.processing_review_due' => 'account',
         'account.processing_review_overdue' => 'account',
         'account.password' => 'account',
+        'account.password_set_on_server' => 'account',
         'account.password_link_requested' => 'account',
         'account.password_reset' => 'account',
         'password.reset_sent' => 'account',

@@ -90,6 +90,9 @@ final class PersonalData
         foreach (DB::table('identity_link_requests')->where('target_id', (string) $user->id)->get(['target_id', 'issuer', 'decision', 'requested_at', 'expires_at']) as $row) {
             $tables['identity_link_requests']['rows'] = [...$tables['identity_link_requests']['rows'], ...$this->rows('identity_link_requests', [$row], $user, ['target_id'])['rows']];
         }
+        // Zurücksetzen des zweiten Faktors (#894), ohne Prüfwerte; andere Beteiligte sind maskiert
+        $tables['account_factor_resets'] = $this->rows('account_factor_resets', DB::table('account_factor_resets')->where('account_id', (string) $user->id)
+            ->get(['account_id', 'status', 'requested_by_id', 'confirmed_by_id', 'reset_at', 'expires_at', 'created_at'])->all(), $user, ['requested_by_id', 'confirmed_by_id']);
         $tables['ident_reconciliation_marks'] = $this->rows('ident_reconciliation_marks', DB::table('ident_reconciliation_marks')->where('account_id', (string) $user->id)->get()->all(), $user, ['confirmed_by_ids']);
         // Zuweisungen aus dem Rollenmodell des Core, auch ruhende (#186, MX6): Der Core nennt den Verweis `subject`
         foreach (['access_assignments', 'access_platform_assignments'] as $table) {
