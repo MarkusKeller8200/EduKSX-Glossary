@@ -27,9 +27,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   im Issue.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
-- **Einheitlicher Einstieg für lokales Docker (26.12.2026, #920, Status: Im Test):** `docker/lokal.sh --nur-bauen`, letzte Zeile mit
-  Adresse und Commit, Abschnitt `[lokal]` in `.github/blueprint.toml`. Pilot für alle Module (GitHub-Blueprint #246); offen:
-  Testliste im Issue, darunter der Doppelklick unter Windows.
+- **Einheitlicher Einstieg für lokales Docker (26.12.2026, #920, Status: 🟢 Erledigt):** `docker/lokal.sh --nur-bauen`, letzte Zeile mit
+  Adresse und Commit, Abschnitt `[lokal]` in `.github/blueprint.toml`. Pilot für alle Module (GitHub-Blueprint #246). Der
+  Wächter des Blueprints rollt `main` und Pull Requests mit dem Label `dev-pc` darüber lokal aus.
 - **Anbindung an EduKSX-Ident (22.12.2026, #185, #186, #188, #202, #342, Status: In Arbeit):** Plan mit fünf Etappen in
   `docs/plan/PLAN-185-IDENT-ANBINDUNG-2026-12.md`. Etappen 1 (Anmelden, Verknüpfen, Lösen, Abmelden, Sperren) und 3
   (Abmelden bei Ident, #342) sind gebaut und ab Werk aus; Auflagen 96 bis 137. Offen:
