@@ -147,18 +147,49 @@ final class UserAccounts implements ManagedAccounts
             locked: ! $user->maySignIn(),
             lockReason: $user->blocked_reason,
             secondFactor: $user->hasTwoFactor(),
-            privileged: $user->countsAsPrivileged() || self::wasPrivileged($user),
+            privileged: self::isPrivileged($user),
             emergency: $user->isEmergency(),
             unlockable: $user->deletion_scheduled_at === null && ! RestingAccounts::rests($user) && ($user->blocked_at !== null || ! AccountManager::blockedByIdent($user)),
         );
     }
 
+    /**
+     * Braucht das Zurücksetzen des zweiten Faktors zwei Personen (PP6)? Bei erhöhten Rechten, auch bis 7 Tage nach deren Ende, und bei jedem Konto,
+     * das mit EduKSX-Ident verknüpft ist oder war: Seine Rechte dort sind hier nicht bekannt, und das Lösen allein darf die Regel nicht umgehen.
+     */
+    public static function isPrivileged(User $user): bool
+    {
+        return $user->countsAsPrivileged() || AccountManager::hasIdentLink($user) || self::wasPrivileged($user);
+    }
+
+    /**
+     * Darf diese Person einen Antrag bestätigen? Nicht mit einem Konto, das jünger als 7 Tage ist oder dem die erste Person in dieser Zeit eine Rolle
+     * gegeben hat: Sonst legte sie sich die zweite Person selbst an.
+     */
+    public static function independent(User $second, string $firstId): bool
+    {
+        $since = now()->subDays(self::RECENT_DAYS);
+
+        return $second->created_at !== null && $second->created_at->lessThan($since)
+            && ! DB::table('security_events')->where('target_type', 'account')->where('target_id', (string) $second->id)->where('actor_id', $firstId)
+                ->whereIn('action', ['role.assigned', 'role.request_accepted'])->where('result', 'ok')->where('occurred_at', '>', $since->utc()->toDateTimeString())->exists();
+    }
+
     /** Hatte das Konto in den letzten 7 Tagen Rechte, die es jetzt nicht mehr hat? */
-    private static function wasPrivileged(User $user): bool
+    public static function wasPrivileged(User $user): bool
     {
         $since = now()->subDays(self::RECENT_DAYS);
         if (self::lastEvent((string) $user->id, ['role.revoked', 'organization.admin_revoked', 'organization.admin_dormant'])?->greaterThan($since) === true) {
             return true;
+        }
+
+        // seine Rolle hat Rechte verloren
+        $roles = DB::table('user_roles')->where('user_id', $user->id)->pluck('role_id')->map(strval(...))->all();
+        foreach (DB::table('security_events')->where('target_type', 'role')->whereIn('target_id', $roles)->where('action', 'role.permissions')->where('result', 'ok')
+            ->where('occurred_at', '>', $since->utc()->toDateTimeString())->pluck('details') as $details) {
+            if (array_intersect((array) (json_decode((string) $details, true)['permissions_old'] ?? []), Permission::privilegedArea()) !== []) {
+                return true;
+            }
         }
 
         return array_any(['access_platform_assignments', 'access_assignments'], fn (string $table): bool => Schema::hasTable($table)

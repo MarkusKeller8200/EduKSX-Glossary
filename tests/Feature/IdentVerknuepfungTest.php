@@ -14,6 +14,7 @@ use App\Organizations\OrganizationService;
 use App\Support\CoreBackup;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Accounts\AccountManagementMail;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\FederatedSessions;
@@ -65,6 +66,19 @@ final class IdentVerknuepfungTest extends TestCase
         auth()->user()?->refresh();
 
         return Totp::code(self::TOTP_SECRET);
+    }
+
+    /** Antrag der angemeldeten Person, Bestätigung durch eine zweite; danach ist die zweite angemeldet (#894, PP6). */
+    private function zuZweitZuruecksetzen(User $user, string $second): void
+    {
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->assertTrue($user->fresh()?->hasTwoFactor());
+        $reset = FactorReset::query()->where('status', 'pending')->sole();
+        $person = $this->userWithRoles([Role::DEVELOPER], $second, true);
+        $person->forceFill(['created_at' => now()->subDays(8)])->save();
+        $this->flushSession();
+        $this->actingAs($person);
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor/{$reset->id}/bestaetigen", ['code' => $this->code()])->assertSessionHasNoErrors();
     }
 
     public function test_zweite_verknuepfung_wird_abgewiesen_und_die_erste_bleibt(): void
@@ -140,14 +154,14 @@ final class IdentVerknuepfungTest extends TestCase
         $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
         $this->linkIdent($user);
         $this->actingAs($this->verwaltung());
-        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.war_ident', true)->where('sicherheit.loest_ident', true)->where('sicherheit.zweite_person', false));
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.war_ident', true)->where('sicherheit.loest_ident', true)->where('sicherheit.zweite_person', true));
 
         // ohne eigenen Code geschieht nichts
         $this->post("/admin/benutzer/{$user->id}/zwei-faktor")->assertSessionHasErrors('code');
         $this->assertTrue($user->fresh()?->hasTwoFactor());
         $this->assertDatabaseCount(Federation::TABLE, 1);
 
-        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->zuZweitZuruecksetzen($user, 'admin2@eduksx.ch');
         $this->assertFalse($user->fresh()?->hasTwoFactor());
         $this->assertDatabaseEmpty(Federation::TABLE);
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_FACTOR && $m->hasTo('lea@schule.example'));
@@ -156,11 +170,12 @@ final class IdentVerknuepfungTest extends TestCase
         Mail::assertQueued(AccountManagementMail::class, fn (AccountManagementMail $m): bool => $m->hasTo('lea@schule.example'));   // Link; dazu die Funktionsadresse
         $this->assertSame('second_factor_reset', $this->securityEvents('identity.unlinked')[0]->details['cause'] ?? null);
 
+        // wer das Zurücksetzen bestätigt hat, gibt die neue Verknüpfung nicht frei
         $this->post("/admin/benutzer/{$user->id}/ident/freigeben", ['code' => $this->code()])->assertSessionHasErrors();
         $this->assertNull(DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->value('released_until'));
 
         $this->flushSession();
-        $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'admin2@eduksx.ch', true));
+        $this->actingAs(User::query()->where('email', 'admin@eduksx.ch')->firstOrFail());
         $this->post("/admin/benutzer/{$user->id}/ident/freigeben", ['code' => $this->code()])->assertSessionHasNoErrors();
         $this->assertNotNull(DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->value('released_until'));
     }
@@ -231,12 +246,12 @@ final class IdentVerknuepfungTest extends TestCase
         $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
         $this->linkIdent($user);
         $this->actingAs($this->verwaltung());
-        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->zuZweitZuruecksetzen($user, 'admin2@eduksx.ch');
         $user->refresh()->forceFill(['two_factor_secret' => self::TOTP_SECRET, 'two_factor_confirmed_at' => now()])->save();
         $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.war_ident', true)->where('sicherheit.loest_ident', false));
         $this->flushSession();
-        $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'admin2@eduksx.ch', true));
-        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'admin3@eduksx.ch', true));
+        $this->zuZweitZuruecksetzen($user, 'admin4@eduksx.ch');
         $this->assertStringNotContainsString('gelöst', (string) session('status'));
         Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::TWO_FACTOR_RESET_BLOCKED && $m->hasTo('lea@schule.example'));
         Mail::assertQueued(SecurityNotice::class, 2);

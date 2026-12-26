@@ -78,8 +78,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/anmelden');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // eigene Codes und Angaben zu einer anderen Person nie bis zur nächsten Anfrage in der Sitzung ablegen (#836)
-        $exceptions->dontFlash(['code', 'anfrage', 'ziel_email']);
+        // eigene Codes und Angaben zu einer anderen Person nie bis zur nächsten Anfrage in der Sitzung ablegen (#836); `nachweis` ist ein Passwort (#894)
+        $exceptions->dontFlash(['code', 'anfrage', 'ziel_email', 'nachweis']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

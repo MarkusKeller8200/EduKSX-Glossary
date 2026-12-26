@@ -63,11 +63,13 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
 - **Sperren und zweiter Faktor durch die Verwaltung (#894, KONZEPT-ANMELDUNG ZF1 bis ZF7, PP6, Status: Im Test, vor prod ZU PRÜFEN):** Zu einer Sperre
   steht ihr Grund aus einer festen Liste, nie Freitext (`users.blocked_reason`), bis zum Entsperren; das Sicherheitsprotokoll nennt ihn 1 Jahr. Ein
   Zurücksetzen speichert die beteiligten Konto-IDs, Zeitpunkte und Prüfwerte von Link und Code (`account_factor_resets`), nach dem Abschluss
-  30 Tage. Der Link geht nur an die Person, gilt 60 Minuten und nur mit ihrem Passwort oder dem persönlich übergebenen Code; die Seite
-  nennt das Konto nicht. Bei erhöhten Rechten, auch bis 7 Tage nach deren Ende, und bei Konten mit EduKSX-Ident handeln zwei Personen. Wer
+  30 Tage, den letzten Vorgang bis zum neuen Faktor. Der Link geht nur an die Person, gilt 60 Minuten und nur mit ihrem Passwort oder dem persönlich übergebenen Code; die Seite
+  nennt das Konto nicht. Bei erhöhten Rechten, auch bis 7 Tage nach deren Ende, und bei Konten, die mit EduKSX-Ident verknüpft sind oder waren, handeln zwei Personen. Die zweite hat ein Konto,
+  das seit mindestens 7 Tagen besteht, und ihre Rolle nicht eben von der ersten erhalten. Wer
   zurückgesetzt hat, sendet 24 Stunden keinen Passwort-Link. Eine Funktionsadresse (`EDUKSX_ACCOUNT_CONTACT`) erhält zur Kontrolle jede
   Rücksetzung ohne Namen und Konto. Die Auskunft enthält die Vorgänge ohne Prüfwerte und ohne andere Personen. **Grenzen:** Organisations-Admins
-  setzen bei einfachen Mitgliedern und die Person selbst über den Link per E-Mail weiterhin nach den bisherigen Regeln zurück. Eine zweite Person
+  setzen bei einfachen Mitgliedern und die Person selbst über den Link per E-Mail weiterhin nach den bisherigen Regeln zurück. **OFFEN:** Bei einfachen
+  Konten genügt damit der Zugriff auf das Postfach (Passwort vergessen, dann Link für den zweiten Faktor, Auflage 281). Eine zweite Person
   mit Rechten aus EduKSX-Ident gilt als vorhanden, wenn ihr Konto benutzbar ist; ihre Rechte prüft das Glossary erst, wenn sie bestätigt.
 - **Eigene Rollen und Rechte (#892, Status: Im Test):** «Mein Konto» zeigt der Person ihre eigenen Rollen, deren Herkunft und Ablauf. Es entstehen keine neuen
   Daten. Eine Kontaktstelle für Fragen dazu fehlt noch: Das Glossary führt keine Funktionsadresse der vergebenden Stelle (RU6).

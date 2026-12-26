@@ -12,6 +12,7 @@ use App\Access\Schema2\Manifest;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
+use App\Access\UserAccounts;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
 use App\Glossary\TwoFactor;
@@ -645,7 +646,8 @@ final class OrganizationService
             if ($member->isAdmin()) {
                 throw new AccessDenied('Den zweiten Faktor von Organisations-Admins setzt die Administration zurück.');
             }
-            if ($target->countsAsPrivileged()) {
+            // auch bis 7 Tage nach dem Ende erhöhter Rechte: Sonst genügte es, jemanden vorher zurückzustufen (#894)
+            if ($target->countsAsPrivileged() || UserAccounts::wasPrivileged($target)) {
                 throw new AccessDenied('Dieses Konto braucht den zweiten Faktor für weitere Rechte – zurücksetzen nur über die Administration.');
             }
             if (AccountManager::hasIdentLink($target)) {

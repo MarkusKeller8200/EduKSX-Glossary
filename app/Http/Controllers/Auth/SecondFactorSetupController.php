@@ -43,20 +43,29 @@ class SecondFactorSetupController extends Controller
         $secret = self::secret($request) ?? Totp::secret();
         $request->session()->put(self::SESSION, Crypt::encryptString($secret));
 
-        return self::sealed(Inertia::render('auth/second-factor-setup', [
+        Inertia::encryptHistory();
+        $response = self::sealed(Inertia::render('auth/second-factor-setup', [
             'aktion' => $request->getPathInfo(),
             'braucht' => $state['needs'],
             'schluessel' => trim(chunk_split($secret, 4, ' ')),
             'uri' => Totp::uri($secret, 'Mein Konto'),   // ohne Adresse: Der Link allein verrät nicht, wessen Konto es ist
         ])->toResponse($request));
+        $request->headers->set('Purpose', 'prefetch');   // sonst legte Laravel die Adresse mit dem Link als «vorherige Seite» in die Sitzung
+
+        return $response;
     }
 
     public function store(Request $request, string $token): RedirectResponse
     {
-        $data = $request->validate(['nachweis' => ['required', 'string', 'max:1000'], 'code' => ['required', 'string', 'max:20']]);
+        $here = $request->getPathInfo();   // ohne Verweis und ohne Eintrag in der Sitzung kennt Laravel die Seite nicht
+        try {
+            $data = $request->validate(['nachweis' => ['required', 'string', 'max:1000'], 'code' => ['required', 'string', 'max:20']]);
+        } catch (ValidationException $e) {
+            throw $e->redirectTo($here);
+        }
         $secret = self::secret($request);
         if ($secret === null) {
-            return back()->with('status', 'Die Seite war zu lange offen. Bitte den Schlüssel nochmals in die App aufnehmen.');
+            return redirect($here)->with('status', 'Die Seite war zu lange offen. Bitte den Schlüssel nochmals in die App aufnehmen.');
         }
         $codes = null;
         $account = null;
@@ -71,7 +80,7 @@ class SecondFactorSetupController extends Controller
             });
         } catch (ValidationException $e) {
             // der Core nennt Link und Angabe zusammen; hier steht die Meldung beim Feld
-            throw isset($e->errors()['token']) ? ValidationException::withMessages(['nachweis' => $e->errors()['token']]) : $e;
+            throw (isset($e->errors()['token']) ? ValidationException::withMessages(['nachweis' => $e->errors()['token']]) : $e)->redirectTo($here);
         }
         $request->session()->forget(self::SESSION);
         if ($account instanceof User) {
@@ -88,6 +97,8 @@ class SecondFactorSetupController extends Controller
         if (! is_array($codes)) {
             return redirect('/anmelden');
         }
+
+        Inertia::encryptHistory();
 
         return self::sealed(Inertia::render('auth/second-factor-done', ['codes' => $codes])->toResponse($request));
     }

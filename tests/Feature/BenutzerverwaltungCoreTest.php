@@ -3,8 +3,12 @@
 namespace Tests\Feature;
 
 use App\Access\AccountManager;
+use App\Access\Audit;
+use App\Access\RoleManager;
+use App\Access\UserAccounts;
 use App\Data\PersonalData;
 use App\Http\Controllers\Auth\LoginController;
+use App\Mail\ConfirmEmailChange;
 use App\Mail\SecurityNotice;
 use App\Models\Role;
 use App\Models\User;
@@ -121,9 +125,13 @@ final class BenutzerverwaltungCoreTest extends TestCase
         $secret = str_replace(' ', '', (string) $response->inertiaProps('schluessel'));
 
         // falscher Code der App: Link und Schlüssel bleiben gültig
-        $this->post($link, ['nachweis' => self::PASSWORD, 'code' => '000000'])->assertSessionHasErrors('code');
+        $this->post($link, ['nachweis' => self::PASSWORD, 'code' => '000000'])->assertSessionHasErrors('code')->assertRedirect($link);
         $this->assertFalse($user->refresh()->hasTwoFactor());
         $this->assertSame($secret, str_replace(' ', '', (string) $this->get($link)->inertiaProps('schluessel')));
+        // Passwort und Link stehen nie in der Sitzung
+        $session = (string) json_encode(session()->all(), JSON_UNESCAPED_SLASHES);
+        $this->assertStringNotContainsString(self::PASSWORD, $session);
+        $this->assertStringNotContainsString(basename($link), $session);
         $this->post($link, ['nachweis' => 'falsch', 'code' => Totp::code($secret)])->assertSessionHasErrors('nachweis');
 
         $this->post($link, ['nachweis' => self::PASSWORD, 'code' => Totp::code($secret)])->assertSessionHasNoErrors()->assertRedirect('/konto/zweiter-faktor');
@@ -181,12 +189,53 @@ final class BenutzerverwaltungCoreTest extends TestCase
         $this->post("/admin/benutzer/{$other->id}/zwei-faktor/{$reset->id}/bestaetigen")->assertNotFound();
 
         $this->flushSession();
-        $this->actingAs($this->userWithRoles([Role::ADMIN], 'admin2@example.org'));
+        $this->actingAs($second = $this->userWithRoles([Role::ADMIN], 'admin2@example.org'));
         $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.antrag.eigener', false));
         $this->post("{$path}/bestaetigen")->assertSessionHasErrors('code');
-        $this->post("{$path}/bestaetigen", ['code' => $this->code()])->assertSessionHasNoErrors();
+        // ein eben angelegtes Konto zählt nicht als zweite Person, auch keines mit eben von der ersten erhaltener Rolle
+        $this->post("{$path}/bestaetigen", ['code' => $this->code()])->assertSessionHasErrors('konto');
+        $second->forceFill(['created_at' => now()->subDays(8)])->save();
+        Audit::log(User::query()->findOrFail($reset->requested_by_id), $second, 'role.assigned', ['role' => Role::ADMIN]);
+        $this->post("{$path}/bestaetigen")->assertSessionHasErrors('konto');
+        DB::table('security_events')->where('action', 'role.assigned')->update(['occurred_at' => now()->subDays(8)]);
+        $this->post("{$path}/bestaetigen")->assertSessionHasNoErrors();
         $this->assertFalse($user->refresh()->hasTwoFactor());
         $this->assertTrue(AccountManager::mustUseLink($user));
+    }
+
+    /** Rechte kurz wegnehmen umgeht die zweite Person nicht: weder beim Konto noch bei seiner Rolle. */
+    public function test_eben_verlorene_rechte_zaehlen_noch(): void
+    {
+        $this->actingAs($admin = $this->admin());
+        $user = $this->member('mod@schule.example', Role::MODERATOR);
+        $role = Role::byKey(Role::MODERATOR);
+        app(RoleManager::class)->setPermissions($admin, $role, ['propose']);
+        $user = User::query()->findOrFail($user->id);
+        $this->assertFalse($user->countsAsPrivileged());
+        $this->assertTrue(UserAccounts::isPrivileged($user));
+        $this->travel(8)->days();
+        $this->assertFalse(UserAccounts::isPrivileged($user));
+        Audit::log($admin, $user, 'role.revoked', ['role' => Role::MODERATOR]);
+        $this->assertTrue(UserAccounts::isPrivileged($user));
+    }
+
+    /** Ein vor dem Zurücksetzen verlangter Adresswechsel gilt danach nicht mehr. */
+    public function test_offener_adresswechsel_verfaellt(): void
+    {
+        $user = $this->member();
+        $this->actingAs($user)->post('/konto/email', ['email' => 'fremd@example.org', 'current_password' => self::PASSWORD])->assertSessionHasNoErrors();
+        $url = null;
+        Mail::assertSent(ConfirmEmailChange::class, function (ConfirmEmailChange $m) use (&$url): bool {
+            $url = $m->url;
+
+            return true;
+        });
+        $this->logout();
+        $this->actingAs($this->admin());
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->logout();
+        $this->get((string) $url)->assertRedirect('/anmelden');
+        $this->assertSame('lea@schule.example', $user->refresh()->email);
     }
 
     public function test_antrag_ablehnen(): void

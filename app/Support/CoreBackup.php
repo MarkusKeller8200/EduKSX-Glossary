@@ -218,7 +218,7 @@ final class CoreBackup
     {
         $waiting = FactorReset::query()->whereIn('status', FactorReset::OPEN)->whereNotNull('reset_at')->pluck('account_id')->all();
         FactorReset::query()->whereIn('status', FactorReset::OPEN)->update(['status' => 'expired', 'token_hash' => null, 'code_hash' => null]);
-        $events = self::linkEvents($since)->where('action', 'accounts.factor_reset')->orderBy('occurred_at')->orderBy('id')->get(['target_id', 'actor_id', 'occurred_at'])->keyBy('target_id');
+        $events = self::linkEvents($since)->whereIn('action', ['accounts.factor_reset', 'mfa.reset'])->orderBy('occurred_at')->orderBy('id')->get(['target_id', 'actor_id', 'occurred_at'])->keyBy('target_id');
         foreach (User::query()->whereKey($events->keys()->filter(fn ($id): bool => Str::isUuid((string) $id))->all())->get() as $user) {
             $event = $events[(string) $user->id];
             app(TwoFactor::class)->reset($user);

@@ -193,7 +193,8 @@ Status: **Offen**. Unter «Benutzer» geht das erst, wenn beides steht:
    erhält zu jedem Zurücksetzen eine E-Mail mit Vorgangsnummer, ohne Namen und Konto. «System» zeigt eine Warnung, solange sie fehlt.
 2. Der Mailversand muss gehen: Die Person erhält ihren Link per E-Mail.
 
-Konten mit erhöhten Rechten und Konten mit EduKSX-Ident brauchen zwei Personen der Verwaltung, die beide mehr Rechte haben als das Konto. Fehlt
+Konten mit erhöhten Rechten und Konten, die mit EduKSX-Ident verknüpft sind oder waren, brauchen zwei Personen der Verwaltung, die beide mehr Rechte
+haben als das Konto. Das Konto der zweiten besteht seit mindestens 7 Tagen. Fehlt
 eine solche Person oder der Mailversand, bleibt der Serverbefehl `php artisan glossary:admin <adresse> --reset-2fa`, bei verknüpften Konten mit
 `--durch` und `--auftrag`. Er hebt auch einen wartenden Link auf; die Person richtet den Faktor dann nach der nächsten Anmeldung ein.
 

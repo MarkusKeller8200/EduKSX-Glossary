@@ -536,10 +536,10 @@ function KontoSicherheit({ b, s }: { b: Benutzer; s: Sicherheit }) {
                                   s.loest_ident
                                       ? 'Das löst auch die Verknüpfung mit EduKSX-Ident.'
                                       : 'Die Verknüpfung mit EduKSX-Ident ist schon gelöst; eine bereits erteilte Freigabe gilt danach nicht mehr.'
-                              } Eine neue Verknüpfung gibt eine andere Person der Benutzerverwaltung frei, nicht Sie.`
+                              } Eine neue Verknüpfung gibt eine andere Person der Benutzerverwaltung frei als jene, die das Zurücksetzen bestätigt.`
                             : null}
                         {s.zweite_person && !antrag
-                            ? ' Das Konto hat erhöhte Rechte: Eine zweite Person der Benutzerverwaltung muss bestätigen.'
+                            ? ' Bei erhöhten Rechten (auch bis 7 Tage nach deren Ende) und bei Konten mit EduKSX-Ident muss eine zweite Person der Benutzerverwaltung bestätigen.'
                             : null}
                     </p>
                     {antrag ? (

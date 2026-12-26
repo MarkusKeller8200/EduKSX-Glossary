@@ -212,7 +212,13 @@ final class AccountManager
     public function confirmReset(Request $request, User $target, string $reset, bool $withCode): array
     {
         $actor = self::actor($request);
-        $this->authorize($actor, $target, 'mfa.reset', self::assertMail(...), log: false);
+        $this->authorize($actor, $target, 'mfa.reset', function () use ($actor, $target, $reset): void {
+            self::assertMail();
+            $first = FactorReset::query()->whereKey($reset)->where('account_id', (string) $target->id)->value('requested_by_id');
+            if (is_string($first) && $first !== (string) $actor->id && ! UserAccounts::independent($actor, $first)) {
+                throw new AccessDenied('Bestätigen kann nur eine Person, deren Konto seit mindestens 7 Tagen besteht und die ihre Rolle nicht eben von der ersten Person erhalten hat.');
+            }
+        }, log: false);
 
         return self::unlinking($target, fn (): array => app(AccountManagement::class)->confirmReset($request, $reset, $withCode));
     }

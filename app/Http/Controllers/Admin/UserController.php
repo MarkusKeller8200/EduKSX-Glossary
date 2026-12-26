@@ -13,6 +13,7 @@ use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
+use App\Access\UserAccounts;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Controller;
@@ -407,7 +408,7 @@ class UserController extends Controller
         $this->flashCode($request, $user, $result);
 
         return $response->with('status', $result['status'] === 'pending'
-            ? 'Beantragt. Das Konto hat erhöhte Rechte: Eine zweite Person der Benutzerverwaltung bestätigt innert 7 Tagen. Bis dahin ändert sich nichts.'
+            ? 'Beantragt. Eine zweite Person der Benutzerverwaltung bestätigt innert 7 Tagen. Bis dahin ändert sich nichts.'
             : self::resetDone($result['code'] !== null));
     }
 
@@ -500,6 +501,9 @@ class UserController extends Controller
     {
         $pending = FactorReset::query()->where('account_id', (string) $user->id)->where('status', 'pending')->where('expires_at', '>', now())->first();
         $code = $request->session()->get(self::FACTOR_CODE);
+        if (is_array($code)) {
+            Inertia::encryptHistory();   // der Code steht nur in dieser Antwort, nie lesbar im Verlauf des Browsers
+        }
 
         return [
             'gruende' => AccountManagement::LOCK_REASONS,
@@ -509,7 +513,7 @@ class UserController extends Controller
             'loest_ident' => AccountManager::hasActiveIdentLink($user),
             'war_ident' => AccountManager::hasIdentLink($user),
             'wartet_auf_person' => AccountManager::mustUseLink($user),
-            'zweite_person' => $user->countsAsPrivileged(),
+            'zweite_person' => UserAccounts::isPrivileged($user),
             'antrag' => $pending !== null ? [
                 'id' => $pending->id,
                 'am' => $pending->created_at?->toIso8601String(),
