@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountManager;
+use App\Access\ProcessingRestriction;
 use App\Models\Role;
 use App\Models\User;
 use EduKSX\Core\Security\SecurityLog;
@@ -62,15 +63,20 @@ final class KontoLoeschenVerwaltungTest extends TestCase
     /** Wer verlangt, dass seine Daten bleiben (DB-Standard B13), verliert sie nicht mit dem Ablauf der Frist. */
     public function test_eingeschraenkte_bearbeitung_haelt_die_loeschung_auf(): void
     {
+        $admin = $this->userWithRoles([Role::ADMIN], 'durch@example.org');
         $user = $this->userWithRoles([Role::USER], 'konto@example.org');
         $accounts = app(AccountManager::class);
         $accounts->scheduleDeletion(null, $user);
-        $accounts->restrictProcessing(null, $user, true);
+        app(ProcessingRestriction::class)->restrict($user, 'DS-2026-001', now()->addDays(80)->toDateString(), $admin);
         $this->travel(40)->days();
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $this->assertNotNull(User::query()->find($user->id));
 
-        $accounts->restrictProcessing(null, $user->fresh(), false);
+        app(ProcessingRestriction::class)->lift($user->fresh(), $admin);
+        $this->travel(29)->days();   // Nachfrist von 30 Tagen (#872)
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertNotNull(User::query()->find($user->id));
+        $this->travel(2)->days();
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $this->assertNull(User::query()->find($user->id));
     }

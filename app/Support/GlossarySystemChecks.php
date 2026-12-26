@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Access\CoreAccess;
+use App\Access\ProcessingRestriction;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
@@ -235,6 +236,13 @@ final class GlossarySystemChecks
             ->whereLike('details', '%"'.NewAccount::NO_EMAIL_REASON.'"%')->count() : 0;
         if ($refused > 0) {
             $checks[] = SystemCheck::warning('Dienste', 'Erste Anmeldungen ohne Konto', $refused.' in den letzten 30 Tagen, meist weil EduKSX-Ident keine bestätigte E-Mail-Adresse nennt. Bitte mit der Schule bzw. dem Betrieb von EduKSX-Ident klären.');
+        }
+        $reviews = ProcessingRestriction::reviewsDue()->count();
+        if ($reviews > 0) {
+            $text = $reviews.' Überprüfung(en) fällig. Aufheben oder ein neues Datum setzen: php artisan glossary:einschraenken. Die Konten sind unter «Benutzer» gekennzeichnet.';
+            $checks[] = ProcessingRestriction::reviewsDue(ProcessingRestriction::OVERDUE_DAYS)->exists()
+                ? SystemCheck::error('Dienste', 'Eingeschränkte Bearbeitung', $text.' Mindestens eine ist seit über '.ProcessingRestriction::OVERDUE_DAYS.' Tagen überfällig.')
+                : SystemCheck::warning('Dienste', 'Eingeschränkte Bearbeitung', $text);
         }
         $held = count(IdentHeld::open());
         if ($held > 0) {

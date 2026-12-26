@@ -373,7 +373,9 @@ final class AccountManager
     /** Tag der endgültigen Löschung eines vorgemerkten Kontos; null, wenn nicht vorgemerkt. */
     public static function deletionDue(User $user): ?CarbonImmutable
     {
-        return $user->deletion_scheduled_at?->addDays(Settings::int('retention.account_deletion_days'));
+        $due = $user->deletion_scheduled_at?->addDays(Settings::int('retention.account_deletion_days'));
+
+        return $due !== null && $user->restriction_grace_until?->gt($due) === true ? $user->restriction_grace_until : $due;   // Nachfrist (#872)
     }
 
     /** Alle Sitzungen eines Kontos sofort beenden (Datenbank-Sitzungen). */
@@ -390,31 +392,6 @@ final class AccountManager
      *
      * @param  callable(): void  $rules
      */
-    /**
-     * Bearbeitung einschränken bzw. wieder freigeben (#312, DB-Standard B13): Daten bleiben gespeichert, werden aber
-     * nicht angezeigt, weitergegeben oder geändert; Sitzungen enden. Nur Verwaltung bzw. Server.
-     */
-    public function restrictProcessing(?User $actor, User $target, bool $restricted): void
-    {
-        $action = $restricted ? 'account.processing_restricted' : 'account.processing_unrestricted';
-        if ($actor !== null && ! $actor->hasPermission('manage-users')) {
-            Audit::log($actor, $target, $action, ['reason' => 'Dafür fehlt das Recht «Benutzer und Rollen verwalten».'], 'denied');
-
-            throw new AccessDenied('Dafür fehlt das Recht «Benutzer und Rollen verwalten».');
-        }
-        Audit::log($actor, $target, $action);
-        $ends = ! $restricted && $target->is_processing_restricted;
-        DB::transaction(function () use ($target, $restricted, $ends): void {
-            $target->forceFill(['is_processing_restricted' => $restricted])->save();
-            if ($ends) {
-                RestingAccounts::restart($target);   // zusammen, sonst löschte der nächste Lauf ohne neue Frist
-            }
-        });
-        if ($restricted) {
-            $this->endSessions($target);
-        }
-    }
-
     /** Darf diese Person das andere Konto verwalten? Dieselben Regeln wie für jede Aktion, ohne Eintrag im Protokoll. */
     public static function mayManage(User $actor, User $target): bool
     {

@@ -6,6 +6,7 @@ use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
+use App\Access\ProcessingRestriction;
 use App\Access\RoleManager;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\IdentLogin;
@@ -110,6 +111,10 @@ class UserController extends Controller
         'account.ident_held' => 'Meldung von EduKSX-Ident zurückgehalten',
         'account.processing_restricted' => 'Bearbeitung eingeschränkt',
         'account.processing_unrestricted' => 'Einschränkung aufgehoben',
+        'account.processing_reviewed' => 'Einschränkung überprüft, neues Datum',
+        'account.processing_review_confirmed' => 'Verlängerung der Einschränkung bestätigt',
+        'account.processing_review_due' => 'Überprüfung der Einschränkung fällig',
+        'account.processing_review_overdue' => 'Überprüfung der Einschränkung überfällig',
         'account.data_exported' => 'Daten herausgegeben',
         'rights.refused' => 'Grundrecht abgeschaltet, abgewiesen',
         'rights.limit_exceeded' => 'Tagesgrenze überschritten',
@@ -141,7 +146,9 @@ class UserController extends Controller
             'id' => $u->id, 'name' => 'Bearbeitung eingeschränkt', 'community_name' => null, 'einrichtung' => '', 'email' => '',
             'rollen' => [], 'status' => $u->status, 'zweiter_faktor' => false,
             'organisation' => null, 'letzte_anmeldung' => null, 'angelegt' => null,
-            'loeschen_am' => AccountManager::deletionDue($u)?->toDateString(),
+            'loeschen_am' => null,   // die Löschung wartet (#872)
+            'ueberpruefen_am' => $u->restriction_review_on?->toDateString(),
+            'frist_abgelaufen' => ProcessingRestriction::expired($u),
             'ident_gemeldet' => $held[(string) $u->id] ?? null,
         ] : [
             'id' => $u->id,

@@ -266,6 +266,12 @@ Protokoll: `system.sessions_ended` im Sicherheitsprotokoll mit Anzahl und Grund,
 setzt Sitzungen in der Datenbank voraus (`SESSION_DRIVER=database`, Vorgabe im Image); sonst bricht er ab und beendet
 nichts.
 
+### Zurück auf eine Version vor 0.25.0 (#872)
+
+Ältere Versionen kennen die Nachfrist nach einer eingeschränkten Bearbeitung nicht: Ihr täglicher Lauf löscht ein Konto, das noch in der Nachfrist
+steht, sofort. Vor dem Zurückgehen mit `docker compose exec app php artisan glossary:loeschfristen --trocken` prüfen und die Konten mit
+`restriction_grace_until` in der Zukunft wieder einschränken (`glossary:einschraenken`, neue Geschäftsnummer).
+
 ## Umgebungen und Freigabe (DEC-035, #304)
 
 | Umgebung | Server               | Adresse                    | Was kommt an                | Wann                                       | Image-Tag |

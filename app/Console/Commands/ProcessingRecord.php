@@ -109,7 +109,7 @@ class ProcessingRecord extends Command
             '| Auskunft, Datenherausgabe | «Mein Konto» → «Meine Daten» (JSON) und Export in der Verwaltung (DB B8) |',
             '| Berichtigung | «Mein Konto»; Verwaltung |',
             '| Löschung | «Mein Konto» → Konto löschen; `ident.user.deleted` (S4); Löschkonzept |',
-            '| Einschränkung | `users.is_processing_restricted` (DB B13) |',
+            '| Einschränkung | `users.is_processing_restricted` mit Geschäftsnummer und Datum der Überprüfung (DB B13) |',
             '',
         ]));
     }
