@@ -57,9 +57,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   gewählt hatte, sieht «Darstellungsoptimiert».
 - **Modul-Icon in der gewählten Fassung (#919):** Das Icon oben links folgt der Wahl Klar, Campus 2D oder Campus 3D im Fenster
   «Erscheinungsbild». Grundlage ist `@eduksx/ui` 0.17.0.
+<<<<<<< HEAD
 - **Tabellen Begriffe, Startseite und Import-Vorschau aus `@eduksx/ui` (#866):** Bei den Begriffen lassen sich Spalten ein- und
   ausblenden, Gruppen zuklappen und Begriffe auch in Balken und Kacheln auswählen. Auf dem Handy erscheinen Karten statt einer breiten Tabelle,
   auch beim Prüfen eines Imports; dort gibt es neu eine Suche und Filter. Gemerkte Spaltenbreiten dieser drei Tabellen sind einmalig neu zu wählen.
+=======
+>>>>>>> origin/main
 - **Erscheinungsbild wählen (#915):** Das neue Symbol mit der Palette in der Kopfzeile und im Menü auf dem Handy öffnet ein Fenster
   für Stil (Klassisch, Campus, Bühne), Farbe, Informationsdichte, Animationen und Transparenz; auch die Suche findet es.
   Vorgabe bleibt Klassisch. Die Wahl gilt nur im eigenen Browser.
