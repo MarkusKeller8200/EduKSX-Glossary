@@ -15,12 +15,12 @@ const GRUNDRECHTE = [
     'create-organization',
 ];
 
-/** Entwicklermodus (#901): zeigt nur Namen von Bausteinen und öffnet die Administration nicht. */
-const ENTWICKLERMODUS = 'system.develop';
+/** Ergänzende Rechte (App\Access\Permission::SUPPLEMENTARY): öffnen die Administration allein nicht (#901, #766). */
+const ERGAENZEND = ['system.develop', 'logs.read_persons'];
 
 /** Zugang zur Administration (wie `administration.access` auf dem Server, App\Access\Permission::opensAdministration). */
 export function hasAdminArea(auth: Auth): boolean {
     return Object.keys(auth.can).some(
-        (p) => p !== ENTWICKLERMODUS && !GRUNDRECHTE.includes(p),
+        (p) => !ERGAENZEND.includes(p) && !GRUNDRECHTE.includes(p),
     );
 }

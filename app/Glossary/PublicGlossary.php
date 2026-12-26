@@ -123,7 +123,7 @@ final class PublicGlossary
     {
         $organizations = app(OrganizationService::class);
         $organization = $organizations->activeOrganizationOf($user);
-        $orgAdmin = $user !== null && $organization !== null && $organizations->isAdmin($user, $organization);
+        $orgAdmin = $user !== null && $organization !== null && $organizations->mayManage($user, $organization);
         // Recht vorhanden, aber ohne Organisation: Hinweis statt Formular
         $personalPossible = $user !== null && Gate::forUser($user)->allows('personal-display');
         $user = $this->personalFor($user, $organization);

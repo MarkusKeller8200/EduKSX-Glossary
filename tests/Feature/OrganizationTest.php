@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Access\AccessDenied;
+use App\Access\Schema2\Manifest;
 use App\Access\Service\ServiceAccountManager;
+use App\Enums\MemberRole;
 use App\Glossary\GlossaryService;
 use App\Mail\OrganizationInvitationMail;
 use App\Mail\TwoFactorRemoved;
@@ -462,5 +464,26 @@ class OrganizationTest extends TestCase
             $this->assertSame(1, OrganizationInvitation::query()->where('email', 'lehrer@schule.ch')->where('organization_id', $organization->id)->count());
             $this->assertNull($this->organizations->membershipOf($person));
         }
+    }
+
+    /** #765: Die Aufgaben hängen am Recht `organizations.manage`, das die Rolle in der Mitgliedschaft gibt */
+    public function test_verwalten_haengt_am_recht_der_mitgliedschaft(): void
+    {
+        [$organization, $admin] = $this->organisation();
+        $member = $this->member($organization, 'm@schule.ch', twoFactor: true);
+        $this->assertSame([Manifest::ORGANIZATION_ABILITY], MemberRole::Admin->abilities());
+        $this->assertSame([], MemberRole::Member->abilities());
+        $this->assertTrue($this->organizations->mayManage($admin, $organization));
+        $this->assertFalse($this->organizations->mayManage($member, $organization));
+        $this->actingAs($member)->post('/organisation/loeschen')->assertSessionHasErrors();
+        $this->assertNotNull($organization->fresh());
+
+        $own = OrganizationMember::query()->where('user_id', $admin->id)->firstOrFail();
+        $own->forceFill(['admin_dormant_at' => now()])->save();
+        $this->assertSame([], $own->abilities());
+        $this->assertFalse($this->organizations->mayManage($admin, $organization));
+        $own->forceFill(['admin_dormant_at' => null, 'status' => 'blocked'])->save();
+        $this->assertSame([], $own->abilities());
+        $this->assertFalse($this->organizations->mayManage($admin, $organization));
     }
 }

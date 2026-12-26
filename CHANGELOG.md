@@ -8,6 +8,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Personen in Protokollen nur mit eigenem Recht (#766):** Empfänger im Mail-Protokoll und die Person bei Updates und Änderungen
+  der Einstellungen zeigt die Administration nur noch mit dem Recht «Personen in Protokollen der Administration sehen», sonst
+  steht «ausgeblendet». Developer sehen sie wie bisher. Im Rollenmodell aus EduKSX-Core braucht es dafür die neue Rolle
+  «Personen in Protokollen», auch für den Betrieb. Mit Rollen aus EduKSX-Ident ist dort zuerst das neue Manifest zu genehmigen.
 - **Zugriffe von Diensten und Servicekonten einsehen (#852):** Eine Seite unter «Servicekonten» zeigt, welche Dienste mit
   EduKSX-Ident wann auf welche Organisation zugegriffen haben und was abgewiesen wurde. Organisations-Admins sehen nur ihre
   eigene Organisation. Eigene Servicekonten halten neu jeden Zugriff auf Vorschläge und auf Begriffe einer Organisation
@@ -43,6 +47,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Aufgaben der Organisations-Admins als Recht (#765):** Sie hängen neu am Recht `organizations.manage`. Niemand gewinnt oder
+  verliert dadurch Rechte.
+- **Weniger Einträge im Sicherheitsprotokoll (#804):** Ob eine Seite ein Feld oder einen Knopf zeigt, steht nicht mehr im
+  Protokoll; die Aktion selbst schon.
 - **Seite bei Wartung (#908):** Ist das Glossary in Wartung, erscheint dieselbe Seite «Im Moment nicht erreichbar» wie beim
   Proxy, mit hellem und dunklem Aussehen und kurzem englischem Text. Sie lädt jede Minute von selbst neu.
 - **EduKSX-Core 0.13.0-beta.1 (#891):** Gilt das Konto bei EduKSX-Ident hier nicht, bietet die Anmeldeseite «Mit einem anderen Konto anmelden»

@@ -244,7 +244,7 @@ final class CoreAccess
         if (! self::hasFactor($user)) {
             return false;
         }
-        $abilities = in_array($permission, Manifest::OPERATOR_PERMISSIONS, true) ? [Manifest::OPERATOR_ABILITY] : (Manifest::PERMISSIONS[$permission] ?? []);
+        $abilities = self::abilitiesOf($permission);
         // Auflage 83: nur das Recht über das Gate prüfen, das das Konto überhaupt hat (keine falschen Ablehnungen im Protokoll)
         if (count($abilities) > 1 && ! in_array($permission, self::permissionsOf($user), true)) {
             return false;
@@ -256,6 +256,29 @@ final class CoreAccess
         }
 
         return false;
+    }
+
+    /**
+     * Zeigt die Seite der angemeldeten Person einen Knopf oder ein Feld? Wie {@see self::allows()}, aber ohne Eintrag im
+     * Sicherheitsprotokoll (Core E107, #804). Gibt nie etwas frei: Die Aktion und das Laden von Daten prüfen immer das Gate.
+     */
+    public static function shows(string $permission): bool
+    {
+        $user = auth()->user();
+        if (! $user instanceof User || ! $user->isActive()) {
+            return false;
+        }
+        if (! self::active() || Permission::isBasic($permission)) {
+            return Gate::allows($permission);   // ohne Rollenmodell des Core schreibt das Gate nichts ins Protokoll
+        }
+
+        return self::hasFactor($user) && array_any(self::abilitiesOf($permission), fn (string $ability): bool => AccessGates::shows($ability));
+    }
+
+    /** @return list<string> Rechte des Manifests hinter einem bisherigen Recht */
+    private static function abilitiesOf(string $permission): array
+    {
+        return in_array($permission, Manifest::OPERATOR_PERMISSIONS, true) ? [Manifest::OPERATOR_ABILITY] : (Manifest::PERMISSIONS[$permission] ?? []);
     }
 
     /**

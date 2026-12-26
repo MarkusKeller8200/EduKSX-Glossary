@@ -14,6 +14,9 @@ use InvalidArgumentException;
  */
 final class UpdateJobs
 {
+    /** Steht statt einer Person, wenn die Richtlinie den Auftrag auslöst. */
+    private const AUTOMATIC = 'automatisch';
+
     /** Der Dienst gilt als aktiv, wenn er sich in dieser Zeit gemeldet hat (Sekunden). */
     private const HEARTBEAT = 300;
 
@@ -72,6 +75,17 @@ final class UpdateJobs
         return $entries;
     }
 
+    /**
+     * Eintrag ohne die Person, die ihn ausgelöst hat (#766); «automatisch» bleibt stehen.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array<string, mixed>
+     */
+    public static function withoutPerson(array $entry): array
+    {
+        return ($entry['angefordert_von'] ?? null) === self::AUTOMATIC ? $entry : ['angefordert_von' => null] + $entry;
+    }
+
     /** Auftrag ablegen; $actor null = automatisch nach Richtlinie. */
     public static function request(?User $actor, string $target, string $reason): void
     {
@@ -89,7 +103,7 @@ final class UpdateJobs
             'ziel' => $target,
             'von' => (string) config('glossary.version'),
             'anlass' => $reason,
-            'angefordert_von' => $actor !== null ? $actor->email : 'automatisch',
+            'angefordert_von' => $actor !== null ? $actor->email : self::AUTOMATIC,
             'am' => now()->toIso8601String(),
         ];
         $tmp = self::dir().'/auftrag.json.tmp';

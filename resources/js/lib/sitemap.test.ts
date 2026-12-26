@@ -42,6 +42,7 @@ describe('Sitemap (#771)', () => {
         expect(hasAdminArea(auth)).toBe(false);
         expect(pfade(auth).some((p) => p.startsWith('/admin'))).toBe(false);
         expect(hasAdminArea(konto('system.develop', 'lists'))).toBe(true);
+        expect(hasAdminArea(konto('logs.read_persons'))).toBe(false);
     });
 
     it('zeigt Unterseiten nur mit dem Recht des Menüpunkts', () => {

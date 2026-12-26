@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\CoreAccess;
 use App\Http\Controllers\Controller;
 use App\Models\Term;
 use App\Support\Settings;
 use App\Sync\MasterSync;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,7 +45,7 @@ class MasterSyncController extends Controller
             'modus' => Settings::string('abgleich.mode'),
             'stand' => $state,
             'begriffe' => $terms,
-            'darfEinstellen' => Gate::allows('settings'),
+            'darfEinstellen' => CoreAccess::shows('settings'),
         ]);
     }
 

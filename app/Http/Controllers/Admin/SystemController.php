@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Access\Audit;
+use App\Access\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\AppVersion;
@@ -18,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -33,11 +35,19 @@ class SystemController extends Controller
 {
     public function index(): Response
     {
+        // Felder mit Personendaten nur mit eigenem Recht (#766); ohne das Recht gehen sie nicht an den Browser
+        $persons = Gate::allows(Permission::LOG_PERSONS);
+        $mails = MailLog::overview();
+        if (! $persons) {
+            $mails['versendet'] = array_map(fn (array $m): array => ['an' => null] + $m, $mails['versendet']);
+        }
+        $pending = UpdateJobs::pending();
+
         return Inertia::render('admin/system', [
             // Versand über den Core-Baustein (#657); Verbindungen lädt die Seite über dessen Endpunkte
             'mail' => self::mailInfo(),
             // Mail-Protokoll (#463): ohne Inhalt, Adressen maskiert
-            'mails' => MailLog::overview(),
+            'mails' => $mails,
             'warteschlange' => [
                 'offen' => DB::table('jobs')->count(),
                 'fehlgeschlagen' => DB::table('failed_jobs')->count(),
@@ -49,8 +59,8 @@ class SystemController extends Controller
             'update' => UpdateJobs::status() + [
                 'dienst' => UpdateJobs::serviceActive(),
                 'stand' => UpdateJobs::state(),
-                'auftrag' => UpdateJobs::pending(),
-                'protokoll' => UpdateJobs::history(10),
+                'auftrag' => $persons || $pending === null ? $pending : UpdateJobs::withoutPerson($pending),
+                'protokoll' => $persons ? UpdateJobs::history(10) : array_map(UpdateJobs::withoutPerson(...), UpdateJobs::history(10)),
                 'schluessel' => (string) config('glossary.update_key') !== '',
             ],
             // Vollständiger Dump (#268)

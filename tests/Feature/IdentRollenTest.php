@@ -349,7 +349,7 @@ final class IdentRollenTest extends TestCase
         $organization->members()->create(['user_id' => $other->id, 'role' => 'admin', 'status' => 'active']);
         $service = app(OrganizationService::class);
         $link = $this->linkIdent($user);
-        $this->assertFalse($service->isAdmin($user, $organization));   // sofort, auch vor dem täglichen Lauf
+        $this->assertFalse($service->mayManage($user, $organization));   // sofort, auch vor dem täglichen Lauf
         $this->assertSame(1, IdentLinkEffects::restAll());
         $member = OrganizationMember::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertTrue($member->isDormantAdmin());
@@ -361,9 +361,9 @@ final class IdentRollenTest extends TestCase
         } catch (AccessDenied) {
         }
         DB::table(Federation::TABLE)->where('id', $link)->delete();
-        $this->assertFalse($service->isAdmin($user->fresh(), $organization));
+        $this->assertFalse($service->mayManage($user->fresh(), $organization));
         $service->setAdmin($other, $member->fresh(), true);
-        $this->assertTrue($service->isAdmin($user->fresh(), $organization));
+        $this->assertTrue($service->mayManage($user->fresh(), $organization));
     }
 
     /** Auflage 131: Der Vermerk überdauert eine Wiederherstellung, auch wenn die Verknüpfung inzwischen gelöst ist. */
@@ -375,14 +375,14 @@ final class IdentRollenTest extends TestCase
         $organization->members()->create(['user_id' => $other->id, 'role' => 'admin', 'status' => 'active']);
         $location = (string) $this->actingAs($user)->post('/konto/anmeldedienste/ident', ['password' => self::PASSWORD, 'code' => Totp::code(self::TOTP_SECRET)], ['X-Inertia' => 'true'])->headers->get('X-Inertia-Location');
         $this->get($this->ident->authorize($location))->assertRedirect('/konto');
-        $this->assertFalse(app(OrganizationService::class)->isAdmin($user->fresh(), $organization));
+        $this->assertFalse(app(OrganizationService::class)->mayManage($user->fresh(), $organization));
 
         // Stand der Sicherung: noch nicht verknüpft; das Sicherheitsprotokoll bleibt
         DB::table(Federation::TABLE)->delete();
         DB::table('organization_members')->update(['admin_dormant_at' => null]);
         $this->assertSame(1, IdentLinkEffects::restSince(CarbonImmutable::now()->subHour()));
-        $this->assertFalse(app(OrganizationService::class)->isAdmin($user->fresh(), $organization));
-        $this->assertTrue(app(OrganizationService::class)->isAdmin($other, $organization));
+        $this->assertFalse(app(OrganizationService::class)->mayManage($user->fresh(), $organization));
+        $this->assertTrue(app(OrganizationService::class)->mayManage($other, $organization));
     }
 
     public function test_verknuepftes_konto_rueckt_bei_einer_loeschung_nicht_nach(): void

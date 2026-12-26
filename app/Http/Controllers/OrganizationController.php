@@ -40,7 +40,7 @@ class OrganizationController extends Controller
         $user = $this->currentUser($request);
         $member = $this->organizations->membershipOf($user);
         $organization = $member?->organization;
-        $admin = $member !== null && $this->organizations->isAdmin($user, $member->organization);
+        $admin = $member !== null && $this->organizations->mayManage($user, $member->organization);
 
         $props = [
             'organisation' => null,

@@ -47,6 +47,8 @@ final class Manifest
         'system' => ['system.manage'],
         // Entwicklermodus (#884, #901): eigene Modulrolle ohne Betriebsrolle (KONZEPT-ROLLEN §4)
         'system.develop' => [self::DEVELOP_ABILITY],
+        // Personen in Protokollen (#766): eigene Modulrolle, auch die Betriebsrolle hat das Recht nicht von selbst
+        Permission::LOG_PERSONS => [Permission::LOG_PERSONS],
     ];
 
     /**
@@ -89,6 +91,7 @@ final class Manifest
         'operator' => [self::OPERATOR_ABILITY],
         // Entwicklermodus (#901): nur dieses eine Recht, kein Zugang zu Daten; nicht die bisherige Rolle {@see self::OPERATOR_ROLE}
         'developer' => [self::DEVELOP_ABILITY],
+        'log_reader' => [Permission::LOG_PERSONS],   // #766: allein ohne Wirkung, ergänzt die Betriebsrolle
     ];
 
     /**
@@ -169,6 +172,7 @@ final class Manifest
                 'system.manage' => self::platform('System und Sicherheit', 'technical', 'admin', ['person', 'service'], 'system'),
                 self::OPERATOR_ABILITY => self::platform('Plattformbetrieb: Einstellungen, System und Sicherheit', 'technical', 'admin'),
                 self::DEVELOP_ABILITY => self::platform('Entwicklermodus (nur dev und test)', 'technical', 'read'),
+                Permission::LOG_PERSONS => self::platform('Personen in Protokollen der Administration sehen', 'technical', 'read'),
                 self::ORGANIZATION_ABILITY => self::organization('Organisation verwalten (Mitglieder, Darstellung)', 'access'),
                 'org_service_accounts.manage' => self::organization('Servicekonten der Organisation verwalten', 'technical'),
                 ...(IdentServiceTokens::enabled() ? [self::SERVICE_READ_ABILITY => self::serviceRead()] : []),

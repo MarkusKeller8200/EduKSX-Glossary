@@ -127,7 +127,7 @@ final class ProposalService
         $member = $member !== null && $member->exists && $member->isActive() ? $member : null;
         // In einer Organisation, die Ident führt, sind deren Organisations-Admins nur in ihrer Sitzung bekannt: Niemand würde
         // benachrichtigt, der Vorschlag bliebe liegen. Er geht darum direkt in die Moderation (#186)
-        $status = $member !== null && ! IdentOrganizations::leads($member->organization) && ! app(OrganizationService::class)->isAdmin($user, $member->organization) ? Proposal::ORG_REVIEW : 'submitted';
+        $status = $member !== null && ! IdentOrganizations::leads($member->organization) && ! app(OrganizationService::class)->mayManage($user, $member->organization) ? Proposal::ORG_REVIEW : 'submitted';
 
         return DB::transaction(function () use ($term, $values, $reason, $user, $service, $source, $base, $label, $member, $status): Proposal {
             $proposal = Proposal::query()->create([

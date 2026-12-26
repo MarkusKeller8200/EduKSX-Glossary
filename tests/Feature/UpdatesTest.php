@@ -129,4 +129,12 @@ class UpdatesTest extends TestCase
         $this->artisan('glossary:updates-pruefen')->assertSuccessful();
         $this->assertNull(UpdateJobs::pending());
     }
+
+    /** #766: Ohne das Recht auf Personen in Protokollen fehlt nur die Person, «automatisch» bleibt */
+    public function test_eintrag_ohne_person(): void
+    {
+        $this->assertSame(['angefordert_von' => null, 'ziel' => '1.2.3'], UpdateJobs::withoutPerson(['ziel' => '1.2.3', 'angefordert_von' => 'lea@schule.example']));
+        $this->assertSame(['angefordert_von' => null, 'ziel' => '1.2.3'], UpdateJobs::withoutPerson(['ziel' => '1.2.3']));
+        $this->assertSame('automatisch', UpdateJobs::withoutPerson(['angefordert_von' => 'automatisch'])['angefordert_von']);
+    }
 }
