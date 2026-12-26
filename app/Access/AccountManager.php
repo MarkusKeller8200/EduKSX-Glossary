@@ -2,22 +2,29 @@
 
 namespace App\Access;
 
+use App\Access\Sso\FederatedAccounts;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\IdentSessions;
 use App\Access\Sso\RestingAccounts;
 use App\Glossary\TwoFactor;
+use App\Mail\SecurityNotice;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\CoreBackup;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Events\IdentReconciliation;
+use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\FederationFailed;
+use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Konten sperren, entsperren und den zweiten Faktor zurücksetzen (#37, docs/KONZEPT-BENUTZER.md 5.3 und 5.4).
@@ -25,6 +32,8 @@ use Illuminate\Support\Str;
  */
 final class AccountManager
 {
+    private const NOT_RESPONSIBLE = 'Die handelnde Person (--durch) braucht ein aktives Konto mit dem Recht «Benutzer und Rollen verwalten».';
+
     /** Ende der Adresse eines ersetzten Kontos: nie zustellbar (RFC 2606), der Teil davor ist Zufall */
     private const REPLACED = '@ersetzt.invalid';
 
@@ -111,16 +120,89 @@ final class AccountManager
         return $user->ident_blocked_at !== null && IdentRoles::linked($user);
     }
 
-    /** Zweiten Faktor zurücksetzen (Handy verloren): danach bei der nächsten Anmeldung neu einrichten. */
-    public function resetTwoFactor(?User $actor, User $target): void
+    /**
+     * Zweiten Faktor zurücksetzen (Handy verloren): danach bei der nächsten Anmeldung neu einrichten. Eine Verknüpfung mit
+     * EduKSX-Ident endet im selben Schritt (KONZEPT-ANMELDUNG VK14, #828): Alles gilt oder nichts, und wer zurücksetzt, gibt die
+     * neue Verknüpfung nicht selbst frei. Dafür nennt der Serverbefehl (`$actor` null) die handelnde Person und eine Geschäftsnummer.
+     */
+    public function resetTwoFactor(?User $actor, User $target, ?User $onServer = null, ?string $reference = null): void
     {
-        $this->authorize($actor, $target, 'mfa.reset', function () use ($actor, $target): void {
-            if ($actor !== null && $actor->id === $target->id) {
+        $linked = self::hasIdentLink($target);
+        $this->authorize($actor, $target, 'mfa.reset', function () use ($actor, $target, $onServer, $reference, $linked): void {
+            if (($actor ?? $onServer)?->id === $target->id) {
                 throw new AccessDenied('Den eigenen zweiten Faktor setzt die Administration oder der Serverbefehl zurück.');
             }
-        });
-        $this->twoFactor->reset($target);
-        $this->endSessions($target);
+            if ($linked && $actor === null && ($onServer === null || $reference === null)) {
+                throw new AccessDenied('Das Konto ist oder war mit EduKSX-Ident verknüpft. Nötig sind die handelnde Person (--durch) und eine Geschäftsnummer (--auftrag).');
+            }
+            if ($linked && $actor === null && ! self::mayActOnServer($onServer)) {
+                throw new AccessDenied(self::NOT_RESPONSIBLE);
+            }
+        }, log: ! $linked);
+        if (! $linked) {
+            $this->twoFactor->reset($target);
+            $this->endSessions($target);
+            SecurityNotice::sendTo($target, SecurityNotice::TWO_FACTOR_RESET);
+
+            return;
+        }
+        $by = $actor ?? $onServer;
+        $active = self::hasActiveIdentLink($target);
+        try {
+            FederatedAccounts::noticeOnUnlink(SecurityNotice::IDENT_UNLINKED_FACTOR, fn () => DB::transaction(function () use ($actor, $target, $by, $reference): void {
+                $this->twoFactor->reset($target);
+                $this->endSessions($target);
+                LinkManagement::unlinkAfterChange((string) $target->id, LinkManagement::SECOND_FACTOR_RESET, (string) $by?->id,
+                    $actor === null ? $reference : null, sessionsEnded: config('session.driver') === 'database');
+                Audit::log($by, $target, 'mfa.reset', $actor === null && $by !== null ? self::onServer($by) + ['reason' => 'Geschäftsnummer '.$reference] : null);
+            }));
+        } catch (FederationFailed|InvalidArgumentException $e) {
+            $target->refresh();
+            Audit::log($by, $target, 'mfa.reset', ['reason' => 'Verknüpfung nicht gelöst'], 'failed');
+
+            throw new AccessDenied($e instanceof InvalidArgumentException
+                ? 'Die Geschäftsnummer besteht aus Buchstaben, Ziffern, Punkt, Schrägstrich und Bindestrich, höchstens 50 Zeichen, ohne Namen. Der zweite Faktor ist unverändert.'
+                : 'Die Verknüpfung mit EduKSX-Ident liess sich nicht lösen. Der zweite Faktor ist unverändert.');
+        }
+        // Ohne bestehende Verknüpfung meldet der Core nichts (P47 Auflage 244)
+        if (! $active) {
+            SecurityNotice::sendTo($target, SecurityNotice::TWO_FACTOR_RESET_BLOCKED);
+        }
+        if ($actor === null && $onServer !== null) {
+            SecurityNotice::sendTo($onServer, SecurityNotice::ACTED_ON_SERVER);
+        }
+    }
+
+    /**
+     * Darf diese Person als handelnde Person (`--durch`) eines Serverbefehls stehen? Der Befehl kann nicht prüfen, wer ihn wirklich aufruft; er
+     * nimmt nur ein aktives Konto, das die Änderung auch in der Verwaltung machen dürfte, und benachrichtigt es (P47 Auflage 246). Rechte aus
+     * EduKSX-Ident sind ohne Sitzung nicht bekannt (MX14): Ein verknüpftes Konto genügt, das Protokoll hält fest, dass das Recht nicht geprüft ist.
+     */
+    public static function mayActOnServer(?User $person): bool
+    {
+        return $person !== null && $person->maySignIn() && ! $person->is_processing_restricted
+            && ($person->isDeveloper() || $person->hasPermission('manage-users') || IdentRoles::linked($person));
+    }
+
+    /** @return array<string, string> Angaben zum Serverbefehl für das Protokoll */
+    public static function onServer(?User $by): array
+    {
+        return ['durch' => 'Serverbefehl'] + match (true) {
+            $by === null || $by->isDeveloper() || $by->hasPermission('manage-users') => [],
+            IdentRoles::linked($by) => ['right' => 'nicht geprüft (Rollen aus EduKSX-Ident)'],
+            default => ['right' => 'fehlt'],
+        };
+    }
+
+    public static function hasActiveIdentLink(User $user): bool
+    {
+        return DB::table(Federation::TABLE)->where('account_id', (string) $user->id)->exists();
+    }
+
+    /** Verknüpfung mit EduKSX-Ident oder eine Sperre nach dem Lösen, unabhängig davon, ob die Anmeldung darüber eingeschaltet ist (#828). */
+    public static function hasIdentLink(User $user): bool
+    {
+        return self::hasActiveIdentLink($user) || IdentityLinks::blocksOf((string) $user->id) !== [];
     }
 
     /**
@@ -363,7 +445,7 @@ final class AccountManager
         }
     }
 
-    private function authorize(?User $actor, User $target, string $action, callable $rules): void
+    private function authorize(?User $actor, User $target, string $action, callable $rules, bool $log = true): void
     {
         try {
             if ($target->is_processing_restricted) {
@@ -378,7 +460,9 @@ final class AccountManager
 
             throw $e;
         }
-        Audit::log($actor, $target, $action);
+        if ($log) {
+            Audit::log($actor, $target, $action);
+        }
     }
 
     /** Schutzregel: Es bleibt immer ein anderes aktives Konto, das verwalten kann. */

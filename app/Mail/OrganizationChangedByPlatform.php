@@ -9,8 +9,8 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Hinweis an die Organisations-Admins: Die Verwaltung der Plattform hat die Organisation gesperrt, entsperrt oder
- * umbenannt (#682, RO14 SG6, Datenschutzprüfung P9 Auflage 47). Nennt die Art der Änderung, nie die handelnde Person.
+ * Hinweis an die Organisations-Admins: Die Verwaltung der Plattform hat die Organisation gesperrt, entsperrt,
+ * umbenannt oder jemanden zum Organisations-Admin ernannt (#682, RO14 SG6, Datenschutzprüfung P9 Auflage 47). Nennt die Art der Änderung, nie die handelnde Person.
  */
 class OrganizationChangedByPlatform extends Mailable implements ShouldQueue
 {
@@ -21,6 +21,7 @@ class OrganizationChangedByPlatform extends Mailable implements ShouldQueue
         'locked' => 'gesperrt: Einladungen, Beitritte und die Verwaltung durch die Organisations-Admins sind bis auf Weiteres nicht möglich; Austreten bleibt möglich',
         'unlocked' => 'entsperrt: Einladungen, Beitritte und die Verwaltung sind wieder möglich',
         'renamed' => 'umbenannt',
+        'admin_appointed' => 'Ihnen zur Verwaltung übertragen, weil sie keinen wirksamen Organisations-Admin mehr hatte',
     ];
 
     public int $tries = 3;

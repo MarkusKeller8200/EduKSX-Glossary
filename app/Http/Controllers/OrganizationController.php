@@ -130,7 +130,7 @@ class OrganizationController extends Controller
                 'seit' => $m->created_at?->toDateString(),
                 // Zweiten Faktor löschen (#404): nur einfache Mitglieder ohne weitere Rechte, die einen haben
                 'zweiter_faktor_loeschbar' => $admin && ! $m->isAdmin() && $m->user_id !== $user->id
-                    && $m->user->hasTwoFactor() && ! $m->user->countsAsPrivileged(),
+                    && $m->user->hasTwoFactor() && ! $m->user->countsAsPrivileged() && ! AccountManager::hasIdentLink($m->user),
             ])->all();
         $props['anpassungen'] = OrganizationTermOverride::query()->where('organization_id', $organization->id)->with('term')->get()
             ->map(fn (OrganizationTermOverride $o): array => [

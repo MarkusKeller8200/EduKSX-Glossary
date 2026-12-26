@@ -4,11 +4,14 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import HistoryPanel, { type VerlaufEintrag } from '@/components/history-panel';
 import type { FormEvent, ReactNode } from 'react';
-import { Badge } from '@eduksx/ui';
+import { Alert, Badge } from '@eduksx/ui';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 type Mitglied = {
+    id: number;
+    /** Kann hier zum Organisations-Admin ernannt werden (#821) */
+    ernennbar: boolean;
     user_id: string;
     name: string;
     email: string;
@@ -21,6 +24,8 @@ type Mitglied = {
 type Organisation = {
     id: string;
     name: string;
+    /** Kein wirksamer Organisations-Admin, und die Plattform darf einen ernennen (#821) */
+    ohne_admin: boolean;
     plattform_id: string | null;
     microsoft_tenant: string | null;
     domain: string | null;
@@ -49,6 +54,21 @@ function datum(iso: string | null): string {
         : '–';
 }
 
+async function ernennen(o: Organisation, m: Mitglied) {
+    if (
+        await confirmAction(
+            `${m.name} zum Organisations-Admin von «${o.name}» ernennen? Die Person kann danach Mitglieder, Einladungen und Darstellung verwalten und erhält eine E-Mail.`,
+            { confirmLabel: 'Ernennen' },
+        )
+    ) {
+        router.post(
+            `/admin/organisationen/${o.id}/mitglieder/${m.id}/admin`,
+            {},
+            { preserveScroll: true },
+        );
+    }
+}
+
 /**
  * Detail einer Organisation in der Administration (#414): alle Angaben, ohne Token und Geheimnisse. Die Rechteverwaltung
  * der Plattform kann umbenennen, sperren und als verifiziert markieren (RO14 SG6).
@@ -60,6 +80,7 @@ export default function OrganizationShow({
     organisation: Organisation;
     verlauf: VerlaufEintrag[];
 }) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     return (
         <>
             <Head title={o.name} />
@@ -134,6 +155,16 @@ export default function OrganizationShow({
             <Plattform organisation={o} />
 
             <Abschnitt titel={`Mitglieder (${o.mitglieder.length})`}>
+                {o.ohne_admin ? (
+                    <Alert variant="warning" className="mb-3">
+                        Diese Organisation hat keinen wirksamen
+                        Organisations-Admin.{' '}
+                        {o.mitglieder.some((m) => m.ernennbar)
+                            ? 'Ernennen Sie ein Mitglied, nachdem Sie die Nachfolge mit der Schule geklärt haben.'
+                            : 'Kein Mitglied kommt dafür in Frage: Es braucht ein aktives Konto, das nicht mit EduKSX-Ident verknüpft ist, und niemand ernennt sich selbst.'}
+                    </Alert>
+                ) : null}
+                <InputError message={errors.mitglied} />
                 {o.mitglieder.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         Keine Mitglieder.
@@ -175,6 +206,16 @@ export default function OrganizationShow({
                                             ohne zweiten Faktor
                                         </Badge>
                                     )}
+                                    {m.ernennbar ? (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={`${m.name} zum Organisations-Admin ernennen`}
+                                            onClick={() => void ernennen(o, m)}
+                                        >
+                                            Zum Organisations-Admin ernennen
+                                        </Button>
+                                    ) : null}
                                 </span>
                             </li>
                         ))}

@@ -66,8 +66,8 @@ Regeln für die Kopien, die es noch gibt:
   zurückgemeldet. Seit #708 (18.12.2026) kommt er aus `@eduksx/ui`; die Wortmarke gilt als Logo (WCAG 1.4.3, keine
   Kontrastanforderung, `data-wortmarke`, EduKSX-UI KONZEPT-MARKE 5.1), der Endtest nimmt sie von `color-contrast` aus.
 - Fusszeile: `AppFooter` mit den Pflichtlinks nach EduKSX-UI GUIDELINE §4.1 und «Developed by MarKusSXCH», Link auf
-  markussx.ch/eduksx. Kein Arbeitgeber im öffentlichen Auftritt. **Abweichung:** Ko-fi (W12) fehlt, weil es dafür keine
-  Einstellung gibt.
+  markussx.ch/eduksx. Kein Arbeitgeber im öffentlichen Auftritt. Ko-fi (W12) ist ein
+  einfacher Link nach aussen, ohne eingebundenes Skript; `GLOSSARY_SPONSOR_URL` leer blendet ihn aus (#767).
 - Kein selbst erfundenes Favicon/Signet; bis zur Freigabe eines Signets ein neutrales Platzhalter-Favicon.
 
 ### Farben

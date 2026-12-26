@@ -47,7 +47,8 @@ Damit keine ungewollten Datenänderungen entstehen, gibt es **ab dem ersten Depl
   in der Cloud-Sitzung nicht installierbar), TOTP nach RFC 6238, seit #692 aus Core
   (`EduKSX\Core\Auth\Totp` und `Auth\RecoveryCodes`, dort mit den RFC-Testwerten geprüft), Schlüssel verschlüsselt, 8 Wiederherstellungscodes nur als Hash, jeder Code nur einmal. Pflicht:
   Ohne bestätigten zweiten Faktor führt jede Seite der Administration zur Einrichtung. Zurücksetzen auf dem Server
-  mit `php artisan glossary:admin E-MAIL --reset-2fa`. QR-Code als SVG mit dem Paket `qrcode` (MIT, #70).
+  mit `php artisan glossary:admin E-MAIL --reset-2fa`; ist oder war das Konto mit EduKSX-Ident verknüpft, zusätzlich mit
+  `--durch=E-MAIL` (handelnde Person) und `--auftrag=NUMMER` (Geschäftsnummer, ohne Namen), die Verknüpfung endet dabei (#828). QR-Code als SVG mit dem Paket `qrcode` (MIT, #70).
 - Community-Anmeldung: umgesetzt mit 0.4.0 (siehe [KONZEPT-BENUTZER.md](KONZEPT-BENUTZER.md)).
 
 ## Aufbau im Repository

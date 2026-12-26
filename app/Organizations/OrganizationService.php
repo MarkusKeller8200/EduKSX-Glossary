@@ -648,6 +648,10 @@ final class OrganizationService
             if ($target->countsAsPrivileged()) {
                 throw new AccessDenied('Dieses Konto braucht den zweiten Faktor für weitere Rechte – zurücksetzen nur über die Administration.');
             }
+            if (AccountManager::hasIdentLink($target)) {
+                // Dabei endet auch die Verknüpfung (VK14); das kann nur die Administration (P47 Auflage 247)
+                throw new AccessDenied('Den zweiten Faktor dieses Kontos setzt die Administration zurück.');
+            }
             if (! $target->hasTwoFactor()) {
                 throw new AccessDenied('Für dieses Konto ist kein zweiter Faktor eingerichtet.');
             }
@@ -936,6 +940,59 @@ final class OrganizationService
             }
         }, ['organization_id' => $organization->id]);
         PlatformChange::run($actor, fn () => $organization->forceFill(['verified_at' => now()])->save());
+    }
+
+    /**
+     * Warum die Plattform für diese Organisation keinen Organisations-Admin ernennen kann (#821), sonst null. Nur, wenn niemand sie
+     * wirksam verwaltet: Die Plattform mischt sich nicht in eine Organisation ein, die sich selbst verwaltet.
+     */
+    public function appointingBlockedReason(Organization $organization): ?string
+    {
+        return match (true) {
+            IdentOrganizations::leads($organization) => 'Diese Organisation führt EduKSX-Ident. Organisations-Admins ernennt die Schule dort.',   // MX9
+            $this->activeAdmins($organization) !== [] => 'Die Organisation hat einen wirksamen Organisations-Admin. Weitere ernennt dieser selbst.',
+            default => null,
+        };
+    }
+
+    /** Kommt das Mitglied als neuer Organisations-Admin in Frage (#821)? Nie ein verknüpftes, gesperrtes oder eingeschränktes Konto. */
+    public function appointable(OrganizationMember $member): bool
+    {
+        return $member->isActive() && ! $member->isDormantAdmin() && $member->user->maySignIn()
+            && ! $member->user->is_processing_restricted && ! IdentRoles::linked($member->user);
+    }
+
+    /**
+     * Die Rechteverwaltung der Plattform ernennt ein Mitglied zum Organisations-Admin, wenn die Organisation keinen wirksamen hat (#821,
+     * Auflage 148). Nie sich selbst. Die ernannte Person erhält eine Mail; der Eintrag steht im Sicherheitsprotokoll.
+     */
+    public function appointAdminByPlatform(User $actor, Organization $organization, OrganizationMember $member): void
+    {
+        $details = ['organization_id' => $organization->id, 'durch' => 'Plattform'];
+        // Prüfen und Ändern unter einer Sperre: Von zwei gleichzeitigen Ernennungen gilt nur eine. Die Abweisung steht ausserhalb im Protokoll
+        $this->guard($actor, $member->user, 'organization.admin_granted', fn () => DB::transaction(function () use ($actor, $organization, $member, $details): void {
+            Organization::query()->whereKey($organization->id)->lockForUpdate()->first();
+            $this->requirePlatform($actor);
+            if ($member->organization_id !== $organization->id) {
+                throw new AccessDenied('Dieses Konto ist kein Mitglied der Organisation.');
+            }
+            if ($member->user_id === $actor->id) {
+                throw new AccessDenied('Sich selbst kann niemand ernennen. Das macht eine andere Person der Rechteverwaltung.');
+            }
+            $blocked = $this->appointingBlockedReason($organization);
+            if ($blocked !== null) {
+                throw new AccessDenied($blocked);
+            }
+            if (! $this->appointable($member)) {
+                throw new AccessDenied('Dieses Mitglied kann nicht Organisations-Admin werden (gesperrt, eingeschränkt oder mit EduKSX-Ident verknüpft).');
+            }
+            PlatformChange::run($actor, function () use ($member): void {
+                $member->forceFill(['role' => OrganizationMember::ADMIN])->save();
+                $this->grantRole($member);
+            });
+            Audit::log($actor, $member->user, 'organization.admin_granted', $details);
+        }), $details, false);
+        $this->notifyAdminsOfPlatformChange($organization, 'admin_appointed');
     }
 
     /** Mail an die Organisations-Admins: Art der Änderung durch die Plattform, ohne handelnde Person (P9 Auflage 47). */

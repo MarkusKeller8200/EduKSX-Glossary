@@ -24,7 +24,7 @@ Bei Zugriffen können IP-Adresse, Zeitpunkt, angefragte URL, Browser-/Client-Ken
 - Sicherheit und Betrieb: Rollen, Kontostatus, E-Mail-Bestätigung, Datum der letzten Anmeldung, MFA-Status, verschlüsselte TOTP-Geheimnisse und nur gehashte Wiederherstellungscodes.
 - Externe Anmeldedienste: Anbieter, Ausstellerkennung und stabile pseudonyme beziehungsweise technische Benutzerkennung; weitere Attribute nur soweit erforderlich.
 - Änderung der E-Mail-Adresse: Bestätigungslink an die neue Adresse (60 Minuten), Hinweis an die bisherige Adresse; die neue Adresse steht bis zur Bestätigung nur verschlüsselt im Link und wird nicht gespeichert.
-- Zurücksetzen des zweiten Faktors per Link (nur Konten ohne erhöhte Rechte) bzw. durch Administration oder Organisations-Admin; das Konto erhält jeweils eine Mail.
+- Zurücksetzen des zweiten Faktors per Link (nur Konten ohne erhöhte Rechte) bzw. durch Administration oder Organisations-Admin; das Konto erhält jeweils eine Mail. Setzt die Administration ihn bei einem mit EduKSX-Ident verknüpften Konto zurück, endet dabei auch die Verknüpfung.
 - **Verlauf** von Konto und Organisation: wer wann was geändert hat (auch Änderungen durch Administration und Organisations-Admins). Sichtbar für die Person selbst, für Organisations-Admins (nur Verlauf der Organisation) und die Administration. Personenbezogene Werte erscheinen dort nur als «geändert», Geheimnisse nie. Aufbewahrung wie Rollen- und Sicherheits-Audits.
 - Dokumentation der **Kenntnisnahme** dieser Erklärung: Version und Zeitpunkt. Zweckgebundene **Einwilligungen** werden gesondert protokolliert, wenn sie erforderlich sind.
 
@@ -41,7 +41,7 @@ Gespeichert werden eingereichter Inhalt, betroffener Begriff, Zeitpunkt, Bearbei
 
 ### d) Technische Servicekonten
 
-Für automatisierte schreibende Integrationen speichern wir Bezeichnung, Zweck, zuständige Person, zugewiesene Rechte, Token-Hashes, Ablauf- und Widerrufsdaten sowie notwendige Zugriffs- und Sicherheitsprotokolle. Die öffentliche Lese-API erfordert kein Servicekonto.
+Für automatisierte schreibende Integrationen speichern wir Bezeichnung, Zweck, zuständige Person, eine als Nachfolge vorgeschlagene Person (der Vorschlag gilt 14 Tage), zugewiesene Rechte, Token-Hashes, Ablauf- und Widerrufsdaten sowie notwendige Zugriffs- und Sicherheitsprotokolle. Die öffentliche Lese-API erfordert kein Servicekonto.
 
 ### e) Melden von Begriffen aus Erweiterung und Einbindung
 
@@ -103,6 +103,8 @@ Wir verwenden Dienstleister ausschliesslich für dokumentierte Zwecke. Auftragsb
 | Microsoft, nur bei freiwilliger Nutzung der Anmeldung | Authentifizierungsdaten und angeforderte Attribute                                                                                                                                                                                                                                            | eigenständig verantwortlich; Auslandbearbeitung möglich (Swiss-U.S. Data Privacy Framework); Anmeldung mit Passwort bleibt möglich                                         |
 | GitHub                                                | öffentliche Lesefassung (GitHub Pages) nur mit veröffentlichten Begriffen; Abfrage der neuesten Version durch den Server ohne Personendaten, nur wenn die Instanz sie einschaltet (Opt-in; GitHub sieht dabei die Adresse des Servers); Issues nur, wenn Sie selbst eines auf GitHub eröffnen | USA; durch das Glossary keine Bekanntgabe von Personendaten                                                                                                                |
 | jsDelivr / Bunny Fonts                                | keine – Schrift und API-Doku werden selbst ausgeliefert                                                                                                                                                                                                                                       | entfällt                                                                                                                                                                   |
+
+Der Link «Ko-fi» in der Fusszeile führt zu einem Angebot ausserhalb des Glossary. Erst wer ihn anklickt, verbindet sich mit Ko-fi; wir übermitteln dabei keine Angaben und binden von dort nichts ein.
 
 Daten werden weder verkauft noch für fremde Werbung bereitgestellt. Internationale Übermittlungen werden anhand der tatsächlich beteiligten Empfänger und einer im Einzelfall einschlägigen Grundlage abgesichert.
 

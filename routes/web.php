@@ -347,6 +347,7 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::put('organisationen/{organization}/name', [OrganizationAdminController::class, 'rename'])->whereUuid('organization')->name('admin.organizations.rename');
         Route::post('organisationen/{organization}/sperren', [OrganizationAdminController::class, 'lock'])->whereUuid('organization')->name('admin.organizations.lock');
         Route::post('organisationen/{organization}/entsperren', [OrganizationAdminController::class, 'unlock'])->whereUuid('organization')->name('admin.organizations.unlock');
+        Route::post('organisationen/{organization}/mitglieder/{member}/admin', [OrganizationAdminController::class, 'appointAdmin'])->whereUuid('organization')->whereNumber('member')->middleware('throttle:10,1,admin.organizations.appoint-admin')->name('admin.organizations.appoint-admin');
         Route::post('organisationen/{organization}/verifizieren', [OrganizationAdminController::class, 'verify'])->whereUuid('organization')->name('admin.organizations.verify');
         Route::get('rollen', [RoleController::class, 'index'])->name('admin.roles');
         Route::post('rollen', [RoleController::class, 'store'])->name('admin.roles.store');
@@ -373,6 +374,8 @@ Route::middleware(['auth', 'can:administration.access', RequireTwoFactor::class]
         Route::post('servicekonten/{account}/token', [ServiceAccountController::class, 'createToken'])->whereUuid('account')->middleware('throttle:10,1,admin.service.token')->name('admin.service.token');
         Route::put('servicekonten/{account}/scopes', [ServiceAccountController::class, 'updateScopes'])->whereUuid('account')->name('admin.service.scopes');
         Route::post('servicekonten/{account}/status', [ServiceAccountController::class, 'status'])->whereUuid('account')->name('admin.service.status');
+        Route::post('servicekonten/{account}/verantwortung', [ServiceAccountController::class, 'proposeResponsible'])->whereUuid('account')->middleware('throttle:10,1,admin.service.responsible')->name('admin.service.responsible');
+        Route::post('servicekonten/{account}/verantwortung/annehmen', [ServiceAccountController::class, 'acceptResponsibility'])->whereUuid('account')->middleware('throttle:10,1,admin.service.responsible.accept')->name('admin.service.responsible.accept');
         Route::delete('servicekonten/token/{token}', [ServiceAccountController::class, 'revokeToken'])->whereUuid('token')->name('admin.service.revoke');
     });
 

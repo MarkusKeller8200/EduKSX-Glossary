@@ -4,12 +4,17 @@ namespace Tests\Feature;
 
 use App\Access\AccessDenied;
 use App\Access\Service\ServiceAccountManager;
+use App\Data\PersonalData;
+use App\Mail\ServiceResponsibleProposed;
+use App\Mail\ServiceResponsibleReplaced;
 use App\Models\Role;
 use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
+use App\Organizations\OrganizationService;
 use EduKSX\Core\Service\ServiceAccounts;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -259,5 +264,116 @@ class ServiceAccountTest extends TestCase
     public function test_praefix_wie_in_core(): void
     {
         $this->assertSame(ServiceAccounts::prefix(), ServiceAccountManager::PREFIX);
+    }
+
+    /** #821: vorschlagen und annehmen; danach sind die bisherigen Token widerrufen */
+    public function test_verantwortung_vorschlagen_und_annehmen(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
+        [$account, $plain] = $this->kontoMitToken();
+        $owner = User::query()->where('email', 'org@example.org')->firstOrFail();
+        $next = $this->userWithRoles([Role::ORG_ADMIN], 'neu@example.org');
+
+        $this->actingAs($next)->post("/admin/servicekonten/{$account->id}/verantwortung/annehmen")->assertSessionHasErrors('verantwortung');
+        $this->post("/admin/servicekonten/{$account->id}/verantwortung", ['email' => 'neu@example.org'])->assertForbidden();
+
+        $this->actingAs($owner);
+        $this->post("/admin/servicekonten/{$account->id}/verantwortung", ['email' => 'org@example.org'])->assertSessionHasErrors('email');
+        // unbekannt, gesperrt, ohne Recht auf Servicekonten oder geeignet: dieselbe Antwort und dieselbe Seite
+        $this->userWithRoles([Role::ORG_ADMIN], 'gesperrt@example.org')->forceFill(['status' => 'blocked'])->save();
+        $this->userWithRoles([Role::USER], 'grundrechte@example.org');
+        $answers = $pages = [];
+        foreach (['niemand@example.org', 'gesperrt@example.org', 'grundrechte@example.org'] as $email) {
+            $this->post("/admin/servicekonten/{$account->id}/verantwortung", ['email' => $email])->assertSessionHasNoErrors();
+            $answers[] = session('status');
+            $pages[] = $this->get("/admin/servicekonten/{$account->id}")->viewData('page')['props']['protokoll'];
+        }
+        $this->assertNull($account->fresh()?->responsible_proposed_id);
+        Mail::assertNothingQueued();
+        $this->assertSame(4, ServiceAccountAudit::query()->where('action', 'service.responsible_proposed')->where('result', 'denied')->count());
+
+        $this->post("/admin/servicekonten/{$account->id}/verantwortung", ['email' => 'Neu@example.org '])->assertSessionHasNoErrors();
+        Mail::assertQueued(ServiceResponsibleProposed::class, fn (ServiceResponsibleProposed $m): bool => $m->hasTo('neu@example.org') && ! str_contains($m->render(), 'Intranet'));
+        $answers[] = session('status');
+        $page = $this->get("/admin/servicekonten/{$account->id}");
+        $pages[] = $page->viewData('page')['props']['protokoll'];
+        $page->assertInertia(fn (Assert $p) => $p->missing('konto.vorschlag_bis'));
+        $this->assertCount(1, array_unique($answers));
+        // auch die Herausgabe der eigenen Daten verrät nichts (P47 Auflage 243)
+        $export = app(PersonalData::class)->export($owner)['tables'];
+        $entries = collect($export['service_account_audit']['rows'])->where('action', 'service.responsible_proposed');
+        $this->assertCount(5, $entries);
+        $this->assertTrue($entries->every(fn ($e): bool => ! array_key_exists('result', (array) $e) && ! array_key_exists('details', (array) $e)));
+        $this->assertArrayNotHasKey('responsible_proposed_at', (array) $export['service_accounts']['rows'][0]);
+        $this->assertStringNotContainsString($next->id, (string) json_encode($export));
+        $this->assertStringContainsString('responsible_proposed_at', (string) json_encode(app(PersonalData::class)->export($next)['tables']['service_accounts']));
+        $this->assertCount(1, array_unique(array_map(json_encode(...), $pages)));
+        $this->get('/admin/servicekonten')->assertInertia(fn (Assert $p) => $p->has('vorschlaege', 0));
+        $this->assertSame($owner->id, $account->fresh()?->responsible_user_id);   // bis zum Annehmen ändert sich nichts
+
+        $this->actingAs($next);
+        $this->get('/admin/servicekonten')->assertInertia(fn (Assert $p) => $p->has('vorschlaege', 1)->where('vorschlaege.0.id', $account->id));
+        $this->post("/admin/servicekonten/{$account->id}/verantwortung/annehmen")->assertSessionHasNoErrors()->assertRedirect("/admin/servicekonten/{$account->id}");
+        $this->assertSame($next->id, $account->fresh()?->responsible_user_id);
+        $this->getJson('/api/v1/service/whoami', ['Authorization' => "Bearer {$plain}"])->assertUnauthorized();
+        Mail::assertQueued(ServiceResponsibleReplaced::class, fn (ServiceResponsibleReplaced $m): bool => $m->hasTo('org@example.org') && ! str_contains($m->render(), 'Intranet'));
+        $this->get("/admin/servicekonten/{$account->id}")->assertInertia(fn (Assert $p) => $p->where('protokoll', fn ($rows): bool => ! str_contains((string) json_encode($rows), $owner->id)));
+        $this->actingAs($owner)->get("/admin/servicekonten/{$account->id}")->assertForbidden();
+    }
+
+    /** #821: Ein Servicekonto einer Organisation geht nur an ihre eigenen Organisations-Admins */
+    public function test_verantwortung_bleibt_in_der_organisation(): void
+    {
+        $organizations = app(OrganizationService::class);
+        $admin = $this->userWithRoles([Role::USER], 'a@schule.ch');
+        $organization = $organizations->create($admin, 'Schule Muster');
+        $admin = $admin->fresh() ?? $admin;
+        $account = $this->manager->create($admin, 'Lesen', 'Darstellung lesen', [ServiceAccountManager::ORG_SCOPE]);
+        $this->assertSame($organization->id, $account->organization_id);
+        $foreign = $this->userWithRoles([Role::USER], 'b@andere.ch');
+        $organizations->create($foreign, 'Andere Schule');
+        $foreign = $foreign->fresh() ?? $foreign;
+
+        $this->actingAs($admin)->post("/admin/servicekonten/{$account->id}/verantwortung", ['email' => 'b@andere.ch'])->assertSessionHasNoErrors();
+        $this->assertNull($account->fresh()?->responsible_proposed_id);
+
+        // auch mit einem Vorschlag nimmt nur an, wer genau diese Organisation verwaltet
+        $account->forceFill(['responsible_proposed_id' => $foreign->id, 'responsible_proposed_at' => now()])->save();
+        $this->actingAs($foreign)->post("/admin/servicekonten/{$account->id}/verantwortung/annehmen")->assertSessionHasErrors('verantwortung');
+        $this->assertSame($admin->id, $account->fresh()?->responsible_user_id);
+    }
+
+    /** Löscht die Person ihr Konto, bleibt in Vorschlag und Protokoll keine Kennung von ihr (P47 Auflage 245) */
+    public function test_kontoloeschung_leert_vorschlag_und_protokoll(): void
+    {
+        [$account] = $this->kontoMitToken();
+        $owner = User::query()->where('email', 'org@example.org')->firstOrFail();
+        $next = $this->userWithRoles([Role::ORG_ADMIN], 'neu@example.org');
+        $third = $this->userWithRoles([Role::ORG_ADMIN], 'dritte@example.org');
+        $this->manager->proposeResponsible($owner, $account, 'neu@example.org');
+        $this->manager->acceptResponsibility($next, $account->fresh() ?? $account);
+        $this->manager->proposeResponsible($next, $account->fresh() ?? $account, 'dritte@example.org');
+        $this->manager->proposeResponsible($next, $account->fresh() ?? $account, 'org@example.org');
+        $this->assertSame($owner->id, $account->fresh()?->responsible_proposed_id);
+        $third->delete();
+        $owner->delete();
+
+        $this->assertNull($account->fresh()?->responsible_proposed_id);
+        $this->assertNull($account->fresh()?->responsible_proposed_at);
+        $details = (string) ServiceAccountAudit::query()->get()->toJson();
+        $this->assertStringNotContainsString($owner->id, $details);
+        $this->assertStringNotContainsString($third->id, $details);
+        $this->assertSame(1, ServiceAccountAudit::query()->where('action', 'service.responsible_accepted')->where('details->tokens_revoked', 1)->count());
+    }
+
+    /** #821: Nach 14 Tagen gilt der Vorschlag nicht mehr */
+    public function test_vorschlag_verfaellt(): void
+    {
+        [$account] = $this->kontoMitToken();
+        $next = $this->userWithRoles([Role::ORG_ADMIN], 'neu@example.org');
+        $account->forceFill(['responsible_proposed_id' => $next->id, 'responsible_proposed_at' => now()->subDays(15)])->save();
+        $this->actingAs($next)->get('/admin/servicekonten')->assertInertia(fn (Assert $p) => $p->has('vorschlaege', 0));
+        $this->post("/admin/servicekonten/{$account->id}/verantwortung/annehmen")->assertSessionHasErrors('verantwortung');
     }
 }

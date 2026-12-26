@@ -2,10 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccessDenied;
+use App\Access\AccountManager;
+use App\Access\Sso\FederatedAccounts;
 use App\Data\PersonalData;
 use App\Mail\SecurityNotice;
+use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
+use App\Organizations\OrganizationService;
 use App\Support\CoreBackup;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Auth\Totp;
@@ -126,6 +131,133 @@ final class IdentVerknuepfungTest extends TestCase
         $this->assertDatabaseHas(Federation::TABLE, ['account_id' => $user->id]);
         $this->assertDatabaseEmpty(IdentityLinks::BLOCKS);
         $this->assertDatabaseEmpty(IdentityLinks::BLOCKED_IDENTITIES);
+    }
+
+    /** #828 (VK14): Zurücksetzen löst die Verknüpfung; wer zurücksetzt, gibt die neue nicht selbst frei. */
+    public function test_zweiten_faktor_zuruecksetzen_loest_die_verknuepfung(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
+        $this->linkIdent($user);
+        $this->actingAs($this->verwaltung());
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('benutzer.zweiter_faktor_mit_code', true));
+
+        // ohne eigenen Code geschieht nichts
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor")->assertSessionHasErrors('code');
+        $this->assertTrue($user->fresh()?->hasTwoFactor());
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->assertFalse($user->fresh()?->hasTwoFactor());
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_FACTOR && $m->hasTo('lea@schule.example'));
+        Mail::assertQueuedCount(1);
+        $this->assertCount(1, $this->securityEvents('mfa.reset'));
+        $this->assertSame('second_factor_reset', $this->securityEvents('identity.unlinked')[0]->details['cause'] ?? null);
+
+        $this->post("/admin/benutzer/{$user->id}/ident/freigeben", ['code' => $this->code()])->assertSessionHasErrors();
+        $this->assertNull(DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->value('released_until'));
+
+        $this->flushSession();
+        $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'admin2@eduksx.ch', true));
+        $this->post("/admin/benutzer/{$user->id}/ident/freigeben", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->assertNotNull(DB::table(IdentityLinks::BLOCKS)->where('account_id', $user->id)->value('released_until'));
+    }
+
+    /** #828: Scheitert das Lösen, bleibt auch der zweite Faktor. */
+    public function test_zuruecksetzen_ist_alles_oder_nichts(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
+        $this->linkIdent($user);
+        $admin = $this->verwaltung();
+        Federation::accountsUsing(null);
+        try {
+            app(AccountManager::class)->resetTwoFactor($admin, $user);
+            $this->fail('Ohne Lösen zurückgesetzt');
+        } catch (AccessDenied $e) {
+            $this->assertStringContainsString('unverändert', $e->getMessage());
+        } finally {
+            Federation::accountsUsing(new FederatedAccounts);
+        }
+        $this->assertTrue($user->fresh()?->hasTwoFactor());
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        Mail::assertNothingQueued();
+        $this->assertSame(['failed'], array_column($this->securityEvents('mfa.reset'), 'result'));
+    }
+
+    /** #828: Der Serverbefehl nennt bei verknüpften Konten die handelnde Person und eine Geschäftsnummer. */
+    public function test_serverbefehl_verlangt_person_und_geschaeftsnummer(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
+        $this->linkIdent($user);
+        $this->verwaltung();
+        $befehl = ['email' => 'lea@schule.example', '--reset-2fa' => true];
+        $this->artisan('glossary:admin', $befehl)->assertFailed();
+        $this->artisan('glossary:admin', $befehl + ['--durch' => 'admin@eduksx.ch'])->assertFailed();
+        $this->artisan('glossary:admin', $befehl + ['--durch' => 'niemand@eduksx.ch', '--auftrag' => 'A-1'])->assertFailed();
+        $this->artisan('glossary:admin', $befehl + ['--durch' => 'lea@schule.example', '--auftrag' => 'A-1'])->assertFailed();
+        $this->userWithRoles([Role::MODERATOR], 'mod@eduksx.ch');   // ohne das Recht «Benutzer und Rollen verwalten»
+        $this->artisan('glossary:admin', $befehl + ['--durch' => 'mod@eduksx.ch', '--auftrag' => 'A-1'])->assertFailed();
+        $this->artisan('glossary:admin', $befehl + ['--durch' => 'admin@eduksx.ch', '--auftrag' => 'Lea Muster, Handy'])->assertFailed();
+        $this->assertTrue($user->fresh()?->hasTwoFactor());
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+
+        $this->artisan('glossary:admin', $befehl + ['--durch' => 'admin@eduksx.ch', '--auftrag' => 'A-2026/12'])->assertSuccessful();
+        $this->assertFalse($user->fresh()?->hasTwoFactor());
+        $this->assertDatabaseEmpty(Federation::TABLE);
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::IDENT_UNLINKED_FACTOR);
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::ACTED_ON_SERVER && $m->hasTo('admin@eduksx.ch'));
+    }
+
+    /** #828: Ohne Verknüpfung bleibt alles wie bisher. */
+    public function test_zuruecksetzen_ohne_verknuepfung_wie_bisher(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
+        $this->actingAs($this->verwaltung());
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('benutzer.zweiter_faktor_mit_code', false));
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor")->assertSessionHasNoErrors();
+        $this->assertFalse($user->fresh()?->hasTwoFactor());
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::TWO_FACTOR_RESET && $m->hasTo('lea@schule.example'));
+        Mail::assertQueuedCount(1);
+
+        $user->forceFill(['two_factor_secret' => self::TOTP_SECRET, 'two_factor_confirmed_at' => now()])->save();
+        $this->artisan('glossary:admin', ['email' => 'lea@schule.example', '--reset-2fa' => true])->assertSuccessful();
+        $this->assertFalse($user->fresh()?->hasTwoFactor());
+    }
+
+    /** Besteht nur noch die Sperre nach dem Lösen, meldet der Core nichts: Die Person erhält trotzdem eine E-Mail (P47 Auflage 244). */
+    public function test_zuruecksetzen_nur_mit_sperre_benachrichtigt_auch(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
+        $this->linkIdent($user);
+        $this->actingAs($this->verwaltung());
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $user->refresh()->forceFill(['two_factor_secret' => self::TOTP_SECRET, 'two_factor_confirmed_at' => now()])->save();
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('benutzer.zweiter_faktor_mit_code', true)->where('benutzer.ident_verknuepft', false));
+        $this->flushSession();
+        $this->actingAs($this->userWithRoles([Role::DEVELOPER], 'admin2@eduksx.ch', true));
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('gelöst', (string) session('status'));
+        Mail::assertQueued(SecurityNotice::class, fn (SecurityNotice $m): bool => $m->kind === SecurityNotice::TWO_FACTOR_RESET_BLOCKED && $m->hasTo('lea@schule.example'));
+        Mail::assertQueuedCount(2);
+    }
+
+    /** Organisations-Admins setzen bei verknüpften Konten nicht zurück; das liesse die Verknüpfung bestehen (P47 Auflage 247). */
+    public function test_organisations_admin_setzt_bei_verknuepftem_konto_nicht_zurueck(): void
+    {
+        $organizations = app(OrganizationService::class);
+        $admin = $this->userWithRoles([Role::USER], 'a@schule.example', true);
+        $organization = $organizations->create($admin, 'Schule Muster');
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example', true);
+        $member = OrganizationMember::query()->create(['organization_id' => $organization->id, 'user_id' => $user->id, 'role' => 'member', 'status' => 'active']);
+        $this->linkIdent($user);
+        try {
+            $organizations->resetTwoFactor($admin->fresh() ?? $admin, $member);
+            $this->fail('Zurückgesetzt');
+        } catch (AccessDenied $e) {
+            $this->assertStringContainsString('die Administration', $e->getMessage());
+            $this->assertStringNotContainsString('Ident', $e->getMessage());
+        }
+        $this->assertTrue($user->fresh()?->hasTwoFactor());
     }
 
     /** Ohne eigenes Passwort bliebe keine Anmeldung (VK5): zuerst ein Passwort, dann lösen. */

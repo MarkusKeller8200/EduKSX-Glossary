@@ -19,7 +19,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +35,7 @@ class SystemController extends Controller
     public function index(): Response
     {
         // Felder mit Personendaten nur mit eigenem Recht (#766); ohne das Recht gehen sie nicht an den Browser
-        $persons = Gate::allows(Permission::LOG_PERSONS);
+        $persons = Permission::seesLogPersons();
         $mails = MailLog::overview();
         if (! $persons) {
             $mails['versendet'] = array_map(fn (array $m): array => ['an' => null] + $m, $mails['versendet']);
