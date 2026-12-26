@@ -186,11 +186,18 @@ export default function ProposalCreate({
                         rows={3}
                         maxLength={2000}
                         placeholder="Was ist falsch oder fehlt? Woher stammt die Angabe?"
+                        aria-describedby="v-begruendung-hinweis"
                         value={form.data.begruendung}
                         onChange={(e) =>
                             form.setData('begruendung', e.target.value)
                         }
                     />
+                    <p
+                        id="v-begruendung-hinweis"
+                        className="text-xs text-muted-foreground"
+                    >
+                        Bitte keine Angaben zu Personen.
+                    </p>
                     <InputError message={errors.begruendung} />
                 </div>
                 <InputError message={errors.werte} />

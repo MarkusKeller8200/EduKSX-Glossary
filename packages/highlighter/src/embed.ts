@@ -26,7 +26,7 @@ import {
 import { Marker } from './marker';
 import type { HighlightOptions, IndexEntry, ScanOptions } from './types';
 
-const EMBED_VERSION = '1.2.0';
+const EMBED_VERSION = '1.2.1';
 
 type Api = {
     version: string;

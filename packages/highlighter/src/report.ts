@@ -126,6 +126,12 @@ export function openReportDialog(
     const comment = doc.createElement('textarea');
     comment.maxLength = MAX_COMMENT;
     label.append(comment);
+    // am Feld verknüpft (#875); eigene id im Shadow DOM
+    const hint = doc.createElement('p');
+    hint.id = 'gls-report-hint';
+    hint.className = 'note';
+    hint.textContent = 'Bitte keine Angaben zu Personen.';
+    comment.setAttribute('aria-describedby', hint.id);
     const note = doc.createElement('p');
     note.className = 'note';
     note.textContent =
@@ -162,7 +168,7 @@ export function openReportDialog(
     send.textContent = 'Senden';
     send.disabled = blocked || word.textContent === '';
     row.append(cancel, send);
-    dlg.append(title, word, label, note, who, msg, row);
+    dlg.append(title, word, label, hint, note, who, msg, row);
     back.append(dlg);
     shadow.append(style, back);
 

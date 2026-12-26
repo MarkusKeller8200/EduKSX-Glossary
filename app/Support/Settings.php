@@ -57,6 +57,7 @@ final class Settings
         'dump.require_password' => ['group' => 'Betrieb', 'label' => 'Vollständige Dumps nur mit Passwort', 'hint' => 'Administration › System und glossary:dump verlangen ein Passwort (AES-256).', 'type' => 'bool', 'env' => 'GLOSSARY_DUMP_REQUIRE_PASSWORD'],
         'metrics.token' => ['group' => 'Betrieb', 'label' => 'Token für die Metriken (/metrics)', 'hint' => 'Prometheus ruft /metrics mit «Authorization: Bearer <Token>» ab. Ohne Token (oder mit weniger als 32 Zeichen) sind die Metriken aus.', 'type' => 'secret', 'env' => 'GLOSSARY_METRICS_TOKEN'],
         'links.pages_url' => ['group' => 'Hinweise und Links', 'label' => 'Adresse der Lesefassung (GitHub Pages)', 'hint' => 'Mit https://; leer blendet den Link aus.', 'type' => 'url'],
+        'links.sponsor_url' => ['group' => 'Hinweise und Links', 'label' => 'Adresse zum Unterstützen (Ko-fi)', 'hint' => 'Link «Ko-fi» in der Fusszeile. Mit https://; leer blendet den Link aus.', 'type' => 'url'],
         // Abgleich mit dem Master (#180, docs/KONZEPT-ABGLEICH.md): nur Rolle «Instanz»
         'abgleich.enabled' => ['group' => 'Abgleich mit dem Master', 'label' => 'Abgleich mit dem öffentlichen Glossary', 'hint' => 'Holt stündlich die veröffentlichten Begriffe des Masters (nur mit der Rolle «Instanz»). Übernommene Begriffe sind hier schreibgeschützt; unter «Abgleich» lassen sie sich aus- und einblenden.', 'type' => 'bool'],
         'abgleich.master_url' => ['group' => 'Abgleich mit dem Master', 'label' => 'Adresse des Masters', 'hint' => 'Mit https://, ohne Pfad.', 'type' => 'url'],
@@ -106,6 +107,7 @@ final class Settings
             'privacy.draft_notice' => (bool) config('glossary.privacy_draft', false),
             'links.github_repo' => (string) config('glossary.github_repo', ''),
             'links.pages_url' => (string) config('glossary.pages_url', ''),
+            'links.sponsor_url' => (string) config('glossary.sponsor_url', ''),
             'updates.check' => true,
             'updates.policy' => 'korrektur',
             'updates.window' => 3,

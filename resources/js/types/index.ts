@@ -50,6 +50,7 @@ export type SharedData = {
     links: {
         githubRepo: string | null;
         pages: string | null;
+        sponsor: string | null;
         quellcode: string;
     };
     flash: { status: string | null };
