@@ -1,6 +1,6 @@
 # Übergabe EduKSX-Glossary
 
-Stand 25.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 26.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
@@ -11,8 +11,14 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   Wo unten zu einem Issue aus 0.24.0 noch «Im Test» steht, gilt dieser Stand.
 - **Weiter mit 0.25.0 (Status: In Arbeit):** Auf main sind #188, #836, #852, #858, #891 und #895 (alle Im Test). Auf test läuft 0.25.0-beta.1 ohne EduKSX-Core
   0.13.0; eine zweite Beta damit braucht eine Freigabe (Offen, #891). Danach die Testlisten dieser Issues auf test abhaken, dazu die Belege in #882.
-  Freizugeben: #872, #875, #876 und #892 bis #894 (`triage`). Vor der fertigen 0.25.0 die fertige EduKSX-Core 0.13.0 übernehmen. Vor EduKSX-Ident auf prod: #822 und
+  Freigegeben am 26.12.2026: alle Punkte des Meilensteins (nächster Punkt). Vor der fertigen 0.25.0 die fertige EduKSX-Core 0.13.0 übernehmen. Vor EduKSX-Ident auf prod: #822 und
   EduKSX-Architektur #449 (Auflage 232). Dependabot #887 braucht `php artisan glossary:ki-anleitung`, #888 passende Versionen von `vite` und `vite-plus`.
+- **Punkte aus 0.25.0 (26.12.2026, Status: Im Test):** Fünf aufeinander aufbauende Pull Requests: Hinweise und Sitzungen (#875, #876, #773, #731, Teile von #767
+  und #819), Rechte und Protokolle (#804, #765, #766), Nachfolge und Verknüpfung (#828, Teil von #821), eingeschränkte Bearbeitung (#872),
+  Rechteübersicht und Notfallkonten (#892, erster Teil von #893). Datenschutzprüfungen P47 und P48, Auflagen 243 bis 269; vor prod offen: 249, 262, 269.
+    - Nach dem Ausrollen auf test: in EduKSX-Ident das neue Manifest genehmigen (Rolle `log_reader`, #766).
+    - Entscheid offen: #894 (Kontoverwaltung), #772, #853, #770, #822; Notfallkonten: Rolle mit #202, zwei Funktionsadressen und zwei Personen je Umgebung.
+    - Wartet: #919 und #922 auf `@eduksx/ui` 0.17.0, Rest von #866 auf EduKSX-UI #359, #688 auf das gemeinsame Image, #819 auf EduKSX-Ident, #882 auf Belege von test.
 - **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: Im Test):** Fusszeile `AppFooter`, CI-Orange,
   Recht `system.develop`, nur auf dev, test und lokal in Docker (`App\Support\DeveloperMode`), auch über den Menüpunkt «UI-Bausteine». Im Rollenmodell des Core gibt ihn die eigene Rolle `developer` frei
   (#901, Im Test). Offen: auf test in EduKSX-Ident das neue Manifest genehmigen und die Rolle vergeben; PR #881 berührt dieselben Dokumente.

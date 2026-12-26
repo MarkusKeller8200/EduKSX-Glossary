@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\TwoFactorRemoved;
 use App\Mail\TwoFactorResetLink;
 use App\Models\User;
+use EduKSX\Core\Federation\EmergencyAccess;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\PseudonymousKey;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,11 @@ class TwoFactorResetController extends Controller
         $user = is_string($id) ? User::query()->find($id) : null;
         if ($user === null || ! $user->maySignIn() || ! $user->hasTwoFactor()) {
             return redirect('/anmelden');
+        }
+        if ($user->isEmergency()) {
+            EmergencyAccess::codeFailed($user);   // Passwort richtig, Code fehlt: Der Umschlag könnte offen sein (#893)
+
+            throw ValidationException::withMessages(['code' => 'Für dieses Konto lässt sich der zweite Faktor hier nicht zurücksetzen.']);
         }
         if ($user->countsAsPrivileged()) {
             Audit::log($user, $user, 'mfa.reset_requested', ['reason' => 'erhöhte Rechte'], 'denied');
@@ -119,7 +125,7 @@ class TwoFactorResetController extends Controller
     /** Link gilt nur, solange das Konto aktiv ist, keine erhöhten Rechte hat und den gleichen zweiten Faktor hat. */
     private function valid(User $user, string $hash): bool
     {
-        return $user->maySignIn() && $user->hasTwoFactor() && ! $user->countsAsPrivileged()
+        return $user->maySignIn() && $user->hasTwoFactor() && ! $user->countsAsPrivileged() && ! $user->isEmergency()
             && hash_equals(self::fingerprint($user), $hash);
     }
 

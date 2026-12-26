@@ -30,6 +30,8 @@ type Konto = {
     /** Bearbeitung eingeschränkt (#872): Datum der Überprüfung */
     ueberpruefen_am?: string | null;
     frist_abgelaufen?: boolean;
+    /** ohne Person, nur auf dem Server verwaltet (#893) */
+    notfallkonto?: boolean;
     ident_gemeldet: 'sperre' | 'loeschung' | null;
 };
 
@@ -123,12 +125,16 @@ export default function Users({
                                 `${b.name} ${b.community_name ?? ''} ${b.einrichtung}`,
                             cell: (b) => (
                                 <>
-                                    <Link
-                                        href={`/admin/benutzer/${b.id}`}
-                                        className="text-link underline-offset-4 hover:underline"
-                                    >
-                                        {b.name}
-                                    </Link>
+                                    {b.notfallkonto ? (
+                                        b.name
+                                    ) : (
+                                        <Link
+                                            href={`/admin/benutzer/${b.id}`}
+                                            className="text-link underline-offset-4 hover:underline"
+                                        >
+                                            {b.name}
+                                        </Link>
+                                    )}
                                     {b.einrichtung ? (
                                         <span className="block font-normal text-muted-foreground">
                                             {b.einrichtung}
@@ -211,6 +217,11 @@ export default function Users({
                                     ) : (
                                         <span>aktiv</span>
                                     )}
+                                    {b.notfallkonto ? (
+                                        <Badge variant="outline">
+                                            nur auf dem Server verwaltet
+                                        </Badge>
+                                    ) : null}
                                     {b.ueberpruefen_am ? (
                                         <Badge
                                             variant={
@@ -268,13 +279,14 @@ export default function Users({
                             width: 90,
                             action: true,
                             pin: 'right',
-                            cell: (b) => (
-                                <IconAction
-                                    icon={Pencil}
-                                    label={`${b.name}: Rollen und Konto`}
-                                    href={`/admin/benutzer/${b.id}`}
-                                />
-                            ),
+                            cell: (b) =>
+                                b.notfallkonto ? null : (
+                                    <IconAction
+                                        icon={Pencil}
+                                        label={`${b.name}: Rollen und Konto`}
+                                        href={`/admin/benutzer/${b.id}`}
+                                    />
+                                ),
                         },
                     ]}
                 />

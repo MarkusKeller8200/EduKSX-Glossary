@@ -4,6 +4,7 @@ use App\Access\CoreAccess;
 use App\Http\Middleware\ApiLocale;
 use App\Http\Middleware\AuthenticateServiceToken;
 use App\Http\Middleware\ContentSecurityPolicy;
+use App\Http\Middleware\EmergencyAccountReadOnly;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MetricsToken;
@@ -59,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // 8 Std. sonst, absolut 12 Std.
             SessionTimeout::class,
             EnsureAccountActive::class,
+            EmergencyAccountReadOnly::class,
             // Rollen aus EduKSX-Ident (#186), nur mit GLOSSARY_IDENT_ROLLEN
             ResolveIdentRoles::class,
             RequirePrivacyAcknowledgement::class,

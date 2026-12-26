@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Access\AccessDenied;
+use App\Access\AccessTexts;
 use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\CoreAccess;
@@ -75,6 +76,8 @@ class AccountController extends Controller
                 'news' => $user->has_news_opt_in,
                 'news_seit' => $user->news_answered_at?->toDateString(),
             ],
+            // eigene Rollen und Rechte dieser Sitzung (#892); null: gerade nicht verfügbar
+            'rechte' => AccessTexts::overview($user),
             'einrichtungen' => InstitutionKind::labels(),
             // Schularten mit dem Merkmal «Einheitsgemeinde» (#415)
             'schularten' => array_values(array_map(fn (InstitutionKind $k): string => $k->value, array_filter(InstitutionKind::cases(), fn (InstitutionKind $k): bool => $k->isSchool()))),

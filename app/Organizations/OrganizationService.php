@@ -97,7 +97,7 @@ final class OrganizationService
     /** Eigene, gespeicherte Mitgliedschaft, unabhängig von der Sitzung. */
     private function ownMembershipOf(User $user, ?Organization $in = null): ?OrganizationMember
     {
-        return OrganizationMember::query()->where('user_id', $user->id)->when($in !== null, fn ($q) => $q->where('organization_id', $in?->id))->with('organization')->first();
+        return $user->isEmergency() ? null : OrganizationMember::query()->where('user_id', $user->id)->when($in !== null, fn ($q) => $q->where('organization_id', $in?->id))->with('organization')->first();
     }
 
     /** Organisation, deren Darstellung für das Konto gilt: nur aktive Mitglieder eines aktiven Kontos. */

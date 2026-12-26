@@ -236,6 +236,7 @@ final class RoleManager
     {
         $new ??= ($role !== null ? ['role' => $role->key] : null);
         try {
+            EmergencyUsers::assertNot($target);
             if ($target?->is_processing_restricted) {
                 throw new AccessDenied('Die Bearbeitung dieses Kontos ist eingeschränkt.');
             }

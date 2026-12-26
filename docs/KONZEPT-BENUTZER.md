@@ -97,6 +97,10 @@ Passwörter werden ausschliesslich sicher gehasht. Es gelten Anmeldebegrenzungen
 
 MFA ist **aufgrund der effektiven Berechtigungen** verpflichtend, nicht als deaktivierbare Eigenschaft einer Rolle. Vor Bestätigung des zweiten Faktors sind sämtliche privilegierten Funktionen gesperrt. Das gilt auch nach Microsoft- oder Edulog-Anmeldung. Fremde MFA wird nur anerkannt, wenn deren Durchführung über vertrauenswürdige, überprüfbare Authentifizierungsinformationen belegt ist und die Anerkennung ausdrücklich freigegeben wurde. Der bestehende TOTP-Mechanismus nach RFC 6238 wird weiterverwendet; Geheimnisse verschlüsselt, acht einmalige Wiederherstellungscodes nur als Hash. MFA-Reset verlangt überprüfte Identität und ein Audit-Ereignis; für Notfälle ist ein gesicherter Serverprozess vorzusehen.
 
+**Notfallkonten (#893), Status: Offen.** Genau zwei Konten ohne Person (`users.emergency_number`), verwaltet nur mit
+`eduksx:notfallkonto` auf dem Server. Das Model weist jede andere Änderung ab, die Oberfläche lässt sie nur an- und abmelden. Sie haben
+keine Rolle; welche Rechte sie im Ausfall brauchen, wird mit dem Umschalten des Anmeldemodus festgelegt (#202, KONZEPT-ROLLEN MX10).
+
 ### 5.4 Selbstverwaltung, Sperrung und Löschung
 
 Personen können zulässige Profildaten, Passwort, MFA und Identitätsverknüpfungen verwalten sowie die Kontolöschung beantragen. Eine letzte nutzbare Anmeldemethode darf nicht versehentlich entfernt werden. Bei Löschung werden Sitzungen und Token unverzüglich ungültig; restliche Daten folgen dem dokumentierten Aufbewahrungs- und Löschkonzept. Gesperrte Konten behalten ausschliesslich zweckmässig notwendige Daten und dürfen keine neuen Aktionen durchführen.

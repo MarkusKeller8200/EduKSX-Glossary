@@ -65,10 +65,10 @@ final class IdentRoles
         return self::enabled() && LocalStanding::isLinked((string) $user->id);
     }
 
-    /** Lokale Anmeldung (Passwort, Microsoft) abgeschlossen: bei einem verknüpften Konto ins Sicherheitsprotokoll (MX16). */
+    /** Lokale Anmeldung (Passwort, Microsoft) abgeschlossen: bei einem verknüpften Konto ins Sicherheitsprotokoll (MX16), bei einem Notfallkonto samt Meldung (#893). */
     public static function signedInLocally(User $user): void
     {
-        if (self::linked($user) && ! self::session($user)) {
+        if ($user->isEmergency() || (self::linked($user) && ! self::session($user))) {
             AuthMode::localLoginSucceeded($user);
         }
     }

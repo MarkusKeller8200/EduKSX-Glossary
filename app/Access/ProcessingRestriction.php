@@ -271,6 +271,7 @@ final class ProcessingRestriction
         try {
             DB::transaction(function () use ($target, $action, $work, $by): void {
                 $user = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+                EmergencyUsers::assertNot($user);
                 Audit::log($by, $user, $action, $work($user));
             });
         } catch (AccessDenied $e) {

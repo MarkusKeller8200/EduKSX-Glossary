@@ -12,6 +12,7 @@ use App\Mail\SecurityNotice;
 use App\Models\User;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
+use EduKSX\Core\Federation\EmergencyAccess;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\PseudonymousKey;
 use Illuminate\Http\RedirectResponse;
@@ -72,6 +73,7 @@ class TwoFactorController extends Controller
         }
         if (! $this->twoFactor->check($user, (string) $data['code'])) {
             RateLimiter::hit($key, 60);
+            EmergencyAccess::codeFailed($user);   // Notfallkonto: Der Umschlag könnte offen sein (#893)
 
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht.']);
         }

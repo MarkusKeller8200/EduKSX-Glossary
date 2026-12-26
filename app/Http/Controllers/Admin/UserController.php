@@ -155,7 +155,8 @@ class UserController extends Controller
             'name' => $u->name,
             'community_name' => $u->community_name,
             'einrichtung' => $u->institutionLabel(),
-            'email' => AccountManager::shownEmail($u),
+            'email' => $u->isEmergency() ? '' : AccountManager::shownEmail($u),   // der Anmeldename bleibt im Umschlag
+            'notfallkonto' => $u->isEmergency(),
             'rollen' => ($assignments[$u->id] ?? collect())->map(fn ($a): string => (string) ($roleNames[$a->role_id] ?? ''))->values()->all(),
             'status' => $u->status,
             'zweiter_faktor' => $u->hasTwoFactor(),
@@ -218,6 +219,7 @@ class UserController extends Controller
     /** Daten eines Kontos für eine Anfrage per Brief (#312, DB-Standard B8); Aufruf im Sicherheitsprotokoll. */
     public function data(Request $request, User $user): JsonResponse
     {
+        abort_if($user->isEmergency(), 403, 'Ein Notfallkonto gehört zu keiner Person.');
         Audit::log($this->currentUser($request), $user, 'account.data_exported');
 
         return AccountController::download($user);
@@ -226,6 +228,9 @@ class UserController extends Controller
     public function show(Request $request, User $user): Response|RedirectResponse
     {
         $actor = $this->currentUser($request);
+        if ($user->isEmergency()) {
+            return redirect('/admin/benutzer')->with('status', 'Ein Notfallkonto wird nur auf dem Server verwaltet (php artisan eduksx:notfallkonto).');
+        }
         if ($user->is_processing_restricted) {
             // Bearbeitung eingeschränkt (#312, DB B13): nicht anzeigen; Auskunft über «Daten exportieren» bleibt
             return redirect('/admin/benutzer')->with('status', 'Die Bearbeitung dieses Kontos ist eingeschränkt (Aufheben: php artisan glossary:einschraenken --aufheben).');

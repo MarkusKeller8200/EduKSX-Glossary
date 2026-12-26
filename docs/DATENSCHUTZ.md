@@ -60,6 +60,14 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Sitzung nicht bekannt; dann steht im Protokoll, dass das Recht nicht geprüft ist. **Restrisiko:** Wer Zugriff auf den Server hat,
   kann eine andere berechtigte Person angeben; das zeigt erst deren E-Mail. Organisations-Admins setzen bei verknüpften Konten nicht zurück. Der Link per
   Mail (nur Konten ohne erhöhte Rechte) lässt die Verknüpfung bestehen: Die Person weist sich dabei mit Passwort und Postfach selbst aus.
+- **Eigene Rollen und Rechte (#892, Status: Im Test):** «Mein Konto» zeigt der Person ihre eigenen Rollen, deren Herkunft und Ablauf. Es entstehen keine neuen
+  Daten. Eine Kontaktstelle für Fragen dazu fehlt noch: Das Glossary führt keine Funktionsadresse der vergebenden Stelle (RU6).
+- **Notfallkonten (#893, Status: Offen):** Zwei Konten ohne Person für den Ausfall von EduKSX-Ident, nur auf dem Server verwaltet. Sie haben bis #202 keine
+  Rechte, auch wenn ihnen jemand eine Rolle zuweist. Gespeichert sind Anmeldename, Passwort (Hash), zweiter Faktor (verschlüsselt) und der Tag der letzten
+  Anmeldung; das Sicherheitsprotokoll hält Anlegen, Ändern, Anmeldung und falsche Codes 1 Jahr fest, mit Geschäftsnummer. Zwei Funktionsadressen
+  (`EDUKSX_EMERGENCY_CONTACTS`) erhalten dazu je eine E-Mail mit Nummer des Kontos, Ereignis und Zeitpunkt. Zweck ist nur die Sicherheit; wer ein Konto
+  benutzt hat, hält das Geschäft fest, nicht das Glossary. Persönliche Adressen sind dafür nicht zulässig. Vor prod sind die Adressen und je
+  Umgebung zwei verantwortliche Personen festzulegen.
 - **Verantwortung für ein Servicekonto übergeben (#821, Status: Im Test):** Gespeichert sind die Konto-ID der vorgeschlagenen Person und der Zeitpunkt.
   Der Vorschlag gilt 14 Tage; danach löscht ihn der tägliche Lauf, sonst entfällt er mit einem neuen Vorschlag, der Übernahme oder dem Konto. Die Person erhält eine E-Mail ohne Namen, die bisherige nach der Übernahme auch. Eine Adresse, zu der
   es kein geeignetes Konto gibt, speichert das Glossary nicht; die Antwort verrät das nicht. Im Protokoll der Servicekonten stehen
@@ -73,7 +81,7 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Sicherung verfallen alle offenen Freigaben und Entscheide. Ein anderes Konto kommt nur in Frage, wenn es Mitglied der
   Organisation ist, für die beide Personen der Verwaltung über Ident angemeldet sind und die das Token der bestätigenden Anmeldung nennt (VK4 e). Für diese Prüfung wird die Organisation aus dem Token nur verglichen und nie ans Konto geschrieben: Bis zur Bestätigung, höchstens 10 Minuten, gilt ein
   Prüfwert davon in der Sitzung, und der Core hält die Kennung so lange verschlüsselt im Cache. Bestätigt die Person auf der Anmeldeseite, nennt der Eintrag
-  im Sicherheitsprotokoll wie bei jeder Anmeldung Konto und Organisation, 1 Jahr (KONZEPT-ROLLEN AI1); ein abgewiesener Versuch nennt keine Organisation. Ein verknüpftes Microsoft-Konto zählt als eigenes Anmeldemittel (VK4 f). ZU PRÜFEN: der Ausweg ohne zweite Person. Das Glossary führt keine Notfallkonten.
+  im Sicherheitsprotokoll wie bei jeder Anmeldung Konto und Organisation, 1 Jahr (KONZEPT-ROLLEN AI1); ein abgewiesener Versuch nennt keine Organisation. Ein verknüpftes Microsoft-Konto zählt als eigenes Anmeldemittel (VK4 f). ZU PRÜFEN: der Ausweg ohne zweite Person. Die Notfallkonten (#893) haben keine Rechte und sind kein Ausweg.
 - **Konto von Ident vor dem Verknüpfen zeigen (#808, KONZEPT-ANMELDUNG VK13), Status: Im Test, vor prod ZU PRÜFEN:** Mit
   `GLOSSARY_IDENT_KONTO_ZEIGEN` zeigt das Glossary der Person vor dem Verknüpfen die bestätigte E-Mail-Adresse des eben
   angemeldeten Kontos bei Ident, damit sie nicht das falsche Konto verknüpft. Die Adresse liegt dafür höchstens 10 Minuten

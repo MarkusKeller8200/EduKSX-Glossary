@@ -931,6 +931,7 @@ final class DataClasses
             'id' => DataClass::Internal,
             'platform_id' => DataClass::Internal,
             'is_processing_restricted' => DataClass::Internal,
+            'emergency_number' => DataClass::Internal,
             'restriction_case_ref' => DataClass::Personal,
             'restriction_started_at' => DataClass::Personal,
             'restriction_review_on' => DataClass::Internal,
