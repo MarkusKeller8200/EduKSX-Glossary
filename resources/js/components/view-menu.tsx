@@ -1,9 +1,11 @@
 import { ChevronDown, RotateCcw, SlidersHorizontal } from '@eduksx/ui/lucide';
 import { Popover, ToggleGroup } from '@eduksx/ui';
-import type { GridSort } from '@/components/data-grid';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Label } from '@/components/ui/label';
+
+/** Sortierung im Ansichtsmenü: Spalte und Richtung, `null` ohne */
+export type GridSort = { id: string; desc: boolean } | null;
 
 export type ViewLayout = 'table' | 'bars' | 'cards';
 

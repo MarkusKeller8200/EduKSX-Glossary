@@ -33,9 +33,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   Mindestmasse, Hinweise, Labels und Karten (#881), Formularfelder, Tooltip und Seite `/sitemap` (#903) sind umgestellt, die
   unbenutzten Kopien unter `components/ui/` entfernt (Im Test). Die Kopfzeile mit Handy-Menü (#904) und die Tabellen
   «Benutzer» und «Organisationen» (#905) kommen aus `@eduksx/ui` 0.16.0 (Im Test), ebenso die Tabellen Vorschläge,
-  Quellenprüfung, Servicekonten, Zugriffe und Listen sowie Export-Menü und Ansichtswahl (Im Test). Offen: Tabellen Begriffe,
-  Startseite und Import-Vorschau, die unbenutzten Kopien `ui/dropdown-menu`, `ui/toggle` und `ui/toggle-group` und die Testliste
-  im Issue.
+  Quellenprüfung, Servicekonten, Zugriffe und Listen sowie Export-Menü und Ansichtswahl (Im Test). Die Tabellen Begriffe,
+  Startseite und Import-Vorschau folgen mit 0.17.0 (26.12.2026, Im Test). Offen: unbenutzte Dateien löschen (`data-grid`, `glossary-icon`,
+  `ui/dropdown-menu`, `ui/toggle`, `ui/toggle-group`) und die Testliste im Issue.
 - **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
   «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
 - **Einheitlicher Einstieg für lokales Docker (26.12.2026, #920, Status: 🟢 Erledigt):** `docker/lokal.sh --nur-bauen`, letzte Zeile mit

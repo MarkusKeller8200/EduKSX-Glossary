@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { DataTable } from '@eduksx/ui';
 import { Pencil } from '@eduksx/ui/lucide';
 import { useMemo, useState, type KeyboardEvent, lazy, Suspense } from 'react';
 import {
@@ -8,15 +9,17 @@ import {
     StateBadge,
     StatusBadge,
 } from '@/components/tags';
-import DataGrid, { type GridSort } from '@/components/data-grid';
 import ExportMenu from '@/components/export-menu';
 import IconAction from '@/components/icon-action';
 import LabelFilter from '@/components/label-filter';
 import TermCard, { type TermCardData } from '@/components/term-card';
-import ViewMenu, { type ViewLayout } from '@/components/view-menu';
+import ViewMenu, {
+    type GridSort,
+    type ViewLayout,
+} from '@/components/view-menu';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { useHandy } from '@/hooks/use-handy';
 import { can } from '@/lib/access';
 
 // PDF-Dialog und Druckansicht erst beim Öffnen laden (#137)
@@ -111,6 +114,9 @@ export default function Terms({
     // Ansicht (#143): Darstellung, Gruppierung und Sortierung in einem Element, im Browser gemerkt
     const [ansicht, setAnsicht] = useState<Ansicht>(ladeAnsicht);
     const gruppierung = ansicht.gruppierung;
+    // auf dem Handy zeigt die Tabelle Kacheln
+    const handy = useHandy();
+    const alsTabelle = ansicht.layout === 'table' && !handy;
     const aendern = (teil: Partial<Ansicht>) =>
         setAnsicht((alt) => {
             const neu = { ...alt, ...teil };
@@ -165,33 +171,17 @@ export default function Terms({
     );
     const gridGruppen = useMemo(
         () =>
-            gruppen.map((g) => ({
-                key: g.titel,
-                title: g.titel,
-                rows: g.begriffe,
-            })),
-        [gruppen],
+            gruppierung === ''
+                ? undefined
+                : gruppen.map((g) => ({
+                      key: g.titel,
+                      label: g.titel,
+                      rowIds: g.begriffe.map((b) => b.id),
+                  })),
+        [gruppen, gruppierung],
     );
     const [auswahl, setAuswahl] = useState<Set<string>>(new Set());
     const [sending, setSending] = useState(false);
-    const alleGewaehlt =
-        liste.length > 0 && liste.every((b) => auswahl.has(b.id));
-    const umschalten = (id: string, an: boolean) =>
-        setAuswahl((alt) => {
-            const neu = new Set(alt);
-            if (an) {
-                neu.add(id);
-            } else {
-                neu.delete(id);
-            }
-            return neu;
-        });
-    const alleUmschalten = (an: boolean) =>
-        setAuswahl((alt) => {
-            const neu = new Set(alt);
-            liste.forEach((b) => (an ? neu.add(b.id) : neu.delete(b.id)));
-            return neu;
-        });
     const entwuerfeWaehlen = () =>
         setAuswahl(new Set(liste.filter((b) => b.entwurf).map((b) => b.id)));
     const veroeffentlichen = () => {
@@ -299,6 +289,8 @@ export default function Terms({
                         setSuche('');
                         setKategorien([]);
                         setHerkunft([]);
+                        breitenVergessen();
+                        // neu aufbauen: Breiten und Spalten auf die Vorgabe
                         setResetToken((t) => t + 1);
                     }}
                 />
@@ -345,209 +337,209 @@ export default function Terms({
             </div>
 
             <div className="mt-4">
-                <DataGrid
-                    id="admin.terms"
-                    caption="Begriffe"
-                    getRowId={(b: Begriff) => b.id}
-                    sort={ansicht.sort}
-                    onSortChange={(sort) => aendern({ sort })}
-                    layout={ansicht.layout}
-                    resetToken={resetToken}
-                    renderCard={(b) => (
-                        <TermCard
-                            begriff={b}
-                            href={`/admin/begriffe/${b.id}`}
-                        />
-                    )}
-                    renderBar={(b) => <Balken begriff={b} />}
-                    onVisibleRows={(rows) =>
-                        setSichtbar([...new Set(rows.map((b) => b.id))])
-                    }
-                    groups={gridGruppen}
-                    empty={
-                        begriffe.length === 0
-                            ? 'Noch keine Begriffe – mit dem Excel-Import übernehmen.'
-                            : 'Keine Treffer.'
-                    }
-                    columns={[
-                        {
-                            id: 'auswahl',
-                            label: 'Auswahl',
-                            header: (
-                                <Checkbox
-                                    aria-label="Alle gefilterten auswählen"
-                                    checked={alleGewaehlt}
-                                    onCheckedChange={(v) =>
-                                        alleUmschalten(v === true)
-                                    }
-                                />
-                            ),
-                            width: 44,
-                            fixed: true,
-                            sticky: 'left',
-                            cell: (b) => (
-                                <Checkbox
-                                    aria-label={`${b.abkuerzung || b.bezeichnung} auswählen`}
-                                    checked={auswahl.has(b.id)}
-                                    onCheckedChange={(v) =>
-                                        umschalten(b.id, v === true)
-                                    }
-                                />
-                            ),
-                        },
-                        {
-                            id: 'abkuerzung',
-                            header: 'Abkürzung',
-                            width: 140,
-                            sticky: 'left',
-                            noTranslate: true,
-                            className: 'font-medium',
-                            sortValue: (b) => b.abkuerzung || b.bezeichnung,
-                            cell: (b) => (
-                                <Zelle
-                                    begriff={b}
-                                    feld="official_abbreviation"
-                                    wert={b.abkuerzung}
-                                    gesperrt={
-                                        !offiziellErlaubt && b.abkuerzung !== ''
-                                    }
-                                />
-                            ),
-                        },
-                        {
-                            id: 'bezeichnung',
-                            header: 'Bezeichnung',
-                            width: 240,
-                            noTranslate: true,
-                            sortValue: (b) => b.bezeichnung,
-                            cell: (b) => (
-                                <>
+                {begriffe.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        Noch keine Begriffe – mit dem Excel-Import übernehmen.
+                    </p>
+                ) : (
+                    <DataTable<Begriff>
+                        key={resetToken}
+                        resizable
+                        storageKey={TABELLE}
+                        scroll="page"
+                        // Suche, Filter und Export (eigenes Recht «Exportieren») hat die Seite; Spalten nur in der Tabelle
+                        searchable={false}
+                        filterable={false}
+                        columnPicker={alsTabelle}
+                        exportable={false}
+                        className={
+                            alsTabelle
+                                ? undefined
+                                : // «Anzeige» böte nur die Sortierung, die schon unter «Ansicht» steht
+                                  '[&>div:first-child_button[aria-haspopup=dialog]]:hidden'
+                        }
+                        selectable
+                        selected={[...auswahl]}
+                        onSelectedChange={(ids) => setAuswahl(new Set(ids))}
+                        caption="Begriffe"
+                        rows={liste}
+                        sort={
+                            ansicht.sort
+                                ? [
+                                      {
+                                          key: ansicht.sort.id,
+                                          dir: ansicht.sort.desc
+                                              ? 'desc'
+                                              : 'asc',
+                                      },
+                                  ]
+                                : []
+                        }
+                        onSortChange={([erste]) =>
+                            aendern({
+                                sort: erste
+                                    ? {
+                                          id: erste.key,
+                                          desc: erste.dir === 'desc',
+                                      }
+                                    : null,
+                            })
+                        }
+                        layout={DARSTELLUNG[ansicht.layout]}
+                        renderCard={(b) => (
+                            <TermCard
+                                begriff={b}
+                                href={`/admin/begriffe/${b.id}`}
+                            />
+                        )}
+                        renderItem={(b) => <Balken begriff={b} />}
+                        onVisibleRowsChange={(rows) =>
+                            setSichtbar(rows.map((b) => b.id))
+                        }
+                        groups={gridGruppen}
+                        columns={[
+                            {
+                                key: 'abkuerzung',
+                                label: 'Abkürzung',
+                                width: 110,
+                                pin: 'left',
+                                sortValue: (b) => b.abkuerzung || b.bezeichnung,
+                                cell: (b) => (
                                     <Zelle
                                         begriff={b}
-                                        feld="official_name"
-                                        wert={b.bezeichnung}
+                                        feld="official_abbreviation"
+                                        wert={b.abkuerzung}
                                         gesperrt={
                                             !offiziellErlaubt &&
-                                            b.bezeichnung !== ''
+                                            b.abkuerzung !== ''
                                         }
                                     />
-                                    {!b.aktiv ? (
-                                        <span className="mt-1 block">
-                                            <StateBadge state="inactive">
-                                                inaktiv
-                                            </StateBadge>
-                                        </span>
-                                    ) : null}
-                                </>
-                            ),
-                        },
-                        {
-                            id: 'kurz',
-                            header: 'Kurzbeschreibung',
-                            width: 320,
-                            sortValue: (b) => b.kurz,
-                            cell: (b) => (
-                                <Zelle
-                                    begriff={b}
-                                    feld="short_description"
-                                    wert={b.kurz}
-                                    max={160}
-                                />
-                            ),
-                        },
-                        {
-                            id: 'herkunft',
-                            header: 'Herkunft',
-                            width: 140,
-                            sortValue: (b) => b.herkunft.join(', '),
-                            cell: (b) => (
-                                <div className="flex flex-wrap gap-1">
-                                    <ListBadges
-                                        list="herkunft"
-                                        labels={b.herkunft}
+                                ),
+                            },
+                            {
+                                key: 'bezeichnung',
+                                label: 'Bezeichnung',
+                                width: 240,
+                                wrap: true,
+                                sortValue: (b) => b.bezeichnung,
+                                cell: (b) => (
+                                    <>
+                                        <Zelle
+                                            begriff={b}
+                                            feld="official_name"
+                                            wert={b.bezeichnung}
+                                            gesperrt={
+                                                !offiziellErlaubt &&
+                                                b.bezeichnung !== ''
+                                            }
+                                        />
+                                        {!b.aktiv ? (
+                                            <span className="mt-1 block">
+                                                <StateBadge state="inactive">
+                                                    inaktiv
+                                                </StateBadge>
+                                            </span>
+                                        ) : null}
+                                    </>
+                                ),
+                            },
+                            {
+                                key: 'kurz',
+                                label: 'Kurzbeschreibung',
+                                width: 320,
+                                wrap: true,
+                                sortValue: (b) => b.kurz,
+                                cell: (b) => (
+                                    <Zelle
+                                        begriff={b}
+                                        feld="short_description"
+                                        wert={b.kurz}
+                                        max={160}
                                     />
-                                </div>
-                            ),
-                        },
-                        {
-                            id: 'kategorien',
-                            header: 'Kategorien',
-                            width: 180,
-                            sortValue: (b) => b.kategorien.join(', '),
-                            cell: (b) => (
-                                <div className="flex flex-wrap gap-1">
-                                    <ListBadges
-                                        list="kategorien"
-                                        labels={b.kategorien}
+                                ),
+                            },
+                            {
+                                key: 'herkunft',
+                                label: 'Herkunft',
+                                sortValue: (b) => b.herkunft.join(', '),
+                                cell: (b) => (
+                                    <div className="flex flex-wrap gap-1">
+                                        <ListBadges
+                                            list="herkunft"
+                                            labels={b.herkunft}
+                                        />
+                                    </div>
+                                ),
+                            },
+                            {
+                                key: 'kategorien',
+                                label: 'Kategorien',
+                                sortValue: (b) => b.kategorien.join(', '),
+                                cell: (b) => (
+                                    <div className="flex flex-wrap gap-1">
+                                        <ListBadges
+                                            list="kategorien"
+                                            labels={b.kategorien}
+                                        />
+                                    </div>
+                                ),
+                            },
+                            {
+                                key: 'status',
+                                label: 'Status',
+                                cell: (b) => <StatusBadge status={b.status} />,
+                            },
+                            {
+                                key: 'ki',
+                                label: 'KI',
+                                sortValue: (b) =>
+                                    b.recherche === 'ai_assisted' ? 'KI' : '',
+                                cell: (b) => (
+                                    <ResearchBadge
+                                        basis={b.recherche}
+                                        compact
                                     />
-                                </div>
-                            ),
-                        },
-                        {
-                            id: 'status',
-                            header: 'Status',
-                            width: 110,
-                            sortValue: (b) => b.status,
-                            cell: (b) => <StatusBadge status={b.status} />,
-                        },
-                        {
-                            id: 'recherche',
-                            header: 'KI',
-                            width: 60,
-                            sortValue: (b) =>
-                                b.recherche === 'ai_assisted' ? 1 : 0,
-                            cell: (b) => (
-                                <ResearchBadge basis={b.recherche} compact />
-                            ),
-                        },
-                        {
-                            id: 'veroeffentlicht',
-                            header: 'Veröffentlicht',
-                            width: 150,
-                            sortValue: (b) =>
-                                b.veroeffentlicht === null
-                                    ? -1
-                                    : b.entwurf
-                                      ? b.veroeffentlicht + 0.5
-                                      : b.veroeffentlicht,
-                            cell: (b) => (
-                                <RevisionBadges
-                                    published={b.veroeffentlicht}
-                                    revision={b.revision}
-                                    draft={b.entwurf}
-                                />
-                            ),
-                        },
-                        {
-                            id: 'geaendert',
-                            header: 'Geändert',
-                            width: 120,
-                            sortValue: (b) => b.geaendert ?? '',
-                            cell: (b) =>
-                                b.geaendert
-                                    ? new Date(b.geaendert).toLocaleDateString(
-                                          'de-CH',
-                                      )
-                                    : '–',
-                        },
-                        {
-                            id: 'aktionen',
-                            label: 'Aktionen',
-                            header: <span className="sr-only">Aktionen</span>,
-                            width: 56,
-                            fixed: true,
-                            sticky: 'right',
-                            className: 'py-1',
-                            cell: (b) => (
-                                <IconAction
-                                    icon={Pencil}
-                                    label={`${b.abkuerzung || b.bezeichnung}: Details und Bearbeiten`}
-                                    href={`/admin/begriffe/${b.id}`}
-                                />
-                            ),
-                        },
-                    ]}
-                />
+                                ),
+                            },
+                            {
+                                key: 'stand',
+                                label: 'Veröffentlicht',
+                                sortValue: stand,
+                                cell: (b) => (
+                                    <RevisionBadges
+                                        published={b.veroeffentlicht}
+                                        revision={b.revision}
+                                        draft={b.entwurf}
+                                    />
+                                ),
+                            },
+                            {
+                                key: 'geaendert',
+                                label: 'Geändert',
+                                sortValue: (b) => b.geaendert ?? '',
+                                cell: (b) =>
+                                    b.geaendert
+                                        ? new Date(
+                                              b.geaendert,
+                                          ).toLocaleDateString('de-CH')
+                                        : '–',
+                            },
+                            {
+                                key: 'aktionen',
+                                label: 'Aktionen',
+                                action: true,
+                                pin: 'right',
+                                cell: (b) => (
+                                    <IconAction
+                                        icon={Pencil}
+                                        label={`${b.abkuerzung || b.bezeichnung}: Details und Bearbeiten`}
+                                        href={`/admin/begriffe/${b.id}`}
+                                    />
+                                ),
+                            },
+                        ]}
+                    />
+                )}
             </div>
         </>
     );
@@ -561,6 +553,33 @@ type Ansicht = {
 
 const VORGABE: Ansicht = { layout: 'table', gruppierung: '', sort: null };
 const ANSICHT_KEY = 'glossary.admin.terms.view';
+/** Name, unter dem die Tabelle Breiten merkt (`eduksx:tabelle:…`) */
+const TABELLE = 'glossary.begriffe';
+
+const DARSTELLUNG: Record<ViewLayout, 'table' | 'list' | 'cards'> = {
+    table: 'table',
+    bars: 'list',
+    cards: 'cards',
+};
+
+const STAND = [
+    'nicht veröffentlicht',
+    'veröffentlicht',
+    'veröffentlicht, mit Entwurf',
+];
+
+/** Stand der Veröffentlichung in Worten, für Gruppen, Filter und Sortierung. */
+function stand(b: Begriff): string {
+    return STAND[b.veroeffentlicht === null ? 0 : b.entwurf ? 2 : 1];
+}
+
+function breitenVergessen() {
+    try {
+        localStorage.removeItem(`eduksx:tabelle:${TABELLE}`);
+    } catch {
+        // ohne Speicher gibt es nichts zu vergessen
+    }
+}
 
 /** Sortierbare Spalten für das Ansichtsmenü (gleiche IDs wie in der Tabelle). */
 const SORTIERUNG = [
@@ -570,8 +589,8 @@ const SORTIERUNG = [
     { id: 'herkunft', label: 'Herkunft' },
     { id: 'kategorien', label: 'Kategorien' },
     { id: 'status', label: 'Status' },
-    { id: 'recherche', label: 'KI' },
-    { id: 'veroeffentlicht', label: 'Veröffentlicht' },
+    { id: 'ki', label: 'KI' },
+    { id: 'stand', label: 'Veröffentlicht' },
     { id: 'geaendert', label: 'Geändert' },
 ];
 
@@ -689,14 +708,7 @@ function gruppieren(
         } else if (gruppierung === 'status') {
             add(b.status, b);
         } else {
-            add(
-                b.veroeffentlicht === null
-                    ? 'nicht veröffentlicht'
-                    : b.entwurf
-                      ? 'veröffentlicht, mit Entwurf'
-                      : 'veröffentlicht',
-                b,
-            );
+            add(stand(b), b);
         }
     }
 

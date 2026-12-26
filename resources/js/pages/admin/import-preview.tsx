@@ -1,9 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { Alert, Badge } from '@eduksx/ui';
+import { Alert, Badge, DataTable, type DataColumn } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import DataGrid from '@/components/data-grid';
 
 type Zeile = {
     zeile: number;
@@ -268,17 +267,27 @@ export default function ImportPreview({
         setWerte((alt) => ({ ...alt, [zeile]: { ...alt[zeile], [f]: v } }));
     };
 
-    const columns = useMemo(
+    // eindeutige Zeilen-ID aus der Excel-Zeile: `id` des Plans ist bei neuen Begriffen leer
+    const zeilen = useMemo(
+        () =>
+            (nurUeberschrieben
+                ? plan.filter((p) =>
+                      Object.keys(p.aenderungen).some((f) =>
+                          ueberschrieben(p, f),
+                      ),
+                  )
+                : plan
+            ).map((p) => ({ ...p, id: String(p.zeile) })),
+        [plan, nurUeberschrieben],
+    );
+
+    const columns = useMemo<DataColumn<Zeile>[]>(
         () => [
             {
-                id: 'auswahl',
-                header: (
-                    <span className="sr-only">Zum Importieren gewählt</span>
-                ),
-                label: 'Auswahl',
-                width: 56,
-                fixed: true,
-                sticky: 'left' as const,
+                key: 'auswahl',
+                label: 'Import',
+                action: true,
+                pin: 'left',
                 cell: (p: Zeile) =>
                     p.art === 'fehler' ? null : (
                         <input
@@ -300,22 +309,18 @@ export default function ImportPreview({
                     ),
             },
             {
-                id: 'zeile',
-                header: 'Zeile',
-                width: 80,
-                className: 'tabular-nums',
-                sortValue: (p: Zeile) => p.zeile,
-                cell: (p: Zeile) => p.zeile,
+                key: 'zeile',
+                label: 'Zeile',
+                type: 'number',
             },
             {
-                id: 'art',
-                header: 'Art',
-                width: 150,
-                minWidth: 150,
-                sortValue: (p: Zeile) => p.art,
+                key: 'artText',
+                label: 'Art',
+                type: 'select',
+                options: Object.values(ART),
+                sortValue: (p: Zeile) => ART[p.art],
                 cell: (p: Zeile) => (
                     <Badge
-                        className="max-w-full whitespace-normal!"
                         variant={
                             p.art === 'fehler'
                                 ? 'destructive'
@@ -331,20 +336,27 @@ export default function ImportPreview({
                 ),
             },
             {
-                id: 'eintrag',
-                header: 'Eintrag',
+                key: 'eintrag',
+                label: 'Eintrag',
+                card: 'title',
                 width: 220,
-                noTranslate: true,
+                wrap: true,
                 sortValue: (p: Zeile) => p.titel,
-                cell: (p: Zeile) => p.titel,
+                cell: (p: Zeile) => <span translate="no">{p.titel}</span>,
             },
             {
-                id: 'aenderungen',
-                header: alleFelder
+                key: 'inhalt',
+                label: alleFelder
                     ? 'Felder bzw. Fehler'
                     : 'Änderungen bzw. Fehler',
                 width: 620,
-                grow: true,
+                wrap: true,
+                // für Suche und Filter: Meldungen, Feldnamen und Werte
+                sortValue: (p: Zeile) =>
+                    [
+                        ...p.meldungen,
+                        ...felder(p).map((f) => `${f}: ${wert(p, f)}`),
+                    ].join(' '),
                 cell: (p: Zeile) => {
                     const liste = felder(p);
                     const zeileAus = aus.has(p.zeile);
@@ -602,6 +614,9 @@ export default function ImportPreview({
         ],
     );
 
+    const zelle = (key: string, p: Zeile) =>
+        columns.find((c) => c.key === key)?.cell?.(p);
+
     return (
         <>
             <Head title="Excel-Import prüfen" />
@@ -777,22 +792,40 @@ export default function ImportPreview({
             </div>
 
             <div className="mt-6">
-                <DataGrid
-                    id="admin.import-preview"
-                    caption="Vorschau des Imports"
-                    rows={
-                        nurUeberschrieben
-                            ? plan.filter((p) =>
-                                  Object.keys(p.aenderungen).some((f) =>
-                                      ueberschrieben(p, f),
-                                  ),
-                              )
-                            : plan
-                    }
-                    getRowId={(p: Zeile) => String(p.zeile)}
-                    empty="Keine Änderungen – alles ist schon auf diesem Stand."
-                    columns={columns}
-                />
+                {plan.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        Keine Änderungen – alles ist schon auf diesem Stand.
+                    </p>
+                ) : (
+                    <DataTable<Zeile>
+                        resizable
+                        storageKey="glossary.import-vorschau"
+                        scroll="page"
+                        exportable={false}
+                        caption="Vorschau des Imports"
+                        rows={zeilen}
+                        columns={columns}
+                        // Handy: Änderungen über die ganze Breite der Karte statt neben ihrer Beschriftung
+                        renderCard={(p) => (
+                            <div className="grid gap-2 text-sm">
+                                <div className="flex items-start gap-2">
+                                    {zelle('auswahl', p)}
+                                    <span
+                                        translate="no"
+                                        className="min-w-0 flex-1 font-medium wrap-anywhere"
+                                    >
+                                        {p.titel || '(ohne Bezeichnung)'}
+                                    </span>
+                                    {zelle('artText', p)}
+                                </div>
+                                <span className="text-xs text-muted-foreground">
+                                    Zeile {p.zeile}
+                                </span>
+                                {zelle('inhalt', p)}
+                            </div>
+                        )}
+                    />
+                )}
             </div>
         </>
     );

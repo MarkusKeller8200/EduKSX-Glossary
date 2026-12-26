@@ -1,14 +1,21 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Funnel, LayoutGrid, List, Table2 } from '@eduksx/ui/lucide';
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    lazy,
+    Suspense,
+    type CSSProperties,
+} from 'react';
 import AlphabetLeiste from '@/components/alphabet-leiste';
-import DataGrid from '@/components/data-grid';
 import ExportMenu from '@/components/export-menu';
 import LabelFilter from '@/components/label-filter';
 import TermCard from '@/components/term-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ToggleGroup } from '@eduksx/ui';
+import { DataTable, ToggleGroup } from '@eduksx/ui';
 import { useHandy } from '@/hooks/use-handy';
 import { isCurrentStatus } from '@/lib/colors';
 import { meldeSucheOhneTreffer } from '@/lib/search-miss';
@@ -475,81 +482,97 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                 />
             ) : null}
             {sicht === 'tabelle' ? (
-                <div className="mt-2">
-                    {/* Tabelle ohne Funktionen (#213): keine Auswahl, keine Aktionen, nur Sortieren */}
-                    <DataGrid
-                        id="public.begriffe"
+                // Kopf der Tabelle bleibt unter der Leiste mit Anzahl und Ansicht stehen
+                <div
+                    className="mt-2"
+                    style={
+                        {
+                            '--tabelle-oben':
+                                'calc(var(--kopf-hoehe, 0px) + 3.25rem)',
+                        } as CSSProperties
+                    }
+                >
+                    {/* Tabelle ohne Funktionen (#213): Suche, Filter, Anzahl und Export hat die Seite, hier nur Sortieren */}
+                    <DataTable<Begriff & { id: string }>
+                        resizable
+                        storageKey="glossary.startseite"
+                        scroll="page"
+                        exportable={false}
+                        searchable={false}
+                        filterable={false}
+                        columnPicker={false}
+                        className="[&_[data-slot=data-table-toolbar]]:hidden"
                         caption="Begriffe"
-                        rows={liste}
-                        getRowId={(b: Begriff) => b.slug}
+                        rows={liste.map((b) => ({ ...b, id: b.slug }))}
                         columns={[
                             {
-                                id: 'abkuerzung',
-                                header: 'Abkürzung',
-                                width: 130,
-                                sticky: 'left',
-                                noTranslate: true,
+                                key: 'abkuerzung',
+                                label: 'Abkürzung',
+                                width: 120,
+                                pin: 'left',
                                 sortValue: (b) => b.abkuerzung,
                                 cell: (b) => (
                                     <Link
                                         href={`/begriffe/${b.slug}`}
                                         className="font-semibold text-link underline-offset-4 hover:underline"
+                                        translate="no"
                                     >
                                         {b.abkuerzung || '–'}
                                     </Link>
                                 ),
                             },
                             {
-                                id: 'bezeichnung',
-                                header: 'Bezeichnung',
+                                key: 'bezeichnung',
+                                label: 'Bezeichnung',
                                 width: 240,
-                                noTranslate: true,
-                                sortValue: (b) => b.bezeichnung,
-                                cell: (b) => b.bezeichnung,
+                                wrap: true,
+                                cell: (b) => (
+                                    <span translate="no">{b.bezeichnung}</span>
+                                ),
                             },
                             {
-                                id: 'kurz',
-                                header: 'Kurzbeschreibung',
+                                key: 'kurz',
+                                label: 'Kurzbeschreibung',
                                 width: 360,
-                                noTranslate: true,
-                                sortValue: (b) => b.kurz,
-                                cell: (b) => b.kurz,
+                                wrap: true,
+                                cell: (b) => (
+                                    <span translate="no">{b.kurz}</span>
+                                ),
                             },
                             {
-                                id: 'herkunft',
-                                header: 'Herkunft',
-                                width: 150,
+                                key: 'herkunft',
+                                label: 'Herkunft',
                                 sortValue: (b) => b.herkunft.join(', '),
                                 cell: (b) => (
-                                    <ListBadges
-                                        list="herkunft"
-                                        labels={b.herkunft}
-                                    />
+                                    <span className="flex flex-wrap gap-1">
+                                        <ListBadges
+                                            list="herkunft"
+                                            labels={b.herkunft}
+                                        />
+                                    </span>
                                 ),
                             },
                             {
-                                id: 'kategorien',
-                                header: 'Kategorien',
-                                width: 150,
+                                key: 'kategorien',
+                                label: 'Kategorien',
                                 sortValue: (b) => b.kategorien.join(', '),
                                 cell: (b) => (
-                                    <ListBadges
-                                        list="kategorien"
-                                        labels={b.kategorien}
-                                    />
+                                    <span className="flex flex-wrap gap-1">
+                                        <ListBadges
+                                            list="kategorien"
+                                            labels={b.kategorien}
+                                        />
+                                    </span>
                                 ),
                             },
                             {
-                                id: 'status',
-                                header: 'Status',
-                                width: 110,
-                                sortValue: (b) => b.status,
+                                key: 'status',
+                                label: 'Status',
                                 cell: (b) => <StatusBadge status={b.status} />,
                             },
                             {
-                                id: 'recherche',
-                                header: 'KI',
-                                width: 60,
+                                key: 'recherche',
+                                label: 'KI',
                                 sortValue: (b) =>
                                     b.recherche === 'ai_assisted' ? 1 : 0,
                                 cell: (b) => (
@@ -560,10 +583,8 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                                 ),
                             },
                             {
-                                id: 'version',
-                                header: 'Version',
-                                width: 90,
-                                sortValue: (b) => b.version,
+                                key: 'version',
+                                label: 'Version',
                                 cell: (b) => <VersionTag version={b.version} />,
                             },
                         ]}
