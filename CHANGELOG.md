@@ -36,6 +36,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   bleibt. Die letzte Zeile nennt neu Adresse und Commit, damit ein Werkzeug neue Stände von selbst starten kann.
 - **Ankündigung oben auf jeder Seite (#907):** Unter «Einstellungen» lässt sich ein Banner einschalten, zum Beispiel vor einer
   geplanten Wartung. Text, Beginn und Ende sind frei wählbar, nach dem Ende verschwindet er von selbst. Ab Werk ist er aus.
+- **Ko-fi in der Fusszeile (#767):** Ein einfacher Link führt zur Seite zum Unterstützen und öffnet einen neuen Tab. Die Adresse steht unter
+  «Einstellungen»; leer blendet den Link aus. Von ko-fi.com wird nichts geladen, solange niemand klickt.
+- **Hinweis «keine Angaben zu Personen» (#875):** Er steht neu beim Freitext im Vorschlag und im Fenster «Melden», auch auf Websites
+  mit der Einbindung (Version 1.2.1). In der Browser-Erweiterung erscheint er mit ihrer nächsten Version.
 
 ### Geändert
 
@@ -67,6 +71,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   «Listen» haben neu Suche, Filter je Spalte und Auswahl der Spalten, auf dem Handy Karten. Export-Menü, Ansichtswahl auf der
   Startseite, Ansichtsmenü der Begriffe und die Auswahl im PDF-Dialog sehen aus wie in den anderen Modulen. Breiten und
   Sortierung dieser Tabellen sind einmalig neu zu wählen.
+- **Sitzungen ohne IP-Adresse und Browser-Kennung (#876):** Das Glossary speichert zu einer Sitzung nur noch, was es für die
+  Anmeldung braucht.
+- **Klarere Meldung bei mehreren Schulen (#819):** Klappt die Anmeldung mit EduKSX-Ident nicht, nennt die Meldung auch den Fall, dass dort
+  noch keine Schule gewählt ist, und den Weg mit E-Mail und Passwort.
 
 ### Behoben
 

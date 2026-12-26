@@ -64,6 +64,7 @@ class HandleInertiaRequests extends Middleware
                 // einstellbar (#106); leer = Link ausblenden
                 'githubRepo' => Settings::string('links.github_repo') ?: null,
                 'pages' => Settings::string('links.pages_url') ?: null,
+                'sponsor' => Settings::string('links.sponsor_url') ?: null,
                 // Quellcode der laufenden Version, immer sichtbar (AGPL-3.0 §13, #336)
                 'quellcode' => AppVersion::sourceUrl(),
             ],

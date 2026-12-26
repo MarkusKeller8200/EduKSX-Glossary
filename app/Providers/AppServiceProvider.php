@@ -9,6 +9,7 @@ use App\Access\Permission;
 use App\Access\Schema2\PlatformGrantNotice;
 use App\Access\Service\ServiceAccountManager;
 use App\Access\Sso\IdentOrganizations;
+use App\Auth\SparseSessionHandler;
 use App\Data\DataClasses;
 use App\Database\PostgresSchema;
 use App\Glossary\Journal;
@@ -31,6 +32,7 @@ use EduKSX\Core\Service\IdentServiceTokens;
 use EduKSX\Core\Settings\Settings as CoreSettings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
@@ -39,6 +41,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -76,6 +79,10 @@ class AppServiceProvider extends ServiceProvider
         // Systemseite (#740): Prüfungen des Glossary zusätzlich zu denen aus Core
         GlossarySystemChecks::register();
         $this->configureDefaults();
+        // Sitzungen ohne IP-Adresse und Browser-Kennung (#876)
+        Session::extend('database', fn (Application $app): SparseSessionHandler => new SparseSessionHandler(
+            DB::connection(config('session.connection')), (string) config('session.table', 'sessions'), (int) config('session.lifetime'), $app,
+        ));
 
         // Datenklassen und Änderungsverlauf aus eduksx/core (#696): Liste des Glossary anmelden, Akteur wie im Journal
         DataClasses::register();

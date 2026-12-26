@@ -56,7 +56,7 @@ export default function Login({
                 {identFehler ? (
                     <Alert className="mt-4" variant="destructive" announce>
                         {identGrund ??
-                            'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden.'}
+                            'Die Anmeldung mit EduKSX-Ident hat nicht geklappt. Bitte nochmals versuchen oder mit E-Mail und Passwort anmelden. Arbeiten Sie an mehreren Schulen, kann EduKSX-Ident Sie zurzeit nicht anmelden, solange dort keine Schule gewählt ist.'}
                         {/* volle Seitennavigation: Weiterleitung zum Anmeldedienst */}
                         {identAnderesKonto ? (
                             <a

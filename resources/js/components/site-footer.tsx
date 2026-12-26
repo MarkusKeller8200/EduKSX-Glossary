@@ -7,8 +7,7 @@ import { hasAdminArea } from '@/lib/access';
 
 /**
  * Fusszeile aus `@eduksx/ui` (EduKSX-UI GUIDELINE §4.1, Entscheid 24.12.2026 «Glossary-Stil, kompakt»): Version,
- * Pflichtlinks in fester Reihenfolge und Signatur, auf dem Handy eingeklappt. Ko-fi fehlt, weil es dafür im Glossary
- * keine Einstellung gibt.
+ * Pflichtlinks in fester Reihenfolge und Signatur, auf dem Handy eingeklappt.
  */
 export default function SiteFooter({ narrow }: { narrow: string }) {
     const { appVersion, auth, links } = usePage().props;
@@ -38,6 +37,7 @@ export default function SiteFooter({ narrow }: { narrow: string }) {
             dataLicense="Daten CC BY 4.0"
             dataLicenseUrl="https://creativecommons.org/licenses/by/4.0/deed.de"
             pagesUrl={links.pages ?? undefined}
+            sponsorUrl={links.sponsor ?? undefined}
             sourceUrl={links.quellcode}
             issuesUrl={
                 links.githubRepo

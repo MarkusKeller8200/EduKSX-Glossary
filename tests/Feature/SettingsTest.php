@@ -42,6 +42,17 @@ class SettingsTest extends TestCase
         $this->assertDatabaseMissing('settings', ['key' => 'source_check.months']);
     }
 
+    public function test_kofi_in_der_fusszeile(): void
+    {
+        config(['glossary.sponsor_url' => 'https://ko-fi.example/projekt']);
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('links.sponsor', 'https://ko-fi.example/projekt'));
+
+        $this->actingAs($this->developer());
+        $this->put('/admin/einstellungen', ['werte' => ['links.sponsor_url' => 'http://unsicher.example']])->assertSessionHasErrors('werte');
+        $this->put('/admin/einstellungen', ['werte' => ['links.sponsor_url' => '']])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('links.sponsor', null));
+    }
+
     public function test_ungueltige_werte_abgewiesen(): void
     {
         $this->actingAs($this->developer());
