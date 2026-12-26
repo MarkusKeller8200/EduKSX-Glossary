@@ -33,6 +33,8 @@ type Benutzer = {
     loeschen_am: string | null;
     darf_wiederherstellen: boolean;
     zweiter_faktor: boolean;
+    /** Zurücksetzen löst die Verknüpfung mit EduKSX-Ident und braucht den eigenen Code */
+    zweiter_faktor_mit_code: boolean;
     angelegt: string | null;
     angaben: {
         vorname: string;
@@ -297,7 +299,7 @@ export default function UserShow({
                                 Daten exportieren
                             </a>
                         </Button>
-                        {b.zweiter_faktor ? (
+                        {b.zweiter_faktor && !b.zweiter_faktor_mit_code ? (
                             <Button
                                 variant="outline"
                                 disabled={sending}
@@ -336,6 +338,13 @@ export default function UserShow({
             <AlleAngaben b={b} />
             {ident?.moeglich && (ident.verknuepft || ident.sperre) ? (
                 <IdentVerwaltung id={b.id} ident={ident} />
+            ) : null}
+
+            {b.zweiter_faktor_mit_code ? (
+                <FaktorZuruecksetzen
+                    id={b.id}
+                    beiIdent={ident?.bei_ident === true}
+                />
             ) : null}
 
             <h2 className="mt-8 text-lg font-semibold">Rollen</h2>
@@ -387,6 +396,87 @@ export default function UserShow({
 
             {/* Verlauf (#417): Änderungen an den Angaben und Aktionen, auch durch Admin und Org-Admin */}
             <HistoryPanel eintraege={verlauf} />
+        </>
+    );
+}
+
+/** Zweiten Faktor eines Kontos zurücksetzen, das mit EduKSX-Ident verknüpft ist oder war: löst die Verknüpfung (#828). */
+function FaktorZuruecksetzen({
+    id,
+    beiIdent,
+}: {
+    id: string;
+    beiIdent: boolean;
+}) {
+    const form = useForm({ code: '' });
+    const senden = async (e: FormEvent) => {
+        e.preventDefault();
+        if (
+            await confirmAction(
+                'Zweiten Faktor zurücksetzen? Nur nach überprüfter Identität (z. B. Handy verloren). Die Verknüpfung mit EduKSX-Ident endet dabei, alle Sitzungen auch.',
+            )
+        ) {
+            form.post(`/admin/benutzer/${id}/zwei-faktor`, {
+                preserveScroll: true,
+                onFinish: () => form.reset(),
+            });
+        }
+    };
+
+    return (
+        <>
+            <h2 className="mt-8 text-lg font-semibold">
+                Zweiten Faktor zurücksetzen
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                Das löst auch die Verknüpfung mit EduKSX-Ident. Eine neue
+                Verknüpfung gibt danach eine andere Person der
+                Benutzerverwaltung frei, nicht Sie. Die Person erhält eine
+                E-Mail.
+            </p>
+            <form onSubmit={senden} className="mt-3 grid max-w-md gap-4">
+                {beiIdent ? (
+                    <p className="text-sm">
+                        Ist Ihre letzte Bestätigung älter als 10 Minuten,
+                        bestätigen Sie sich zuerst bei EduKSX-Ident. Danach
+                        wählen Sie die Aktion nochmals.
+                    </p>
+                ) : (
+                    <div className="grid gap-2">
+                        <Label htmlFor="faktor_code">
+                            Code Ihres eigenen zweiten Faktors
+                        </Label>
+                        <Input
+                            id="faktor_code"
+                            autoComplete="one-time-code"
+                            value={form.data.code}
+                            onChange={(e) =>
+                                form.setData('code', e.target.value)
+                            }
+                            required
+                            aria-invalid={form.errors.code ? true : undefined}
+                            aria-describedby={
+                                form.errors.code
+                                    ? 'faktor_code_fehler'
+                                    : undefined
+                            }
+                        />
+                        <InputError
+                            id="faktor_code_fehler"
+                            message={form.errors.code}
+                        />
+                    </div>
+                )}
+                <div>
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={form.processing}
+                    >
+                        Zweiten Faktor zurücksetzen
+                    </Button>
+                </div>
+            </form>
         </>
     );
 }

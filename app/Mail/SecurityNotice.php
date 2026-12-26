@@ -39,6 +39,8 @@ class SecurityNotice extends Mailable implements ShouldQueue
 
     public const IDENT_UNLINKED_ENDED = 'ident_unlinked_ended';
 
+    public const IDENT_UNLINKED_FACTOR = 'ident_unlinked_factor';
+
     public const IDENT_RELEASED = 'ident_released';
 
     public const IDENT_CONFIRMED = 'ident_confirmed';
@@ -61,6 +63,7 @@ class SecurityNotice extends Mailable implements ShouldQueue
         self::IDENT_LINKED => ['EduKSX-Ident verknüpft', 'Ihr Konto wurde mit einem Konto bei EduKSX-Ident verknüpft. Die Anmeldung ist damit auch über EduKSX-Ident möglich.'],
         self::IDENT_UNLINKED => ['Verknüpfung mit EduKSX-Ident gelöst', 'Die Verknüpfung Ihres Kontos mit EduKSX-Ident wurde gelöst. Die Anmeldung ist nur noch mit den übrigen Methoden möglich.'],
         self::IDENT_UNLINKED_BY_ADMIN => ['Verknüpfung mit EduKSX-Ident gelöst', 'Die Benutzerverwaltung hat die Verknüpfung Ihres Kontos mit EduKSX-Ident gelöst. '.self::UNTIL_RELEASE],
+        self::IDENT_UNLINKED_FACTOR => ['Zweiter Faktor zurückgesetzt', 'Die Benutzerverwaltung oder der Betrieb hat den zweiten Faktor Ihres Kontos zurückgesetzt und dabei die Verknüpfung mit EduKSX-Ident gelöst. Alle Sitzungen sind beendet. Melden Sie sich mit den übrigen Methoden an und richten Sie den zweiten Faktor neu ein. Haben Sie kein Passwort, setzen Sie eines über «Passwort vergessen». Haben Sie das nicht verlangt, wenden Sie sich sofort an die Benutzerverwaltung. '.self::UNTIL_RELEASE],
         self::IDENT_UNLINKED_ENDED => ['Verknüpfung mit EduKSX-Ident gelöst', 'Ihre Schule führt Sie in EduKSX-Ident nicht mehr. Ihr Konto im Glossary bleibt bestehen, die Verknüpfung mit EduKSX-Ident ist gelöst. Sie melden sich mit den übrigen Methoden an. Haben Sie kein Passwort, setzen Sie eines über «Passwort vergessen». '.self::UNTIL_RELEASE],
         self::IDENT_RELEASED => ['Neue Verknüpfung mit EduKSX-Ident freigegeben', 'Die Benutzerverwaltung hat eine neue Verknüpfung Ihres Kontos mit EduKSX-Ident freigegeben. Sie können sie innert 7 Tagen unter «Mein Konto» einrichten.'],
         self::IDENT_CONFIRMED => ['Konto für EduKSX-Ident bestätigt', 'Die Benutzerverwaltung hat auf Anfrage bestätigt, dass dieses Konto Ihnen gehört. Es wird verknüpft, sobald Sie sich mit EduKSX-Ident anmelden. Die Bestätigung gilt höchstens 7 Tage. Haben Sie das nicht verlangt, wenden Sie sich sofort an die Benutzerverwaltung.'],

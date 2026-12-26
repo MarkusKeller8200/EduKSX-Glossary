@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\RoleManager;
 use App\Models\Role;
@@ -21,6 +22,8 @@ class CreateAdmin extends Command
         {--name= : Vor- und Nachname}
         {--password= : Passwort (nur für Skripte; ohne Angabe wird gefragt)}
         {--reset-2fa : Nur den zweiten Faktor des Kontos zurücksetzen (z. B. Handy verloren)}
+        {--durch= : Mit --reset-2fa bei einem mit EduKSX-Ident verknüpften Konto: E-Mail-Adresse der handelnden Person}
+        {--auftrag= : Mit --reset-2fa bei einem mit EduKSX-Ident verknüpften Konto: Geschäftsnummer, ohne Namen}
         {--entsperren : Nur ein gesperrtes Konto wieder freigeben (Notfall)}';
 
     protected $description = 'Lokalen Admin anlegen bzw. Passwort neu setzen';
@@ -47,7 +50,15 @@ class CreateAdmin extends Command
 
                 return self::FAILURE;
             }
-            $accounts->resetTwoFactor(null, $user);
+            $by = trim((string) $this->option('durch'));
+            $reference = trim((string) $this->option('auftrag'));
+            try {
+                $accounts->resetTwoFactor(null, $user, $by !== '' ? User::query()->where('email', strtolower($by))->first() : null, $reference !== '' ? $reference : null);
+            } catch (AccessDenied $e) {
+                $this->error($e->getMessage());
+
+                return self::FAILURE;
+            }
             $this->info("Zweiter Faktor für {$user->email} zurückgesetzt – bei der nächsten Anmeldung neu einrichten.");
 
             return self::SUCCESS;

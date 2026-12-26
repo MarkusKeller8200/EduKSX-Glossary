@@ -269,6 +269,8 @@ class UserController extends Controller
                 'loeschen_am' => AccountManager::deletionDue($user)?->toDateString(),
                 'darf_wiederherstellen' => $actor->hasPermission('system') && ! AccountManager::isReplaced($user),
                 'zweiter_faktor' => $user->hasTwoFactor(),
+                // Zurücksetzen löst die Verknüpfung mit EduKSX-Ident und verlangt den Code der handelnden Person (#828)
+                'zweiter_faktor_mit_code' => $user->hasTwoFactor() && AccountManager::hasIdentLink($user) && AccountManager::mayManage($actor, $user),
                 'angelegt' => $user->created_at?->toIso8601String(),
                 // Alle Angaben lesend (#414), ohne Geheimnisse (Passwort, zweiter Faktor, Tokens) – docs/DATENKLASSEN.md
                 'angaben' => [
@@ -353,8 +355,18 @@ class UserController extends Controller
         return $this->account(fn () => $this->accounts->sendPasswordReset($this->currentUser($request), $user), 'Link zum Zurücksetzen des Passworts gesendet (60 Minuten gültig).');
     }
 
-    public function resetTwoFactor(Request $request, User $user): RedirectResponse
+    /** Zweiten Faktor zurücksetzen; endet dabei eine Verknüpfung mit EduKSX-Ident, dann wie beim Lösen nur mit eben bestätigtem eigenem Faktor (VK14, #828). */
+    public function resetTwoFactor(Request $request, User $user): SymfonyResponse
     {
+        if (AccountManager::hasIdentLink($user)) {
+            if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user)) !== null) {
+                return $confirm;
+            }
+
+            return $this->account(fn () => $this->accounts->resetTwoFactor($this->currentUser($request), $user),
+                'Zweiter Faktor zurückgesetzt und Verknüpfung mit EduKSX-Ident gelöst. Eine neue Verknüpfung gibt eine andere Person der Benutzerverwaltung frei.');
+        }
+
         return $this->account(fn () => $this->accounts->resetTwoFactor($this->currentUser($request), $user), 'Zweiter Faktor zurückgesetzt – bei der nächsten Anmeldung neu einrichten.');
     }
 

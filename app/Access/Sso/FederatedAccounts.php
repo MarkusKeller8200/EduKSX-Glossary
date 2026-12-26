@@ -12,6 +12,7 @@ use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use Carbon\CarbonImmutable;
+use Closure;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentReconciliation;
@@ -43,6 +44,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, OffersAccount, RedirectsLinks, RestsAccounts, RetiresAccounts
 {
+    /** Nachricht für das Lösen in {@see self::noticeOnUnlink()} */
+    private static ?string $unlinkNotice = null;
+
     public function find(string $accountId): ?User
     {
         return Str::isUuid($accountId) ? User::query()->find($accountId) : null;
@@ -376,6 +380,21 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
     }
 
     /** Freigegeben, von der Benutzerverwaltung gelöst oder, ohne angemeldete Person, vom Abgleich nach der Frist (GR8, VK14 d). */
+    /**
+     * Nachricht an die Person, solange `$change` eine Verknüpfung löst (#828): Der Core nennt beim Lösen den Anlass nicht.
+     *
+     * @param  Closure(): mixed  $change
+     */
+    public static function noticeOnUnlink(string $kind, Closure $change): void
+    {
+        self::$unlinkNotice = $kind;
+        try {
+            $change();
+        } finally {
+            self::$unlinkNotice = null;
+        }
+    }
+
     public function linkChanged(Authenticatable $account, string $provider, string $change): void
     {
         SecurityNotice::sendTo(self::user($account), match (true) {
@@ -384,6 +403,7 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
             $change === 'new_account' => SecurityNotice::IDENT_NEW_ACCOUNT,
             $change === 'corrected' => SecurityNotice::IDENT_CORRECTED,
             $change === 'target' => SecurityNotice::IDENT_TARGET,
+            self::$unlinkNotice !== null => self::$unlinkNotice,
             Auth::id() === null => SecurityNotice::IDENT_UNLINKED_ENDED,
             default => SecurityNotice::IDENT_UNLINKED_BY_ADMIN,
         });
