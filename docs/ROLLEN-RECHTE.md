@@ -77,6 +77,20 @@ bisher. Entscheidend ist allein `App\Access\CoreAccess::active()`.
 Die Rechte 13 und 14 («Allgemeine Einstellungen», «System und Sicherheit») hat eingeschaltet nur die Betriebsrolle `operator`.
 Sie tritt an die Stelle der bisherigen Rolle «Developer». Grundrechte und Servicekonten prüft weiter das Glossary.
 
+Personen in Protokollen (Recht 17, `logs.read_persons`, #766): Empfänger im Mail-Protokoll, die auslösende Person im Verlauf der
+Updates und bei den letzten Änderungen der Einstellungen zeigt die Administration nur mit diesem Recht; sonst steht
+«ausgeblendet», und die Angabe geht nicht an den Browser. Ohne Rollenmodell haben es wie bisher nur Developer. Eingeschaltet
+gibt es die eigene Rolle `log_reader` («Personen in Protokollen»), auch der Betriebsrolle nicht von selbst. Allein öffnet das
+Recht nichts.
+
+Aufgaben der Organisations-Admins (Mitglieder, Einladungen, Darstellung, #765) hängen am Recht `organizations.manage`. In
+Organisationen des Glossary gibt es die Rolle in der Mitgliedschaft (`MemberRole::abilities()`), solange sie aktiv ist und nicht
+ruht; in Organisationen, die EduKSX-Ident führt, die Modulrolle `org_manager`. Geprüft wird es an einer Stelle:
+`OrganizationService::mayManage()`. Niemand gewinnt oder verliert dadurch Rechte.
+
+Anzeige (#804): Ob eine Seite einen Knopf oder ein Feld zeigt, fragt `CoreAccess::shows()`. Das steht nicht im
+Sicherheitsprotokoll und gibt nie etwas frei; jede Aktion und jedes Laden von Daten prüft das Gate.
+
 Den Entwicklermodus (Recht 16, #884) gibt nur die eigene Rolle `developer` («Entwicklung», #901) frei, auch der Betriebsrolle
 nicht von selbst. Er wirkt nur auf dev und test, liest nur Namen von Bausteinen, zeigt keine Daten und öffnet die
 Administration nicht. Der Plattformbetrieb vergibt die Rolle unter `/rechte/plattform` mit zweiter Person oder, mit Rollen aus

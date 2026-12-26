@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\CoreAccess;
 use App\Enums\TermStatus;
 use App\Glossary\Duplicates;
 use App\Glossary\GlossaryService;
@@ -84,7 +85,7 @@ class DuplicateController extends Controller
         return Inertia::render('admin/merge', [
             'begriffe' => $rows,
             'felder' => $labels,
-            'offiziellErlaubt' => Gate::allows('edit-official'),
+            'offiziellErlaubt' => CoreAccess::shows('edit-official'),
         ]);
     }
 

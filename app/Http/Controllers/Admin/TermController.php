@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\CoreAccess;
 use App\Candidates\CandidateService;
 use App\Enums\Locale;
 use App\Enums\RelationType;
@@ -105,7 +106,7 @@ class TermController extends Controller
             ])
             ->all();
 
-        return Inertia::render('admin/terms', ['begriffe' => $terms, 'offiziellErlaubt' => Gate::allows('edit-official')]);
+        return Inertia::render('admin/terms', ['begriffe' => $terms, 'offiziellErlaubt' => CoreAccess::shows('edit-official')]);
     }
 
     /** Weitere Felder im Journal, die nicht im Formular stehen. */
@@ -233,7 +234,7 @@ class TermController extends Controller
             'begriff' => ['id' => $term->id, 'titel' => $term->title()],
             'werte' => $this->formData($term),
             'listen' => $this->lists(),
-            'offiziellErlaubt' => Gate::allows('edit-official'),
+            'offiziellErlaubt' => CoreAccess::shows('edit-official'),
         ]);
     }
 

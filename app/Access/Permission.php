@@ -38,7 +38,22 @@ final class Permission
         'system' => ['label' => 'System und Sicherheit', 'class' => self::SYSTEM],
         // Name nach EduKSX-Architektur KONZEPT-ROLLEN §4; wirkt nur auf dev und test (App\Support\DeveloperMode, #884)
         'system.develop' => ['label' => 'Entwicklermodus (nur dev und test)', 'class' => self::SYSTEM],
+        self::LOG_PERSONS => ['label' => 'Personen in Protokollen der Administration sehen', 'class' => self::SYSTEM],
     ];
+
+    /**
+     * Felder mit Personendaten in Mail-Protokoll, Verlauf der Updates und Änderungen der Einstellungen (#766). Das Recht zeigt
+     * diese Felder nur auf Seiten, die die Person ohnehin öffnen darf; allein öffnet es nichts.
+     */
+    public const LOG_PERSONS = 'logs.read_persons';
+
+    /**
+     * Rechte mit zweitem Faktor, die für sich allein nichts öffnen: Sie geben keinen Zugang zur Administration und schützen ein
+     * Konto nicht vor der Benutzerverwaltung.
+     *
+     * @var list<string>
+     */
+    public const SUPPLEMENTARY = [DeveloperMode::PERMISSION, self::LOG_PERSONS];
 
     /**
      * Grundrechte der Rollen Benutzer und Organisations-Admin (#110): ohne Zugang zur Administration und ohne
@@ -81,11 +96,11 @@ final class Permission
     }
 
     /**
-     * Öffnet das Recht die Administration? Alle ausser den Grundrechten und dem Entwicklermodus (#901): Dieser verlangt den
-     * zweiten Faktor, gibt aber keinen Zugang zu Daten.
+     * Öffnet das Recht die Administration? Alle ausser den Grundrechten, dem Entwicklermodus (#901) und dem Recht auf Personen
+     * in Protokollen (#766), siehe {@see self::SUPPLEMENTARY}.
      */
     public static function opensAdministration(string $permission): bool
     {
-        return ! self::isBasic($permission) && $permission !== DeveloperMode::PERMISSION;
+        return ! self::isBasic($permission) && ! in_array($permission, self::SUPPLEMENTARY, true);
     }
 }

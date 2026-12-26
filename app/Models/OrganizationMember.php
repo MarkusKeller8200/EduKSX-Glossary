@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MemberRole;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\RecordsDataChanges;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,6 +67,16 @@ class OrganizationMember extends Model
     public function isAdmin(): bool
     {
         return $this->role === self::ADMIN && $this->admin_dormant_at === null;
+    }
+
+    /**
+     * Rechte aus der Mitgliedschaft (#765): keine, solange sie gesperrt ist oder die Aufgabe ruht.
+     *
+     * @return list<string>
+     */
+    public function abilities(): array
+    {
+        return $this->isActive() && $this->admin_dormant_at === null ? (MemberRole::tryFrom($this->role)?->abilities() ?? []) : [];
     }
 
     /** War Organisations-Admin, ruht aber seit dem Verknüpfen mit EduKSX-Ident (#186)? */

@@ -1,3 +1,4 @@
+import PersonAusgeblendet from '@/components/person-ausgeblendet';
 import { router } from '@inertiajs/react';
 import { Badge } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
@@ -149,7 +150,7 @@ export default function MailLogPanel({ mails }: { mails: MailUebersicht }) {
                                 </td>
                                 <td className="py-1.5 pr-3">{m.art}</td>
                                 <td className="py-1.5 pr-3 break-all">
-                                    {m.an}
+                                    {m.an ?? <PersonAusgeblendet />}
                                 </td>
                                 <td className="py-1.5">
                                     {m.ergebnis === 'sent' ? (

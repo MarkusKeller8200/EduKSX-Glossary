@@ -122,12 +122,18 @@ final class OrganizationService
         return $member !== null && $member->exists ? $this->activeOrganizationOf($user) : null;
     }
 
-    public function isAdmin(User $user, Organization $organization): bool
+    /**
+     * Hat das Konto das Recht «Organisation verwalten» (`organizations.manage`) in dieser Organisation (#765)? Einzige Prüfung
+     * für alle Aufgaben der Organisations-Admins. Das Recht kommt aus der Rolle in der Mitgliedschaft ({@see MemberRole::abilities()}),
+     * in einer von EduKSX-Ident geführten Organisation nur aus der Modulrolle der Sitzung.
+     */
+    public function mayManage(User $user, Organization $organization): bool
     {
         $member = $this->membershipOf($user);
 
         return $member !== null && $member->organization_id === $organization->id && $member->isActive()
-            && ($member->isAdmin() && ! IdentRoles::linked($user) || IdentOrganizations::administers($user, $organization));
+            && (in_array(Manifest::ORGANIZATION_ABILITY, $member->abilities(), true) && ! IdentRoles::linked($user)
+                || IdentOrganizations::administers($user, $organization));
     }
 
     public function create(User $actor, string $name): Organization
@@ -1105,7 +1111,7 @@ final class OrganizationService
 
     private function requireAdmin(User $actor, Organization $organization): void
     {
-        if (! $actor->isActive() || ! $this->isAdmin($actor, $organization)) {
+        if (! $actor->isActive() || ! $this->mayManage($actor, $organization)) {
             throw new AccessDenied('Das dürfen nur Organisations-Admins dieser Organisation.');
         }
         if ($organization->isLocked()) {

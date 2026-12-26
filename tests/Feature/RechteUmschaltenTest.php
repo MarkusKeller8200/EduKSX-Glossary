@@ -19,6 +19,7 @@ use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DeveloperMode;
+use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAudit;
@@ -169,6 +170,85 @@ class RechteUmschaltenTest extends TestCase
         $this->frischBestaetigt();
         // Entwicklermodus (#901): die Betriebsrolle allein genügt nicht
         $this->get('/admin/benutzer')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Betrieb')->where('entwicklermodus', false)->where('rechte_core', ['pfad' => '/rechte/plattform', 'ident' => false]));
+    }
+
+    /** #804: Knöpfe und Felder einer Seite schreiben nichts ins Sicherheitsprotokoll, die Aktion schon */
+    public function test_anzeige_ohne_eintrag_aktion_mit_eintrag(): void
+    {
+        $person = $this->userWithRoles([Role::USER], 'moderation@plattform.example');
+        $this->einschalten();
+        $this->zuweisen($person, 'moderator');
+        $person = $person->fresh() ?? $person;
+        $this->actingAs($person);
+        $this->frischBestaetigt();
+
+        $before = DB::table('security_events')->count();
+        $this->assertTrue(CoreAccess::shows('moderate'));
+        $this->assertFalse(CoreAccess::shows('edit-official'));
+        $this->assertFalse(CoreAccess::shows('settings'));
+        $this->assertFalse(CoreAccess::shows('unbekannt'));
+        $this->assertTrue(CoreAccess::shows('propose'));
+        $this->assertSame($before, DB::table('security_events')->count());
+
+        // die Seite selbst: nur ihr Schutz (`edit-terms`) steht im Protokoll, nicht das Feld «offiziellErlaubt»
+        $this->get('/admin/begriffe')->assertOk()->assertInertia(fn (Assert $p) => $p->where('offiziellErlaubt', false));
+        $this->assertSame([], array_values(array_filter(DB::table('security_events')->where('id', '>', 0)->pluck('details')->all(),
+            fn (mixed $d): bool => str_contains((string) $d, 'terms.update_official'))));
+
+        $this->assertFalse(Gate::allows('edit-official'));
+        $this->assertGreaterThan($before, DB::table('security_events')->count());
+    }
+
+    /** #804: Ohne angemeldete Person, ohne zweiten Faktor oder mit gesperrtem Konto zeigt die Seite nichts */
+    public function test_anzeige_ohne_person_oder_zweiten_faktor_nichts(): void
+    {
+        $this->assertFalse(CoreAccess::shows('edit-terms'));
+        $person = $this->userWithRoles([Role::USER], 'moderation@plattform.example', twoFactor: false);
+        $this->einschalten();
+        $this->zuweisen($person, 'moderator');
+        $this->actingAs($person->fresh() ?? $person);
+        $this->assertFalse(CoreAccess::shows('edit-terms'));
+        $person->forceFill(['status' => 'blocked'])->save();
+        $this->actingAs($person->fresh() ?? $person);
+        $this->assertFalse(CoreAccess::shows('propose'));
+    }
+
+    /** #766: Personen in Protokollen nur mit eigener Rolle, auch für den Plattformbetrieb */
+    public function test_personen_in_protokollen_nur_mit_eigener_rolle(): void
+    {
+        $this->assertSame(['logs.read_persons'], Manifest::ROLES['log_reader']);
+        DB::table('mail_log')->insert(['created_at' => now(), 'kind' => 'TestMail', 'recipient' => 'l***@schule.example', 'status' => 'sent', 'mailer' => 'smtp']);
+        $person = $this->userWithRoles([Role::DEVELOPER, Role::USER], 'betrieb@plattform.example');
+        $this->einschalten();
+        PlatformAssignments::installOperator((string) $person->id, self::AUFTRAG);
+        $this->actingAs($person->fresh() ?? $person);
+        Settings::set($person, ['organizations.refound_days' => 30]);
+        $this->frischBestaetigt();
+
+        $page = $this->get('/admin/system')->assertOk()->assertInertia(fn (Assert $p) => $p->where('mails.versendet.0.art', 'Testmail')->where('mails.versendet.0.an', null));
+        $this->assertStringNotContainsString('l***@schule.example', (string) $page->getContent());
+        $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (Assert $p) => $p->where('protokoll.0.von', null));
+
+        $this->zuweisen($person, 'log_reader');
+        $this->actingAs($person->fresh() ?? $person);
+        $this->frischBestaetigt();
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('mails.versendet.0.an', 'l***@schule.example'));
+        $this->get('/admin/einstellungen')->assertInertia(fn (Assert $p) => $p->where('protokoll.0.von', $person->name));
+    }
+
+    /** #766: Die Rolle allein öffnet die Administration nicht */
+    public function test_personen_in_protokollen_allein_oeffnet_nichts(): void
+    {
+        $person = $this->userWithRoles([Role::USER], 'lesen@plattform.example');
+        $this->einschalten();
+        $this->zuweisen($person, 'log_reader');
+        $person = $person->fresh() ?? $person;
+        $this->assertSame(['logs.read_persons'], $this->privileged($person->permissions()));
+        $this->assertFalse($person->mayAdministrate());
+        $this->actingAs($person);
+        $this->frischBestaetigt();
+        $this->get('/admin/system')->assertForbidden();
+        $this->get('/admin/einstellungen')->assertForbidden();
     }
 
     /** #901: eigene Modulrolle ohne Betriebsrolle, die nur den Entwicklermodus freigibt */
@@ -489,6 +569,16 @@ class RechteUmschaltenTest extends TestCase
         CoreAccess::apply();
         CoreAccess::boot();
         $this->assertTrue(CoreAccess::active());
+    }
+
+    /** Wirksame Plattformrolle für drei Monate, vergeben von zwei anderen Konten. */
+    private function zuweisen(User $person, string $role): void
+    {
+        $now = CarbonImmutable::now('UTC');
+        DB::table('access_platform_assignments')->insert(['id' => (string) Str::uuid7(), 'actor' => 'person', 'subject' => (string) $person->id,
+            'role' => $role, 'valid_from' => $now->format('Y-m-d H:i:s'), 'valid_until' => $now->addMonths(3)->format('Y-m-d H:i:s'), 'state' => 'active', 'tier' => 'standard',
+            'requested_by_id' => 'konto-a', 'decided_by_id' => 'konto-b', 'decided_at' => $now->format('Y-m-d H:i:s'), 'reviewed_at' => $now->format('Y-m-d H:i:s'),
+            'created_at' => $now, 'updated_at' => $now]);
     }
 
     /** Bestätigung mit dem zweiten Faktor in der Sitzung des angemeldeten Kontos (Step-up). */

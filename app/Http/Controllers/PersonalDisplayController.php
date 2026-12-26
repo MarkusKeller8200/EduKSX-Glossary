@@ -38,7 +38,7 @@ class PersonalDisplayController extends Controller
         $override->user_id = $user->id;
         $override->fill($values);
         // eigene Texte der Organisations-Admins gelten sofort, sonst nach Freigabe
-        $admin = $this->organizations->isAdmin($user, $organization);
+        $admin = $this->organizations->mayManage($user, $organization);
         $override->forceFill($admin
             ? ['approved_organization_id' => $organization->id, 'approved_by_id' => $user->id, 'approved_at' => now()]
             : ['approved_organization_id' => null, 'approved_by_id' => null, 'approved_at' => null]);

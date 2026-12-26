@@ -1,3 +1,4 @@
+import PersonAusgeblendet from '@/components/person-ausgeblendet';
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { confirmAction } from '@/components/confirm-dialog';
@@ -17,7 +18,11 @@ export type UpdateStand = {
     url: string | null;
     dienst: boolean;
     stand: { status?: string; meldung?: string; gemeldet?: string } | null;
-    auftrag: { ziel?: string; angefordert_von?: string; am?: string } | null;
+    auftrag: {
+        ziel?: string;
+        angefordert_von?: string | null;
+        am?: string;
+    } | null;
     protokoll: {
         ergebnis: string;
         von: string;
@@ -25,7 +30,7 @@ export type UpdateStand = {
         start: string;
         ende: string;
         meldung: string;
-        angefordert_von: string;
+        angefordert_von: string | null;
     }[];
     schluessel: boolean;
 };
@@ -99,8 +104,11 @@ export default function UpdatePanel({ update: u }: { update: UpdateStand }) {
                             Offener Auftrag
                         </dt>
                         <dd>
-                            {u.auftrag.ziel} – {u.auftrag.angefordert_von},{' '}
-                            {datum(u.auftrag.am ?? '')}
+                            {u.auftrag.ziel} –{' '}
+                            {u.auftrag.angefordert_von ?? (
+                                <PersonAusgeblendet />
+                            )}
+                            , {datum(u.auftrag.am ?? '')}
                         </dd>
                     </>
                 ) : null}
@@ -155,7 +163,11 @@ export default function UpdatePanel({ update: u }: { update: UpdateStand }) {
                                 <td className="py-1.5 pr-3">
                                     {p.nach.split(':').pop()}
                                 </td>
-                                <td className="py-1.5">{p.angefordert_von}</td>
+                                <td className="py-1.5">
+                                    {p.angefordert_von ?? (
+                                        <PersonAusgeblendet />
+                                    )}
+                                </td>
                             </tr>
                         ))}
                     </tbody>

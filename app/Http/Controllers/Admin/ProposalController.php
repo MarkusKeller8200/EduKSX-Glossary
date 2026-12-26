@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\CoreAccess;
 use App\Glossary\OfficialFieldLocked;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
@@ -79,7 +80,7 @@ class ProposalController extends Controller
                 'text' => $e->message,
                 'details' => $e->details,
             ])->all(),
-            'offiziellErlaubt' => Gate::allows('edit-official'),
+            'offiziellErlaubt' => CoreAccess::shows('edit-official'),
         ]);
     }
 
@@ -130,7 +131,7 @@ class ProposalController extends Controller
             'konten' => $accounts,
             'filter' => ['konto' => $account, 'art' => $kind],
             'labels' => $labels,
-            'offiziellErlaubt' => Gate::allows('edit-official'),
+            'offiziellErlaubt' => CoreAccess::shows('edit-official'),
         ]);
     }
 

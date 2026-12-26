@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Access\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserAudit;
@@ -36,7 +37,8 @@ class SettingsController extends Controller
                 'herkunft' => Settings::source($key),
             ];
         }
-        $names = User::query()->pluck('name', 'id');
+        // Namen nur mit eigenem Recht (#766); ohne das Recht werden sie nicht geladen
+        $names = Gate::allows(Permission::LOG_PERSONS) ? User::query()->pluck('name', 'id') : null;
 
         return Inertia::render('admin/settings', [
             'einstellungen' => $items,
@@ -53,12 +55,12 @@ class SettingsController extends Controller
      * Letzte 50 Änderungen: aus dem Änderungsverlauf des Core (`data_changes`, seit #736) und aus dem Altbestand in
      * `user_audit` (läuft mit der Frist aus, Plan Sicherheitsprotokoll Abschnitt 6, Variante A).
      *
-     * @param  Collection<array-key, mixed>  $names
-     * @return list<array{am: string, von: string, key: string, alt: mixed, neu: mixed}>
+     * @param  Collection<array-key, mixed>|null  $names  null: Personen ausblenden
+     * @return list<array{am: string, von: string|null, key: string, alt: mixed, neu: mixed}>
      */
-    private static function changes(Collection $names): array
+    private static function changes(?Collection $names): array
     {
-        $von = fn (?string $id, ?string $label): string => $id !== null ? (string) ($names[$id] ?? '(gelöscht)') : (string) $label;
+        $von = fn (?string $id, ?string $label): ?string => $names === null && ($id ?? $label) !== null ? null : ($id !== null ? (string) ($names[$id] ?? '(gelöscht)') : (string) $label);
         $neu = DB::table('data_changes')->where('subject_type', 'settings')->orderByDesc('id')->limit(50)->get()
             ->map(function (object $e) use ($von): array {
                 $changes = json_decode((string) $e->changes, true);

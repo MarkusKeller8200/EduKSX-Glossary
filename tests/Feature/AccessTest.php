@@ -53,7 +53,7 @@ class AccessTest extends TestCase
             Role::ORG_ADMIN => [...$basic, 'service-tokens'],
             Role::MODERATOR => [...$basic, 'moderate', 'edit-terms'],
             Role::ADMIN => [...$basic, 'moderate', 'edit-terms', 'publish', 'edit-official', 'manage-users', 'import', 'lists', 'service-tokens'],
-            Role::DEVELOPER => [...$basic, 'moderate', 'edit-terms', 'publish', 'edit-official', 'manage-users', 'import', 'lists', 'service-tokens', 'settings', 'system', 'system.develop'],
+            Role::DEVELOPER => [...$basic, 'moderate', 'edit-terms', 'publish', 'edit-official', 'manage-users', 'import', 'lists', 'service-tokens', 'settings', 'system', 'system.develop', 'logs.read_persons'],
         ];
         $this->assertEqualsCanonicalizing(array_keys($erwartet), Role::query()->pluck('key')->all());
         foreach ($erwartet as $key => $rechte) {

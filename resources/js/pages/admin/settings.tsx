@@ -1,3 +1,4 @@
+import PersonAusgeblendet from '@/components/person-ausgeblendet';
 import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
@@ -43,7 +44,7 @@ type Umgebung = {
 
 type Eintrag = {
     am: string;
-    von: string;
+    von: string | null;
     key: string;
     alt: Wert | null;
     neu: Wert | null;
@@ -159,7 +160,7 @@ export default function Settings({
                                     dateStyle: 'medium',
                                     timeStyle: 'short',
                                 })}{' '}
-                                · {p.von}:
+                                · {p.von ?? <PersonAusgeblendet />}:
                             </span>{' '}
                             {labels[p.key] ?? p.key}: {text(p.alt)} →{' '}
                             {text(p.neu)}

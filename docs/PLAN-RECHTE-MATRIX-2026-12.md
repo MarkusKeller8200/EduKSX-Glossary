@@ -24,26 +24,27 @@ Neue Schlüssel nach dem Schema `<ressource>.<aktion>` (Kleinbuchstaben, Ziffern
 OAuth-Scope nach API C2. Schutzklasse wie heute. «2. Faktor» zeigt, ob das Recht heute den zweiten Faktor verlangt;
 im Manifest wird daraus `step_up`. Kategorie nach E34.
 
-| Nr. | Heute                                | Bezeichnung                           | Schlüssel neu (Vorschlag)                                               | `scope_action` | Schutzklasse | 2. Faktor | Kategorie  | Status  |
-| --- | ------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------- | -------------- | ------------ | --------- | ---------- | ------- |
-| 1   | `propose`                            | Vorschläge einreichen                 | `proposals.create`                                                      | write          | normal       | nein      | functional | Im Test |
-| 2   | `export`                             | Exportieren (Excel, CSV, PDF)         | `terms.export`                                                          | read           | normal       | nein      | functional | Im Test |
-| 3   | `personal-display`                   | Persönliche Darstellung               | `display.update`                                                        | write          | normal       | nein      | functional | Im Test |
-| 4   | `create-organization`                | Organisation gründen                  | `organizations.create`                                                  | write          | normal       | nein      | functional | Im Test |
-| 5   | `moderate`                           | Vorschläge prüfen                     | `proposals.review`                                                      | write          | normal       | ja        | functional | Im Test |
-| 6   | `edit-terms`                         | Begriffe bearbeiten (Entwurf)         | `terms.update`                                                          | write          | normal       | ja        | functional | Im Test |
-| 7   | `publish`                            | Veröffentlichen und zurückziehen      | `terms.publish`                                                         | write          | privileged   | ja        | functional | Im Test |
-| 8   | `edit-official`                      | Offizielle Felder ändern              | `terms.update_official`                                                 | write          | privileged   | ja        | functional | Im Test |
-| 9   | `manage-users`                       | Benutzer und Rollen verwalten         | `users.manage`, für Rollen die Rechte `access.*` des Core               | admin          | privileged   | ja        | access     | Im Test |
-| 10  | `import`                             | Excel-Import                          | `terms.import`                                                          | write          | privileged   | ja        | functional | Im Test |
-| 11  | `lists`                              | Listen (Kategorien, Herkunft) pflegen | `lists.update`                                                          | write          | privileged   | ja        | functional | Im Test |
-| 12  | `service-tokens`                     | Servicekonten und Token verwalten     | `service_accounts.manage`                                               | admin          | privileged   | ja        | technical  | Im Test |
-| 13  | `settings`                           | Allgemeine Einstellungen              | `settings.update`                                                       | admin          | system       | ja        | technical  | Im Test |
-| 14  | `system`                             | System und Sicherheit                 | `system.manage`                                                         | admin          | system       | ja        | technical  | Im Test |
-| 15  | `administration.access` (abgeleitet) | Zugang zum Bereich `/admin`           | kein eigenes Recht: gilt, sobald die Person ein Recht mit `step_up` hat | –              | –            | –         | –          | Im Test |
-| 16  | `system.develop`                     | Entwicklermodus (nur dev und test)    | `system.develop`                                                        | read           | system       | ja        | technical  | Im Test |
+| Nr. | Heute                                | Bezeichnung                                      | Schlüssel neu (Vorschlag)                                               | `scope_action` | Schutzklasse | 2. Faktor | Kategorie  | Status  |
+| --- | ------------------------------------ | ------------------------------------------------ | ----------------------------------------------------------------------- | -------------- | ------------ | --------- | ---------- | ------- |
+| 1   | `propose`                            | Vorschläge einreichen                            | `proposals.create`                                                      | write          | normal       | nein      | functional | Im Test |
+| 2   | `export`                             | Exportieren (Excel, CSV, PDF)                    | `terms.export`                                                          | read           | normal       | nein      | functional | Im Test |
+| 3   | `personal-display`                   | Persönliche Darstellung                          | `display.update`                                                        | write          | normal       | nein      | functional | Im Test |
+| 4   | `create-organization`                | Organisation gründen                             | `organizations.create`                                                  | write          | normal       | nein      | functional | Im Test |
+| 5   | `moderate`                           | Vorschläge prüfen                                | `proposals.review`                                                      | write          | normal       | ja        | functional | Im Test |
+| 6   | `edit-terms`                         | Begriffe bearbeiten (Entwurf)                    | `terms.update`                                                          | write          | normal       | ja        | functional | Im Test |
+| 7   | `publish`                            | Veröffentlichen und zurückziehen                 | `terms.publish`                                                         | write          | privileged   | ja        | functional | Im Test |
+| 8   | `edit-official`                      | Offizielle Felder ändern                         | `terms.update_official`                                                 | write          | privileged   | ja        | functional | Im Test |
+| 9   | `manage-users`                       | Benutzer und Rollen verwalten                    | `users.manage`, für Rollen die Rechte `access.*` des Core               | admin          | privileged   | ja        | access     | Im Test |
+| 10  | `import`                             | Excel-Import                                     | `terms.import`                                                          | write          | privileged   | ja        | functional | Im Test |
+| 11  | `lists`                              | Listen (Kategorien, Herkunft) pflegen            | `lists.update`                                                          | write          | privileged   | ja        | functional | Im Test |
+| 12  | `service-tokens`                     | Servicekonten und Token verwalten                | `service_accounts.manage`                                               | admin          | privileged   | ja        | technical  | Im Test |
+| 13  | `settings`                           | Allgemeine Einstellungen                         | `settings.update`                                                       | admin          | system       | ja        | technical  | Im Test |
+| 14  | `system`                             | System und Sicherheit                            | `system.manage`                                                         | admin          | system       | ja        | technical  | Im Test |
+| 15  | `administration.access` (abgeleitet) | Zugang zum Bereich `/admin`                      | kein eigenes Recht: gilt, sobald die Person ein Recht mit `step_up` hat | –              | –            | –         | –          | Im Test |
+| 16  | `system.develop`                     | Entwicklermodus (nur dev und test)               | `system.develop`                                                        | read           | system       | ja        | technical  | Im Test |
+| 17  | `logs.read_persons`                  | Personen in Protokollen der Administration sehen | `logs.read_persons`                                                     | read           | system       | ja        | technical  | Im Test |
 
-Recht 15 gilt nicht mit Recht 16 allein.
+Recht 15 gilt nicht mit Recht 16 oder 17 allein. Recht 17 (#766) hat die eigene Modulrolle `log_reader`, im Manifest wie Recht 16 `privileged`.
 
 Recht 16 (#884) heisst wie in EduKSX-Architektur KONZEPT-ROLLEN §4. Im Rollenmodell des Core hat es seit #901 die eigene
 Modulrolle `developer` («Entwicklung»), ohne Betriebsrolle (entschieden am 25.12.2026, Status: Im Test). Die Rolle enthält nur
@@ -119,6 +120,7 @@ drei Gruppen (D1), keine Ausnahme vom Rollenkonzept. Umgesetzt wird mit #682. Gr
 | Servicekonten                  | `service_manager`     | 12                           | technical  | Plattform    | Recht 12 von `admin`     | Im Test |
 | Servicekonten der Organisation | `org_service_manager` | 12, nur in der Organisation  | technical  | Organisation | Recht 12 von `org-admin` | Im Test |
 | Entwicklung                    | `developer`           | 16                           | technical  | Plattform    | neu (#901)               | Im Test |
+| Personen in Protokollen        | `log_reader`          | 17                           | technical  | Plattform    | neu (#766)               | Im Test |
 
 Die bisherige Rolle `developer` bleibt ausserhalb der Modulrollen (Abschnitt 3) und wird nicht übernommen; die Modulrolle mit
 demselben Schlüssel gibt nur den Entwicklermodus frei. Die Rechte 13 und 14 haben die Schutzklasse `system` und
