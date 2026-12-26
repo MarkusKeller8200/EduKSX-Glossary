@@ -7,20 +7,20 @@ zentralen Betrieb; Tests und Migrationen laufen in der CI gegen beide.
 
 ## Stack
 
-| Schicht       | Technologie                                                                                                                               | wie im Intranet                            |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Backend       | Laravel 13 (PHP 8.5)                                                                                                                      | ja                                         |
-| Frontend      | React 19 + TypeScript, Inertia 3, shadcn/ui (Radix), Tailwind 4                                                                           | ja                                         |
-| GUI-Bausteine | aus dem Intranet übernommen (`components/ui`, `data-grid`, `term`), Farbwerte nach CI MarKusSXCH ([KONZEPT-DESIGN.md](KONZEPT-DESIGN.md)) | ja, Aussehen anders                        |
-| Build         | Vite (Vite Plus wie im Intranet)                                                                                                          | ja                                         |
-| Datenbank     | **SQLite**, eine Datei im Docker-Volumen, Laravel-Migrationen; Tests mit SQLite im Speicher                                               | Intranet: JSON, SQLite vorgesehen          |
-| Austausch     | JSON (Übernahme aus dem Intranet, Export, GitHub Pages), Excel (XLSX)                                                                     | ja                                         |
-| API           | Laravel-Routen `/api/v1`, OpenAPI 3.1 (`openapi/glossary-v1.json`), Doku mit Scalar                                                       | ja                                         |
-| Anmeldung     | **lokaler Admin ab dem ersten Deployment** (Session, Passwort, zweiter Faktor)                                                            | anders (Intranet: Demo-Login, später OIDC) |
-| Tests         | PHPUnit (Ziel: 80 % Abdeckung für Services/Policies, Plattform), PHPStan Level 7 (Larastan), Pint, `vp check`                             | ja                                         |
-| Prüfbefehl    | `composer ci:check` (inkl. `release.py check`)                                                                                            | ja                                         |
-| Betrieb       | Docker-Image (PHP 8.5 + Apache), Compose, Traefik auf dem Hostinger-VPS                                                                   | ja                                         |
-| Deployment    | GitHub Actions baut das Image, Komodo rollt es aus, Prüfadresse `/up`                                                                     | ja                                         |
+| Schicht       | Technologie                                                                                                                                                                  | wie im Intranet                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Backend       | Laravel 13 (PHP 8.5)                                                                                                                                                         | ja                                         |
+| Frontend      | React 19 + TypeScript, Inertia 3, shadcn/ui (Radix), Tailwind 4                                                                                                              | ja                                         |
+| GUI-Bausteine | aus dem Intranet übernommen (`components/ui`, `term`), Tabellen, Kopf- und Fusszeile aus `@eduksx/ui`, Farbwerte nach CI MarKusSXCH ([KONZEPT-DESIGN.md](KONZEPT-DESIGN.md)) | ja, Aussehen anders                        |
+| Build         | Vite (Vite Plus wie im Intranet)                                                                                                                                             | ja                                         |
+| Datenbank     | **SQLite**, eine Datei im Docker-Volumen, Laravel-Migrationen; Tests mit SQLite im Speicher                                                                                  | Intranet: JSON, SQLite vorgesehen          |
+| Austausch     | JSON (Übernahme aus dem Intranet, Export, GitHub Pages), Excel (XLSX)                                                                                                        | ja                                         |
+| API           | Laravel-Routen `/api/v1`, OpenAPI 3.1 (`openapi/glossary-v1.json`), Doku mit Scalar                                                                                          | ja                                         |
+| Anmeldung     | **lokaler Admin ab dem ersten Deployment** (Session, Passwort, zweiter Faktor)                                                                                               | anders (Intranet: Demo-Login, später OIDC) |
+| Tests         | PHPUnit (Ziel: 80 % Abdeckung für Services/Policies, Plattform), PHPStan Level 7 (Larastan), Pint, `vp check`                                                                | ja                                         |
+| Prüfbefehl    | `composer ci:check` (inkl. `release.py check`)                                                                                                                               | ja                                         |
+| Betrieb       | Docker-Image (PHP 8.5 + Apache), Compose, Traefik auf dem Hostinger-VPS                                                                                                      | ja                                         |
+| Deployment    | GitHub Actions baut das Image, Komodo rollt es aus, Prüfadresse `/up`                                                                                                        | ja                                         |
 
 ### Warum so
 

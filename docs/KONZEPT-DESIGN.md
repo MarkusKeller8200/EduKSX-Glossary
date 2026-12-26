@@ -20,19 +20,19 @@ Farben und Marke das CI, für Bedienung und Barrierefreiheit `@eduksx/ui`; Barri
 
 ## GUI-Bausteine aus `@eduksx/ui`
 
-| Teil                                                                                                                   | Herkunft heute                                                                                                                        | Status         |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail          | `@eduksx/ui` 0.17.0                                                                                                                   | 🟢 Erledigt    |
-| Knöpfe, Dialoge                                                                                                        | `@eduksx/ui` 0.17.0                                                                                                                   | 🟢 Erledigt    |
-| Fusszeile (`AppFooter`, EduKSX-UI #277), Entwicklermodus (`DeveloperMode`, #884)                                       | `@eduksx/ui` 0.17.0                                                                                                                   | Im Test        |
-| Kopfzeile mit Handy-Menü und Modul-Icon (`AppHeader`, #919), Gerätevorschau (`DevicePreview`, #922)                    | `@eduksx/ui` 0.17.0                                                                                                                   | Im Test        |
-| Tabellen Benutzer, Organisationen, Vorschläge, Quellenprüfung, Servicekonten, Zugriffe, Listen (`DataTable`)           | `@eduksx/ui` 0.17.0, ohne Export: Personendaten bzw. eigenes Recht «Exportieren»                                                      | Im Test        |
-| Tabellen Begriffe, Startseite und Import-Vorschau (`data-grid`)                                                        | eigener Baustein: Suche und Filter der Seite, mehrere Gruppen je Zeile und die sichtbaren Zeilen für den Export fehlen in `DataTable` | Offen (#866)   |
-| Fenster «Erscheinungsbild» mit Stil und Theme (`AppearanceDialog`, #915)                                               | `@eduksx/ui` 0.17.0, Vorgabe Klassisch                                                                                                | Im Test        |
-| Hinweise, Karten, Labels ohne eigene Farbe                                                                             | `@eduksx/ui` 0.17.0                                                                                                                   | Im Test        |
-| Labels in Palettenfarbe (`ColorBadge`)                                                                                 | eigener Baustein in der Form von `@eduksx/ui`: `ValueBadge` kennt weder CI- noch Statusfarben und kein `title`                        | Eigene bleiben |
-| Formularfelder, Tooltip der Symbol-Knöpfe, Seite `/sitemap`                                                            | `@eduksx/ui` 0.17.0; einzelne Radio- und Kontrollfelder in Vorschautabellen bleiben Felder des Browsers                               | Im Test        |
-| Export-Menü, Ansichtswahl, Ansichtsmenü der Begriffe, Auswahl im PDF-Dialog (`DropdownMenu`, `ToggleGroup`, `Popover`) | `@eduksx/ui` 0.17.0                                                                                                                   | Im Test        |
+| Teil                                                                                                                   | Herkunft heute                                                                                                 | Status         |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------- |
+| Tokens, Icons, Lucide-Symbole, Wortmarke, Umschalter (Ansicht, Vollbild, Farbschema, Kontrast), Stempel, Mail          | `@eduksx/ui` 0.17.0                                                                                            | 🟢 Erledigt    |
+| Knöpfe, Dialoge                                                                                                        | `@eduksx/ui` 0.17.0                                                                                            | 🟢 Erledigt    |
+| Fusszeile (`AppFooter`, EduKSX-UI #277), Entwicklermodus (`DeveloperMode`, #884)                                       | `@eduksx/ui` 0.17.0                                                                                            | Im Test        |
+| Kopfzeile mit Handy-Menü und Modul-Icon (`AppHeader`, #919), Gerätevorschau (`DevicePreview`, #922)                    | `@eduksx/ui` 0.17.0                                                                                            | Im Test        |
+| Tabellen Benutzer, Organisationen, Vorschläge, Quellenprüfung, Servicekonten, Zugriffe, Listen (`DataTable`)           | `@eduksx/ui` 0.17.0, ohne Export: Personendaten bzw. eigenes Recht «Exportieren»                               | Im Test        |
+| Tabellen Begriffe, Startseite und Import-Vorschau (`DataTable`)                                                        | `@eduksx/ui` 0.17.0; Suche, Filter und Export der Seite bleiben, `data-grid` ist unbenutzt                     | Im Test        |
+| Fenster «Erscheinungsbild» mit Stil und Theme (`AppearanceDialog`, #915)                                               | `@eduksx/ui` 0.17.0, Vorgabe Klassisch                                                                         | Im Test        |
+| Hinweise, Karten, Labels ohne eigene Farbe                                                                             | `@eduksx/ui` 0.17.0                                                                                            | Im Test        |
+| Labels in Palettenfarbe (`ColorBadge`)                                                                                 | eigener Baustein in der Form von `@eduksx/ui`: `ValueBadge` kennt weder CI- noch Statusfarben und kein `title` | Eigene bleiben |
+| Formularfelder, Tooltip der Symbol-Knöpfe, Seite `/sitemap`                                                            | `@eduksx/ui` 0.17.0; einzelne Radio- und Kontrollfelder in Vorschautabellen bleiben Felder des Browsers        | Im Test        |
+| Export-Menü, Ansichtswahl, Ansichtsmenü der Begriffe, Auswahl im PDF-Dialog (`DropdownMenu`, `ToggleGroup`, `Popover`) | `@eduksx/ui` 0.17.0                                                                                            | Im Test        |
 
 Neue Oberflächen nehmen den Baustein aus `@eduksx/ui`, wenn es ihn dort gibt.
 
@@ -41,8 +41,7 @@ Neue Oberflächen nehmen den Baustein aus `@eduksx/ui`, wenn es ihn dort gibt.
 Regeln für die Kopien, die es noch gibt:
 
 - Übernommen werden die shadcn/Radix-Bausteine unter `components/ui/` (Button, Formular, Dialog, Tabs, Badge,
-  Karte, Tooltip, Hover-Karte, Befehlspalette …), die **Tabelle** `data-grid` (Suche, Filter, Gruppierung,
-  Bearbeiten in der Zelle), der Baustein **«Begriff»** (`term.tsx`, `term-text.tsx`), `theme-scope.tsx`, die
+  Karte, Tooltip, Hover-Karte, Befehlspalette …), der Baustein **«Begriff»** (`term.tsx`, `term-text.tsx`), `theme-scope.tsx`, die
   Layouts (Seitenleiste, Kopf) und die Glossar-Seiten (`pages/glossary/*`) als Ausgangspunkt.
 - Die Bausteine bleiben **farbneutral**: Farben nur über Farbwerte (`bg-primary`, `text-muted-foreground` …), nie
   fest im Code – so wie im Intranet vorgeschrieben. Darum genügt für das neue Aussehen ein eigener Satz Farbwerte.
