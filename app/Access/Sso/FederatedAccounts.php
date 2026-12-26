@@ -5,6 +5,7 @@ namespace App\Access\Sso;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\EmergencyUsers;
 use App\Glossary\TwoFactor;
 use App\Mail\SecurityNotice;
 use App\Models\Organization;
@@ -18,6 +19,7 @@ use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\AccountNotice;
 use EduKSX\Core\Federation\AccountResolver;
+use EduKSX\Core\Federation\EmergencyAccounts;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Federation\FederationFailed;
 use EduKSX\Core\Federation\Identity;
@@ -42,7 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
  * Rolle an einer Schule, die das Glossary führt ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, OffersAccount, RedirectsLinks, RestsAccounts, RetiresAccounts
+final class FederatedAccounts implements AccountResolver, EmergencyAccounts, ManagesIdentityLinks, OffersAccount, RedirectsLinks, RestsAccounts, RetiresAccounts
 {
     /** Nachricht für das Lösen in {@see self::noticeOnUnlink()} */
     private static ?string $unlinkNotice = null;
@@ -407,6 +409,66 @@ final class FederatedAccounts implements AccountResolver, ManagesIdentityLinks, 
             Auth::id() === null => SecurityNotice::IDENT_UNLINKED_ENDED,
             default => SecurityNotice::IDENT_UNLINKED_BY_ADMIN,
         });
+    }
+
+    public function isEmergency(Authenticatable $account): bool
+    {
+        return self::user($account)->isEmergency();
+    }
+
+    /** Erst im Modus `mixed` von Bedeutung; ihn lässt das Glossary nicht zu (`mixed_allowed`). */
+    public function isExternal(Authenticatable $account): bool
+    {
+        return false;
+    }
+
+    /**
+     * Riegel des Glossary: Die Notfallkonten haben noch keine Rolle, und das Umschalten des Anmeldemodus ist nicht gebaut (#202). Ob beide
+     * Konten bereitstehen, zeigen Systemseite und `eduksx:notfallkonto status` trotzdem.
+     */
+    public function emergencyAccountsReady(): bool
+    {
+        return false;
+    }
+
+    public function revokeLocalSessions(Authenticatable $except): void
+    {
+        throw new LogicException('Das Umschalten des Anmeldemodus ist im Glossary nicht gebaut (#202).');
+    }
+
+    public function activeAccountIds(): iterable
+    {
+        return User::query()->where('status', 'active')->pluck('id')->map(strval(...))->all();
+    }
+
+    public function deactivate(string $accountId): void
+    {
+        throw new LogicException('Das Umschalten des Anmeldemodus ist im Glossary nicht gebaut (#202).');
+    }
+
+    public function emergencyAccount(int $number): ?User
+    {
+        return EmergencyUsers::find($number);
+    }
+
+    public function storeEmergencyAccount(int $number, string $login, #[\SensitiveParameter] string $password, #[\SensitiveParameter] string $totpSecret, int $totpStep): User
+    {
+        return EmergencyUsers::store($number, $login, $password, $totpSecret, $totpStep);
+    }
+
+    public function hasEmergencyCode(Authenticatable $account): bool
+    {
+        return self::user($account)->hasTwoFactor();
+    }
+
+    public function lockEmergencyAccount(Authenticatable $account): void
+    {
+        EmergencyUsers::lock(self::user($account));
+    }
+
+    public function removeEmergencyAccount(Authenticatable $account): void
+    {
+        EmergencyUsers::remove(self::user($account));
     }
 
     private static function user(Authenticatable $account): User

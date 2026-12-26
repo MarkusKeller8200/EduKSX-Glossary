@@ -8,6 +8,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Notfallkonten, erster Teil (#893):** Zwei Konten ohne Person lassen sich auf dem Server anlegen, zurücksetzen, sperren und entfernen
+  (`eduksx:notfallkonto`). Anmeldung, falscher Code und jede Änderung gehen an zwei Funktionsadressen (`EDUKSX_EMERGENCY_CONTACTS`);
+  die Systemseite zeigt den Stand. Rechte erhalten sie erst mit dem Umschalten des Anmeldemodus. **Migration.** Ablauf in `DEPLOY.md`.
 - **Eigene Rollen und Rechte sehen (#892):** «Mein Konto» zeigt neu, welche Rollen gelten, woher sie kommen, bis wann sie gelten und was sie
   erlauben, dazu die Rechte, die jedes Konto hat. Nur die Person selbst sieht diese Übersicht.
 - **Löschfristen bei eingeschränkter Bearbeitung (#872):** Eine Einschränkung braucht eine Geschäftsnummer und ein Datum der Überprüfung,

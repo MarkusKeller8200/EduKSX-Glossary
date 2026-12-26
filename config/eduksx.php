@@ -126,6 +126,7 @@ return [
         // `profile` oder `email` in den Scopes unten. Zweck je Feld in docs/DATENSCHUTZ.md (Auflage 134)
         // ohne Rollen aus Ident nur Anmelden und Verknüpfen bestehender Konten (OA5, Core #487); so auch in Ident einzutragen
         'login_only' => $ident && ! $identRoles,
+        'emergency_contacts' => env('EDUKSX_EMERGENCY_CONTACTS'),   // zwei Funktionsadressen für Meldungen zu den Notfallkonten (#893)
         'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         // vor dem Verknüpfen die bestätigte E-Mail-Adresse des Ident-Kontos zeigen (#808, VK13), nie ins Konto übernommen
         'link_label' => $identRoles && filter_var(env('GLOSSARY_IDENT_KONTO_ZEIGEN', false), FILTER_VALIDATE_BOOL) ? 'email' : null,
@@ -271,7 +272,7 @@ return [
     | EDUKSX_UPDATE_CHECK=true; die Einstellung «Auf neue Versionen prüfen» kann ihn zusätzlich ausschalten.
     */
     'system' => [
-        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'database', 'storage', 'mail', 'queue', 'health', 'backup', 'erasure', 'platform_audit'],   // Bestandsabgleich mit Ident: GlossarySystemChecks
+        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'database', 'storage', 'mail', 'queue', 'health', 'backup', 'erasure', 'platform_audit', 'emergency_accounts'],   // Bestandsabgleich mit Ident: GlossarySystemChecks
         'environment' => [
             ['GLOSSARY_HOST', 'Anwendung', false, 'Adresse der Instanz (APP_URL wird daraus gebildet)'],
             ['GLOSSARY_IMAGE', 'Anwendung', false, 'Image und Version des Containers'],

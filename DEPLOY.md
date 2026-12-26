@@ -185,6 +185,24 @@ Versuche (3 Versuche, Abstand 1 bzw. 5 Minuten). Fehlgeschlagene Aufträge zeigt
   auf dem Ziel, zuerst mit `--trocken`. Ablauf und Schutzmassnahmen: docs/KONZEPT-DEPLOYMENT.md «Daten auf eine
   andere Instanz übernehmen».
 
+### Notfallkonten (#893)
+
+Status: **Offen**. Zwei Konten ohne Person für den Ausfall von EduKSX-Ident. Bis zum Umschalten des Anmeldemodus (#202) können sie sich
+nur anmelden; Rechte haben sie noch keine, die Verwaltung läuft im Ausfall über die Befehle auf dem Server.
+
+| Nr. | Schritt                                                                                                                                               | Wer                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1   | Je Umgebung zwei Funktionsadressen und zwei verantwortliche Personen festlegen, nie persönliche Adressen                                              | Projektverantwortliche:r |
+| 2   | `EDUKSX_EMERGENCY_CONTACTS=adresse1,adresse2` setzen, Container neu starten. Der Mailversand muss gehen                                               | Betrieb                  |
+| 3   | Auf dem Server im Container: `php artisan eduksx:notfallkonto anlegen 1 --auftrag=<nummer>`, dasselbe für `2`. Die Zugangsdaten erscheinen nur einmal | Betrieb                  |
+| 4   | Passwort und Schlüssel der App getrennt und versiegelt hinterlegen, Konsole leeren                                                                    | Verantwortliche Personen |
+| 5   | Prüfen: `php artisan eduksx:notfallkonto status`; beide «bereit». Der Hinweis, dass das Glossary das Umschalten noch nicht zulässt, ist richtig       | Betrieb                  |
+| 6   | Nach jeder Anmeldung oder jedem Öffnen eines Umschlags: `zuruecksetzen <nummer> --auftrag=<nummer>` und neu versiegeln                                | Betrieb                  |
+
+Jede Anmeldung, jeder falsche Code und jede Änderung gehen an beide Adressen und stehen im Sicherheitsprotokoll. Nach dem Zurückspielen
+einer Sicherung ist ein seither gesperrtes oder zurückgesetztes Notfallkonto gesperrt; mit `zuruecksetzen` neue Zugangsdaten ausstellen.
+Vor einem Rückweg auf eine Version vor 0.25.0 die Notfallkonten entfernen.
+
 ### Alle Sitzungen beenden (Notfall, #774)
 
 Status: Erledigt (Übung auf test am 22.12.2026 mit 0.24.0-beta.1: 123 Sitzungen beendet, neue Anmeldung möglich).

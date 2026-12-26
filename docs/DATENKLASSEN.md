@@ -1115,6 +1115,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `id` | intern |
 | `platform_id` | intern |
 | `is_processing_restricted` | intern |
+| `emergency_number` | intern |
 | `restriction_case_ref` | personenbezogen |
 | `restriction_started_at` | personenbezogen |
 | `restriction_review_on` | intern |

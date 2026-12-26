@@ -416,6 +416,7 @@ final class AccountManager
         if (IdentRoles::linked($target) && ! $actor->isDeveloper()) {
             throw new AccessDenied('Dieses Konto ist mit EduKSX-Ident verknüpft. Verwalten kann es hier nur, wer auch zum Plattformbetrieb gehört, oder der Serverbefehl.');
         }
+        EmergencyUsers::assertNot($target);
         // Entwicklermodus und «Personen in Protokollen» öffnen allein nichts und schützen ein Konto darum nicht vor der Verwaltung (#901, #766)
         if (array_diff($target->permissions(), $actor->permissions(), Permission::SUPPLEMENTARY) !== []) {
             throw new AccessDenied('Das Konto hat Rechte ausserhalb der eigenen Befugnis.');
@@ -425,6 +426,7 @@ final class AccountManager
     private function authorize(?User $actor, User $target, string $action, callable $rules, bool $log = true): void
     {
         try {
+            EmergencyUsers::assertNot($target);
             if ($target->is_processing_restricted) {
                 throw new AccessDenied('Die Bearbeitung dieses Kontos ist eingeschränkt.');
             }

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Access\AccountManager;
+use App\Access\EmergencyUsers;
 use App\Access\ProcessingRestriction;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
@@ -46,7 +47,8 @@ final class CoreBackup
 
     /** Sperren aus dem Sicherheitsprotokoll, die nach einer Wiederherstellung wieder gelten (jeweils die neueste je Gruppe). */
     public const STATE_ACTIONS = [
-        'block' => ['account.blocked' => true, 'account.unblocked' => false],
+        // zurückgesetztes Notfallkonto: Mit der Sicherung kommen die alten Zugangsdaten zurück, darum bleibt es gesperrt (#893)
+        'block' => ['account.blocked' => true, 'account.unblocked' => false, 'breakglass.locked' => true, 'breakglass.reset' => true],
         'ident_block' => ['account.ident_blocked' => true, 'account.ident_unblocked' => false],   // getrennt von der Sperre der Verwaltung (MX13)
         'deletion' => ['account.deletion_scheduled' => true, 'account.deletion_restored' => false],
         'restriction' => ['account.processing_restricted' => true, 'account.processing_unrestricted' => false],
@@ -117,7 +119,7 @@ final class CoreBackup
                 }
                 DB::table($sessions)->where('user_id', $user->id)->delete();
                 DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-                $user->delete();   // Hooks wie bei jeder Kontolöschung (User::booted)
+                EmergencyUsers::change(fn (): ?bool => $user->delete());   // Hooks wie bei jeder Kontolöschung (User::booted)
                 $count++;
             }
         }
@@ -405,7 +407,7 @@ final class CoreBackup
                 }
             }
             if ($values !== []) {
-                $user->forceFill($values)->save();
+                EmergencyUsers::change(fn (): bool => $user->forceFill($values)->save());
                 IdentSessions::end((string) $user->id);
                 $changed++;
             }

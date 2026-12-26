@@ -51,7 +51,7 @@ final class InactiveAccounts
     /** @return Builder<User> */
     private static function query(DateTimeInterface $since, bool $fromIdent): Builder
     {
-        return User::query()
+        return User::query()->whereNull('emergency_number')   // Notfallkonten melden sich kaum je an und bleiben (#893)
             // auch ein von Ident gesperrtes Konto, sonst bliebe es für immer; was die Verwaltung gesperrt hat, entscheidet sie
             ->where(fn ($q) => $q->where('status', 'active')->when($fromIdent, fn ($q) => $q->orWhere(fn ($q) => $q->where('status', 'blocked')
                 ->whereNotNull('ident_blocked_at')->whereNull('blocked_at')->whereNull('ident_ended_at')->whereNull('deletion_scheduled_at'))))

@@ -23,7 +23,7 @@ final class RequirePrivacyAcknowledgement
     {
         $version = (string) config('glossary.privacy_version');
         $user = $request->user();
-        if ($version !== '' && $user instanceof User && $user->privacy_notice_version !== $version
+        if ($version !== '' && $user instanceof User && ! $user->isEmergency() && $user->privacy_notice_version !== $version
             && ! $request->routeIs(...self::EXCEPT) && $request->isMethod('GET')) {
             $request->session()->reflash();   // z. B. der Hinweis auf eine Einladung nach der ersten Anmeldung
 

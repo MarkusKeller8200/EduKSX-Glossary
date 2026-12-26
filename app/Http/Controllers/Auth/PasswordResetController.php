@@ -46,7 +46,7 @@ class PasswordResetController extends Controller
         $email = strtolower((string) $data['email']);
 
         $user = User::query()->where('email', $email)->first();
-        if ($user !== null && $user->maySignIn()) {
+        if ($user !== null && $user->maySignIn() && ! $user->isEmergency()) {
             try {
                 Password::sendResetLink(['email' => $email]);
             } catch (Throwable $e) {
