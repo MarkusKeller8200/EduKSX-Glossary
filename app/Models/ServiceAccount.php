@@ -29,4 +29,20 @@ class ServiceAccount extends CoreServiceAccount
     {
         return $this->belongsTo(Organization::class);
     }
+
+    /**
+     * Ein Vorschlag für eine neue verantwortliche Person (#821) steht nur im Protokoll der Servicekonten, nicht im Verlauf: Dort verriete ein
+     * Eintrag, ob es zu einer Adresse ein geeignetes Konto gibt (P47 Auflage 243).
+     *
+     * @param  string  $event
+     * @param  bool  $halt
+     */
+    protected function fireModelEvent($event, $halt = true): mixed
+    {
+        if ($event === 'updated' && array_diff(array_keys($this->getChanges()), ['responsible_proposed_id', 'responsible_proposed_at', 'updated_at']) === []) {
+            return true;
+        }
+
+        return parent::fireModelEvent($event, $halt);
+    }
 }

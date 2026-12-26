@@ -29,6 +29,12 @@ class SecurityNotice extends Mailable implements ShouldQueue
 
     public const TWO_FACTOR_ENABLED = 'two_factor_enabled';
 
+    public const TWO_FACTOR_RESET = 'two_factor_reset';
+
+    public const TWO_FACTOR_RESET_BLOCKED = 'two_factor_reset_blocked';
+
+    public const ACTED_ON_SERVER = 'acted_on_server';
+
     public const IDENT_CREATED = 'ident_created';
 
     public const IDENT_LINKED = 'ident_linked';
@@ -54,11 +60,16 @@ class SecurityNotice extends Mailable implements ShouldQueue
     /** Folge des Lösens durch die Verwaltung oder den Abgleich (KONZEPT-ANMELDUNG VK4) */
     private const UNTIL_RELEASE = 'Bis die Benutzerverwaltung eine neue Verknüpfung freigibt, lässt sich das Konto nicht neu verknüpfen. So lange, höchstens 12 Monate, entsteht bei einer Anmeldung mit diesem Konto von EduKSX-Ident auch kein neues Konto im Glossary. Welche Angaben dazu gespeichert sind, zeigt die Datenherausgabe unter «Mein Konto».';
 
+    private const RESET = 'Die Benutzerverwaltung oder der Betrieb hat den zweiten Faktor Ihres Kontos zurückgesetzt. Alle Sitzungen sind beendet. Melden Sie sich an und richten Sie den zweiten Faktor neu ein. Haben Sie das nicht verlangt, wenden Sie sich sofort an die Benutzerverwaltung.';
+
     private const TEXTS = [
         self::PASSWORD_CHANGED => ['Passwort geändert', 'Das Passwort Ihres Kontos wurde geändert. Andere Sitzungen wurden abgemeldet.'],
         self::PASSWORD_RESET => ['Passwort zurückgesetzt', 'Das Passwort Ihres Kontos wurde über den Link per Mail neu gesetzt. Alle Sitzungen wurden abgemeldet.'],
         self::PASSWORD_RESET_LINKED => ['Passwort zurückgesetzt', 'Das Passwort Ihres Kontos wurde über den Link per Mail neu gesetzt. Alle Sitzungen wurden abgemeldet. Ihr Konto ist ausserdem mit einem Konto bei EduKSX-Ident verknüpft, das sich weiterhin anmelden kann. Kennen Sie dieses nicht, lösen Sie die Verknüpfung unter «Mein Konto».'],
         self::TWO_FACTOR_ENABLED => ['Zweiter Faktor eingerichtet', 'Für Ihr Konto wurde ein zweiter Faktor (Authenticator-App) eingerichtet.'],
+        self::TWO_FACTOR_RESET => ['Zweiter Faktor zurückgesetzt', self::RESET],
+        self::TWO_FACTOR_RESET_BLOCKED => ['Zweiter Faktor zurückgesetzt', self::RESET.' Die Verknüpfung mit EduKSX-Ident war schon vorher gelöst; eine bereits erteilte Freigabe für eine neue gilt nicht mehr.'],
+        self::ACTED_ON_SERVER => ['Serverbefehl in Ihrem Namen', 'Mit einem Serverbefehl wurde ein Konto geändert, und dabei sind Sie als handelnde Person angegeben. Geschäftsnummer und Zeitpunkt stehen im Sicherheitsprotokoll. Haben Sie das nicht veranlasst, wenden Sie sich sofort an den Betrieb.'],
         self::IDENT_CREATED => ['Konto angelegt', 'Bei der ersten Anmeldung mit EduKSX-Ident ist für diese E-Mail-Adresse ein Konto im Glossary entstanden. Hatten Sie schon ein Konto mit einer anderen E-Mail-Adresse, löschen Sie dieses neue unter «Mein Konto», melden sich mit dem bisherigen an und verknüpfen es dort. Waren das nicht Sie, setzen Sie ein eigenes Passwort und lösen danach unter «Mein Konto» die Verknüpfung mit EduKSX-Ident.'],
         self::IDENT_LINKED => ['EduKSX-Ident verknüpft', 'Ihr Konto wurde mit einem Konto bei EduKSX-Ident verknüpft. Die Anmeldung ist damit auch über EduKSX-Ident möglich.'],
         self::IDENT_UNLINKED => ['Verknüpfung mit EduKSX-Ident gelöst', 'Die Verknüpfung Ihres Kontos mit EduKSX-Ident wurde gelöst. Die Anmeldung ist nur noch mit den übrigen Methoden möglich.'],

@@ -34,6 +34,7 @@ type Benutzer = {
     darf_wiederherstellen: boolean;
     zweiter_faktor: boolean;
     /** Zurücksetzen löst die Verknüpfung mit EduKSX-Ident und braucht den eigenen Code */
+    ident_verknuepft: boolean;
     zweiter_faktor_mit_code: boolean;
     angelegt: string | null;
     angaben: {
@@ -344,6 +345,7 @@ export default function UserShow({
                 <FaktorZuruecksetzen
                     id={b.id}
                     beiIdent={ident?.bei_ident === true}
+                    verknuepft={b.ident_verknuepft}
                 />
             ) : null}
 
@@ -404,8 +406,10 @@ export default function UserShow({
 function FaktorZuruecksetzen({
     id,
     beiIdent,
+    verknuepft,
 }: {
     id: string;
+    verknuepft: boolean;
     beiIdent: boolean;
 }) {
     const form = useForm({ code: '' });
@@ -429,8 +433,10 @@ function FaktorZuruecksetzen({
                 Zweiten Faktor zurücksetzen
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                Das löst auch die Verknüpfung mit EduKSX-Ident. Eine neue
-                Verknüpfung gibt danach eine andere Person der
+                {verknuepft
+                    ? 'Das löst auch die Verknüpfung mit EduKSX-Ident.'
+                    : 'Die Verknüpfung mit EduKSX-Ident ist schon gelöst; eine bereits erteilte Freigabe gilt danach nicht mehr.'}{' '}
+                Eine neue Verknüpfung gibt eine andere Person der
                 Benutzerverwaltung frei, nicht Sie. Die Person erhält eine
                 E-Mail.
             </p>

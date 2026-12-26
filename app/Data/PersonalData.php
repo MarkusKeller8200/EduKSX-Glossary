@@ -73,7 +73,7 @@ final class PersonalData
                     $q->orWhere($column, $user->id);
                 }
             })->get()->all();
-            $tables[$table] = $this->rows($table, $rows, $user, $columns);
+            $tables[$table] = $this->rows($table, array_map(fn (object $row): object => self::withoutOthers($table, $row, $user), $rows), $user, $columns);
         }
         $tables['security_events'] = $this->securityEvents($user);
         // Verknüpfungen mit EduKSX-Ident (#185): Core nennt den Verweis `account_id`
@@ -183,5 +183,26 @@ final class PersonalData
             'labels' => $labels,
             'rows' => $out,
         ];
+    }
+
+    /**
+     * Übergabe von Servicekonten (#821) ohne Angaben zu anderen: weder ihre Konto-ID noch, ob es zu einer vorgeschlagenen Adresse ein geeignetes Konto
+     * gibt (P47 Auflage 243). Der eigene Vorschlag bleibt sichtbar.
+     */
+    private static function withoutOthers(string $table, object $row, User $user): object
+    {
+        $values = (array) $row;
+        if ($table === 'service_accounts' && ($values['responsible_proposed_id'] ?? null) !== $user->id) {
+            unset($values['responsible_proposed_id'], $values['responsible_proposed_at'], $values['updated_at']);
+        }
+        if ($table === 'service_account_audit') {
+            if ($values['action'] === 'service.responsible_proposed') {
+                unset($values['result'], $values['details']);
+            } elseif (is_array($details = json_decode((string) $values['details'], true))) {
+                $values['details'] = json_encode(array_diff_key($details, ['person' => true, 'previous' => true]), JSON_THROW_ON_ERROR);
+            }
+        }
+
+        return (object) $values;
     }
 }

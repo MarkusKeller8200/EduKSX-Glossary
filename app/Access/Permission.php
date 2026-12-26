@@ -2,7 +2,10 @@
 
 namespace App\Access;
 
+use App\Models\User;
 use App\Support\DeveloperMode;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Rechte des Glossary (docs/KONZEPT-BENUTZER.md Abschnitt 3, DEC-017). Rollen bündeln Rechte; geprüft wird immer das
@@ -102,5 +105,13 @@ final class Permission
     public static function opensAdministration(string $permission): bool
     {
         return ! self::isBasic($permission) && ! in_array($permission, self::SUPPLEMENTARY, true);
+    }
+
+    /** Sieht die angemeldete Person Personen in Protokollen? Ohne das Recht wird nicht am Gate gefragt: Sonst stünde bei jedem Seitenaufruf eine Abweisung im Protokoll (P47 Auflage 251). */
+    public static function seesLogPersons(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->hasPermission(self::LOG_PERSONS) && Gate::allows(self::LOG_PERSONS);
     }
 }

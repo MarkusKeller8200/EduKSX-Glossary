@@ -114,7 +114,8 @@ class ServiceAccountController extends Controller
         abort_unless($this->manager->canManage($actor, $account), 403);
 
         // Zugriffe getrennt: Seit #852 steht jeder einzeln im Protokoll und verdrängte sonst die Änderungen
-        $changes = ServiceAccessView::accountLog($account->id, true)->latest('id')->limit(50)->get();
+        // Vorschläge fehlen hier: Ihr Ergebnis verriete, ob es zu einer Adresse ein geeignetes Konto gibt (P47 Auflage 243)
+        $changes = ServiceAccessView::accountLog($account->id, true)->where('action', '!=', 'service.responsible_proposed')->latest('id')->limit(50)->get();
         $accesses = ServiceAccessView::accountLog($account->id, false)->latest('id')->limit(50)->get();
         $names = User::query()->whereIn('id', $changes->concat($accesses)->pluck('actor_id')->filter()->unique())->pluck('name', 'id');
         $entry = fn (ServiceAccountAudit $e): array => [
@@ -123,7 +124,8 @@ class ServiceAccountController extends Controller
             'aktion' => self::ACTIONS[$e->action] ?? $e->action,
             'von' => $e->actor_id !== null ? (string) ($names[$e->actor_id] ?? '(gelöscht)') : $e->actor_label,
             'ergebnis' => $e->result,
-            'details' => $e->details,
+            // nur, was die Seite zeigt; Kennungen von Personen bleiben im Protokoll (P47 Auflage 245)
+            'details' => $e->details === null ? null : array_intersect_key($e->details, ['scopes' => true, 'reason' => true]),
         ];
 
         return Inertia::render('admin/service-account-show', [
@@ -132,9 +134,8 @@ class ServiceAccountController extends Controller
                 'name' => $account->name,
                 'zweck' => $account->purpose,
                 'verantwortlich' => self::responsible($account),
-                // Frist nach MX15 und offener Vorschlag (#821), ohne Namen der vorgeschlagenen Person
+                // Frist nach MX15 (#821)
                 'ohne_zugang_seit' => $account->responsible_lost_at?->toDateString(),
-                'vorschlag_bis' => self::proposalEnds($account),
                 'status' => $account->status,
                 'scopes' => ServiceAccountManager::current($account->scopes),
                 'angelegt' => $account->created_at?->toDateString(),
@@ -219,7 +220,7 @@ class ServiceAccountController extends Controller
             throw ValidationException::withMessages(['email' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Vorschlag gesendet. Er wirkt erst, wenn die Person ihn unter «Servicekonten» annimmt.');
+        return back()->with('status', 'Vorschlag erfasst. Falls die Person das Servicekonto übernehmen darf, erhält sie eine E-Mail. Er wirkt erst, wenn sie ihn unter «Servicekonten» annimmt.');
     }
 
     /** Verantwortung annehmen: nur die vorgeschlagene Person selbst (#821). */

@@ -14,8 +14,6 @@ type Konto = {
     verantwortlich: string | null;
     /** Die verantwortliche Person hat keinen Zugang mehr (MX15) */
     ohne_zugang_seit: string | null;
-    /** Offener Vorschlag für eine neue verantwortliche Person (#821) */
-    vorschlag_bis: string | null;
     status: string;
     scopes: string[];
     angelegt: string | null;
@@ -105,12 +103,6 @@ export default function ServiceAccountShow({
                             Ohne Zugang seit {konto.ohne_zugang_seit}. Ohne neue
                             verantwortliche Person wird das Servicekonto
                             gesperrt.
-                        </p>
-                    ) : null}
-                    {konto.vorschlag_bis ? (
-                        <p className="mt-1 text-muted-foreground">
-                            Eine neue Person ist vorgeschlagen und kann bis{' '}
-                            {konto.vorschlag_bis} annehmen.
                         </p>
                     ) : null}
                     <VerantwortungUebergeben id={konto.id} />
@@ -445,9 +437,10 @@ function VerantwortungUebergeben({ id }: { id: string }) {
                 id="verantwortung-hinweis"
                 className="text-sm text-muted-foreground"
             >
-                Die Person erhält eine E-Mail und nimmt innert 14 Tagen selbst
-                an. Danach sind alle bisherigen Token widerrufen und müssen neu
-                erstellt werden.
+                Falls die Person das Servicekonto übernehmen darf, erhält sie
+                eine E-Mail und nimmt innert 14 Tagen selbst an. Danach sind
+                alle bisherigen Token widerrufen und müssen neu erstellt werden.
+                Ein neuer Vorschlag ersetzt den bisherigen.
             </p>
             <div className="flex gap-2">
                 <Button type="submit" size="sm" disabled={form.processing}>

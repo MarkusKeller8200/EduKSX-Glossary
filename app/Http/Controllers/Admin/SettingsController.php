@@ -38,7 +38,7 @@ class SettingsController extends Controller
             ];
         }
         // Namen nur mit eigenem Recht (#766); ohne das Recht werden sie nicht geladen
-        $names = Gate::allows(Permission::LOG_PERSONS) ? User::query()->pluck('name', 'id') : null;
+        $names = Permission::seesLogPersons() ? User::query()->pluck('name', 'id') : null;
 
         return Inertia::render('admin/settings', [
             'einstellungen' => $items,

@@ -6,7 +6,9 @@ use App\Access\AccessDenied;
 use App\Access\CoreAccess;
 use App\Access\Sso\IdentOrganizations;
 use App\Mail\ServiceResponsibleProposed;
+use App\Mail\ServiceResponsibleReplaced;
 use App\Models\Organization;
+use App\Models\OrganizationMember;
 use App\Models\ServiceAccount;
 use App\Models\ServiceAccountAudit;
 use App\Models\ServiceAccountToken;
@@ -19,6 +21,7 @@ use EduKSX\Core\Service\ServiceAccounts;
 use EduKSX\Core\Service\ServiceResponsibles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -256,27 +259,51 @@ final class ServiceAccountManager
 
     /**
      * Neue verantwortliche Person vorschlagen (MX15, #821). Sie nimmt innert {@see ServiceResponsibles::PROPOSAL_DAYS} Tagen selbst an.
-     * Ein Servicekonto einer Organisation bleibt bei ihren Organisations-Admins; führt EduKSX-Ident die Organisation, zeigt sich das erst beim
-     * Annehmen, weil Rollen von dort nur in der eigenen Sitzung bekannt sind. Jede Abweisung der Person hat denselben Text: Er verrät
-     * nicht, ob es ein Konto mit dieser Adresse gibt.
+     * Vorgeschlagen und benachrichtigt wird nur, wer das Servicekonto übernehmen darf. Ist die Person unbekannt oder ungeeignet, steht das
+     * nur im Protokoll: Die Antwort bleibt gleich, damit sie nicht verrät, ob es ein Konto mit dieser Adresse gibt (P47 Auflage 243).
      */
     public function proposeResponsible(User $actor, ServiceAccount $account, string $email): void
     {
         $person = User::query()->where('email', mb_strtolower(trim($email)))->first();
-        $organization = $account->organization_id !== null ? Organization::query()->find($account->organization_id) : null;
-        $unsuitable = $person === null || $person->is_processing_restricted || ($account->organization_id !== null && ($organization === null
-            || (! IdentOrganizations::leads($organization) && ! $this->organizations->mayManage($person, $organization))));
-        if ($this->canManage($actor, $account) && $person?->id !== $actor->id && ($unsuitable
-            || ServiceResponsibles::standing((string) $person->id, $account->organization_id) !== ServiceResponsibles::PRESENT)) {
-            $this->deny($actor, $account, 'service.responsible_proposed', self::UNSUITABLE, []);
+        if ($this->canManage($actor, $account) && $person?->id !== $actor->id && ($person === null || ! $this->mayTakeOver($person, $account))) {
+            $this->logDenied($actor, $account, 'service.responsible_proposed', self::UNSUITABLE, []);
+
+            return;
         }
         $this->denied(fn () => $this->core->proposeResponsible($actor, $account, $person ?? $actor));
-        if ($person !== null && MailConnections::configured()) {
-            try {
-                Mail::to($person->email)->send(new ServiceResponsibleProposed(ServiceResponsibles::PROPOSAL_DAYS));
-            } catch (Throwable $e) {
-                Log::warning('Mail «Verantwortung für ein Servicekonto» fehlgeschlagen', ['exception' => $e::class]);
-            }
+        if ($person !== null) {
+            self::mail($person, new ServiceResponsibleProposed(ServiceResponsibles::PROPOSAL_DAYS));
+        }
+    }
+
+    /**
+     * Darf die Person dieses Servicekonto übernehmen? Bei einer Organisation nur deren Organisations-Admins; führt EduKSX-Ident die Organisation,
+     * genügt hier die Mitgliedschaft, weil Rollen von dort nur in der eigenen Sitzung bekannt sind (geprüft beim Annehmen).
+     */
+    private function mayTakeOver(User $person, ServiceAccount $account): bool
+    {
+        if ($person->is_processing_restricted || ServiceResponsibles::standing((string) $person->id, $account->organization_id) !== ServiceResponsibles::PRESENT) {
+            return false;
+        }
+        if ($account->organization_id === null) {
+            return $person->hasPermission('service-tokens');
+        }
+        $organization = Organization::query()->find($account->organization_id);
+
+        return $organization !== null && (IdentOrganizations::leads($organization)
+            ? OrganizationMember::query()->where('organization_id', $organization->id)->where('user_id', $person->id)->exists()
+            : $this->organizations->mayManage($person, $organization));
+    }
+
+    private static function mail(User $to, Mailable $mail): void
+    {
+        if (! MailConnections::configured()) {
+            return;
+        }
+        try {
+            Mail::to($to->email)->send($mail);
+        } catch (Throwable $e) {
+            Log::warning('Mail zur Verantwortung für ein Servicekonto fehlgeschlagen', ['exception' => $e::class]);
         }
     }
 
@@ -289,7 +316,12 @@ final class ServiceAccountManager
         if ($account->organization_id !== null && $this->adminOrganization($person) !== $account->organization_id) {
             $this->deny($person, $account, 'service.responsible_accepted', 'Das Servicekonto gehört einer Organisation, die Sie nicht verwalten.', []);
         }
+        $previous = $account->responsible;
         $this->denied(fn () => $this->core->acceptResponsibility($person, $account));
+        // Die bisherige Person erfährt, dass sie nicht mehr zuständig ist (P47 Auflage 253)
+        if ($previous instanceof User && $previous->id !== $person->id) {
+            self::mail($previous, new ServiceResponsibleReplaced);
+        }
     }
 
     /**
@@ -355,12 +387,18 @@ final class ServiceAccountManager
      */
     private function deny(User $actor, ?ServiceAccount $account, string $action, string $reason, array $details): never
     {
+        $this->logDenied($actor, $account, $action, $reason, $details);
+
+        throw new AccessDenied($reason);
+    }
+
+    /** @param  array<string, mixed>  $details */
+    private function logDenied(User $actor, ?ServiceAccount $account, string $action, string $reason, array $details): void
+    {
         ServiceAccountAudit::query()->create([
             'service_account_id' => $account?->id, 'actor_id' => $actor->id, 'action' => $action,
             'details' => ['reason' => $reason] + $details, 'result' => 'denied',
         ]);
-
-        throw new AccessDenied($reason);
     }
 
     /**

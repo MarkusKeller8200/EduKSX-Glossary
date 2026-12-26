@@ -270,6 +270,7 @@ class UserController extends Controller
                 'darf_wiederherstellen' => $actor->hasPermission('system') && ! AccountManager::isReplaced($user),
                 'zweiter_faktor' => $user->hasTwoFactor(),
                 // Zurücksetzen löst die Verknüpfung mit EduKSX-Ident und verlangt den Code der handelnden Person (#828)
+                'ident_verknuepft' => AccountManager::hasActiveIdentLink($user),
                 'zweiter_faktor_mit_code' => $user->hasTwoFactor() && AccountManager::hasIdentLink($user) && AccountManager::mayManage($actor, $user),
                 'angelegt' => $user->created_at?->toIso8601String(),
                 // Alle Angaben lesend (#414), ohne Geheimnisse (Passwort, zweiter Faktor, Tokens) – docs/DATENKLASSEN.md
@@ -363,8 +364,10 @@ class UserController extends Controller
                 return $confirm;
             }
 
+            $done = AccountManager::hasActiveIdentLink($user) ? 'Zweiter Faktor zurückgesetzt und Verknüpfung mit EduKSX-Ident gelöst.' : 'Zweiter Faktor zurückgesetzt.';
+
             return $this->account(fn () => $this->accounts->resetTwoFactor($this->currentUser($request), $user),
-                'Zweiter Faktor zurückgesetzt und Verknüpfung mit EduKSX-Ident gelöst. Eine neue Verknüpfung gibt eine andere Person der Benutzerverwaltung frei.');
+                $done.' Eine neue Verknüpfung mit EduKSX-Ident gibt eine andere Person der Benutzerverwaltung frei.');
         }
 
         return $this->account(fn () => $this->accounts->resetTwoFactor($this->currentUser($request), $user), 'Zweiter Faktor zurückgesetzt – bei der nächsten Anmeldung neu einrichten.');

@@ -52,6 +52,18 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   Konto kommt zur Prüfung. Nach einem Wechsel von `APP_KEY` ohne `APP_PREVIOUS_KEYS` wirken die Prüfwerte nicht mehr. Lösen, Freigabe und abgewiesene
   Versuche stehen 1 Jahr im Sicherheitsprotokoll, ohne Kennung aus Ident. War ein Konto je mit mehreren Konten bei Ident
   verknüpft, sagt das die Datenherausgabe, ohne Angaben zur anderen Person.
+- **Zweiter Faktor zurückgesetzt (#828, Status: Im Test):** Setzt die Benutzerverwaltung oder der Serverbefehl den zweiten Faktor eines mit Ident
+  verknüpften Kontos zurück, endet auch die Verknüpfung, und alle Sitzungen enden. Die Sperre nennt in `involved_ids`, wer zurückgesetzt hat: Diese
+  Person gibt eine neue Verknüpfung nicht frei. Das Sicherheitsprotokoll hält 1 Jahr beide Konto-IDs und den Anlass fest, beim Serverbefehl
+  zusätzlich die Geschäftsnummer (ohne Namen). Die Person erhält immer eine E-Mail, auch ohne Verknüpfung. Der Serverbefehl nimmt als handelnde
+  Person nur ein aktives Konto mit dem Recht «Benutzer und Rollen verwalten» und benachrichtigt es. Rechte aus EduKSX-Ident sind ausserhalb der
+  Sitzung nicht bekannt; dann steht im Protokoll, dass das Recht nicht geprüft ist. **Restrisiko:** Wer Zugriff auf den Server hat,
+  kann eine andere berechtigte Person angeben; das zeigt erst deren E-Mail. Organisations-Admins setzen bei verknüpften Konten nicht zurück. Der Link per
+  Mail (nur Konten ohne erhöhte Rechte) lässt die Verknüpfung bestehen: Die Person weist sich dabei mit Passwort und Postfach selbst aus.
+- **Verantwortung für ein Servicekonto übergeben (#821, Status: Im Test):** Gespeichert sind die Konto-ID der vorgeschlagenen Person und der Zeitpunkt.
+  Der Vorschlag gilt 14 Tage; danach löscht ihn der tägliche Lauf, sonst entfällt er mit einem neuen Vorschlag, der Übernahme oder dem Konto. Die Person erhält eine E-Mail ohne Namen, die bisherige nach der Übernahme auch. Eine Adresse, zu der
+  es kein geeignetes Konto gibt, speichert das Glossary nicht; die Antwort verrät das nicht. Im Protokoll der Servicekonten stehen
+  vorgeschlagene und bisherige Person 1 Jahr als Konto-ID, nach dem Löschen des Kontos ohne.
 - **Zugang nach dem Lösen (#836, KONZEPT-ANMELDUNG VK4), Status: Im Test, vor prod ZU PRÜFEN:** Kann die Person ihr bisheriges Konto nicht
   selbst bestätigen, fordert sie einen Code an und nennt ihn der Benutzerverwaltung. Gespeichert sind nur Prüfwerte von Kennung und Code
   (`identity_link_requests`), höchstens 7 Tage. Zwei Personen wirken mit: Wer löst oder freigibt, entscheidet nicht; dazu gehört die Prüfung der
