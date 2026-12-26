@@ -90,6 +90,12 @@ final class GlossarySystemChecks
 
         array_push($checks, ...self::ident());
 
+        // Zurücksetzen des zweiten Faktors durch die Verwaltung (#894, ZF7): ohne Funktionsadresse nur auf dem Server
+        $contact = filter_var(config('eduksx.account_management.contact'), FILTER_VALIDATE_EMAIL) !== false;
+        $checks[] = $contact
+            ? SystemCheck::ok('Dienste', 'Zweiten Faktor zurücksetzen', 'Funktionsadresse gesetzt')
+            : SystemCheck::warning('Dienste', 'Zweiten Faktor zurücksetzen', 'EDUKSX_ACCOUNT_CONTACT fehlt: Unter «Benutzer» lässt sich kein zweiter Faktor zurücksetzen, nur auf dem Server.');
+
         // Testkonten der Anleitung (#671): nur auf test, nie auf dem Master (prod)
         $token = (string) config('glossary.doku_login_token');
         $name = 'Testkonten Anleitung (GLOSSARY_DOKU_LOGIN_TOKEN)';

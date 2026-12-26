@@ -17,8 +17,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   und #819), Rechte und Protokolle (#804, #765, #766), Nachfolge und Verknüpfung (#828, Teil von #821), eingeschränkte Bearbeitung (#872),
   Rechteübersicht und Notfallkonten (#892, erster Teil von #893). Datenschutzprüfungen P47 und P48, Auflagen 243 bis 269; vor prod offen: 249, 262, 269.
     - Nach dem Ausrollen auf test: in EduKSX-Ident das neue Manifest genehmigen (Rolle `log_reader`, #766).
-    - Entscheid offen: #894 (Kontoverwaltung), #772, #853, #770, #822; Notfallkonten: Rolle mit #202, zwei Funktionsadressen und zwei Personen je Umgebung.
+    - Entscheid offen: #772, #853, #770, #822; Notfallkonten: Rolle mit #202, zwei Funktionsadressen und zwei Personen je Umgebung.
     - Wartet: #919 und #922 auf `@eduksx/ui` 0.17.0, Rest von #866 auf EduKSX-UI #359, #688 auf das gemeinsame Image, #819 auf EduKSX-Ident, #882 auf Belege von test.
+- **Benutzerverwaltung nach den Regeln des Core (26.12.2026, #894, Status: Im Test):** Entscheid: eigene Oberfläche, Regeln vom Core. Sperren mit Grund,
+  Zurücksetzen über Link und bei erhöhten Rechten zu zweit (`App\Access\UserAccounts`, KONZEPT-BENUTZER 5.3). Vor dem Gebrauch je Umgebung
+  `EDUKSX_ACCOUNT_CONTACT` setzen (DEPLOY «Zweiten Faktor zurücksetzen»), auf test das neue Manifest in EduKSX-Ident genehmigen. Zwei Migrationen. Datenschutzprüfung P49, Auflagen 270 bis 282; vor prod offen: 281, 282.
 - **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: Im Test):** Fusszeile `AppFooter`, CI-Orange,
   Recht `system.develop`, nur auf dev, test und lokal in Docker (`App\Support\DeveloperMode`), auch über den Menüpunkt «UI-Bausteine». Im Rollenmodell des Core gibt ihn die eigene Rolle `developer` frei
   (#901, Im Test). Offen: auf test in EduKSX-Ident das neue Manifest genehmigen und die Rolle vergeben; PR #881 berührt dieselben Dokumente.

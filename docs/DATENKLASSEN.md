@@ -1051,6 +1051,24 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `involved_ids` | personenbezogen |
 | `released_to_id` | intern |
 
+## `account_factor_resets`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `account_id` | intern |
+| `status` | intern |
+| `requested_by_id` | intern |
+| `confirmed_by_id` | intern |
+| `token_hash` | geheim |
+| `code_hash` | geheim |
+| `attempts` | intern |
+| `reset_at` | personenbezogen |
+| `expires_at` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
+
 ## `identity_link_requests`
 
 | Spalte | Klasse |
@@ -1135,6 +1153,7 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `two_factor_last_step` | intern |
 | `status` | intern |
 | `blocked_at` | personenbezogen |
+| `blocked_reason` | personenbezogen |
 | `deletion_scheduled_at` | intern |
 | `deletion_scheduled_by_id` | intern |
 | `is_from_ident` | intern |

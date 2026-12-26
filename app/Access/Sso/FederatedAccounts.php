@@ -61,7 +61,7 @@ final class FederatedAccounts implements AccountResolver, EmergencyAccounts, Man
 
     public function isLocked(Authenticatable $account): bool
     {
-        return ! self::user($account)->maySignIn();
+        return ! self::user($account)->maySignIn() || AccountManager::mustUseLink(self::user($account));   // zweiter Faktor zurückgesetzt (#894)
     }
 
     /** Zweiter Faktor zum Verknüpfen: mit Verwaltungsrechten immer, sonst wenn die Person einen eingerichtet hat. */

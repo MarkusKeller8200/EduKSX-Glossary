@@ -597,6 +597,27 @@ class RechteUmschaltenTest extends TestCase
         }
     }
 
+    /** Sperren und Zurücksetzen nach den Regeln des Core (#894) mit der Rolle «Konten» statt der bisherigen Rolle. */
+    public function test_benutzerverwaltung_mit_rolle_aus_dem_core(): void
+    {
+        config(['eduksx.account_management.contact' => 'konten@eduksx.example', 'mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.example']);
+        $admin = $this->userWithRoles([Role::ADMIN], 'verwaltung@eduksx.example');   // bisherige Rolle ohne Zuweisung: keine Rechte mehr
+        $manager = $this->userWithRoles([Role::USER], 'konten@eduksx.example');
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example');
+        $this->einschalten();
+        $this->zuweisen($manager, 'user_manager');
+
+        $this->actingAs($admin->fresh())->withSession([StepUp::SESSION => now()->getTimestamp()]);
+        $this->post("/admin/benutzer/{$user->id}/sperren", ['grund' => 'left'])->assertForbidden();
+
+        $this->flushSession();
+        $this->actingAs($manager->fresh())->withSession([StepUp::SESSION => now()->getTimestamp()]);
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor")->assertSessionHasNoErrors();
+        $this->assertFalse($user->fresh()->hasTwoFactor());
+        $this->post("/admin/benutzer/{$user->id}/sperren", ['grund' => 'left'])->assertSessionHasNoErrors();
+        $this->assertFalse($user->fresh()->maySignIn());
+    }
+
     /** Wie beim Start mit GLOSSARY_ACCESS_CORE=true (register und boot des AppServiceProvider). */
     private function einschalten(): void
     {

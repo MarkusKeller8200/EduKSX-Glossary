@@ -13,6 +13,7 @@ use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
+use App\Access\UserAccounts;
 use App\Enums\InstitutionKind;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Controller;
@@ -23,12 +24,15 @@ use App\Models\UserAudit;
 use App\Models\UserIdentity;
 use App\Support\History;
 use EduKSX\Core\Access\LinkManagement;
+use EduKSX\Core\Accounts\AccountManagement;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Federation\FederationFailed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -59,6 +63,17 @@ class UserController extends Controller
         'account.ident_unblocked' => 'Sperre aus EduKSX-Ident aufgehoben',
         'account.ident_resumed' => 'Wieder mit EduKSX-Ident angemeldet',
         'account.ident_adopted' => 'Konto aus EduKSX-Ident als eigenes übernommen',
+        'accounts.locked' => 'Konto gesperrt',
+        'accounts.unlocked' => 'Konto entsperrt',
+        'accounts.factor_reset_requested' => 'Zurücksetzen des zweiten Faktors beantragt',
+        'accounts.factor_reset' => 'Zweiter Faktor zurückgesetzt',
+        'accounts.factor_reset_rejected' => 'Zurücksetzen des zweiten Faktors abgelehnt oder zurückgezogen',
+        'accounts.factor_reset_expired' => 'Zurücksetzen des zweiten Faktors verfallen',
+        'accounts.factor_reset_mail_failed' => 'Mail zum Zurücksetzen nicht zugestellt',
+        'accounts.factor_reset_limited' => 'Zu viele Rücksetzungen, abgewiesen',
+        'accounts.factor_restored' => 'Zweiter Faktor über den Link neu eingerichtet',
+        'accounts.factor_restore_failed' => 'Einrichten über den Link gescheitert',
+        'account.password_set_on_server' => 'Passwort auf dem Server gesetzt',
         'mfa.enabled' => 'Zweiter Faktor eingerichtet',
         'mfa.reset' => 'Zweiter Faktor zurückgesetzt',
         'mfa.reset_requested' => 'Link zum Zurücksetzen des zweiten Faktors angefordert',
@@ -272,6 +287,7 @@ class UserController extends Controller
                 'letzte_anmeldung' => $user->last_login_on?->toDateString(),
                 'status' => $user->status,
                 'gesperrt_am' => $user->blocked_at?->toIso8601String(),
+                'sperrgrund' => AccountManagement::LOCK_REASONS[$user->blocked_reason] ?? null,
                 'ident_gesperrt_am' => $user->ident_blocked_at?->toIso8601String(),
                 'ident_sperrt' => AccountManager::blockedByIdent($user),
                 // Konto aus EduKSX-Ident ohne Schule (#186): ruht bis zu diesem Tag, dann löscht es der tägliche Lauf
@@ -283,7 +299,6 @@ class UserController extends Controller
                 'zweiter_faktor' => $user->hasTwoFactor(),
                 // Zurücksetzen löst die Verknüpfung mit EduKSX-Ident und verlangt den Code der handelnden Person (#828)
                 'ident_verknuepft' => AccountManager::hasActiveIdentLink($user),
-                'zweiter_faktor_mit_code' => $user->hasTwoFactor() && AccountManager::hasIdentLink($user) && AccountManager::mayManage($actor, $user),
                 'angelegt' => $user->created_at?->toIso8601String(),
                 // Alle Angaben lesend (#414), ohne Geheimnisse (Passwort, zweiter Faktor, Tokens) – docs/DATENKLASSEN.md
                 'angaben' => [
@@ -315,6 +330,7 @@ class UserController extends Controller
             ],
             // Verknüpfung mit Ident lösen und freigeben (Core #453); die Kennung bei Ident steht nirgends
             'ident_verknuepfung' => IdentLogin::enabled() ? ['verknuepft' => IdentLogin::current($user) !== null, 'sperre' => IdentLogin::relinkBlock($user), 'moeglich' => AccountManager::mayManage($actor, $user), 'bei_ident' => IdentRoles::session(), 'organisation' => IdentOrganizations::ofSession($actor)?->name, 'bestaetigt' => StepUp::isFresh($request), 'anfrage' => $this->requestResult($request, $user), 'entscheid' => $this->decision($request, $actor, $user)] : null,
+            'sicherheit' => AccountManager::mayManage($actor, $user) ? $this->security($request, $actor, $user) : null,
             'rollen' => $roles,
             'rechte_core' => CoreAccess::rightsNotice(),
             'protokoll' => $audit,
@@ -350,16 +366,23 @@ class UserController extends Controller
         return back()->with('status', 'Rollen gespeichert.');
     }
 
-    public function block(Request $request, User $user): RedirectResponse
+    /** Sperren und Entsperren nach den Regeln des Core (#894): mit Grund und eben bestätigtem eigenem zweitem Faktor. */
+    public function block(Request $request, User $user): SymfonyResponse
     {
-        return $this->account(fn () => $this->accounts->block($this->currentUser($request), $user), 'Konto gesperrt – Sitzungen beendet.');
+        $data = $request->validate(['grund' => ['required', 'string', Rule::in(array_keys(AccountManagement::LOCK_REASONS))]]);
+
+        return $this->confirmManager($request, $this->currentUser($request), $user, reuse: true)
+            ?? $this->account(fn () => $this->accounts->lock($request, $user, (string) $data['grund']), 'Konto gesperrt – Sitzungen beendet.');
     }
 
-    public function unblock(Request $request, User $user): RedirectResponse
+    public function unblock(Request $request, User $user): SymfonyResponse
     {
+        if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user, reuse: true)) !== null) {
+            return $confirm;
+        }
         $stays = $user->blocked_at !== null && AccountManager::blockedByIdent($user);
 
-        return $this->account(fn () => $this->accounts->unblock($this->currentUser($request), $user), $stays
+        return $this->account(fn () => $this->accounts->unlock($request, $user), $stays
             ? 'Sperre der Verwaltung aufgehoben. Die Sperre aus EduKSX-Ident bleibt.' : 'Konto entsperrt.');
     }
 
@@ -368,21 +391,51 @@ class UserController extends Controller
         return $this->account(fn () => $this->accounts->sendPasswordReset($this->currentUser($request), $user), 'Link zum Zurücksetzen des Passworts gesendet (60 Minuten gültig).');
     }
 
-    /** Zweiten Faktor zurücksetzen; endet dabei eine Verknüpfung mit EduKSX-Ident, dann wie beim Lösen nur mit eben bestätigtem eigenem Faktor (VK14, #828). */
+    /**
+     * Zweiten Faktor zurücksetzen nach den Regeln des Core (#894). Endet dabei eine Verknüpfung mit EduKSX-Ident, genügt wie beim Lösen keine
+     * frühere Bestätigung (VK14, #828).
+     */
     public function resetTwoFactor(Request $request, User $user): SymfonyResponse
     {
-        if (AccountManager::hasIdentLink($user)) {
-            if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user)) !== null) {
-                return $confirm;
-            }
-
-            $done = AccountManager::hasActiveIdentLink($user) ? 'Zweiter Faktor zurückgesetzt und Verknüpfung mit EduKSX-Ident gelöst.' : 'Zweiter Faktor zurückgesetzt.';
-
-            return $this->account(fn () => $this->accounts->resetTwoFactor($this->currentUser($request), $user),
-                $done.' Eine neue Verknüpfung mit EduKSX-Ident gibt eine andere Person der Benutzerverwaltung frei.');
+        $data = $request->validate(['mit_code' => ['nullable', 'boolean']]);
+        if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user, reuse: ! AccountManager::hasIdentLink($user))) !== null) {
+            return $confirm;
         }
+        $response = $this->account(function () use ($request, $user, $data, &$result): void {
+            $result = $this->accounts->resetFactor($request, $user, (bool) ($data['mit_code'] ?? false));
+        }, '');
+        /** @var array{status: 'pending'|'issued', code: string|null} $result */
+        $this->flashCode($request, $user, $result);
 
-        return $this->account(fn () => $this->accounts->resetTwoFactor($this->currentUser($request), $user), 'Zweiter Faktor zurückgesetzt – bei der nächsten Anmeldung neu einrichten.');
+        return $response->with('status', $result['status'] === 'pending'
+            ? 'Beantragt. Eine zweite Person der Benutzerverwaltung bestätigt innert 7 Tagen. Bis dahin ändert sich nichts.'
+            : self::resetDone($result['code'] !== null));
+    }
+
+    /** Antrag als zweite Person bestätigen, ablehnen oder als erste zurückziehen (#894, PP6). */
+    public function decideReset(Request $request, User $user, string $reset, string $aktion): SymfonyResponse
+    {
+        $data = $request->validate(['mit_code' => ['nullable', 'boolean']]);
+        abort_unless(FactorReset::query()->whereKey($reset)->where('account_id', (string) $user->id)->exists(), 404);
+        if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user, reuse: $aktion === 'ablehnen' || ! AccountManager::hasIdentLink($user))) !== null) {
+            return $confirm;
+        }
+        if ($aktion === 'ablehnen') {
+            return $this->account(fn () => app(AccountManagement::class)->rejectReset($request, $reset), 'Antrag erledigt. Der zweite Faktor bleibt, wie er ist.');
+        }
+        $response = $this->account(function () use ($request, $user, $reset, $data, &$result): void {
+            $result = $this->accounts->confirmReset($request, $user, $reset, (bool) ($data['mit_code'] ?? false));
+        }, '');
+        /** @var array{code: string|null} $result */
+        $this->flashCode($request, $user, $result);
+
+        return $response->with('status', self::resetDone($result['code'] !== null));
+    }
+
+    private static function resetDone(bool $code): string
+    {
+        return 'Zweiter Faktor zurückgesetzt, Sitzungen beendet. Die Person erhält einen Link per E-Mail, gültig '.AccountManagement::LINK_MINUTES.' Minuten'
+            .($code ? '. Geben Sie ihr den Code unten persönlich.' : ', und richtet den neuen Faktor mit ihrem Passwort ein.');
     }
 
     /** Konto löschen (#626): sofort gesperrt, endgültig nach der Frist. */
@@ -436,6 +489,49 @@ class UserController extends Controller
 
     // ---------- intern ----------
 
+    /** Ein nötiger Code der Verwaltung gilt nur für diese eine Antwort. */
+    private const FACTOR_CODE = 'factor_reset.code';
+
+    /**
+     * Sperren und zweiter Faktor (#894), nur für die Anzeige; geprüft wird bei der Aktion.
+     *
+     * @return array<string, mixed>
+     */
+    private function security(Request $request, User $actor, User $user): array
+    {
+        $pending = FactorReset::query()->where('account_id', (string) $user->id)->where('status', 'pending')->where('expires_at', '>', now())->first();
+        $code = $request->session()->get(self::FACTOR_CODE);
+        if (is_array($code)) {
+            Inertia::encryptHistory();   // der Code steht nur in dieser Antwort, nie lesbar im Verlauf des Browsers
+        }
+
+        return [
+            'gruende' => AccountManagement::LOCK_REASONS,
+            'bestaetigt' => StepUp::isFresh($request),
+            'bei_ident' => IdentRoles::session(),
+            // Zurücksetzen löst eine Verknüpfung mit EduKSX-Ident (#828)
+            'loest_ident' => AccountManager::hasActiveIdentLink($user),
+            'war_ident' => AccountManager::hasIdentLink($user),
+            'wartet_auf_person' => AccountManager::mustUseLink($user),
+            'zweite_person' => UserAccounts::isPrivileged($user),
+            'antrag' => $pending !== null ? [
+                'id' => $pending->id,
+                'am' => $pending->created_at?->toIso8601String(),
+                'bis' => $pending->expires_at->toIso8601String(),
+                'eigener' => $pending->requested_by_id === (string) $actor->id,
+            ] : null,
+            'code' => is_array($code) && ($code['konto'] ?? null) === (string) $user->id ? $code['code'] : null,
+        ];
+    }
+
+    /** @param  array{code: string|null}  $result */
+    private function flashCode(Request $request, User $user, array $result): void
+    {
+        if ($result['code'] !== null) {
+            $request->session()->flash(self::FACTOR_CODE, ['konto' => (string) $user->id, 'code' => $result['code']]);
+        }
+    }
+
     /**
      * Kann die angemeldete Person über eine Anfrage zu diesem Konto entscheiden (#891, Core #517)? Nur für die Anzeige, geprüft wird
      * beim Entscheid. Wer beteiligt war, sagt die Seite nicht.
@@ -480,6 +576,9 @@ class UserController extends Controller
             $action();
         } catch (AccessDenied $e) {
             throw ValidationException::withMessages(['konto' => $e->getMessage()]);
+        } catch (ValidationException $e) {
+            // Abweisung des Core (#894): Seine Meldungen zum Konto stehen auf der Seite unter «konto»
+            throw ValidationException::withMessages(['konto' => collect($e->errors())->flatten()->first()]);
         }
 
         return back()->with('status', $message);

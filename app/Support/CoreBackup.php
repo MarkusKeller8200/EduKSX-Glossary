@@ -9,8 +9,11 @@ use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentSessions;
 use App\Access\Sso\RestingAccounts;
+use App\Glossary\TwoFactor;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Accounts\AccountManagement;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Backup\BackupStore;
 use EduKSX\Core\Erasure\ErasureRegister;
@@ -48,7 +51,8 @@ final class CoreBackup
     /** Sperren aus dem Sicherheitsprotokoll, die nach einer Wiederherstellung wieder gelten (jeweils die neueste je Gruppe). */
     public const STATE_ACTIONS = [
         // zurückgesetztes Notfallkonto: Mit der Sicherung kommen die alten Zugangsdaten zurück, darum bleibt es gesperrt (#893)
-        'block' => ['account.blocked' => true, 'account.unblocked' => false, 'breakglass.locked' => true, 'breakglass.reset' => true],
+        'block' => ['account.blocked' => true, 'account.unblocked' => false, 'breakglass.locked' => true, 'breakglass.reset' => true,
+            'accounts.locked' => true, 'accounts.unlocked' => false],   // Benutzerverwaltung nach den Regeln des Core (#894)
         'ident_block' => ['account.ident_blocked' => true, 'account.ident_unblocked' => false],   // getrennt von der Sperre der Verwaltung (MX13)
         'deletion' => ['account.deletion_scheduled' => true, 'account.deletion_restored' => false],
         'restriction' => ['account.processing_restricted' => true, 'account.processing_unrestricted' => false],
@@ -182,6 +186,7 @@ final class CoreBackup
         IdentLinkEffects::restSince($createdAt);
         $links = self::dropDissolvedLinks($createdAt);
         self::dropDecisions();
+        self::resetFactorsAgain($createdAt);
         self::replaceAgain($createdAt);
         $notices = User::query()->toBase()->whereNotNull('inactivity_notice_sent_at')->update(['inactivity_notice_sent_at' => null]);
         Artisan::call('glossary:loeschfristen', ['--ohne-inaktivitaet' => true]);
@@ -203,6 +208,28 @@ final class CoreBackup
     {
         DB::table('identity_link_requests')->delete();
         DB::table(IdentityLinks::BLOCKS)->update(['released_until' => null, 'released_to_id' => null]);
+    }
+
+    /**
+     * Seit der Sicherung zurückgesetzte zweite Faktoren (#894): Mit der Sicherung käme der alte zurück, etwa der des verlorenen Handys. Er entfällt
+     * wieder, und die Anmeldung bleibt zu, bis die Verwaltung einen neuen Link auslöst. Offene Anträge und Links aus der Sicherung verfallen.
+     */
+    private static function resetFactorsAgain(CarbonImmutable $since): void
+    {
+        $waiting = FactorReset::query()->whereIn('status', FactorReset::OPEN)->whereNotNull('reset_at')->pluck('account_id')->all();
+        FactorReset::query()->whereIn('status', FactorReset::OPEN)->update(['status' => 'expired', 'token_hash' => null, 'code_hash' => null]);
+        $events = self::linkEvents($since)->whereIn('action', ['accounts.factor_reset', 'mfa.reset'])->orderBy('occurred_at')->orderBy('id')->get(['target_id', 'actor_id', 'occurred_at'])->keyBy('target_id');
+        foreach (User::query()->whereKey($events->keys()->filter(fn ($id): bool => Str::isUuid((string) $id))->all())->get() as $user) {
+            $event = $events[(string) $user->id];
+            app(TwoFactor::class)->reset($user);
+            IdentSessions::end((string) $user->id);
+            // wer zurückgesetzt hat, ändert das Passwort weiterhin 24 Stunden nicht (ZF6)
+            (new FactorReset)->forceFill(['account_id' => (string) $user->id, 'status' => 'expired', 'expires_at' => now(), 'attempts' => 0,
+                'requested_by_id' => is_string($event->actor_id) && Str::isUuid($event->actor_id) && $event->actor_id !== (string) $user->id ? $event->actor_id : null,
+                'reset_at' => CarbonImmutable::parse((string) $event->occurred_at, 'UTC')->setTimezone((string) config('app.timezone'))])->save();
+            $waiting[] = (string) $user->id;
+        }
+        self::$review = array_values(array_unique([...self::$review, ...array_map(strval(...), $waiting)]));
     }
 
     /** Seit der Sicherung durch ein neues Konto ersetzt (#836): Das bisherige bleibt zum Löschen vorgemerkt und ohne Adresse; zur Prüfung. */
@@ -390,6 +417,7 @@ final class CoreBackup
                 if ($group !== 'restriction' && $user->blocked_at === null) {
                     $values['status'] = 'blocked';
                     $values['blocked_at'] = $user->blocked_at ?? $at;
+                    $values['blocked_reason'] = $group === 'block' && isset(AccountManagement::LOCK_REASONS[$cause = (string) self::detail($row->details, 'cause')]) ? $cause : $user->blocked_reason;
                 }
                 if ($group === 'deletion' && $user->deletion_scheduled_at === null) {
                     $values['deletion_scheduled_at'] = $at;

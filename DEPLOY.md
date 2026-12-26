@@ -185,6 +185,25 @@ Versuche (3 Versuche, Abstand 1 bzw. 5 Minuten). Fehlgeschlagene Aufträge zeigt
   auf dem Ziel, zuerst mit `--trocken`. Ablauf und Schutzmassnahmen: docs/KONZEPT-DEPLOYMENT.md «Daten auf eine
   andere Instanz übernehmen».
 
+### Zweiten Faktor zurücksetzen (#894)
+
+Status: **Offen**. Unter «Benutzer» geht das erst, wenn beides steht:
+
+1. `EDUKSX_ACCOUNT_CONTACT` mit einer Funktionsadresse des Betriebs setzen (nie eine persönliche) und den Container neu starten. Die Adresse
+   erhält zu jedem Zurücksetzen eine E-Mail mit Vorgangsnummer, ohne Namen und Konto. «System» zeigt eine Warnung, solange sie fehlt.
+2. Der Mailversand muss gehen: Die Person erhält ihren Link per E-Mail.
+
+Konten mit erhöhten Rechten und Konten, die mit EduKSX-Ident verknüpft sind oder waren, brauchen zwei Personen der Verwaltung, die beide mehr Rechte
+haben als das Konto. Das Konto der zweiten besteht seit mindestens 7 Tagen. Fehlt
+eine solche Person oder der Mailversand, bleibt der Serverbefehl `php artisan glossary:admin <adresse> --reset-2fa`, bei verknüpften Konten mit
+`--durch` und `--auftrag`. Er hebt auch einen wartenden Link auf; die Person richtet den Faktor dann nach der nächsten Anmeldung ein.
+
+Der Link steht im Pfad `/konto/zweiter-faktor/…`. Apache im Container schreibt ihn nicht ins Zugriffsprotokoll. Ein vorgelagerter Proxy
+(z. B. Caddy) mit eigenem Zugriffsprotokoll muss diesen Pfad ebenfalls kürzen oder auslassen; er gilt 60 Minuten und nur mit Passwort oder Code.
+Mit Rollen aus EduKSX-Ident dort zuerst das neue Manifest genehmigen (Rolle `user_manager` mit drei neuen Rechten).
+Vor einem Rückweg auf eine Version vor 0.25.0: Wartende Personen könnten sich danach mit dem Passwort allein anmelden und den Faktor neu einrichten; vorher
+«Zurücksetzen» abschliessen lassen oder die Konten sperren.
+
 ### Notfallkonten (#893)
 
 Status: **Offen**. Zwei Konten ohne Person für den Ausfall von EduKSX-Ident. Bis zum Umschalten des Anmeldemodus (#202) können sie sich

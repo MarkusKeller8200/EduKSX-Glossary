@@ -50,6 +50,7 @@ return [
     'login.two-factor.cancel' => 'ausnahme',   // Anmeldung
     'two-factor.reset.request' => 'ausnahme',   // Anmeldung
     'two-factor.reset.confirm' => 'ausnahme',   // Anmeldung
+    'second-factor.store' => 'ausnahme',   // Anmeldung, nur mit Link aus der Mitteilung
     'register.store' => 'ausnahme',   // Anmeldung
     'account.resting.adopt' => 'ausnahme',   // Anmeldung, nur mit Link aus der Mitteilung
     'account.resting.complete' => 'ausnahme',   // Anmeldung, nur mit Link an die eigene Adresse
@@ -108,6 +109,7 @@ return [
     'admin.users.unblock' => 'operation',
     'admin.users.password-link' => 'operation',
     'admin.users.reset-2fa' => 'operation',
+    'admin.users.decide-reset' => 'operation',
     'admin.users.ident' => 'operation',
     'admin.users.ident-request' => 'operation',
     'admin.users.destroy' => 'operation',

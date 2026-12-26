@@ -66,6 +66,7 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $two_factor_last_step
  * @property string $status active, blocked, pending (Registrierung noch nicht bestätigt)
  * @property CarbonImmutable|null $blocked_at Sperre der Verwaltung
+ * @property string|null $blocked_reason Grund der Sperre durch die Verwaltung, Schlüssel aus dem Core (#894)
  * @property CarbonImmutable|null $ident_blocked_at von EduKSX-Ident gemeldete Sperre (MX13)
  * @property bool $is_from_ident Konto aus der ersten Anmeldung über EduKSX-Ident (#185)
  * @property CarbonImmutable|null $ident_ended_at Ident meldet: gehört nicht mehr zur Schule (#186)

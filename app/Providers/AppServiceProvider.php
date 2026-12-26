@@ -10,6 +10,7 @@ use App\Access\Permission;
 use App\Access\Schema2\PlatformGrantNotice;
 use App\Access\Service\ServiceAccountManager;
 use App\Access\Sso\IdentOrganizations;
+use App\Access\UserAccounts;
 use App\Auth\SparseSessionHandler;
 use App\Data\DataClasses;
 use App\Database\PostgresSchema;
@@ -26,6 +27,8 @@ use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\PlatformRoleGranted;
 use EduKSX\Core\Access\RightsOverview;
+use EduKSX\Core\Accounts\AccountRights;
+use EduKSX\Core\Accounts\ManagedAccounts;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Platform\Metrics;
@@ -61,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
         }
         // je Anfrage eine Instanz: Schlüssel des Zwischenspeichers nur einmal berechnen (#137)
         $this->app->scoped(PublicCache::class);
+        // Konten für die Benutzerverwaltung des Core (#894)
+        $this->app->bind(ManagedAccounts::class, UserAccounts::class);
         // Einstellungen über den Baustein von eduksx/core (#523): Definitionen des Glossary anmelden
         $this->app->afterResolving(CoreSettings::class, fn (CoreSettings $settings) => Settings::register($settings));
         // Servicekonten über den Baustein von eduksx/core (#697): Scopes, Regeln und Modelle des Glossary
@@ -138,6 +143,10 @@ class AppServiceProvider extends ServiceProvider
         if (CoreAccess::active()) {
             CoreAccess::boot();
             RightsOverview::using(new AccessTexts);   // Rechteübersicht unter «Mein Konto» (#892)
+        }
+        // Benutzerverwaltung des Core (#894): Ohne sein Rollenmodell hängen seine drei Rechte an «Benutzer und Rollen verwalten»
+        foreach (CoreAccess::active() ? [] : AccountRights::MANAGEMENT as $right) {
+            Gate::define($right, fn (User $user): bool => Gate::forUser($user)->allows('manage-users'));
         }
         // Zugang zur Administration: irgendein Recht ausser den Grundrechten und dem Entwicklermodus (Einrichtung des zweiten Faktors
         // ist dort möglich; die einzelnen Aktionen verlangen ihn)

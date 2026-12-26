@@ -99,7 +99,7 @@ final class NotfallkontenTest extends TestCase
         $admin = $this->admin();
         $accounts = app(AccountManager::class);
         $attempts = [
-            fn () => $accounts->block(null, $user), fn () => $accounts->delete(null, $user), fn () => $accounts->resetTwoFactor(null, $user),
+            fn () => $accounts->block(null, $user), fn () => $accounts->delete(null, $user), fn () => $accounts->resetTwoFactorOnServer($user),
             fn () => $accounts->scheduleDeletion(null, $user), fn () => $accounts->sendPasswordReset(null, $user),
             fn () => app(RoleManager::class)->assign(null, $user, Role::byKey(Role::ADMIN)),
             fn () => app(ProcessingRestriction::class)->restrict($user, 'DS-1', now()->addDays(10)->toDateString(), $admin),
@@ -122,7 +122,7 @@ final class NotfallkontenTest extends TestCase
         $this->get('/admin/benutzer')->assertInertia(fn (Assert $p) => $p->where('benutzer', fn ($rows): bool => collect($rows)
             ->contains(fn ($r): bool => $r['name'] === 'Notfallkonto 1' && $r['email'] === '' && $r['notfallkonto'])));
         $this->get("/admin/benutzer/{$user->id}")->assertRedirect('/admin/benutzer');
-        $this->post("/admin/benutzer/{$user->id}/sperren")->assertSessionHasErrors();
+        $this->post("/admin/benutzer/{$user->id}/sperren", ['grund' => 'left', 'code' => Totp::code(self::TOTP_SECRET)])->assertSessionHasErrors();
         $this->get("/admin/benutzer/{$user->id}/daten")->assertForbidden();
         $this->assertDatabaseMissing('security_events', ['action' => 'account.data_exported', 'target_id' => $user->id]);
 

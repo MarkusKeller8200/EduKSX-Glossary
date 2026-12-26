@@ -277,6 +277,18 @@ const ANMELDUNG: SitemapPage[] = [
         reach: 'mail',
         via: 'Link aus der Mail',
     },
+    {
+        path: '/konto/zweiter-faktor/{token}',
+        label: 'Neuen zweiten Faktor einrichten',
+        reach: 'mail',
+        via: 'Link aus der Mail, nachdem die Benutzerverwaltung ihn zurückgesetzt hat',
+    },
+    {
+        path: '/konto/zweiter-faktor',
+        label: 'Zweiter Faktor eingerichtet',
+        reach: 'flow',
+        via: 'nach dem Einrichten über den Link',
+    },
 ];
 
 function seite(page: SitemapPage): SitemapNode {

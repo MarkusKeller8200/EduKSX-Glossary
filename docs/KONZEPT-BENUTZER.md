@@ -97,6 +97,12 @@ Passwörter werden ausschliesslich sicher gehasht. Es gelten Anmeldebegrenzungen
 
 MFA ist **aufgrund der effektiven Berechtigungen** verpflichtend, nicht als deaktivierbare Eigenschaft einer Rolle. Vor Bestätigung des zweiten Faktors sind sämtliche privilegierten Funktionen gesperrt. Das gilt auch nach Microsoft- oder Edulog-Anmeldung. Fremde MFA wird nur anerkannt, wenn deren Durchführung über vertrauenswürdige, überprüfbare Authentifizierungsinformationen belegt ist und die Anerkennung ausdrücklich freigegeben wurde. Der bestehende TOTP-Mechanismus nach RFC 6238 wird weiterverwendet; Geheimnisse verschlüsselt, acht einmalige Wiederherstellungscodes nur als Hash. MFA-Reset verlangt überprüfte Identität und ein Audit-Ereignis; für Notfälle ist ein gesicherter Serverprozess vorzusehen.
 
+**Sperren und Zurücksetzen nach den Regeln des Core (#894), Status: Im Test.** Entscheid vom 26.12.2026: eigene Oberfläche, Regeln aus
+`Accounts\AccountManagement` (EduKSX-Core). Die Anbindung ist `App\Access\UserAccounts`, aufgerufen über `AccountManager`; dessen Schutzregeln
+(letztes Konto der Verwaltung, niemand über der eigenen Befugnis) gelten zuerst. Alle Konten gehören dabei zur Plattform. Die Rechte des Core
+(`accounts.view`, `accounts.lock`, `accounts.reset_factor`) hängen an «Benutzer und Rollen verwalten», im Rollenmodell an der Rolle `user_manager`. Der
+Serverbefehl bleibt der Ausweg. Offen: Organisations-Admins und das Zurücksetzen durch die Person selbst folgen noch eigenen Regeln.
+
 **Notfallkonten (#893), Status: Offen.** Genau zwei Konten ohne Person (`users.emergency_number`), verwaltet nur mit
 `eduksx:notfallkonto` auf dem Server. Das Model weist jede andere Änderung ab, die Oberfläche lässt sie nur an- und abmelden. Sie haben
 keine Rolle; welche Rechte sie im Ausfall brauchen, wird mit dem Umschalten des Anmeldemodus festgelegt (#202, KONZEPT-ROLLEN MX10).

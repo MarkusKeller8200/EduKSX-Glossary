@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Mail\ConfirmEmailChange;
 use App\Mail\EmailChangeNotice;
@@ -75,7 +76,7 @@ class EmailChangeController extends Controller
         } catch (DecryptException) {
             $new = '';
         }
-        if ($new === '' || ! $user->maySignIn() || ! hash_equals(self::fingerprint($user), $hash)) {
+        if ($new === '' || ! $user->maySignIn() || AccountManager::mustUseLink($user) || ! hash_equals(self::fingerprint($user), $hash)) {
             return redirect($target)->with('status', 'Der Link ist abgelaufen oder wurde schon verwendet.');
         }
         if (User::query()->whereRaw('lower(email) = ?', [$new])->exists()) {
@@ -90,7 +91,8 @@ class EmailChangeController extends Controller
 
     private static function fingerprint(User $user): string
     {
-        return substr(hash_hmac('sha256', $user->id.'|'.mb_strtolower($user->email), (string) config('app.key')), 0, 40);
+        // mit dem zweiten Faktor: Nach dem Zurücksetzen gilt ein vorher verlangter Link nicht mehr (#894), sonst ginge der nächste an die neue Adresse
+        return substr(hash_hmac('sha256', $user->id.'|'.mb_strtolower($user->email).'|'.$user->two_factor_confirmed_at?->getTimestamp(), (string) config('app.key')), 0, 40);
     }
 
     /** a***@example.org – in der Mail an die alte Adresse */

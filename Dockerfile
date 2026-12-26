@@ -48,15 +48,16 @@ FROM php:8.5-apache@sha256:5a8f5ee1cf2a7d60ea67723cc8447ac7932e894d3c36457e4df77
 # Hash im Namen und bleiben ein Jahr im Browser, Fehlerantworten darunter nicht. ETag unverändert lassen: Mit dem
 # Anhang «-gzip» von Apache schlügen If-Match und If-None-Match der API fehl.
 # Rückkehr von einem Anmeldedienst (#185): ohne Abfrage protokollieren, sie enthält den Code der Anmeldung.
+# Seite hinter dem Link zum neuen zweiten Faktor (#894): Der Link steht im Pfad, darum weder im Protokoll noch in einem Verweis.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpq-dev sqlite3 \
     && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-install zip pdo_pgsql \
     && a2enmod rewrite headers \
     && sed -ri -e 's!/var/www/html!/var/www/html/public!g' \
-        -e 's!^(\s*CustomLog \S+ )combined$!\1combined env=\!rueckkehr\n\1rueckkehr env=rueckkehr!' \
+        -e 's!^(\s*CustomLog \S+ )combined$!\1combined env=\!eigenes_format\n\1rueckkehr env=rueckkehr\n\1linkseite env=linkseite!' \
         /etc/apache2/sites-available/000-default.conf \
-    && grep -q 'env=rueckkehr' /etc/apache2/sites-available/000-default.conf \
+    && grep -q 'env=linkseite' /etc/apache2/sites-available/000-default.conf \
     && printf '%s\n' \
         'ServerName localhost' \
         'ServerTokens Prod' \
@@ -68,6 +69,7 @@ RUN apt-get update \
         'Header always set X-Content-Type-Options "nosniff"' \
         'Header onsuccess unset Referrer-Policy' \
         'Header always set Referrer-Policy "strict-origin-when-cross-origin"' \
+        'Header always set Referrer-Policy "no-referrer" "expr=%{THE_REQUEST} =~ m#^[A-Z]+ /konto/zweiter-faktor/#"' \
         'Header onsuccess unset Permissions-Policy' \
         'Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"' \
         'Header onsuccess unset Strict-Transport-Security' \
@@ -77,7 +79,9 @@ RUN apt-get update \
         '<LocationMatch "^/build/assets/">' \
         '    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_STATUS} =~ /^(200|206|304)$/"' \
         '</LocationMatch>' \
-        'SetEnvIf Request_URI "^/anmelden/(extern/[a-z0-9]+/rueck|microsoft/rueckkehr)" rueckkehr' \
+        'SetEnvIf Request_URI "^/anmelden/(extern/[a-z0-9]+/rueck|microsoft/rueckkehr)" rueckkehr eigenes_format' \
+        'SetEnvIf Request_URI "^/konto/zweiter-faktor/" linkseite eigenes_format' \
+        'LogFormat "%h %l %u %t \"%m /konto/zweiter-faktor/*** %H\" %>s %O \"-\" \"%{User-Agent}i\"" linkseite' \
         'LogFormat "%h %l %u %t \"%m %U %H\" %>s %O \"-\" \"%{User-Agent}i\"" rueckkehr' \
         > /etc/apache2/conf-enabled/zz-glossary.conf \
     && apache2ctl -t \

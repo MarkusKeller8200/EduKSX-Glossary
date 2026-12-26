@@ -8,6 +8,10 @@ Für die Verwaltung (zweiter Faktor Pflicht):
 
 - **Benutzer und Anfragen:** Konten ansehen, sperren oder löschen; Anfragen für eine Rolle (z. B. Moderation)
   entscheiden.
+- **Sperren und zweiter Faktor:** Auf der Seite eines Kontos, bestätigt mit Ihrem eigenen zweiten Faktor. Überprüfen Sie
+  die Identität, bevor Sie einen zweiten Faktor zurücksetzen. Hat das Konto erhöhte Rechte oder ist es mit EduKSX-Ident
+  verknüpft, bestätigt eine zweite Person innert 7 Tagen. Kennt die Person ihr Passwort nicht, lassen Sie einen Code
+  anzeigen und geben ihn persönlich weiter, nie per E-Mail.
 - **Rollen:** festlegen, welche Rolle was darf.
 - **Organisationen:** ansehen (die Organisationen verwalten sich selbst).
 - **Servicekonten:** Zugänge mit Token für Programme, mit genau festgelegten Rechten. Jeder Zugriff auf Begriffe

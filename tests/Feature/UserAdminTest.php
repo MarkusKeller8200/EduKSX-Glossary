@@ -94,19 +94,6 @@ class UserAdminTest extends TestCase
         $this->assertDatabaseHas('security_events', ['action' => 'role.assigned', 'target_id' => $user->id, 'result' => 'denied']);
     }
 
-    public function test_sperren_und_zweiten_faktor_zuruecksetzen(): void
-    {
-        $this->actingAs($this->admin());
-        $user = $this->userWithRoles([Role::MODERATOR], 'mod@example.org');
-
-        $this->post("/admin/benutzer/{$user->id}/zwei-faktor")->assertRedirect();
-        $this->assertFalse($user->refresh()->hasTwoFactor());
-        $this->post("/admin/benutzer/{$user->id}/sperren")->assertRedirect();
-        $this->assertFalse($user->refresh()->isActive());
-        $this->post("/admin/benutzer/{$user->id}/entsperren")->assertRedirect();
-        $this->assertTrue($user->refresh()->isActive());
-    }
-
     public function test_rollen_matrix(): void
     {
         $this->actingAs($this->admin());

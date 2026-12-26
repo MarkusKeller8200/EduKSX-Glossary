@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Access\AccountManager;
 use App\Access\Audit;
 use App\Access\RoleManager;
 use App\Access\Sso\IdentLogin;
@@ -134,6 +135,9 @@ class SsoController extends Controller
         $user = $identity->user;
         if (! $user->maySignIn()) {
             return redirect('/anmelden')->withErrors(['email' => 'Anmeldung nicht möglich. Bitte an die Administration wenden.']);
+        }
+        if (AccountManager::mustUseLink($user)) {
+            return redirect('/anmelden')->withErrors(['email' => LoginController::USE_LINK]);
         }
         IdentLogin::forget($request);   // Reste einer angefangenen Anmeldung mit Ident (#185)
         $identity->forceFill(['last_used_at' => now()])->save();

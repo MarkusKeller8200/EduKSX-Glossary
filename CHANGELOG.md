@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Benutzerverwaltung nach den Regeln von EduKSX-Core (#894):** Die Seite «Benutzer» bleibt. Sperren verlangt neu einen Grund aus einer festen
+  Liste, und Sperren, Entsperren und Zurücksetzen des zweiten Faktors die Bestätigung mit dem eigenen zweiten Faktor. Nach dem
+  Zurücksetzen richtet die Person den neuen Faktor über einen Link per E-Mail ein, mit Passwort oder persönlich übergebenem Code; vorher
+  öffnet keine Anmeldung das Konto. Bei erhöhten Rechten oder einer Verknüpfung mit EduKSX-Ident bestätigt eine zweite Person. Jedes
+  Zurücksetzen geht an eine Funktionsadresse (`EDUKSX_ACCOUNT_CONTACT`); ohne sie oder ohne Mailversand bleibt der Serverbefehl.
+  **Zwei Migrationen.** Mit Rollen aus EduKSX-Ident ist dort zuerst das neue Manifest zu genehmigen.
 - **Notfallkonten, erster Teil (#893):** Zwei Konten ohne Person lassen sich auf dem Server anlegen, zurücksetzen, sperren und entfernen
   (`eduksx:notfallkonto`). Anmeldung, falscher Code und jede Änderung gehen an zwei Funktionsadressen (`EDUKSX_EMERGENCY_CONTACTS`);
   die Systemseite zeigt den Stand. Rechte erhalten sie erst mit dem Umschalten des Anmeldemodus. **Migration.** Ablauf in `DEPLOY.md`.

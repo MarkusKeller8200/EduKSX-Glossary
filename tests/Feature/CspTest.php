@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /** Vollständige Content Security Policy mit Nonce, zuerst Report-Only (#397). */
@@ -43,6 +44,16 @@ final class CspTest extends TestCase
     {
         $this->call('POST', '/csp-bericht', [], [], [], ['CONTENT_TYPE' => 'application/csp-report'], (string) json_encode(['csp-report' => [
             'violated-directive' => 'script-src', 'blocked-uri' => 'https://boese.example/x.js?token=geheim', 'document-uri' => 'https://glossary.eduksx.ch/konto?x=1',
+        ]]))->assertNoContent();
+    }
+
+    /** Links aus Mails tragen ihr Geheimnis im Pfad (#894). */
+    public function test_bericht_ohne_link_im_pfad(): void
+    {
+        Log::shouldReceive('channel')->andReturnSelf();
+        Log::shouldReceive('warning')->once()->withArgs(fn (string $m, array $c): bool => $c['document'] === 'https://glossary.eduksx.ch/konto/zweiter-faktor/***');
+        $this->call('POST', '/csp-bericht', [], [], [], ['CONTENT_TYPE' => 'application/csp-report'], (string) json_encode(['csp-report' => [
+            'document-uri' => 'https://glossary.eduksx.ch/konto/zweiter-faktor/GEHEIM',
         ]]))->assertNoContent();
     }
 }

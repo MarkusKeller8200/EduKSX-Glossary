@@ -5,7 +5,7 @@ schreibende Web-Route nennt ihre API-Operation (Routen-Attribut `eduksx.operatio
 Geprüft von `tests/Feature/ApiFirstRoutenTest.php` mit der Liste `tests/ApiFirst/fehlende-operationen.php`; die
 Prüfung aus `eduksx/core` (Konformitätstest D8) kommt dazu, sobald es sie gibt.
 
-Zusammenfassung: 133 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme beantragt, 113 mit fehlender Operation.
+Zusammenfassung: 138 schreibende Web-Routen, 2 mit Operation, 21 als Ausnahme beantragt, 115 mit fehlender Operation.
 
 | Route                               | Methode | Pfad (ohne Präfix der Gruppe)                             | Controller                                      | Operation bzw. Art                                               | Status   |
 | ----------------------------------- | ------- | --------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------- | -------- |
@@ -53,6 +53,7 @@ Zusammenfassung: 133 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme be
 | `login.two-factor.cancel`           | POST    | `anmelden/code/abbrechen`                                 | `TwoFactorController@cancel`                    | Ausnahme: Anmeldung                                              | Offen    |
 | `two-factor.reset.request`          | POST    | `anmelden/code/zuruecksetzen`                             | `TwoFactorResetController@request`              | Ausnahme: Anmeldung                                              | Offen    |
 | `two-factor.reset.confirm`          | POST    | `zwei-faktor-zuruecksetzen/{user}/{hash}`                 | `TwoFactorResetController@reset`                | Ausnahme: Anmeldung                                              | Offen    |
+| `second-factor.store`               | POST    | `konto/zweiter-faktor/{token}`                            | `SecondFactorSetupController@store`             | Ausnahme: Anmeldung                                              | Offen    |
 | `register.store`                    | POST    | `registrieren`                                            | `RegisterController@store`                      | Ausnahme: Anmeldung                                              | Offen    |
 | `password.email`                    | POST    | `passwort-vergessen`                                      | `PasswordResetController@store`                 | Ausnahme: Anmeldung                                              | Offen    |
 | `password.update`                   | POST    | `passwort-zuruecksetzen`                                  | `PasswordResetController@update`                | Ausnahme: Anmeldung                                              | Offen    |
@@ -104,6 +105,7 @@ Zusammenfassung: 133 schreibende Web-Routen, 2 mit Operation, 18 als Ausnahme be
 | `admin.users.unblock`               | POST    | `benutzer/{user}/entsperren`                              | `UserController@unblock`                        | Operation fehlt                                                  | Offen    |
 | `admin.users.password-link`         | POST    | `benutzer/{user}/passwort-link`                           | `UserController@sendPasswordReset`              | Operation fehlt                                                  | Offen    |
 | `admin.users.reset-2fa`             | POST    | `benutzer/{user}/zwei-faktor`                             | `UserController@resetTwoFactor`                 | Operation fehlt                                                  | Offen    |
+| `admin.users.decide-reset`          | POST    | `benutzer/{user}/zwei-faktor/{reset}/{aktion}`            | `UserController@decideReset`                    | Operation fehlt                                                  | Offen    |
 | `admin.users.ident`                 | POST    | `benutzer/{user}/ident/{aktion}`                          | `UserController@ident`                          | Operation fehlt                                                  | Offen    |
 | `admin.users.destroy`               | POST    | `benutzer/{user}/loeschen`                                | `UserController@destroy`                        | Operation fehlt                                                  | Offen    |
 | `admin.users.restore`               | POST    | `benutzer/{user}/wiederherstellen`                        | `UserController@restore`                        | Operation fehlt                                                  | Offen    |
