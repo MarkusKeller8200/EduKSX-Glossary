@@ -81,26 +81,27 @@ final class RestingAccounts
     }
 
     /**
-     * Die eingeschränkte Bearbeitung ist aufgehoben: Die Frist beginnt neu. Während der Einschränkung ging keine Mitteilung
+     * Die eingeschränkte Bearbeitung ist aufgehoben: Die Frist beginnt neu, nach einer erneuten Einschränkung nur mit dem Rest der Nachfrist (#872). Während der Einschränkung ging keine Mitteilung
      * hinaus, und das Konto liess sich weder übernehmen noch löschen; sonst löschte es schon der nächste Lauf.
      */
-    public static function restart(User $user): void
+    public static function restart(User $user, int $days = self::DAYS): void
     {
-        $rests = DB::transaction(function () use ($user): bool {
+        $rests = DB::transaction(function () use ($user, $days): bool {
+            $since = now()->subDays(self::DAYS - $days);
             // zuerst die Vermerke, wie der Core; er löscht nach dem Beginn, der dort steht
             $marks = IdentReconciliation::installed() ? DB::table(IdentReconciliation::MARKS)->where('account_id', (string) $user->id)->lockForUpdate()->pluck('id', 'organization_id') : collect();
             if ($marks->has(IdentReconciliation::ACCOUNT_SCOPE) || (IdentHeld::open()[(string) $user->id] ?? null) === IdentHeld::DELETE) {
                 return false;   // in Ident gelöscht: keine neue Frist
             }
 
-            return self::locked($user, function (User $user) use ($marks): bool {
+            return self::locked($user, function (User $user) use ($marks, $since): bool {
                 if ($user->ident_ended_at === null) {
                     return false;
                 }
-                $user->forceFill(['ident_ended_at' => now()])->save();
+                $user->forceFill(['ident_ended_at' => $since])->save();
                 Audit::log(null, $user, 'account.ident_restarted');
                 if ($marks->has(IdentReconciliation::REST_SCOPE)) {
-                    DB::table(IdentReconciliation::MARKS)->where('id', $marks->get(IdentReconciliation::REST_SCOPE))->update(['first_seen_at' => now('UTC')->toDateTimeString()]);
+                    DB::table(IdentReconciliation::MARKS)->where('id', $marks->get(IdentReconciliation::REST_SCOPE))->update(['first_seen_at' => $since->utc()->toDateTimeString()]);
                 }
 
                 return $user->is_from_ident;

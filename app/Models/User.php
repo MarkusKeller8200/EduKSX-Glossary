@@ -31,6 +31,11 @@ use Illuminate\Support\Facades\DB;
  *
  * @property string $id
  * @property bool $is_processing_restricted Bearbeitung eingeschränkt (#312, DB B13)
+ * @property string|null $restriction_case_ref Geschäftsnummer der Einschränkung (#872)
+ * @property CarbonImmutable|null $restriction_started_at
+ * @property CarbonImmutable|null $restriction_review_on Datum der Überprüfung
+ * @property CarbonImmutable|null $restriction_grace_until Nachfrist nach dem Ende bei abgelaufener Löschfrist
+ * @property int|null $restriction_grace_left_days ruhender Rest der Nachfrist bei erneuter Einschränkung
  * @property string|null $platform_id Plattform-ID aus EduKSX-Ident (#311)
  * @property string $name Anzeigename (Vor- und Nachname, vom Model nachgeführt)
  * @property string $first_name
@@ -122,6 +127,10 @@ class User extends Authenticatable
             'inactivity_notice_sent_at' => 'immutable_datetime',
             'has_password' => 'boolean',
             'is_processing_restricted' => 'boolean',
+            'restriction_started_at' => 'immutable_datetime',
+            'restriction_review_on' => 'immutable_date',
+            'restriction_grace_until' => 'immutable_datetime',
+            'restriction_grace_left_days' => 'integer',
             'has_news_opt_in' => 'boolean',
             'is_unified_municipality' => 'boolean',
             'news_answered_at' => 'immutable_datetime',

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Access\AccountManager;
+use App\Access\ProcessingRestriction;
 use App\Access\Sso\IdentLinkEffects;
 use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentSessions;
@@ -320,11 +321,11 @@ final class CoreBackup
             ->whereIn('action', $actions)
             ->where(fn ($q) => $q->whereNull('result')->orWhere('result', 'ok'))
             ->orderBy('occurred_at')->orderBy('id')
-            ->get(['action', 'target_id', 'occurred_at', 'actor_id']);
+            ->get(['action', 'target_id', 'occurred_at', 'actor_id', 'details']);
 
-        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string}>> $latest */
+        /** @var array<string, array<string, object{action: string, target_id: string, occurred_at: string, actor_id: ?string, details: ?string}>> $latest */
         $latest = [];
-        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string} $row */
+        /** @var object{action: string, target_id: string, occurred_at: string, actor_id: ?string, details: ?string} $row */
         foreach ($rows as $row) {
             foreach (self::STATE_ACTIONS as $group => $map) {
                 if (array_key_exists((string) $row->action, $map)) {
@@ -355,6 +356,10 @@ final class CoreBackup
                     } elseif ($group === 'deletion' && $user->deletion_scheduled_at !== null) {
                         $values['deletion_scheduled_at'] = null;
                         $values['deletion_scheduled_by_id'] = null;
+                    } elseif ($group === 'restriction' && ! $user->is_processing_restricted && ($grace = self::detail($row->details, 'nachfrist_bis')) !== null) {
+                        // die Nachfrist läuft weiter, sonst löschte der nächste Lauf vor dem mitgeteilten Datum (#872)
+                        $values['restriction_grace_until'] = CarbonImmutable::parse($grace)->setTimezone((string) config('app.timezone'));
+                        $values['restriction_case_ref'] = self::detail($row->details, 'geschaeft');
                     } elseif ((in_array($group, ['block', 'ident_block'], true) && $user->status === 'blocked') || ($group === 'restriction' && $user->is_processing_restricted)) {
                         $review[] = (string) $user->id;
                     }
@@ -387,6 +392,9 @@ final class CoreBackup
                 }
                 if ($group === 'restriction' && ! $user->is_processing_restricted) {
                     $values['is_processing_restricted'] = true;
+                    $values['restriction_started_at'] = $at;
+                    $values['restriction_case_ref'] = self::detail($row->details, 'geschaeft') ?? ProcessingRestriction::LEGACY_CASE;
+                    $values['restriction_review_on'] = self::detail($row->details, 'ueberpruefung') ?? CarbonImmutable::today()->addDays(ProcessingRestriction::EXPIRED_REVIEW_DAYS)->toDateString();
                 }
             }
             if ($values !== []) {
@@ -397,6 +405,14 @@ final class CoreBackup
         }
 
         return ['changed' => $changed, 'review' => array_values(array_unique($review))];
+    }
+
+    /** Einzelne Angabe aus einem Eintrag des Sicherheitsprotokolls. */
+    private static function detail(?string $details, string $key): ?string
+    {
+        $value = json_decode((string) $details, true)[$key] ?? null;
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**

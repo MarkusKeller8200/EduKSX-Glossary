@@ -1,0 +1,265 @@
+<?php
+
+namespace App\Access;
+
+use App\Access\Sso\RestingAccounts;
+use App\Mail\RestrictionEnded;
+use App\Models\User;
+use App\Support\Settings;
+use Carbon\CarbonImmutable;
+use Closure;
+use EduKSX\Core\Mail\MailConnections;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+/**
+ * Eingeschränkte Bearbeitung eines Kontos (#312, #872, DB-Standard B13 EB6): Die Daten bleiben gespeichert, werden aber nicht
+ * angezeigt, weitergegeben oder geändert; Sitzungen enden. Gesetzt und aufgehoben wird sie nur über den Serverbefehl
+ * `glossary:einschraenken`, immer mit Geschäftsnummer und Datum der Überprüfung. Von selbst setzt oder beendet das Glossary sie nie.
+ *
+ * Löschfristen laufen währenddessen weiter, die Löschung wartet. Ist beim Aufheben eine Frist abgelaufen, folgt einmalig eine
+ * Nachfrist von {@see GRACE_DAYS} Tagen mit Mitteilung; schränkt man in dieser Zeit erneut ein, ruht ihr Rest.
+ */
+final class ProcessingRestriction
+{
+    public const GRACE_DAYS = 30;
+
+    /** Höchstens so weit voraus liegt die Überprüfung, wenn die Löschfrist schon abgelaufen ist (EB6 e), ebenso bei Altbestand (EB6 g). */
+    public const EXPIRED_REVIEW_DAYS = 90;
+
+    /** Tage nach dem Datum der Überprüfung, ab denen sie als überfällig gilt (EB6 d). */
+    public const OVERDUE_DAYS = 30;
+
+    /** Sammelnummer für Einschränkungen von vor #872 (EB6 g, siehe Migration) und für Wiederherstellungen ohne Angaben. */
+    public const LEGACY_CASE = 'ALTBESTAND-872';
+
+    /** Begründung für ein neues Datum: feste Liste statt Freitext (EB6 d). */
+    public const REASONS = ['verfahren' => 'Verfahren noch offen', 'berichtigung' => 'Berichtigung noch offen', 'abklaerung' => 'Abklärung noch offen'];
+
+    private const CASE_PATTERN = '/^(?=[^0-9]*[0-9])[A-Za-z0-9][A-Za-z0-9._\/-]{0,99}$/D';   // wie im Core
+
+    private const NONE = ['restriction_case_ref' => null, 'restriction_started_at' => null, 'restriction_review_on' => null, 'restriction_grace_until' => null, 'restriction_grace_left_days' => null];
+
+    public function __construct(private readonly AccountManager $accounts) {}
+
+    /** Einschränkung setzen; wirkt sofort. */
+    public function restrict(User $target, string $caseRef, string $reviewOn): void
+    {
+        $this->attempt($target, 'account.processing_restricted', function (User $user) use ($caseRef, $reviewOn): array {
+            if ($user->is_processing_restricted) {
+                throw new AccessDenied('Die Bearbeitung ist bereits eingeschränkt. Ein neues Datum setzt --ueberpruefen.');
+            }
+            if (preg_match(self::CASE_PATTERN, $caseRef) !== 1) {
+                throw new AccessDenied('Nötig ist eine Geschäftsnummer: Buchstaben, Ziffern, Punkt, Strich und Schrägstrich, mindestens eine Ziffer, höchstens 100 Zeichen, keine Namen.');
+            }
+            $expired = self::expired($user);
+            if ($expired && $user->restriction_grace_until !== null && $user->restriction_case_ref === $caseRef) {
+                throw new AccessDenied('Die Löschfrist ist abgelaufen. Eine erneute Einschränkung braucht eine neue Geschäftsnummer.');
+            }
+            $review = self::reviewDate($reviewOn, $expired);
+            $user->forceFill([
+                'is_processing_restricted' => true,
+                'restriction_case_ref' => $caseRef,
+                'restriction_started_at' => now(),
+                'restriction_review_on' => $review->toDateString(),
+                // Rest der Nachfrist ruht, sie beginnt nicht neu (EB6 c)
+                'restriction_grace_left_days' => $expired && $user->restriction_grace_until !== null ? max(0, (int) ceil(now()->diffInDays($user->restriction_grace_until))) : null,
+                'restriction_grace_until' => null,
+            ])->save();
+
+            return ['geschaeft' => $caseRef, 'ueberpruefung' => $review->toDateString()];
+        });
+        $this->accounts->endSessions($target);
+    }
+
+    /**
+     * Überprüft und verlängert: neues Datum mit Begründung aus {@see REASONS}. Ist die Löschfrist abgelaufen, bestätigt eine zweite Person.
+     */
+    public function review(User $target, string $reviewOn, string $reason, ?User $by, ?User $second = null): void
+    {
+        $this->attempt($target, 'account.processing_reviewed', function (User $user) use ($reviewOn, $reason, $by, $second): array {
+            self::assertRestricted($user);
+            if (! isset(self::REASONS[$reason])) {
+                throw new AccessDenied('Nötig ist eine Begründung (--grund): '.implode(', ', array_keys(self::REASONS)).'.');
+            }
+            self::assertResponsible($user, $by, '--durch');
+            $expired = self::expired($user);
+            if ($expired) {
+                self::assertResponsible($user, $second, '--bestaetigt');
+                if ($second?->id === $by?->id) {
+                    throw new AccessDenied('Die Löschfrist ist abgelaufen: Die Verlängerung bestätigt eine zweite Person (--bestaetigt).');
+                }
+            }
+            $review = self::reviewDate($reviewOn, $expired);
+            $user->forceFill(['restriction_review_on' => $review->toDateString()])->save();
+            $details = ['durch' => 'Serverbefehl', 'geschaeft' => $user->restriction_case_ref, 'ueberpruefung' => $review->toDateString()];
+            if ($expired) {
+                Audit::log($second, $user, 'account.processing_review_confirmed', $details);
+            }
+
+            return $details + ['grund' => self::REASONS[$reason]];
+        }, $by);
+    }
+
+    /** Einschränkung aufheben. Ist eine Löschfrist abgelaufen, beginnt die Nachfrist bzw. läuft ihr Rest weiter. */
+    public function lift(User $target): void
+    {
+        $notify = false;
+        $this->attempt($target, 'account.processing_unrestricted', function (User $user) use (&$notify): array {
+            self::assertRestricted($user);
+            $case = $user->restriction_case_ref;
+            $started = $user->restriction_started_at;
+            $expired = self::expired($user);
+            $days = $user->restriction_grace_left_days ?? self::GRACE_DAYS;
+            $user->forceFill(['is_processing_restricted' => false] + self::NONE)->save();
+            // bei Konten aus EduKSX-Ident ruht oder löscht der Abgleich mit: Auch dort beginnt die Frist, mit eigener Mitteilung
+            $rests = $user->ident_ended_at !== null && (self::identExpired($user) || $started === null || $user->ident_ended_at->gte($started));
+            $details = ['geschaeft' => $case];
+            if ($expired) {
+                $until = CarbonImmutable::now()->addDays($days);
+                $user->forceFill(['restriction_case_ref' => $case, 'restriction_grace_until' => $until])->save();
+                $details['nachfrist_bis'] = $until->toIso8601String();
+                $notify = ! $rests || ! $user->is_from_ident;
+            }
+            if ($rests) {
+                RestingAccounts::restart($user, $expired ? $days : self::GRACE_DAYS);   // zusammen, sonst löschte der nächste Lauf ohne neue Frist
+            }
+
+            return $details;
+        });
+        if ($notify) {
+            self::notify($target);
+        }
+    }
+
+    /**
+     * Die Person verlangt die Löschung (EB6 f): aufheben und löschen in einem Schritt, ohne Nachfrist. Scheitert die Löschung an
+     * einer Schutzregel, bleibt die Einschränkung.
+     */
+    public function eraseOnRequest(User $target): void
+    {
+        self::assertRestricted($target);
+        if ($this->accounts->isLastAdministrator($target)) {
+            throw new AccessDenied('Das Konto ist das letzte seiner Art in der Verwaltung und lässt sich erst löschen, wenn es ein anderes gibt. Die Einschränkung bleibt.');
+        }
+        DB::transaction(function () use ($target): void {
+            Audit::log(null, $target, 'account.processing_unrestricted', ['geschaeft' => $target->restriction_case_ref, 'grund' => 'Löschgesuch der Person']);
+            $target->forceFill(['is_processing_restricted' => false] + self::NONE)->save();
+            $this->accounts->delete(null, $target);
+        });
+    }
+
+    /** Ist eine Löschfrist dieses Kontos abgelaufen? Während der Einschränkung bestehen die Daten dann nur noch ihretwegen. */
+    public static function expired(User $user): bool
+    {
+        // ohne die Nachfrist: Sie beginnt erst, wenn die eigentliche Frist abgelaufen ist
+        return $user->deletion_scheduled_at?->addDays(Settings::int('retention.account_deletion_days'))->isPast() === true
+            || ($user->is_from_ident && self::identExpired($user))   // ein eigenes Konto verliert nur die Verknüpfung
+            || InactiveAccounts::expired($user);
+    }
+
+    private static function identExpired(User $user): bool
+    {
+        return $user->ident_ended_at?->addDays(RestingAccounts::DAYS)->isPast() === true;
+    }
+
+    /**
+     * Bedingung für Löschläufe: keine laufende Nachfrist.
+     *
+     * @param  Builder<User>  $query
+     */
+    public static function withoutGrace(Builder $query): void
+    {
+        $query->whereNull('restriction_grace_until')->orWhere('restriction_grace_until', '<', now());
+    }
+
+    /** @return Builder<User> Konten, deren Überprüfung ansteht */
+    public static function reviewsDue(int $overdueDays = 0): Builder
+    {
+        return User::query()->where('is_processing_restricted', true)->where('restriction_review_on', '<=', now()->subDays($overdueDays)->toDateString());
+    }
+
+    /** Anstehende Überprüfungen einmal je Datum im Sicherheitsprotokoll festhalten; Anzahl offener. Angezeigt werden sie unter «System». */
+    public static function recordDueReviews(bool $dry): int
+    {
+        $users = self::reviewsDue()->get();
+        foreach ($dry ? [] : $users as $user) {
+            $details = ['geschaeft' => $user->restriction_case_ref, 'ueberpruefung' => $user->restriction_review_on?->toDateString()];
+            foreach (['account.processing_review_due' => 0, 'account.processing_review_overdue' => self::OVERDUE_DAYS] as $action => $days) {
+                $from = $user->restriction_review_on?->addDays($days);
+                if ($from?->isPast() === true && DB::table('security_events')->where('action', $action)->where('target_id', (string) $user->id)
+                    ->where('occurred_at', '>=', CarbonImmutable::parse($from)->utc()->toDateTimeString())->doesntExist()) {
+                    Audit::log(null, $user, $action, $details);
+                }
+            }
+        }
+
+        return $users->count();
+    }
+
+    /**
+     * Regeln, Änderung und Eintrag zusammen; eine Ablehnung steht als «denied» im Protokoll.
+     *
+     * @param  Closure(User): array<string, string|null>  $work  gibt die Angaben für das Protokoll zurück
+     */
+    private function attempt(User $target, string $action, Closure $work, ?User $by = null): void
+    {
+        try {
+            DB::transaction(function () use ($target, $action, $work, $by): void {
+                $user = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+                Audit::log($by, $user, $action, $work($user));
+            });
+        } catch (AccessDenied $e) {
+            Audit::log($by, $target, $action, ['reason' => $e->getMessage()], 'denied');
+
+            throw $e;
+        }
+        $target->refresh();
+    }
+
+    private static function assertRestricted(User $user): void
+    {
+        if (! $user->is_processing_restricted) {
+            throw new AccessDenied('Die Bearbeitung dieses Kontos ist nicht eingeschränkt.');
+        }
+    }
+
+    private static function assertResponsible(User $target, ?User $person, string $option): void
+    {
+        if ($person === null || $person->id === $target->id || $person->isBlocked() || ! $person->hasPermission('manage-users')) {
+            throw new AccessDenied('Nötig ist eine Person mit dem Recht «Benutzer und Rollen verwalten», nicht die betroffene ('.$option.').');
+        }
+    }
+
+    private static function reviewDate(string $value, bool $expired): CarbonImmutable
+    {
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) === 1 ? rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $value), null, false) : null;
+        $latest = $expired ? CarbonImmutable::today()->addDays(self::EXPIRED_REVIEW_DAYS) : CarbonImmutable::today()->addYear();
+        if (! $date instanceof CarbonImmutable || $date->format('Y-m-d') !== $value || ! $date->isFuture() || $date->gt($latest)) {
+            throw new AccessDenied($expired
+                ? 'Die Löschfrist ist abgelaufen. Nötig ist ein Datum der Überprüfung (--bis=JJJJ-MM-TT) in der Zukunft, höchstens '.self::EXPIRED_REVIEW_DAYS.' Tage voraus.'
+                : 'Nötig ist ein Datum der Überprüfung (--bis=JJJJ-MM-TT) in der Zukunft, höchstens ein Jahr voraus.');
+        }
+
+        return $date;
+    }
+
+    /** Mitteilung mit dem Datum der Löschung, nur an eine bestätigte Adresse (EB6 c). */
+    private static function notify(User $user): void
+    {
+        if ($user->email_verified_at === null || $user->restriction_grace_until === null || ! MailConnections::configured()) {
+            return;
+        }
+        $inactive = $user->deletion_scheduled_at === null && InactiveAccounts::expired($user);
+        try {
+            Mail::to($user->email)->send(new RestrictionEnded($user->restriction_grace_until->format('d.m.Y'), $inactive));
+            if ($inactive) {
+                $user->forceFill(['inactivity_notice_sent_at' => now()])->save();   // gilt als Hinweis vor der Löschung
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+}

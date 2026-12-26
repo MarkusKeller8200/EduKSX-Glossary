@@ -117,7 +117,7 @@ final class MeineDatenTest extends TestCase
         $admin = $this->admin();
         $lea = $this->userWithRoles([Role::USER], 'lea@schule.example');
 
-        $this->artisan('glossary:einschraenken', ['konto' => 'lea@schule.example'])->assertSuccessful();
+        $this->artisan('glossary:einschraenken', ['konto' => 'lea@schule.example', '--auftrag' => 'DS-2026-001', '--bis' => now()->addMonths(3)->toDateString()])->assertSuccessful();
         $this->assertTrue($lea->fresh()?->is_processing_restricted);
         $this->assertDatabaseHas('security_events', ['action' => 'account.processing_restricted', 'target_id' => $lea->id, 'actor_type' => 'system']);
 

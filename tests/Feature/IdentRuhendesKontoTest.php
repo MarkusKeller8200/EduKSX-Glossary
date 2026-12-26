@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Access\AccessDenied;
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\ProcessingRestriction;
 use App\Access\Sso\IdentHeld;
 use App\Access\Sso\RestingAccounts;
 use App\Mail\AccountResting;
@@ -410,13 +411,13 @@ final class IdentRuhendesKontoTest extends TestCase
         $user = $this->fromIdent();
         $this->removed();
         $this->mark($user, IdentReconciliation::REST_SCOPE, 'removed');
-        app(AccountManager::class)->restrictProcessing(null, $user->fresh(), true);
+        app(ProcessingRestriction::class)->restrict($user->fresh(), 'DS-2026-001', now()->addDays(80)->toDateString());
         $this->postPlatformEvent('ident.user.deleted', ['user_id' => (string) Str::uuid7(), 'subject' => 'fake-sub-0001'])->assertServerError();
         $this->app->terminate();
         $this->assertSame([(string) $user->id => IdentHeld::DELETE], IdentHeld::open());
         $since = $user->fresh()->ident_ended_at;
         $this->travel(5)->days();
-        app(AccountManager::class)->restrictProcessing(null, $user->fresh(), false);
+        app(ProcessingRestriction::class)->lift($user->fresh());
         $this->assertTrue($since->equalTo($user->fresh()->ident_ended_at));
         $this->assertFalse(RestingAccounts::adoptable($user->fresh()));
     }
@@ -444,20 +445,18 @@ final class IdentRuhendesKontoTest extends TestCase
         $manager = app(AccountManager::class);
         $before = CarbonImmutable::now();
         $this->travel(1)->minutes();
-        $manager->restrictProcessing(null, $user, true);
+        app(ProcessingRestriction::class)->restrict($user, 'DS-2026-001', now()->addDays(80)->toDateString());
         $this->removed();
         $this->mark($user, IdentReconciliation::REST_SCOPE, 'removed');
         Mail::assertNotQueued(AccountResting::class);
         $this->travel(40)->days();
-        $manager->restrictProcessing(null, $user->fresh(), false);
+        app(ProcessingRestriction::class)->lift($user->fresh());
         Mail::assertQueued(AccountResting::class, 1);
         $start = $user->fresh()->ident_ended_at;
         $this->assertSame(now('UTC')->toDateTimeString(), (string) DB::table(IdentReconciliation::MARKS)->value('first_seen_at'));   // auch der Abgleich zählt neu
         $user->fresh()->forceFill(['ident_ended_at' => $before])->save();
         CoreBackup::reconcileAccountState($before);   // und die neue Frist hält nach dem Zurückspielen
         $this->assertTrue($start->equalTo($user->fresh()->ident_ended_at));
-        $manager->restrictProcessing(null, $user->fresh(), false);
-        Mail::assertQueued(AccountResting::class, 1);   // nur, wenn wirklich eine Einschränkung endet
         $this->travel(29)->days();
         $this->artisan('glossary:loeschfristen');
         $this->assertNotNull($user->fresh());

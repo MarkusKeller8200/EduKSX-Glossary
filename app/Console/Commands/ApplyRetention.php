@@ -3,7 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Access\Audit;
-use App\Access\Permission;
+use App\Access\InactiveAccounts;
+use App\Access\ProcessingRestriction;
 use App\Access\RoleRequests;
 use App\Access\Sso\IdentSessions;
 use App\Access\Sso\RestingAccounts;
@@ -14,7 +15,6 @@ use App\Models\ImportBatch;
 use App\Models\Organization;
 use App\Models\OrganizationJoinRequest;
 use App\Models\Proposal;
-use App\Models\Role;
 use App\Models\RoleRequest;
 use App\Models\Source;
 use App\Models\User;
@@ -23,8 +23,6 @@ use App\Search\SearchMisses;
 use App\Statistics\Usage;
 use App\Support\CoreBackup;
 use App\Support\Settings;
-use DateTimeInterface;
-use EduKSX\Core\Federation\IdentityLinks;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\MailLog;
 use Illuminate\Console\Command;
@@ -63,7 +61,6 @@ class ApplyRetention extends Command
     {
         $dry = (bool) $this->option('trocken');
         // Fristen aus den Einstellungen (#106), Vorgabe aus config/glossary.php
-        $months = Settings::int('retention.inactive_months');
         $noticeDays = Settings::int('retention.notice_days');
         // Sicherheitsprotokoll höchstens 1 Jahr (Plattform, #586) – auch wenn früher ein längerer Wert gespeichert wurde
         $auditYears = min(1, Settings::int('retention.audit_years'));
@@ -75,9 +72,9 @@ class ApplyRetention extends Command
             $this->deleteUser($user, 'Registrierung nicht bestätigt (7 Tage)', $dry);
         }
 
-        // 1b. Durch die Verwaltung gelöschte Konten (#626): nach der Frist endgültig; ist die Bearbeitung eingeschränkt, wartet die Löschung (#860)
+        // 1b. Durch die Verwaltung gelöschte Konten (#626): nach der Frist endgültig; ist die Bearbeitung eingeschränkt, wartet die Löschung (#860), danach gilt die Nachfrist (#872)
         $deletionDays = Settings::int('retention.account_deletion_days');
-        $scheduled = User::query()->where('is_processing_restricted', false)->whereNotNull('deletion_scheduled_at')->where('deletion_scheduled_at', '<', now()->subDays($deletionDays))->get();
+        $scheduled = User::query()->where('is_processing_restricted', false)->where(ProcessingRestriction::withoutGrace(...))->whereNotNull('deletion_scheduled_at')->where('deletion_scheduled_at', '<', now()->subDays($deletionDays))->get();
         foreach ($scheduled as $user) {
             $this->deleteUser($user, "Durch die Verwaltung gelöscht ({$deletionDays} Tage)", $dry);
         }
@@ -89,21 +86,28 @@ class ApplyRetention extends Command
         }
         $unlinked = RestingAccounts::unlinkDue($dry);
 
+        // 1d. Eingeschränkte Bearbeitung: anstehende Überprüfungen (#872)
+        $reviews = ProcessingRestriction::recordDueReviews($dry);
+        if ($reviews > 0) {
+            $this->warn("Eingeschränkte Bearbeitung: {$reviews} Überprüfung(en) fällig (glossary:einschraenken --ueberpruefen oder --aufheben).");
+        }
+
         // 2. Inaktive Community-Konten; solche aus EduKSX-Ident nach 12 Monaten (GR8)
         $notified = 0;
         $deleted = 0;
         if (MailConnections::configured() && ! $this->option('ohne-inaktivitaet')) {
-            $identMonths = min($months, RestingAccounts::INACTIVE_MONTHS);
-            foreach ([...$this->inactiveCommunity(now()->subMonths($months)->addDays($noticeDays), false), ...$this->inactiveCommunity(now()->subMonths($identMonths)->addDays($noticeDays), true)] as $user) {
-                $after = $user->is_from_ident ? $identMonths : $months;
-                if ($user->inactivity_notice_sent_at === null) {
-                    if (! $dry) {
-                        $this->notify($user, now()->addDays($noticeDays)->toDateString(), $after);
+            foreach ([false, true] as $fromIdent) {
+                $after = InactiveAccounts::months($fromIdent);
+                foreach (InactiveAccounts::since(now()->subMonths($after)->addDays($noticeDays), $fromIdent) as $user) {
+                    if ($user->inactivity_notice_sent_at === null) {
+                        if (! $dry) {
+                            $this->notify($user, now()->addDays($noticeDays)->toDateString(), $after);
+                        }
+                        $notified++;
+                    } elseif ($user->inactivity_notice_sent_at->lt(now()->subDays($noticeDays)) || ($user->restriction_grace_until !== null && $user->inactivity_notice_sent_at->lte($user->restriction_grace_until))) {
+                        $this->deleteUser($user, "Inaktiv seit {$after} Monaten (Hinweis gesendet)", $dry);
+                        $deleted++;
                     }
-                    $notified++;
-                } elseif ($user->inactivity_notice_sent_at->lt(now()->subDays($noticeDays))) {
-                    $this->deleteUser($user, "Inaktiv seit {$after} Monaten (Hinweis gesendet)", $dry);
-                    $deleted++;
                 }
             }
         }
@@ -189,31 +193,6 @@ class ApplyRetention extends Command
             .($this->option('ohne-inaktivitaet') ? ' Inaktive Konten ausgelassen.' : ''));
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Community-Konten (aktiv, keine Rolle mit Recht der Administration und nicht Developer, #110), deren letzte
-     * Anmeldung (sonst Anlage) vor $since liegt.
-     *
-     * @return iterable<User>
-     */
-    private function inactiveCommunity(DateTimeInterface $since, bool $fromIdent): iterable
-    {
-        return User::query()
-            // auch ein von Ident gesperrtes Konto, sonst bliebe es für immer; was die Verwaltung gesperrt hat, entscheidet sie
-            ->where(fn ($q) => $q->where('status', 'active')->when($fromIdent, fn ($q) => $q->orWhere(fn ($q) => $q->where('status', 'blocked')
-                ->whereNotNull('ident_blocked_at')->whereNull('blocked_at')->whereNull('ident_ended_at')->whereNull('deletion_scheduled_at'))))
-            ->where('is_from_ident', $fromIdent)
-            ->where('is_processing_restricted', false)   // weder Hinweis noch Löschung während einer Einschränkung
-            ->whereDoesntHave('roles', fn ($q) => $q->where(fn ($q) => $q->where('roles.key', Role::DEVELOPER)
-                ->orWhereIn('roles.id', DB::table('role_permissions')->whereIn('permission', Permission::privilegedArea())->select('role_id'))))
-            ->where(function ($q) use ($since): void {
-                $q->where('last_login_on', '<', $since->format('Y-m-d'))
-                    ->orWhere(fn ($q) => $q->whereNull('last_login_on')->where('created_at', '<', $since));
-            })
-            ->get()
-            // ungeklärt, wem das Konto gehört: nicht löschen, bis die Verknüpfung mit Ident geklärt ist (Core #453, VK8)
-            ->reject(fn (User $user): bool => IdentityLinks::ambiguousAnywhere((string) $user->id));
     }
 
     private function notify(User $user, string $deleteOn, int $months): void

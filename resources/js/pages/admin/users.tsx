@@ -27,6 +27,9 @@ type Konto = {
     angelegt: string | null;
     /** zum Löschen vorgemerkt (#626): Tag der endgültigen Löschung */
     loeschen_am: string | null;
+    /** Bearbeitung eingeschränkt (#872): Datum der Überprüfung */
+    ueberpruefen_am?: string | null;
+    frist_abgelaufen?: boolean;
     ident_gemeldet: 'sperre' | 'loeschung' | null;
 };
 
@@ -208,6 +211,27 @@ export default function Users({
                                     ) : (
                                         <span>aktiv</span>
                                     )}
+                                    {b.ueberpruefen_am ? (
+                                        <Badge
+                                            variant={
+                                                new Date(b.ueberpruefen_am) <=
+                                                new Date()
+                                                    ? 'destructive'
+                                                    : 'secondary'
+                                            }
+                                        >
+                                            Überprüfung{' '}
+                                            {new Date(
+                                                b.ueberpruefen_am,
+                                            ).toLocaleDateString('de-CH')}
+                                        </Badge>
+                                    ) : null}
+                                    {b.frist_abgelaufen ? (
+                                        <Badge variant="destructive">
+                                            Löschfrist abgelaufen, Löschung
+                                            wartet
+                                        </Badge>
+                                    ) : null}
                                     {b.ident_gemeldet ? (
                                         <Badge variant="destructive">
                                             EduKSX-Ident meldet{' '}

@@ -180,7 +180,7 @@ CHANGELOG ohne Entscheidnummern; Commit mit `Refs #n`.
 | B10 Folgenabschätzung           | keine besonders schützenswerten Daten; Kurz-Folgenabschätzung vor dem öffentlichen Betrieb zusammen mit der Prüfung der Fristen | #278                                                                                |
 | B11 Lesezugriffe                | entfällt (keine Daten der Klasse besonders schützenswert)                                                                       | –                                                                                   |
 | B12 Anonymisierte Kopien        | Dump (#268) für dev und test nur anonymisiert                                                                                   | umgesetzt 0.14.0 (#313): `glossary:dump --anonymisiert`, `glossary:dump-einspielen` |
-| B13 Einschränkung               | `users.is_processing_restricted`                                                                                                | umgesetzt 0.14.0 (#312): `glossary:einschraenken`                                   |
+| B13 Einschränkung               | `users.is_processing_restricted`                                                                                                | umgesetzt 0.14.0 (#312), Fristen nach EB6 mit #872: `glossary:einschraenken`        |
 | B14 Zusammenlegen               | heute kein Zusammenlegen geplant; Intranet-Abgleich bleibt API                                                                  | –                                                                                   |
 
 ### Gemeinsame Tabellen aus eduksx/core (DB-E12, #329)
