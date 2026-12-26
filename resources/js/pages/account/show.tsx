@@ -1,3 +1,7 @@
+import {
+    RightsOverview,
+    type RightsOverviewData,
+} from '@eduksx/ui/experimental';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import HistoryPanel, { type VerlaufEintrag } from '@/components/history-panel';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -76,6 +80,7 @@ type IdentProps = {
 /** Mein Konto (#39): Angaben, Passwort, zweiter Faktor, Konto löschen. */
 export default function AccountShow({
     konto,
+    rechte,
     einrichtungen,
     schularten,
     microsoft,
@@ -91,6 +96,8 @@ export default function AccountShow({
     schularten: string[];
     microsoft: boolean;
     ident: IdentProps;
+    /** eigene Rollen und Rechte (#892); null: gerade nicht verfügbar */
+    rechte: RightsOverviewData | null;
     emailAenderbar: boolean;
     verlauf: VerlaufEintrag[];
     verlaufOhneIdent: boolean;
@@ -134,6 +141,26 @@ export default function AccountShow({
             />
             {/* «Meine Organisation» direkt nach den Angaben (#418) */}
             <MeineOrganisation />
+            <section
+                id="rechte"
+                className="mt-8 max-w-2xl scroll-mt-[var(--kopf-hoehe,4rem)] border-t border-border pt-6"
+            >
+                {rechte ? (
+                    <RightsOverview
+                        data={rechte}
+                        identLoginHref={
+                            ident.moeglich
+                                ? '/anmelden/extern/ident'
+                                : undefined
+                        }
+                    />
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        Die Übersicht Ihrer Rollen und Rechte ist zurzeit nicht
+                        verfügbar. Bitte laden Sie die Seite später neu.
+                    </p>
+                )}
+            </section>
             {konto.passwort_gesetzt ? (
                 <Passwort />
             ) : (

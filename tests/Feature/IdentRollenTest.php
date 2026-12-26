@@ -23,6 +23,7 @@ use EduKSX\Core\Access\IdentClaims;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Access\LocalStanding;
 use EduKSX\Core\Access\ManifestReleases;
+use EduKSX\Core\Access\RightsOverview;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
@@ -69,7 +70,10 @@ final class IdentRollenTest extends TestCase
         $this->freshRequest();
 
         $this->get('/konto')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Moderation')->where('konto.rollen', [])
-            ->where('konto.rollen_wirksam', [['name' => 'Moderation', 'ident' => true, 'bis' => now('UTC')->addMonths(3)->subSecond()->setTimezone((string) config('app.timezone'))->toDateString()]]));
+            ->where('konto.rollen_wirksam', [['name' => 'Moderation', 'ident' => true, 'bis' => now('UTC')->addMonths(3)->subSecond()->setTimezone((string) config('app.timezone'))->toDateString()]])
+            // Rechteübersicht (#892): Herkunft Ident, Bezeichnungen statt Schlüssel, die ruhende lokale Rolle nur unter «inactive»
+            ->where('rechte.session', 'full')->has('rechte.roles', 1)->where('rechte.roles.0.name', 'Moderation')->where('rechte.roles.0.origin', 'ident')
+            ->where('rechte.roles.0.rights', ['Vorschläge prüfen', 'Begriffe bearbeiten (Entwurf)'])->where('rechte.assigned_by', null));
     }
 
     /** #901: Die Rolle «developer» aus Ident gibt nur den Entwicklermodus frei, die Betriebsrolle nicht. */
@@ -177,13 +181,15 @@ final class IdentRollenTest extends TestCase
         $this->actingAs($user)->withSession([StepUp::SESSION => now()->getTimestamp()]);
 
         $this->get('/konto')->assertOk()->assertInertia(fn (Assert $p) => $p->where('auth.rolle', 'Moderation')
-            ->has('konto.rollen_wirksam', 1)->where('konto.rollen_wirksam.0.name', 'Moderation')->where('konto.rollen_wirksam.0.ident', false));
+            ->has('konto.rollen_wirksam', 1)->where('konto.rollen_wirksam.0.name', 'Moderation')->where('konto.rollen_wirksam.0.ident', false)
+            ->where('rechte.roles.0.name', 'Moderation')->where('rechte.roles.0.origin', 'local'));
     }
 
     /** Jede Modulrolle mit Rechten für Personen hat eine Bezeichnung. */
     public function test_jede_rolle_hat_eine_bezeichnung(): void
     {
         $this->assertEqualsCanonicalizing(array_values(array_diff(array_keys(Manifest::ROLES), ['proposal_service'])), array_keys(array_diff_key(RoleDisplay::LABELS, [Manifest::MEMBER_ROLE => 1])));
+        $this->assertSame(['Modulrolle «proposal_service»: Bezeichnung für die Rechteübersicht fehlt.'], RightsOverview::problems());   // nur Servicekonten
     }
 
     /** FA5, FA8: Die gewöhnliche Anmeldung fordert weder Name noch Adresse an; das Token fürs Abmelden nennt sie nicht. */

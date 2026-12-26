@@ -8,6 +8,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Eigene Rollen und Rechte sehen (#892):** «Mein Konto» zeigt neu, welche Rollen gelten, woher sie kommen, bis wann sie gelten und was sie
+  erlauben, dazu die Rechte, die jedes Konto hat. Nur die Person selbst sieht diese Übersicht.
 - **Löschfristen bei eingeschränkter Bearbeitung (#872):** Eine Einschränkung braucht eine Geschäftsnummer und ein Datum der Überprüfung,
   höchstens ein Jahr voraus. Löschfristen laufen weiter, die Löschung wartet; ist die Frist am Ende abgelaufen, gelten einmalig 30 Tage
   Nachfrist mit einer E-Mail an die Person. Fällige Überprüfungen stehen unter «System» und «Benutzer». Verlängern, Aufheben und

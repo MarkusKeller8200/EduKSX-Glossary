@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Access\AccessTexts;
 use App\Access\CoreAccess;
 use App\Access\IdentEvents;
 use App\Access\PasswordPolicy;
@@ -24,6 +25,7 @@ use App\Support\GlossarySystemChecks;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\PlatformRoleGranted;
+use EduKSX\Core\Access\RightsOverview;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Platform\Metrics;
@@ -135,6 +137,7 @@ class AppServiceProvider extends ServiceProvider
         }
         if (CoreAccess::active()) {
             CoreAccess::boot();
+            RightsOverview::using(new AccessTexts);   // Rechteübersicht unter «Mein Konto» (#892)
         }
         // Zugang zur Administration: irgendein Recht ausser den Grundrechten und dem Entwicklermodus (Einrichtung des zweiten Faktors
         // ist dort möglich; die einzelnen Aktionen verlangen ihn)
