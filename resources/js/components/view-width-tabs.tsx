@@ -6,13 +6,13 @@ import { cn } from '@/lib/utils';
 
 /** Interne Stufe `narrow` = «Darstellungsoptimiert» (`optimized`) im Baustein. */
 const TO_UI: Record<ViewWidth, UiViewWidth> = {
-    mobile: 'mobile',
     narrow: 'optimized',
     wide: 'wide',
     full: 'full',
 };
 const FROM_UI: Record<UiViewWidth, ViewWidth> = {
-    mobile: 'mobile',
+    // von `@eduksx/ui` nicht mehr angeboten
+    mobile: 'narrow',
     optimized: 'narrow',
     wide: 'wide',
     full: 'full',
@@ -20,7 +20,7 @@ const FROM_UI: Record<UiViewWidth, ViewWidth> = {
 
 /**
  * Umschalter der Ansicht (#76, #142, #144) mit den Bausteinen `ViewWidthToggle` und `FullscreenButton` aus
- * `@eduksx/ui` (EduKSX-UI DS9/DS15): Mobil, Darstellungsoptimiert, Breit, Voll und Vollbild – gleiches Aussehen wie in
+ * `@eduksx/ui` (EduKSX-UI DS9/DS15): Darstellungsoptimiert, Breit, Voll und Vollbild – gleiches Aussehen wie in
  * allen Modulen. Zustand weiter aus `useViewWidth`.
  */
 export default function ViewWidthTabs({

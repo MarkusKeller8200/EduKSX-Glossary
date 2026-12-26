@@ -1,4 +1,5 @@
 import { AppHeader } from '@eduksx/ui';
+import { DevicePreview } from '@eduksx/ui/experimental';
 import { Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, LogIn, LogOut, UserRound } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
@@ -9,7 +10,6 @@ import ErscheinungsbildFenster, {
     ErscheinungsbildKnopf,
     erscheinungsbildOeffnen,
 } from '@/components/erscheinungsbild';
-import GlossaryIcon from '@/components/glossary-icon';
 import MobileMenu from '@/components/mobile-menu';
 import SiteSearch from '@/components/site-search';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,8 @@ export default function SiteHeader({
     area: 'website' | 'admin';
     children?: ReactNode;
 }) {
-    const { auth, hilfeKapitel, identOrganisation } = usePage().props;
+    const { auth, entwicklermodus, hilfeKapitel, identOrganisation } =
+        usePage().props;
     // Hilfe zur aktuellen Seite (#671): Kapitel der Anleitung als Sprungmarke
     const hilfe = `/hilfe/anleitung${hilfeKapitel ? `#${hilfeKapitel}` : ''}`;
     const { view } = useViewWidth();
@@ -57,8 +58,11 @@ export default function SiteHeader({
     return (
         <AppHeader
             product="Glossary"
-            icon={<GlossaryIcon />}
             area={area === 'admin' ? 'Administration' : undefined}
+            // Gerätevorschau (#922): Freigabe des Servers wie beim Entwicklermodus, auf prod nie
+            brandActions={
+                entwicklermodus ? <DevicePreview allowed /> : undefined
+            }
             homeUrl={area === 'admin' ? '/admin' : '/'}
             linkComponent={Link}
             sticky

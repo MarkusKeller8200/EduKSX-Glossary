@@ -1,25 +1,28 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Ansicht wählen (#76, #144): Mobil (schmale Spalte wie auf dem Handy), Darstellungsoptimiert (1152 px, Schlüssel
- * «narrow»), Breit (1536 px) oder Voll (ganze Fensterbreite). Gespeichert nur im Browser (localStorage, ohne
+ * Ansicht wählen (#76, #144): Darstellungsoptimiert (1152 px, Schlüssel «narrow»), Breit (1536 px) oder Voll (ganze
+ * Fensterbreite). Gespeichert nur im Browser (localStorage, ohne
  * Personenbezug, kein Cookie), gilt für Website und Administration. Schlüssel `eduksx:ansicht` mit den Werten
- * `mobile`/`optimized`/`wide`/`full` wie in allen EduKSX-Modulen (EduKSX-UI #72, DS15); der frühere Schlüssel
+ * `optimized`/`wide`/`full` wie in allen EduKSX-Modulen (EduKSX-UI #72, DS15); ein gespeichertes `mobile` gilt als
+ * «Darstellungsoptimiert» (#922, die Handy-Fassung zeigt die Gerätevorschau); der frühere Schlüssel
  * `view-width` wird einmalig übernommen und gelöscht. Intern heisst «Darstellungsoptimiert» weiterhin `narrow`.
  */
-export type ViewWidth = 'mobile' | 'narrow' | 'wide' | 'full';
+export type ViewWidth = 'narrow' | 'wide' | 'full';
 
 export const VIEW_WIDTH_KEY = 'eduksx:ansicht';
 const LEGACY_KEY = 'view-width';
 const listeners = new Set<() => void>();
 
-/** Gespeicherter Wert → interne Stufe; `optimized` und `narrow` sind «Darstellungsoptimiert». */
+/** Gespeicherter Wert → interne Stufe; `optimized`, `narrow` und das frühere `mobile` sind «Darstellungsoptimiert». */
 const fromStored = (value: string | null): ViewWidth | null => {
-    if (value === 'mobile' || value === 'wide' || value === 'full') {
+    if (value === 'wide' || value === 'full') {
         return value;
     }
 
-    return value === 'optimized' || value === 'narrow' ? 'narrow' : null;
+    return value === 'optimized' || value === 'narrow' || value === 'mobile'
+        ? 'narrow'
+        : null;
 };
 
 const toStored = (view: ViewWidth): string =>
@@ -57,11 +60,9 @@ const subscribe = (callback: () => void) => {
     return () => listeners.delete(callback);
 };
 
-/** Breite des Inhalts: Mobil schmal und zentriert, sonst darstellungsoptimiert, breit bzw. volle Breite. */
+/** Breite des Inhalts: darstellungsoptimiert, breit bzw. volle Breite. */
 export function widthClass(view: ViewWidth, narrow: string): string {
     switch (view) {
-        case 'mobile':
-            return 'max-w-sm';
         case 'wide':
             return 'max-w-[96rem]';
         case 'full':
@@ -101,7 +102,7 @@ export function pageWidthClass(
     narrow: string,
     component: string,
 ): string {
-    if (view !== 'mobile' && isOptimizedPage(component)) {
+    if (isOptimizedPage(component)) {
         return narrow;
     }
 

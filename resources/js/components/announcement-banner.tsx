@@ -10,7 +10,6 @@ const MAX_WARTEN = 2 ** 31 - 1;
 /** Text auf der Linie des Inhalts, gleich breit wie `widthClass(view, 'max-w-6xl')`; der Banner selbst füllt die Seite */
 const RAND: Record<ViewWidth, string> = {
     narrow: 'px-[max(1rem,calc(50%-35rem))]!',
-    mobile: 'px-[max(1rem,calc(50%-11rem))]!',
     wide: 'px-[max(1rem,calc(50%-47rem))]!',
     full: '',
 };

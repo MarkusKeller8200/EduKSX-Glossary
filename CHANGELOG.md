@@ -52,6 +52,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   ausblenden». Eigene Bausteine des Glossary sind gestrichelt. Dafür gibt es das neue Recht «Entwicklermodus»; auf prod ist er
   immer aus. Im Rollenmodell aus EduKSX-Core gibt ihn die eigene Rolle «Entwicklung» frei, die sonst nichts darf; auch der
   Betrieb braucht dafür diese Rolle. Mit Rollen aus EduKSX-Ident ist dort zuerst das neue Manifest zu genehmigen.
+- **Gerätevorschau (#922):** Developer sehen auf dev, test und lokal neben «EduKSX-Glossary» einen Umschalter für Desktop, Handy und
+  Tablet. Er zeigt die aktuelle Seite in Gerätegrösse, hoch oder quer. Die Ansicht «Mobil» entfällt dafür bei allen; wer sie
+  gewählt hatte, sieht «Darstellungsoptimiert».
+- **Modul-Icon in der gewählten Fassung (#919):** Das Icon oben links folgt der Wahl Klar, Campus 2D oder Campus 3D im Fenster
+  «Erscheinungsbild». Grundlage ist `@eduksx/ui` 0.17.0.
 - **Erscheinungsbild wählen (#915):** Das neue Symbol mit der Palette in der Kopfzeile und im Menü auf dem Handy öffnet ein Fenster
   für Stil (Klassisch, Campus, Bühne), Farbe, Informationsdichte, Animationen und Transparenz; auch die Suche findet es.
   Vorgabe bleibt Klassisch. Die Wahl gilt nur im eigenen Browser.
