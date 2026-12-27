@@ -108,7 +108,7 @@ export default function Term({ begriff: b }: { begriff: Begriff }) {
 
             <Card className="mt-4">
                 <CardContent>
-                    <article>
+                    <article className="text-base">
                         <h1 className="text-3xl font-semibold tracking-tight">
                             {b.abkuerzung ? (
                                 <span translate="no">{b.abkuerzung}</span>

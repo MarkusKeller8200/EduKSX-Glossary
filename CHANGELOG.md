@@ -9,7 +9,6 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Neu
 
 - **Glossary mit UI 0.17.0 (#938):** Aktive Filter einzeln entfernen, leere Suchen zurücksetzen und die Einteilung im A–Z-Index per Tastatur bedienen. Die Administration zeigt Kennzahlen und verwendet das gemeinsame Exportmenü.
-
 - **Benutzerverwaltung nach den Regeln von EduKSX-Core (#894):** Die Seite «Benutzer» bleibt. Sperren verlangt neu einen Grund aus einer festen
   Liste, und Sperren, Entsperren und Zurücksetzen des zweiten Faktors die Bestätigung mit dem eigenen zweiten Faktor. Nach dem
   Zurücksetzen richtet die Person den neuen Faktor über einen Link per E-Mail ein, mit Passwort oder persönlich übergebenem Code; vorher

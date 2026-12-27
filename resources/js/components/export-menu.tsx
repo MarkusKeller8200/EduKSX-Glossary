@@ -13,6 +13,14 @@ import {
 } from '@eduksx/ui/experimental';
 import { Button } from '@/components/ui/button';
 type Format = 'xlsx' | 'csv' | 'md';
+
+/** Icon-Farben angelehnt an die Produkte (#247): Excel/CSV grün, PDF rot, Markdown neutral; dunkel heller. */
+const FARBE: Record<Format | 'pdf', string> = {
+    xlsx: 'text-[#1d6f42] dark:text-[#4cc38a]',
+    csv: 'text-[#107c41] dark:text-[#5fd39a]',
+    pdf: 'text-[#d93025] dark:text-[#f2786f]',
+    md: 'text-foreground',
+};
 type Umfang = 'sichtbar' | 'vollstaendig';
 
 /** XSRF-Token aus dem Cookie (Laravel prüft den Header X-XSRF-TOKEN). */
@@ -122,21 +130,21 @@ export default function ExportMenu({
         {
             id: 'xlsx',
             label: 'Excel, sichtbare Spalten',
-            icon: <FileSpreadsheet />,
+            icon: <FileSpreadsheet className={FARBE.xlsx} />,
             disabled: leer,
             onExport: () => download('xlsx', 'sichtbar'),
         },
         {
             id: 'csv',
             label: 'CSV, sichtbare Spalten',
-            icon: <Sheet />,
+            icon: <Sheet className={FARBE.csv} />,
             disabled: leer,
             onExport: () => download('csv', 'sichtbar'),
         },
         {
             id: 'vollstaendig',
             label: 'Excel vollständig (alle Daten)',
-            icon: <FileSpreadsheet />,
+            icon: <FileSpreadsheet className={FARBE.xlsx} />,
             disabled: leer,
             separatorBefore: true,
             onExport: () => download('xlsx', 'vollstaendig'),
@@ -146,7 +154,7 @@ export default function ExportMenu({
                   {
                       id: 'pdf',
                       label: 'PDF …',
-                      icon: <FileText />,
+                      icon: <FileText className={FARBE.pdf} />,
                       disabled: leer,
                       onExport: onPdf,
                   },
@@ -155,7 +163,7 @@ export default function ExportMenu({
         {
             id: 'md',
             label: 'Markdown',
-            icon: <FileCodeCorner />,
+            icon: <FileCodeCorner className={FARBE.md} />,
             disabled: leer,
             onExport: () => download('md', 'sichtbar'),
         },

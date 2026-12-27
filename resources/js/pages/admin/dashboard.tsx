@@ -1,6 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Card, CardContent, CardHeader, Metric, PageHeader } from '@eduksx/ui';
-import { ModuleSymbol } from '@eduksx/ui/experimental';
+import { BookOpenText, Globe, Landmark, Tags } from '@eduksx/ui/lucide';
 import { Button } from '@/components/ui/button';
 import { VersionStamp, versionLabel } from '@/components/version-label';
 import { can } from '@/lib/access';
@@ -33,6 +33,7 @@ export default function Dashboard({
         <>
             <Head title="Administration" />
             <PageHeader
+                className="[&_h1]:text-3xl [&_h1]:font-semibold"
                 title={<>Willkommen, {auth.user?.name}</>}
                 description="Administration · EduKSX-Glossary"
             />
@@ -77,7 +78,9 @@ export default function Dashboard({
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Metric
                     label="Begriffe"
-                    symbol={<ModuleSymbol name="glossary" size={48} />}
+                    symbol={
+                        <BookOpenText className="size-10 text-value-ci-violet-foreground" />
+                    }
                     value={stats.terms}
                     tone="violet"
                     href={
@@ -86,17 +89,30 @@ export default function Dashboard({
                 />
                 <Metric
                     label="Veröffentlicht"
-                    symbol={<ModuleSymbol name="checklist" size={48} />}
+                    symbol={
+                        <Globe className="size-10 text-value-teal-foreground" />
+                    }
                     value={stats.published}
                     tone="teal"
                     href="/"
                 />
                 <Metric
                     label="Kategorien"
+                    symbol={
+                        <Tags className="size-10 text-value-ci-blue-foreground" />
+                    }
                     value={stats.categories}
                     tone="blue"
                 />
-                <Metric label="Herkünfte" value={stats.sources} tone="orange" />
+                {/* Grau statt Orange: wirkt dunkel sonst wie eine Warnung */}
+                <Metric
+                    label="Herkünfte"
+                    symbol={
+                        <Landmark className="size-10 text-value-slate-foreground" />
+                    }
+                    value={stats.sources}
+                    className="border-value-slate-border! bg-value-slate-soft!"
+                />
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 <Card>

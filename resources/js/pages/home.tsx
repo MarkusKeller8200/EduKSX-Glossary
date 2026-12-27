@@ -240,15 +240,16 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
     return (
         <>
             <Head title="Begriffe und Abkürzungen" />
+            {/* Titel so gross wie auf den übrigen Seiten */}
             <PageHeader
+                className="[&_h1]:text-3xl [&_h1]:font-semibold"
                 title="Begriffe und Abkürzungen"
                 description="Das öffentliche Glossar für Schweizer Volksschulen, Schulgemeinden und Gemeinden. Mit Erklärungen, Quellen und Gültigkeit."
                 actions={
-                    <ModuleSymbol
-                        name="glossary"
-                        size={64}
-                        className="hidden sm:inline-flex"
-                    />
+                    // nicht per Klasse: Campus-Symbole setzen ihre Anzeige selbst
+                    handy ? undefined : (
+                        <ModuleSymbol name="glossary" size={64} />
+                    )
                 }
             />
 
@@ -403,7 +404,8 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
             {liste.length === 0 ? null : sicht === 'balken' ? (
                 <Card className="mt-2">
                     <CardContent>
-                        <ul>
+                        {/* Schriftgrösse wie bisher, die Karte setzt sonst text-sm */}
+                        <ul className="text-base">
                             {liste.map((b) => (
                                 // jeder zweite Balken leicht hinterlegt (#425)
                                 <li
