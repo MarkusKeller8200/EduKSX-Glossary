@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { confirmAction } from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
-import { Badge } from '@eduksx/ui';
+import { Badge, Card, CardContent } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -106,285 +106,316 @@ export default function Term({ begriff: b }: { begriff: Begriff }) {
                 </Button>
             </div>
 
-            <article className="mt-4">
-                <h1 className="text-3xl font-semibold tracking-tight">
-                    {b.abkuerzung ? (
-                        <span translate="no">{b.abkuerzung}</span>
-                    ) : null}
-                    {b.abkuerzung && b.bezeichnung ? (
-                        <span className="text-muted-foreground"> – </span>
-                    ) : null}
-                    <span translate="no">{b.bezeichnung}</span>
-                </h1>
+            <Card className="mt-4">
+                <CardContent>
+                    <article>
+                        <h1 className="text-3xl font-semibold tracking-tight">
+                            {b.abkuerzung ? (
+                                <span translate="no">{b.abkuerzung}</span>
+                            ) : null}
+                            {b.abkuerzung && b.bezeichnung ? (
+                                <span className="text-muted-foreground">
+                                    {' '}
+                                    –{' '}
+                                </span>
+                            ) : null}
+                            <span translate="no">{b.bezeichnung}</span>
+                        </h1>
 
-                <div className="mt-3 flex flex-wrap items-start gap-2">
-                    <ListBadges list="herkunft" labels={herkunftLabels} info />
-                    <ListBadges list="kategorien" labels={b.kategorien} info />
-                    <StatusBadge status={b.status} />
-                    <ResearchBadge
-                        basis={b.recherche}
-                        reviewedOn={b.geprueft_am}
-                    />
-                    {b.mehrdeutig ? (
-                        <Badge variant="outline">mehrdeutig</Badge>
-                    ) : null}
-                </div>
-
-                <Meldung />
-
-                {(b.persoenlich || b.organisation?.gesetzt) && b.gemeinsam ? (
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        {b.persoenlich ? (
-                            <Badge variant="secondary">Meine Darstellung</Badge>
-                        ) : (
-                            <Badge variant="secondary">
-                                Darstellung «{b.organisation?.name}»
-                            </Badge>
-                        )}{' '}
-                        Gemeinsame Form:{' '}
-                        <span translate="no">
-                            {[b.gemeinsam.abkuerzung, b.gemeinsam.bezeichnung]
-                                .filter(Boolean)
-                                .join(' – ')}
-                        </span>
-                    </p>
-                ) : null}
-
-                {b.kurz ? (
-                    <p className="mt-6 max-w-prose text-lg">{b.kurz}</p>
-                ) : null}
-                {b.beschreibung ? (
-                    <p className="mt-4 max-w-prose whitespace-pre-line">
-                        {b.beschreibung}
-                    </p>
-                ) : null}
-
-                {/* alle öffentlichen Felder (#163); leere als «–» */}
-                <dl className="mt-8 grid gap-x-6 gap-y-3 border-t border-border pt-6 text-sm sm:grid-cols-[14rem_1fr]">
-                    <Feld titel="Abkürzung (offiziell)">
-                        {b.abkuerzung_offiziell ? (
-                            <span translate="no">{b.abkuerzung_offiziell}</span>
-                        ) : null}
-                    </Feld>
-                    <Feld titel="Bezeichnung (offiziell)">
-                        {b.bezeichnung_offiziell ? (
-                            <span translate="no">
-                                {b.bezeichnung_offiziell}
-                            </span>
-                        ) : null}
-                    </Feld>
-                    <Feld titel="Aliase (offiziell)">
-                        <Liste werte={b.aliase_offiziell} />
-                    </Feld>
-                    <Feld titel="Alternative Schreibweisen">
-                        <Liste werte={b.alternative} />
-                    </Feld>
-                    {eigene.length > 0 ? (
-                        <Feld titel="Eigene Schreibweisen">
-                            <Liste werte={eigene} />
-                        </Feld>
-                    ) : null}
-                    <Feld titel="Suchbegriffe">
-                        <Liste werte={b.suchbegriffe} />
-                    </Feld>
-                    <Feld titel="Kurzbeschreibung">{b.kurz}</Feld>
-                    <Feld titel="Herkunft">
-                        {b.herkunft.length > 0 ? (
-                            <span className="flex flex-col items-start gap-1">
-                                {b.herkunft.map((h) => (
-                                    <span
-                                        key={h.label}
-                                        className="flex flex-wrap items-center gap-2"
-                                    >
-                                        <ListBadge
-                                            list="herkunft"
-                                            label={h.label}
-                                        />
-                                        {h.url ? (
-                                            <a
-                                                href={h.url}
-                                                className="text-link underline underline-offset-4"
-                                                rel="noopener noreferrer"
-                                            >
-                                                {h.name}
-                                            </a>
-                                        ) : (
-                                            h.name
-                                        )}
-                                    </span>
-                                ))}
-                            </span>
-                        ) : null}
-                    </Feld>
-                    <Feld titel="Kategorien">
-                        {b.kategorien.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap items-start gap-2">
+                            <ListBadges
+                                list="herkunft"
+                                labels={herkunftLabels}
+                                info
+                            />
                             <ListBadges
                                 list="kategorien"
                                 labels={b.kategorien}
+                                info
                             />
-                        ) : null}
-                    </Feld>
-                    <Feld titel="Status">
-                        <StatusBadge status={b.status} />
-                    </Feld>
-                    {b.recherche ? (
-                        <Feld titel="Recherche">
+                            <StatusBadge status={b.status} />
                             <ResearchBadge
                                 basis={b.recherche}
                                 reviewedOn={b.geprueft_am}
                             />
-                        </Feld>
-                    ) : null}
-                    <Feld titel="URL">
-                        {b.url ? (
-                            <a
-                                href={b.url}
-                                className="break-all text-link underline underline-offset-4"
-                                rel="noopener noreferrer"
-                            >
-                                {b.url}
-                            </a>
+                            {b.mehrdeutig ? (
+                                <Badge variant="outline">mehrdeutig</Badge>
+                            ) : null}
+                        </div>
+
+                        <Meldung />
+
+                        {(b.persoenlich || b.organisation?.gesetzt) &&
+                        b.gemeinsam ? (
+                            <p className="mt-3 text-sm text-muted-foreground">
+                                {b.persoenlich ? (
+                                    <Badge variant="secondary">
+                                        Meine Darstellung
+                                    </Badge>
+                                ) : (
+                                    <Badge variant="secondary">
+                                        Darstellung «{b.organisation?.name}»
+                                    </Badge>
+                                )}{' '}
+                                Gemeinsame Form:{' '}
+                                <span translate="no">
+                                    {[
+                                        b.gemeinsam.abkuerzung,
+                                        b.gemeinsam.bezeichnung,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' – ')}
+                                </span>
+                            </p>
                         ) : null}
-                    </Feld>
-                    {(b.links ?? []).length > 0 ? (
-                        <Feld titel="Weitere Links">
-                            <ul className="space-y-1">
-                                {(b.links ?? []).map((l) => (
-                                    <li key={l.url}>
-                                        <a
-                                            href={l.url}
-                                            className="break-all text-link underline underline-offset-4"
-                                            rel="noopener noreferrer"
-                                        >
-                                            {l.titel ?? l.url}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </Feld>
-                    ) : null}
-                    <Feld titel="Gültig ab">{b.gueltig_ab}</Feld>
-                    <Feld titel="Gültig bis">{b.gueltig_bis}</Feld>
-                    <Feld titel="Revision">V{b.revision}</Feld>
-                    <Feld titel="Veröffentlicht">{b.veroeffentlicht}</Feld>
-                    <Feld titel="Permalink">
-                        <span className="flex flex-wrap items-center gap-2">
-                            <a
-                                href={b.permalink}
-                                className="text-link underline underline-offset-4"
-                            >
-                                {b.permalink.replace(/^https?:\/\//, '')}
-                            </a>
-                            <KopierenKnopf text={b.permalink} />
-                        </span>
-                    </Feld>
-                    <Feld titel="Code">
-                        <code>{b.code}</code>
-                    </Feld>
-                    {b.verlauf.length > 1 ? (
-                        <Feld titel="Verlauf">
-                            <ol className="flex flex-wrap gap-x-3 gap-y-1">
-                                {b.verlauf.map((v) => (
-                                    <li key={v.revision}>
-                                        V{v.revision}
-                                        {v.am ? ` (${v.am})` : ''}
-                                    </li>
-                                ))}
-                            </ol>
-                        </Feld>
-                    ) : null}
-                </dl>
 
-                {b.beziehungen.length > 0 ? (
-                    <section className="mt-8">
-                        <h2 className="font-semibold">Verwandte Begriffe</h2>
-                        <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
-                            {b.beziehungen.map((r) => (
-                                <div
-                                    key={`${r.art}-${r.slug}`}
-                                    className="contents"
-                                >
-                                    <dt className="text-muted-foreground">
-                                        {r.art}
-                                    </dt>
-                                    <dd>
-                                        <Link
-                                            href={`/begriffe/${r.slug}`}
-                                            className="text-link underline underline-offset-4"
-                                        >
-                                            {r.titel}
-                                        </Link>
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </section>
-                ) : null}
+                        {b.kurz ? (
+                            <p className="mt-6 max-w-prose text-lg">{b.kurz}</p>
+                        ) : null}
+                        {b.beschreibung ? (
+                            <p className="mt-4 max-w-prose whitespace-pre-line">
+                                {b.beschreibung}
+                            </p>
+                        ) : null}
 
-                {b.andere.length > 0 ? (
-                    <section className="mt-8">
-                        <h2 className="font-semibold">
-                            Weitere Bedeutungen von «{b.abkuerzung}»
-                        </h2>
-                        <ul className="mt-2 list-disc space-y-1 pl-6">
-                            {b.andere.map((o) => (
-                                <li key={o.slug}>
-                                    <Link
-                                        href={`/begriffe/${o.slug}`}
+                        {/* alle öffentlichen Felder (#163); leere als «–» */}
+                        <dl className="mt-8 grid gap-x-6 gap-y-3 border-t border-border pt-6 text-sm sm:grid-cols-[14rem_1fr]">
+                            <Feld titel="Abkürzung (offiziell)">
+                                {b.abkuerzung_offiziell ? (
+                                    <span translate="no">
+                                        {b.abkuerzung_offiziell}
+                                    </span>
+                                ) : null}
+                            </Feld>
+                            <Feld titel="Bezeichnung (offiziell)">
+                                {b.bezeichnung_offiziell ? (
+                                    <span translate="no">
+                                        {b.bezeichnung_offiziell}
+                                    </span>
+                                ) : null}
+                            </Feld>
+                            <Feld titel="Aliase (offiziell)">
+                                <Liste werte={b.aliase_offiziell} />
+                            </Feld>
+                            <Feld titel="Alternative Schreibweisen">
+                                <Liste werte={b.alternative} />
+                            </Feld>
+                            {eigene.length > 0 ? (
+                                <Feld titel="Eigene Schreibweisen">
+                                    <Liste werte={eigene} />
+                                </Feld>
+                            ) : null}
+                            <Feld titel="Suchbegriffe">
+                                <Liste werte={b.suchbegriffe} />
+                            </Feld>
+                            <Feld titel="Kurzbeschreibung">{b.kurz}</Feld>
+                            <Feld titel="Herkunft">
+                                {b.herkunft.length > 0 ? (
+                                    <span className="flex flex-col items-start gap-1">
+                                        {b.herkunft.map((h) => (
+                                            <span
+                                                key={h.label}
+                                                className="flex flex-wrap items-center gap-2"
+                                            >
+                                                <ListBadge
+                                                    list="herkunft"
+                                                    label={h.label}
+                                                />
+                                                {h.url ? (
+                                                    <a
+                                                        href={h.url}
+                                                        className="text-link underline underline-offset-4"
+                                                        rel="noopener noreferrer"
+                                                    >
+                                                        {h.name}
+                                                    </a>
+                                                ) : (
+                                                    h.name
+                                                )}
+                                            </span>
+                                        ))}
+                                    </span>
+                                ) : null}
+                            </Feld>
+                            <Feld titel="Kategorien">
+                                {b.kategorien.length > 0 ? (
+                                    <ListBadges
+                                        list="kategorien"
+                                        labels={b.kategorien}
+                                    />
+                                ) : null}
+                            </Feld>
+                            <Feld titel="Status">
+                                <StatusBadge status={b.status} />
+                            </Feld>
+                            {b.recherche ? (
+                                <Feld titel="Recherche">
+                                    <ResearchBadge
+                                        basis={b.recherche}
+                                        reviewedOn={b.geprueft_am}
+                                    />
+                                </Feld>
+                            ) : null}
+                            <Feld titel="URL">
+                                {b.url ? (
+                                    <a
+                                        href={b.url}
+                                        className="break-all text-link underline underline-offset-4"
+                                        rel="noopener noreferrer"
+                                    >
+                                        {b.url}
+                                    </a>
+                                ) : null}
+                            </Feld>
+                            {(b.links ?? []).length > 0 ? (
+                                <Feld titel="Weitere Links">
+                                    <ul className="space-y-1">
+                                        {(b.links ?? []).map((l) => (
+                                            <li key={l.url}>
+                                                <a
+                                                    href={l.url}
+                                                    className="break-all text-link underline underline-offset-4"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    {l.titel ?? l.url}
+                                                </a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </Feld>
+                            ) : null}
+                            <Feld titel="Gültig ab">{b.gueltig_ab}</Feld>
+                            <Feld titel="Gültig bis">{b.gueltig_bis}</Feld>
+                            <Feld titel="Revision">V{b.revision}</Feld>
+                            <Feld titel="Veröffentlicht">
+                                {b.veroeffentlicht}
+                            </Feld>
+                            <Feld titel="Permalink">
+                                <span className="flex flex-wrap items-center gap-2">
+                                    <a
+                                        href={b.permalink}
                                         className="text-link underline underline-offset-4"
                                     >
-                                        {o.bezeichnung}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                ) : null}
+                                        {b.permalink.replace(
+                                            /^https?:\/\//,
+                                            '',
+                                        )}
+                                    </a>
+                                    <KopierenKnopf text={b.permalink} />
+                                </span>
+                            </Feld>
+                            <Feld titel="Code">
+                                <code>{b.code}</code>
+                            </Feld>
+                            {b.verlauf.length > 1 ? (
+                                <Feld titel="Verlauf">
+                                    <ol className="flex flex-wrap gap-x-3 gap-y-1">
+                                        {b.verlauf.map((v) => (
+                                            <li key={v.revision}>
+                                                V{v.revision}
+                                                {v.am ? ` (${v.am})` : ''}
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </Feld>
+                            ) : null}
+                        </dl>
 
-                {b.organisation ? (
-                    <OrganisationDarstellung
-                        slug={b.slug}
-                        organisation={b.organisation}
-                    />
-                ) : null}
+                        {b.beziehungen.length > 0 ? (
+                            <section className="mt-8">
+                                <h2 className="font-semibold">
+                                    Verwandte Begriffe
+                                </h2>
+                                <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
+                                    {b.beziehungen.map((r) => (
+                                        <div
+                                            key={`${r.art}-${r.slug}`}
+                                            className="contents"
+                                        >
+                                            <dt className="text-muted-foreground">
+                                                {r.art}
+                                            </dt>
+                                            <dd>
+                                                <Link
+                                                    href={`/begriffe/${r.slug}`}
+                                                    className="text-link underline underline-offset-4"
+                                                >
+                                                    {r.titel}
+                                                </Link>
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </section>
+                        ) : null}
 
-                {b.meine ? (
-                    <MeineDarstellung
-                        slug={b.slug}
-                        werte={b.meine}
-                        gesetzt={b.meine_status != null}
-                        wartet={b.meine_status === 'wartet'}
-                        admin={b.organisation?.bearbeiten === true}
-                    />
-                ) : b.meine_moeglich === false ? (
-                    <p className="mt-10 text-sm text-muted-foreground">
-                        «Meine Darstellung» (eigene Texte zu einem Begriff) ist
-                        als Mitglied einer Organisation möglich –{' '}
-                        <Link
-                            href="/organisation"
-                            className="text-link underline underline-offset-4"
-                        >
-                            Meine Organisation
-                        </Link>
-                        .
-                    </p>
-                ) : null}
+                        {b.andere.length > 0 ? (
+                            <section className="mt-8">
+                                <h2 className="font-semibold">
+                                    Weitere Bedeutungen von «{b.abkuerzung}»
+                                </h2>
+                                <ul className="mt-2 list-disc space-y-1 pl-6">
+                                    {b.andere.map((o) => (
+                                        <li key={o.slug}>
+                                            <Link
+                                                href={`/begriffe/${o.slug}`}
+                                                className="text-link underline underline-offset-4"
+                                            >
+                                                {o.bezeichnung}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        ) : null}
 
-                <Rueckmeldung slug={b.slug} />
-                <p className="mt-4 text-sm">
-                    Stimmt etwas nicht oder fehlt etwas?{' '}
-                    <Link
-                        href={`/vorschlaege/neu?begriff=${b.slug}`}
-                        className="text-link underline underline-offset-4"
-                    >
-                        Fehler melden / Korrektur vorschlagen
-                    </Link>
-                </p>
-                <p className="mt-4 text-xs text-muted-foreground">
-                    Erklärungen ohne amtliche Verbindlichkeit; massgebend sind
-                    die genannten Quellen.
-                </p>
-            </article>
+                        {b.organisation ? (
+                            <OrganisationDarstellung
+                                slug={b.slug}
+                                organisation={b.organisation}
+                            />
+                        ) : null}
+
+                        {b.meine ? (
+                            <MeineDarstellung
+                                slug={b.slug}
+                                werte={b.meine}
+                                gesetzt={b.meine_status != null}
+                                wartet={b.meine_status === 'wartet'}
+                                admin={b.organisation?.bearbeiten === true}
+                            />
+                        ) : b.meine_moeglich === false ? (
+                            <p className="mt-10 text-sm text-muted-foreground">
+                                «Meine Darstellung» (eigene Texte zu einem
+                                Begriff) ist als Mitglied einer Organisation
+                                möglich –{' '}
+                                <Link
+                                    href="/organisation"
+                                    className="text-link underline underline-offset-4"
+                                >
+                                    Meine Organisation
+                                </Link>
+                                .
+                            </p>
+                        ) : null}
+
+                        <Rueckmeldung slug={b.slug} />
+                        <p className="mt-4 text-sm">
+                            Stimmt etwas nicht oder fehlt etwas?{' '}
+                            <Link
+                                href={`/vorschlaege/neu?begriff=${b.slug}`}
+                                className="text-link underline underline-offset-4"
+                            >
+                                Fehler melden / Korrektur vorschlagen
+                            </Link>
+                        </p>
+                        <p className="mt-4 text-xs text-muted-foreground">
+                            Erklärungen ohne amtliche Verbindlichkeit;
+                            massgebend sind die genannten Quellen.
+                        </p>
+                    </article>
+                </CardContent>
+            </Card>
         </>
     );
 }
