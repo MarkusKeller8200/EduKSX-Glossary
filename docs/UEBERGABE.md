@@ -1,6 +1,6 @@
 # Übergabe EduKSX-Glossary
 
-Stand 26.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 27.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
@@ -25,6 +25,11 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: Im Test):** Fusszeile `AppFooter`, CI-Orange,
   Recht `system.develop`, nur auf dev, test und lokal in Docker (`App\Support\DeveloperMode`), auch über den Menüpunkt «UI-Bausteine». Im Rollenmodell des Core gibt ihn die eigene Rolle `developer` frei
   (#901, Im Test). Offen: auf test in EduKSX-Ident das neue Manifest genehmigen und die Rolle vergeben; PR #881 berührt dieselben Dokumente.
+- **Neuer Seitenaufbau mit Campus (27.12.2026, #938, Status: Im Test):** Seitenkopf, aktive Filter, Karten und Kennzahlen aus
+  `@eduksx/ui` (#939), auch im Stil «Klassisch». Entscheid: Seitentitel und Begriffe bleiben so gross wie bisher, jede Kennzahl
+  hat ein passendes Symbol. Offen: Testliste im Issue; Meldung «Export bereit» beim PDF-Dialog (EduKSX-UI #429, `triage`).
+- **Theme auch im hellen Modus (27.12.2026, #940, Status: Im Test):** Die Grundwerte in `app.css` stehen in `:where(:root)`, damit das
+  gewählte Theme vorgeht (#941). Auf dev in allen drei Stilen geprüft. Offen: Testliste im Issue.
 - **`@eduksx/ui` 0.17.0 (26.12.2026, #919, #922, Status: Im Test):** Modul-Icon in der gewählten Fassung, Gerätevorschau für Developer
   auf dev, test und lokal, Ansicht ohne «Mobil». Offen: Testlisten in den Issues.
 - **`@eduksx/ui` 0.16.0 und Fenster «Erscheinungsbild» (25.12.2026, #915, Status: Im Test):** Stil (Klassisch, Campus, Bühne), Theme und
