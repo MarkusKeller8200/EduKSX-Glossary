@@ -42,7 +42,7 @@ class ContrastTest extends TestCase
     public function test_farbpaare_hell_und_dunkel(): void
     {
         $css = (string) file_get_contents(dirname(__DIR__, 2).'/resources/css/app.css');
-        foreach ([':root' => 'hell', '.dark' => 'dunkel'] as $selector => $mode) {
+        foreach ([':where(:root)' => 'hell', '.dark' => 'dunkel'] as $selector => $mode) {
             $tokens = $this->tokens($css, $selector);
             foreach (self::PAIRS as [$fg, $bg, $min]) {
                 $this->assertArrayHasKey($fg, $tokens, "--{$fg} fehlt ({$mode})");
@@ -60,7 +60,7 @@ class ContrastTest extends TestCase
     public function test_ci_labels_hell_und_dunkel(): void
     {
         $css = (string) file_get_contents(dirname(__DIR__, 2).'/resources/css/app.css');
-        foreach ([':root' => 0.10, '.dark' => 0.15] as $selector => $alpha) {
+        foreach ([':where(:root)' => 0.10, '.dark' => 0.15] as $selector => $alpha) {
             $t = $this->tokens($css, $selector);
             foreach ([['brand-violet', 'brand-violet'], ['link', 'brand-blue']] as [$text, $tint]) {
                 $background = $this->mix($t[$tint], $t['background'], $alpha);
@@ -68,6 +68,13 @@ class ContrastTest extends TestCase
                 $this->assertGreaterThanOrEqual(4.5, $ratio, sprintf('--%s auf %s (%s): %.2f : 1', $text, $tint, $selector, $ratio));
             }
         }
+    }
+
+    public function test_grundwerte_ueberschreiben_kein_theme(): void
+    {
+        // «:root {» wäre gleich stark wie [data-theme] im Paket und käme später: Hell bliebe jedes Theme orange
+        $css = (string) file_get_contents(dirname(__DIR__, 2).'/resources/css/app.css');
+        $this->assertDoesNotMatchRegularExpression('/^:root\s*\{/m', $css);
     }
 
     public function test_orange_nie_als_schrift_auf_weiss(): void

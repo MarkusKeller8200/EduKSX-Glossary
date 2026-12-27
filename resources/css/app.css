@@ -102,9 +102,11 @@
  * - Orange als Fläche mit dunkler Schrift, nie als Schrift oder einziger Hinweis.
  * - Links und Fokus in --link/--ring (funktionales Blau), nicht im Marken-Blau.
  * - Statusfarben (Erfolg, Warnung, Fehler) nicht durch Markenfarben ersetzen.
+ * - :where(:root) ohne Gewicht: Sonst überschreiben diese Grundwerte im hellen Modus das gewählte Theme
+ *   ([data-theme] aus @eduksx/ui/tokens.css, gleich starker Selektor, aber früher geladen).
  * - CI: --muted-foreground #64748b erreicht auf --muted nur 4.39 : 1, darum #5a6678 (5.37 : 1).
  */
-:root {
+:where(:root) {
     /* Markenfarben (nur Wortmarke und Akzente) */
     --brand-violet: #7952b3;
     --brand-orange: #ff8a00;

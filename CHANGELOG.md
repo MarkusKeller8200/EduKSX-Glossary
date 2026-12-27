@@ -120,6 +120,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Theme auch im hellen Modus (#940):** Knöpfe, Auswahl und Hinweise erscheinen neu auch im hellen Modus in der Farbe des
+  gewählten Themes. Bisher blieben sie dort orange.
 - **Labels mit Erklärung auf gleicher Höhe (#866):** Ein Label, das beim Antippen eine Erklärung zeigt, sass beim Begriff etwa
   3 Pixel tiefer als die Labels daneben.
 
