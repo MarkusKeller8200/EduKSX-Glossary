@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { DataTable } from '@eduksx/ui';
+import { DataTable, SearchField } from '@eduksx/ui';
 import { Pencil } from '@eduksx/ui/lucide';
 import { useMemo, useState, type KeyboardEvent, lazy, Suspense } from 'react';
 import {
@@ -256,12 +256,11 @@ export default function Terms({
                     <label htmlFor="suche" className="sr-only">
                         Begriffe filtern
                     </label>
-                    <Input
+                    <SearchField
                         id="suche"
-                        type="search"
                         placeholder="Filtern …"
                         value={suche}
-                        onChange={(e) => setSuche(e.target.value)}
+                        onValueChange={setSuche}
                     />
                 </div>
                 <ViewMenu

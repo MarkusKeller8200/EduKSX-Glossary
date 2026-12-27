@@ -7,8 +7,10 @@ import {
     FileText,
     Sheet,
 } from '@eduksx/ui/lucide';
-import { useState } from 'react';
-import { DropdownMenu, type MenuItem } from '@eduksx/ui';
+import {
+    ExportMenu as UiExportMenu,
+    type ExportFormat,
+} from '@eduksx/ui/experimental';
 import { Button } from '@/components/ui/button';
 type Format = 'xlsx' | 'csv' | 'md';
 
@@ -51,49 +53,37 @@ export default function ExportMenu({
     /** Handy-Leiste (#245): Hinweis ohne Recht nur als Tooltip */
     compact?: boolean;
 }) {
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const n = keys?.length ?? null;
 
     const download = async (format: Format, umfang: Umfang) => {
-        setBusy(true);
-        setError(null);
-        try {
-            const res = await fetch(endpoint, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/octet-stream, application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-XSRF-TOKEN': xsrf(),
-                },
-                body: JSON.stringify(
-                    keys ? { format, umfang, keys } : { format, umfang },
-                ),
-            });
-            if (!res.ok) {
-                throw new Error(String(res.status));
-            }
-            const name =
-                /filename="([^"]+)"/.exec(
-                    res.headers.get('Content-Disposition') ?? '',
-                )?.[1] ?? `glossary.${format}`;
-            const url = URL.createObjectURL(await res.blob());
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = name;
-            document.body.append(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch {
-            setError(
-                'Der Export ist fehlgeschlagen. Bitte neu laden und nochmals versuchen.',
-            );
-        } finally {
-            setBusy(false);
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/octet-stream, application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-XSRF-TOKEN': xsrf(),
+            },
+            body: JSON.stringify(
+                keys ? { format, umfang, keys } : { format, umfang },
+            ),
+        });
+        if (!res.ok) {
+            throw new Error(String(res.status));
         }
+        const name =
+            /filename="([^"]+)"/.exec(
+                res.headers.get('Content-Disposition') ?? '',
+            )?.[1] ?? `glossary.${format}`;
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
 
     if (!allowed) {
@@ -136,69 +126,48 @@ export default function ExportMenu({
 
     const zeilen = n === null ? 'alle Begriffe' : `sichtbare Zeilen (${n})`;
     const leer = n === 0;
-    const eintraege: MenuItem[] = [
+    const eintraege: ExportFormat[] = [
         {
             id: 'xlsx',
-            label: `Excel, sichtbare Spalten – ${zeilen}`,
+            label: 'Excel, sichtbare Spalten',
             icon: <FileSpreadsheet className={FARBE.xlsx} />,
             disabled: leer,
-            onSelect: () => void download('xlsx', 'sichtbar'),
+            onExport: () => download('xlsx', 'sichtbar'),
         },
         {
             id: 'csv',
-            label: `CSV, sichtbare Spalten – ${zeilen}`,
+            label: 'CSV, sichtbare Spalten',
             icon: <Sheet className={FARBE.csv} />,
             disabled: leer,
-            onSelect: () => void download('csv', 'sichtbar'),
+            onExport: () => download('csv', 'sichtbar'),
         },
         {
             id: 'vollstaendig',
-            label: `Excel vollständig (alle Daten) – ${zeilen}`,
+            label: 'Excel vollständig (alle Daten)',
             icon: <FileSpreadsheet className={FARBE.xlsx} />,
             disabled: leer,
             separatorBefore: true,
-            onSelect: () => void download('xlsx', 'vollstaendig'),
+            onExport: () => download('xlsx', 'vollstaendig'),
         },
         ...(onPdf
             ? [
                   {
                       id: 'pdf',
-                      label: `PDF … – ${zeilen}`,
+                      label: 'PDF …',
                       icon: <FileText className={FARBE.pdf} />,
                       disabled: leer,
-                      onSelect: onPdf,
+                      onExport: onPdf,
                   },
               ]
             : []),
         {
             id: 'md',
-            label: `Markdown – ${zeilen}`,
+            label: 'Markdown',
             icon: <FileCodeCorner className={FARBE.md} />,
             disabled: leer,
-            onSelect: () => void download('md', 'sichtbar'),
+            onExport: () => download('md', 'sichtbar'),
         },
     ];
 
-    return (
-        // Menü so breit wie sein Inhalt, sonst brechen die Einträge um
-        <span className="inline-flex flex-wrap items-center gap-2 [&_[role=menu]]:w-max">
-            <DropdownMenu
-                label="Export"
-                trigger={null}
-                items={eintraege}
-                renderTrigger={(p) => (
-                    <Button variant="outline" disabled={busy} {...p}>
-                        <Download aria-hidden />
-                        {busy ? 'Export läuft …' : 'Export'}
-                        <ChevronDown aria-hidden />
-                    </Button>
-                )}
-            />
-            {error ? (
-                <span className="text-sm text-destructive" role="alert">
-                    {error}
-                </span>
-            ) : null}
-        </span>
-    );
+    return <UiExportMenu formats={eintraege} scope={zeilen} />;
 }

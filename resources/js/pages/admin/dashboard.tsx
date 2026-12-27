@@ -1,10 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Alert, Card, CardContent, CardHeader } from '@eduksx/ui';
+import { Card, CardContent, CardHeader, Metric, PageHeader } from '@eduksx/ui';
+import { BookOpenText, Globe, Landmark, Tags } from '@eduksx/ui/lucide';
 import { Button } from '@/components/ui/button';
 import { VersionStamp, versionLabel } from '@/components/version-label';
 import { can } from '@/lib/access';
 
-/** Startseite der Administration. Redaktion, Import und Moderation folgen ab 0.2. */
+/** Übersicht mit den vom Server freigegebenen Kennzahlen. */
 type Stats = {
     terms: number;
     published: number;
@@ -31,9 +32,11 @@ export default function Dashboard({
     return (
         <>
             <Head title="Administration" />
-            <h1 className="text-3xl font-semibold tracking-tight">
-                Willkommen, {auth.user?.name}
-            </h1>
+            <PageHeader
+                className="[&_h1]:text-3xl [&_h1]:font-semibold"
+                title={<>Willkommen, {auth.user?.name}</>}
+                description="Administration · EduKSX-Glossary"
+            />
             {update ? (
                 <p
                     role="status"
@@ -72,7 +75,46 @@ export default function Dashboard({
                     </Link>
                 </p>
             ) : null}
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Metric
+                    label="Begriffe"
+                    symbol={
+                        <BookOpenText className="size-10 text-value-ci-violet-foreground" />
+                    }
+                    value={stats.terms}
+                    tone="violet"
+                    href={
+                        can(auth, 'edit-terms') ? '/admin/begriffe' : undefined
+                    }
+                />
+                <Metric
+                    label="Veröffentlicht"
+                    symbol={
+                        <Globe className="size-10 text-value-teal-foreground" />
+                    }
+                    value={stats.published}
+                    tone="teal"
+                    href="/"
+                />
+                <Metric
+                    label="Kategorien"
+                    symbol={
+                        <Tags className="size-10 text-value-ci-blue-foreground" />
+                    }
+                    value={stats.categories}
+                    tone="blue"
+                />
+                {/* Grau statt Orange: wirkt dunkel sonst wie eine Warnung */}
+                <Metric
+                    label="Herkünfte"
+                    symbol={
+                        <Landmark className="size-10 text-value-slate-foreground" />
+                    }
+                    value={stats.sources}
+                    className="border-value-slate-border! bg-value-slate-soft!"
+                />
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 <Card>
                     <CardHeader title="Version" />
                     <CardContent className="flex items-center gap-2">
@@ -90,18 +132,8 @@ export default function Dashboard({
                     <CardContent>{admins}</CardContent>
                 </Card>
                 <Card>
-                    <CardHeader title="Begriffe" />
-                    <CardContent>
-                        {stats.terms} gesamt, davon {stats.published}{' '}
-                        veröffentlicht
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader title="Listen und Datenstand" />
-                    <CardContent>
-                        {stats.categories} Kategorien, {stats.sources} Herkünfte
-                        · Datenstand {stats.release ?? '–'}
-                    </CardContent>
+                    <CardHeader title="Datenstand" />
+                    <CardContent>{stats.release ?? '–'}</CardContent>
                 </Card>
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -110,19 +142,17 @@ export default function Dashboard({
                         <Link href="/admin/import">Excel-Import</Link>
                     </Button>
                 ) : null}
-                <Button asChild variant="outline">
-                    <Link href="/admin/begriffe">Begriffe anzeigen</Link>
-                </Button>
+                {can(auth, 'edit-terms') ? (
+                    <Button asChild variant="outline">
+                        <Link href="/admin/begriffe">Begriffe anzeigen</Link>
+                    </Button>
+                ) : null}
                 {can(auth, 'export') && can(auth, 'edit-terms') ? (
                     <Button asChild variant="outline">
                         <a href="/admin/export">Excel-Export</a>
                     </Button>
                 ) : null}
             </div>
-            <Alert className="mt-6" title="Nächste Schritte">
-                Zweiter Faktor für Admins, Redaktion mit Tabelle und
-                Excel-Import aus dem Intranet (Meilenstein 0.2).
-            </Alert>
         </>
     );
 }

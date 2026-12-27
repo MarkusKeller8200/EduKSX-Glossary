@@ -14,8 +14,23 @@ import ExportMenu from '@/components/export-menu';
 import LabelFilter from '@/components/label-filter';
 import TermCard from '@/components/term-card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { DataTable, ToggleGroup } from '@eduksx/ui';
+import {
+    DataTable,
+    ToggleGroup,
+    PageHeader,
+    SearchField,
+    EmptyState,
+    Card,
+    CardContent,
+} from '@eduksx/ui';
+import {
+    AlphabetBar,
+    FilterChips,
+    ModuleSymbol,
+    ALPHABET,
+    letterOf,
+} from '@eduksx/ui/experimental';
+import { filterGlossary } from '@/lib/filter-glossary';
 import { useHandy } from '@/hooks/use-handy';
 import { isCurrentStatus } from '@/lib/colors';
 import { meldeSucheOhneTreffer } from '@/lib/search-miss';
@@ -86,17 +101,8 @@ function mitAutofokus(): boolean {
     }
 }
 
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-
-/** Anfangsbuchstabe für den Index (Umlaute zum Grundbuchstaben, Ziffern unter «#»). */
 function initial(b: Begriff): string {
-    const first = (b.abkuerzung || b.bezeichnung)
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .charAt(0)
-        .toUpperCase();
-
-    return ALPHABET.includes(first) ? first : '#';
+    return letterOf(b.abkuerzung || b.bezeichnung);
 }
 
 /** Startseite: veröffentlichte Begriffe mit Suche, Index A–Z und Kategorien (#24, PUB-01/02). */
@@ -161,16 +167,41 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
     const aktiveFilter =
         (buchstabe === null ? 0 : 1) + gewaehlt.length + herkunft.length;
 
+    const reset = () => {
+        setSuche('');
+        setBuchstabe(null);
+        setGewaehlt([]);
+        setHerkunft([]);
+    };
+    const chips = [
+        ...(buchstabe
+            ? [{ id: 'initial', label: 'Index', value: buchstabe }]
+            : []),
+        ...herkunft.map((value) => ({
+            id: 'h:' + value,
+            label: 'Herkunft',
+            value,
+        })),
+        ...gewaehlt.map((value) => ({
+            id: 'k:' + value,
+            label: 'Kategorie',
+            value,
+        })),
+    ];
+    const removeFilter = (id: string) => {
+        if (id === 'initial') setBuchstabe(null);
+        else if (id.startsWith('h:'))
+            setHerkunft((values) =>
+                values.filter((value) => 'h:' + value !== id),
+            );
+        else
+            setGewaehlt((values) =>
+                values.filter((value) => 'k:' + value !== id),
+            );
+    };
+
     const q = suche.trim().toLowerCase();
-    const liste = begriffe.filter(
-        (b) =>
-            (q === '' || b.suche.includes(q)) &&
-            (buchstabe === null || initial(b) === buchstabe) &&
-            (gewaehlt.length === 0 ||
-                b.kategorien.some((k) => gewaehlt.includes(k))) &&
-            (herkunft.length === 0 ||
-                b.herkunft.some((h) => herkunft.includes(h))),
-    );
+    const liste = filterGlossary(begriffe, q, buchstabe, gewaehlt, herkunft);
 
     // Suche ohne Treffer (#285): nur wenn der Suchtext allein nichts findet, nach einer Pause beim Tippen
     const ohneTreffer =
@@ -209,14 +240,18 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
     return (
         <>
             <Head title="Begriffe und Abkürzungen" />
-            <h1 className="text-3xl font-semibold tracking-tight">
-                Begriffe und Abkürzungen
-            </h1>
-            <p className="mt-2 max-w-2xl text-muted-foreground">
-                Ein öffentliches Glossar für Schweizer Volksschulen,
-                Schulgemeinden und Gemeinden: Abkürzungen und Begriffe mit
-                Erklärung, Quelle und Gültigkeit.
-            </p>
+            {/* Titel so gross wie auf den übrigen Seiten */}
+            <PageHeader
+                className="[&_h1]:text-3xl [&_h1]:font-semibold"
+                title="Begriffe und Abkürzungen"
+                description="Das öffentliche Glossar für Schweizer Volksschulen, Schulgemeinden und Gemeinden. Mit Erklärungen, Quellen und Gültigkeit."
+                actions={
+                    // nicht per Klasse: Campus-Symbole setzen ihre Anzeige selbst
+                    handy ? undefined : (
+                        <ModuleSymbol name="glossary" size={64} />
+                    )
+                }
+            />
 
             {/* Handy (#244, #245): ab dem Suchfeld fixiert, darunter Filter, Anzahl und Export */}
             <div
@@ -240,12 +275,11 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                             <label htmlFor="suche" className="sr-only">
                                 Begriff suchen
                             </label>
-                            <Input
+                            <SearchField
                                 id="suche"
-                                type="search"
                                 placeholder="Begriff oder Abkürzung suchen …"
                                 value={suche}
-                                onChange={(e) => setSuche(e.target.value)}
+                                onValueChange={setSuche}
                                 autoFocus={autofokus}
                             />
                         </div>
@@ -283,30 +317,16 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                         handy && !filterOffen && 'hidden',
                     )}
                 >
-                    <nav
-                        aria-label="Index A–Z"
-                        className="mt-4 flex flex-wrap gap-1 text-sm"
-                    >
-                        {[...ALPHABET, '#'].map((l) => (
-                            <button
-                                key={l}
-                                type="button"
-                                disabled={!vorhanden.has(l)}
-                                aria-pressed={buchstabe === l}
-                                onClick={() =>
-                                    setBuchstabe(buchstabe === l ? null : l)
-                                }
-                                className={cn(
-                                    'min-w-8 rounded-md px-2 py-1 font-medium disabled:text-muted-foreground/50',
-                                    buchstabe === l
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'hover:bg-accent hover:text-accent-foreground',
-                                )}
-                            >
-                                {l}
-                            </button>
-                        ))}
-                    </nav>
+                    <AlphabetBar
+                        label="Index A–Z"
+                        className="mt-4"
+                        letters={[...ALPHABET, '#']}
+                        available={vorhanden}
+                        current={buchstabe}
+                        onSelect={(l) =>
+                            setBuchstabe(buchstabe === l ? null : l)
+                        }
+                    />
 
                     <div className="mt-3 grid gap-2">
                         <LabelFilter
@@ -326,6 +346,17 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                     </div>
                 </div>
             </div>
+
+            <FilterChips
+                filters={chips}
+                onRemove={removeFilter}
+                onClear={() => {
+                    setBuchstabe(null);
+                    setHerkunft([]);
+                    setGewaehlt([]);
+                }}
+                className="mt-3"
+            />
 
             {/* Desktop: Anzahl und Ansicht bleiben beim Scrollen unter der Kopfzeile (#238); Handy immer Kacheln (#246) */}
             {handy ? null : (
@@ -370,71 +401,82 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                 </div>
             )}
 
-            {sicht === 'balken' ? (
-                <ul className="mt-2 border-y border-border">
-                    {liste.map((b) => (
-                        // jeder zweite Balken leicht hinterlegt (#425)
-                        <li
-                            key={b.slug}
-                            className="border-b border-border last:border-b-0 even:bg-muted/40"
-                        >
-                            <Link
-                                href={`/begriffe/${b.slug}`}
-                                className="block px-2 py-3 hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                            >
-                                <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                    {b.abkuerzung ? (
-                                        <span
-                                            className="font-semibold"
-                                            translate="no"
-                                        >
-                                            {b.abkuerzung}
-                                        </span>
-                                    ) : (
-                                        <abbr
-                                            title="keine Abkürzung"
-                                            className="text-xs font-semibold text-muted-foreground no-underline"
-                                        >
-                                            k. Abk.
-                                        </abbr>
-                                    )}
-                                    <span translate="no">{b.bezeichnung}</span>
-                                    {/* Kategorien direkt nach dem Begriff, Herkunft rechtsbündig (#425) */}
-                                    <Labels
-                                        titel="Kategorie"
-                                        list="kategorien"
-                                        labels={b.kategorien}
-                                    />
-                                    {!isCurrentStatus(b.status) ? (
-                                        <StatusBadge status={b.status} />
-                                    ) : null}
-                                    <span className="ml-auto flex items-baseline gap-3">
-                                        <Labels
-                                            titel="Herkunft"
-                                            list="herkunft"
-                                            labels={b.herkunft}
-                                        />
-                                        <span className="flex items-baseline gap-1">
-                                            <ResearchBadge
-                                                basis={b.recherche}
-                                                compact
+            {liste.length === 0 ? null : sicht === 'balken' ? (
+                <Card className="mt-2">
+                    <CardContent>
+                        {/* Schriftgrösse wie bisher, die Karte setzt sonst text-sm */}
+                        <ul className="text-base">
+                            {liste.map((b) => (
+                                // jeder zweite Balken leicht hinterlegt (#425)
+                                <li
+                                    key={b.slug}
+                                    className="border-b border-border last:border-b-0 even:bg-muted/40"
+                                >
+                                    <Link
+                                        href={`/begriffe/${b.slug}`}
+                                        className="block px-2 py-3 hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                                    >
+                                        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                            {b.abkuerzung ? (
+                                                <span
+                                                    className="font-semibold"
+                                                    translate="no"
+                                                >
+                                                    {b.abkuerzung}
+                                                </span>
+                                            ) : (
+                                                <abbr
+                                                    title="keine Abkürzung"
+                                                    className="text-xs font-semibold text-muted-foreground no-underline"
+                                                >
+                                                    k. Abk.
+                                                </abbr>
+                                            )}
+                                            <span translate="no">
+                                                {b.bezeichnung}
+                                            </span>
+                                            {/* Kategorien direkt nach dem Begriff, Herkunft rechtsbündig (#425) */}
+                                            <Labels
+                                                titel="Kategorie"
+                                                list="kategorien"
+                                                labels={b.kategorien}
                                             />
-                                            <VersionTag version={b.version} />
+                                            {!isCurrentStatus(b.status) ? (
+                                                <StatusBadge
+                                                    status={b.status}
+                                                />
+                                            ) : null}
+                                            <span className="ml-auto flex items-baseline gap-3">
+                                                <Labels
+                                                    titel="Herkunft"
+                                                    list="herkunft"
+                                                    labels={b.herkunft}
+                                                />
+                                                <span className="flex items-baseline gap-1">
+                                                    <ResearchBadge
+                                                        basis={b.recherche}
+                                                        compact
+                                                    />
+                                                    <VersionTag
+                                                        version={b.version}
+                                                    />
+                                                </span>
+                                            </span>
                                         </span>
-                                    </span>
-                                </span>
-                                {b.kurz ? (
-                                    <span className="mt-1 block text-sm text-muted-foreground">
-                                        {b.kurz}
-                                    </span>
-                                ) : null}
-                                {/* immer, wenn gesetzt (#428): Gültigkeit und eigene Darstellung */}
-                                <ImmerSichtbar b={b} />
-                            </Link>
-                            {details ? <Details b={b} /> : null}
-                        </li>
-                    ))}
-                </ul>
+                                        {b.kurz ? (
+                                            <span className="mt-1 block text-sm text-muted-foreground">
+                                                {b.kurz}
+                                            </span>
+                                        ) : null}
+                                        {/* immer, wenn gesetzt (#428): Gültigkeit und eigene Darstellung */}
+                                        <ImmerSichtbar b={b} />
+                                    </Link>
+                                    {details ? <Details b={b} /> : null}
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </Card>
             ) : sicht === 'kacheln' ? (
                 <ul
                     className={cn(
@@ -446,7 +488,7 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                         <li
                             key={b.slug}
                             data-initial={initial(b)}
-                            className="min-w-0 cursor-pointer rounded-lg border border-border bg-card p-3 select-none hover:bg-accent/30 desk:select-text"
+                            className="min-w-0 cursor-pointer rounded-xl border border-border bg-card p-3 shadow-card select-none hover:bg-accent/30 desk:select-text"
                             onClick={(e) => {
                                 // Ganze Kachel öffnet die Details (#249); Links und Knöpfe darin behalten ihr Ziel
                                 if (
@@ -481,7 +523,7 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                     oben={suchleiste}
                 />
             ) : null}
-            {sicht === 'tabelle' ? (
+            {liste.length > 0 && sicht === 'tabelle' ? (
                 // Kopf der Tabelle bleibt unter der Leiste mit Anzahl und Ansicht stehen
                 <div
                     className="mt-2"
@@ -592,6 +634,18 @@ export default function Home({ begriffe }: { begriffe: Begriff[] }) {
                 </div>
             ) : null}
 
+            {begriffe.length > 0 && liste.length === 0 ? (
+                <EmptyState
+                    className="mt-4"
+                    title="Keine Treffer"
+                    description="Ändern Sie die Suche oder entfernen Sie einen Filter."
+                    action={
+                        <Button variant="outline" onClick={reset}>
+                            Suche und Filter zurücksetzen
+                        </Button>
+                    }
+                />
+            ) : null}
             {begriffe.length === 0 ? (
                 <p className="mt-6 text-muted-foreground">
                     Noch keine Begriffe veröffentlicht.

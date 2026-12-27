@@ -5,6 +5,10 @@ Website, REST-API, Script zur Einbindung und Browsererweiterung. **Öffentliche 
 [Produkt-Intro](https://markuskeller8200.github.io/EduKSX-Glossary/produkt.html) ·
 reduzierte Lesefassung: https://markuskeller8200.github.io/EduKSX-Glossary/
 
+## Erscheinungsbild und Suche
+
+Unter «Erscheinungsbild» lässt sich Campus für die Website und die Administration wählen. Die Symbolwahl gilt unabhängig vom Stil. Wer die 3D-Fassung sehen möchte, wählt «Campus 3D». Die Filter für Kategorie und Herkunft lassen sich kombinieren und einzeln entfernen. Eine erfolglose Suche lässt sich samt Filtern zurücksetzen. Die Rechte für Exporte und Änderungen prüft weiterhin der Server.
+
 ## Funktionen (Stand 0.17.0)
 
 - **Website:** Suche, Filter nach Kategorie und Herkunft, Balken (mit «Mehr Details»), Tabelle oder Kacheln, Version
