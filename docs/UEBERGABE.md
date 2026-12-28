@@ -7,13 +7,12 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 ## Zuerst klären
 
 - **Fertige 0.25.0 (28.12.2026, Status: 🟢 Erledigt):** Auf Entscheid ohne zweite Beta veröffentlicht, mit EduKSX-Core 0.13.0 und `@eduksx/ui` 0.18.0. Offen:
-    - test holt das Release von selbst. Danach dort nachsehen und in EduKSX-Ident das neue Manifest genehmigen (Rollen `log_reader`, `developer`,
+    - test läuft seit dem 28.12.2026 auf 0.25.0. Dort in EduKSX-Ident das neue Manifest genehmigen (Rollen `log_reader`, `developer`,
       `user_manager` mit neuen Rechten).
-    - **prod läuft noch auf 0.23.0:** 0.24.0 kam nie an, weil prod den Digest pinnt und der Workflow `modul-digest` in MarKusSX-Operation seit dem
-      25.12.2026 fehlschlägt. Der Wechsel auf 0.25.0 braucht dort einen Pull Request, eine eigene Freigabe und die Hinweise beider Versionen im CHANGELOG
-      (mehrere Migrationen).
+    - **prod läuft seit dem 28.12.2026 auf 0.25.0** (🟢 Erledigt, MarKusSX-Operation #389 und #391), vorher 0.23.0. Neue Versionen kommen dort als Pull
+      Request des Workflows `modul-digest`; ausgerollt wird nach eigener Freigabe von Hand.
     - EduKSX-Ident bleibt auf prod aus, bis #822 und EduKSX-Architektur #449 (Auflage 232) erledigt sind. Fehlende Belege sammelt #882 (0.26.0).
-    - Entscheid offen: Meldung überfälliger Überprüfungen an `konten@eduksx.ch` (262), Wartezeit auch für Organisations-Admins (283); beides ist gebaut.
+    - Entscheid 28.12.2026: Überfällige Überprüfungen gehen an `konten@eduksx.ch` (262). Die 7 Tage nach «Passwort vergessen» gelten auch für Organisations-Admins (283). Beides ist umgesetzt. Hinweis dazu in Erklärung und Oberfläche: #955 (Offen, 0.26.0).
 - **Nach 0.26.0 verschoben (28.12.2026, Status: Offen):** #688 (gemeinsames Image), #772 und #853 (Entscheid), #819 (EduKSX-Ident), #822, #882 (Belege auf
   test), #893 (Notfallkonten: Rolle mit #202, Adressen und Personen, Auflage 269), #946 und #950 (EduKSX-Core), dazu die Dependabot-Pull-Requests #952
   (`php artisan glossary:ki-anleitung` nötig, Hauptversion von `socialiteproviders/microsoft`) und #949 (Hauptversion von `mermaid`). #770 und #923 sind
@@ -24,7 +23,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   `0.25.0.md` angelegt.
 - **Benutzerverwaltung nach den Regeln des Core (26.12.2026, #894, Status: 🟢 Erledigt):** Entscheid: eigene Oberfläche, Regeln vom Core. Sperren mit Grund,
   Zurücksetzen über Link und bei erhöhten Rechten zu zweit (`App\Access\UserAccounts`, KONZEPT-BENUTZER 5.3). Funktionsadresse ist
-  `konten@eduksx.ch` (`EDUKSX_ACCOUNT_CONTACT`), aktiv auf dev; test und prod folgen mit 0.25.0 (MarKusSX-Operation #382, Offen). Auf test das neue Manifest in EduKSX-Ident genehmigen. Zwei Migrationen. Datenschutzprüfung P49, Auflagen 270 bis 282; die offenen stehen oben.
+  `konten@eduksx.ch` (`EDUKSX_ACCOUNT_CONTACT`), aktiv auf dev, test und prod (MarKusSX-Operation #382, 🟢 Erledigt). Auf test das neue Manifest in EduKSX-Ident genehmigen. Zwei Migrationen. Datenschutzprüfung P49, Auflagen 270 bis 282; die offenen stehen oben.
 - **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: 🟢 Erledigt):** Fusszeile `AppFooter`, CI-Orange,
   Recht `system.develop`, nur auf dev, test und lokal in Docker (`App\Support\DeveloperMode`), auch über den Menüpunkt «UI-Bausteine». Im Rollenmodell des Core gibt ihn die eigene Rolle `developer` frei
   (#901, Im Test). Offen: auf test in EduKSX-Ident das neue Manifest genehmigen und die Rolle vergeben; PR #881 berührt dieselben Dokumente.
