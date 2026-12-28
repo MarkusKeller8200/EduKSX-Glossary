@@ -14,6 +14,8 @@ der Begriffe, und Vorschläge laufen zuerst über die Admins der Organisation.
   Organisation als Vorschlag und können den Beitritt anfragen. Mitglied wird erst, wen ein Admin bestätigt; ohne
   Entscheid verfällt die Anfrage nach 14 Tagen.
 - **Mitglieder:** sperren, entfernen oder zu Admins machen. Es bleibt immer mindestens ein Admin.
+- **Zweiter Faktor:** Hat ein Mitglied das Handy verloren, löscht ein Admin dessen zweiten Faktor. Prüfen Sie zuerst, ob die
+  Anfrage wirklich von dieser Person kommt. Nach «Passwort vergessen» geht das 7 Tage lang nur über die Administration.
 - **Freigaben:** Vorschläge der Mitglieder bestätigen oder ablehnen, persönliche Darstellungen freigeben.
 
 Jedes Konto gehört zu höchstens einer Organisation. Wer austritt, behält sein Konto.

@@ -1,6 +1,6 @@
 # Übergabe EduKSX-Glossary
 
-Stand 27.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
+Stand 28.12.2026 – «Start nächster Chat»: zuerst `AGENTS.md`, dann dieses Dokument, danach
 `docs/PROJEKTSTAND.md`. Antworten auf Deutsch (Schweiz, kein ß). Bei jeder Übergabe nachführen, spätestens wenn in
 einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
@@ -9,43 +9,46 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **Fertige 0.24.0 (25.12.2026, Status: 🟢 Erledigt):** Auf Entscheid veröffentlicht, mit EduKSX-Core 0.12.0. prod übernimmt sie im Wartungsfenster vom
   27.12.2026, 03:05; danach dort nachsehen (Offen). EduKSX-Ident bleibt auf prod aus, bis #822 erledigt ist. Fehlende Belege sammelt #882 (`triage`, 0.25.0).
   Wo unten zu einem Issue aus 0.24.0 noch «Im Test» steht, gilt dieser Stand.
-- **Weiter mit 0.25.0 (Status: In Arbeit):** Auf main sind #188, #836, #852, #858, #891 und #895 (alle Im Test). Auf test läuft 0.25.0-beta.1 ohne EduKSX-Core
-  0.13.0; eine zweite Beta damit braucht eine Freigabe (Offen, #891). Danach die Testlisten dieser Issues auf test abhaken, dazu die Belege in #882.
-  Freigegeben am 26.12.2026: alle Punkte des Meilensteins (nächster Punkt). Vor der fertigen 0.25.0 die fertige EduKSX-Core 0.13.0 übernehmen. Vor EduKSX-Ident auf prod: #822 und
-  EduKSX-Architektur #449 (Auflage 232). Dependabot #887 braucht `php artisan glossary:ki-anleitung`, #888 passende Versionen von `vite` und `vite-plus`.
-- **Punkte aus 0.25.0 (26.12.2026, Status: Im Test):** Fünf aufeinander aufbauende Pull Requests: Hinweise und Sitzungen (#875, #876, #773, #731, Teile von #767
-  und #819), Rechte und Protokolle (#804, #765, #766), Nachfolge und Verknüpfung (#828, Teil von #821), eingeschränkte Bearbeitung (#872),
-  Rechteübersicht und Notfallkonten (#892, erster Teil von #893). Datenschutzprüfungen P47 und P48, Auflagen 243 bis 269; vor prod offen: 249, 262, 269.
-    - Nach dem Ausrollen auf test: in EduKSX-Ident das neue Manifest genehmigen (Rolle `log_reader`, #766).
-    - Entscheid offen: #772, #853, #770, #822; Notfallkonten: Rolle mit #202, zwei Funktionsadressen und zwei Personen je Umgebung.
-    - Wartet: #688 auf das gemeinsame Image, #819 auf EduKSX-Ident, #882 auf Belege von test.
-- **Benutzerverwaltung nach den Regeln des Core (26.12.2026, #894, Status: Im Test):** Entscheid: eigene Oberfläche, Regeln vom Core. Sperren mit Grund,
+- **Weiter mit 0.25.0 (28.12.2026, Status: In Arbeit):** Auf Entscheid sind alle Issues im Test abgehakt und geschlossen, die Punkte dazu unten sind
+  erledigt. Die fertige EduKSX-Core 0.13.0 ist übernommen (Plan Etappe 2, Abschnitt 13). Offen:
+    - Beta und fertige 0.25.0 brauchen eine eigene Freigabe, ebenso das Ausrollen auf prod.
+    - Auf test in EduKSX-Ident das neue Manifest genehmigen (Rollen `log_reader`, `developer`, `user_manager` mit neuen Rechten).
+    - Vor EduKSX-Ident auf prod: #822 und EduKSX-Architektur #449 (Auflage 232).
+- **Nach 0.26.0 verschoben (28.12.2026, Status: Offen):** #688 (gemeinsames Image), #772 und #853 (Entscheid), #819 (EduKSX-Ident), #822, #882 (Belege auf
+  test), #893 (Notfallkonten: Rolle mit #202, Adressen und Personen, Auflage 269), #946 und #950 (EduKSX-Core), dazu die Dependabot-Pull-Requests #887
+  (`php artisan glossary:ki-anleitung` nötig, Hauptversion von `socialiteproviders/microsoft`) und #949 (Hauptversion von `mermaid`). #770 und #923 sind
+  doppelt zu #630 und geschlossen.
+- **Offene Auflagen vor prod (28.12.2026, #944, #821, Status: Im Test):** 148, 249, 262, 281 sowie neu 283 bis 286 umgesetzt, Datenschutzprüfung P50. Entscheid
+  28.12.2026: nach «Passwort vergessen» 7 Tage warten (281). Offen: 282 (Zustellung auf test belegen, #882) und 269 (#893).
+- **Hilfe und Neuigkeiten in Einfacher Sprache (28.12.2026, #767, Status: Im Test):** Kapitel nachgeführt, `hilfe/neuigkeiten/0.24.0.md` nachgetragen und
+  `0.25.0.md` angelegt. Kommen vor der fertigen 0.25.0 Neuerungen dazu, diese Datei ergänzen.
+- **Benutzerverwaltung nach den Regeln des Core (26.12.2026, #894, Status: 🟢 Erledigt):** Entscheid: eigene Oberfläche, Regeln vom Core. Sperren mit Grund,
   Zurücksetzen über Link und bei erhöhten Rechten zu zweit (`App\Access\UserAccounts`, KONZEPT-BENUTZER 5.3). Funktionsadresse ist
-  `konten@eduksx.ch` (`EDUKSX_ACCOUNT_CONTACT`), aktiv auf dev; test und prod folgen mit 0.25.0 (MarKusSX-Operation #382, Offen). Auf test das neue Manifest in EduKSX-Ident genehmigen. Zwei Migrationen. Datenschutzprüfung P49, Auflagen 270 bis 282; vor prod offen: 281, 282, mit 249, 262 und 269 gesammelt in #944 (`triage`).
-- **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: Im Test):** Fusszeile `AppFooter`, CI-Orange,
+  `konten@eduksx.ch` (`EDUKSX_ACCOUNT_CONTACT`), aktiv auf dev; test und prod folgen mit 0.25.0 (MarKusSX-Operation #382, Offen). Auf test das neue Manifest in EduKSX-Ident genehmigen. Zwei Migrationen. Datenschutzprüfung P49, Auflagen 270 bis 282; die offenen stehen oben.
+- **Oberfläche auf `@eduksx/ui` 0.15.0 und Entwicklermodus (25.12.2026, #884, Status: 🟢 Erledigt):** Fusszeile `AppFooter`, CI-Orange,
   Recht `system.develop`, nur auf dev, test und lokal in Docker (`App\Support\DeveloperMode`), auch über den Menüpunkt «UI-Bausteine». Im Rollenmodell des Core gibt ihn die eigene Rolle `developer` frei
   (#901, Im Test). Offen: auf test in EduKSX-Ident das neue Manifest genehmigen und die Rolle vergeben; PR #881 berührt dieselben Dokumente.
-- **Neuer Seitenaufbau mit Campus (27.12.2026, #938, Status: Im Test):** Seitenkopf, aktive Filter, Karten und Kennzahlen aus
+- **Neuer Seitenaufbau mit Campus (27.12.2026, #938, Status: 🟢 Erledigt):** Seitenkopf, aktive Filter, Karten und Kennzahlen aus
   `@eduksx/ui` (#939), auch im Stil «Klassisch». Entscheid: Seitentitel und Begriffe bleiben so gross wie bisher, jede Kennzahl
-  hat ein passendes Symbol. Offen: Testliste im Issue; Meldung «Export bereit» beim PDF-Dialog (EduKSX-UI #429, `triage`).
-- **Theme auch im hellen Modus (27.12.2026, #940, Status: Im Test):** Die Grundwerte in `app.css` stehen in `:where(:root)`, damit das
-  gewählte Theme vorgeht (#941). Auf dev in allen drei Stilen geprüft. Offen: Testliste im Issue.
-- **`@eduksx/ui` 0.18.0 (28.12.2026, #942, Status: Im Test):** Neuer Stil Clay, eigene Modul-Icons für Bühne und Clay, Campus 3D wird zu
+  hat ein passendes Symbol. Offen: Meldung «Export bereit» beim PDF-Dialog (EduKSX-UI #429, `triage`).
+- **Theme auch im hellen Modus (27.12.2026, #940, Status: 🟢 Erledigt):** Die Grundwerte in `app.css` stehen in `:where(:root)`, damit das
+  gewählte Theme vorgeht (#941). Auf dev in allen drei Stilen geprüft.
+- **`@eduksx/ui` 0.18.0 (28.12.2026, #942, Status: 🟢 Erledigt):** Neuer Stil Clay, eigene Modul-Icons für Bühne und Clay, Campus 3D wird zu
   Campus 2D. Das Startskript in `app.blade.php` ist nachgeführt; Benutzer, Begriffe und Import-Vorschau melden ihre Filter der Tabelle,
-  damit «Suche und Filter zurücksetzen» erscheint. Offen: Testliste im Issue.
-- **`@eduksx/ui` 0.17.0 (26.12.2026, #919, #922, Status: Im Test):** Modul-Icon in der gewählten Fassung, Gerätevorschau für Developer
-  auf dev, test und lokal, Ansicht ohne «Mobil». Offen: Testlisten in den Issues.
-- **`@eduksx/ui` 0.16.0 und Fenster «Erscheinungsbild» (25.12.2026, #915, Status: Im Test):** Stil (Klassisch, Campus, Bühne), Theme und
-  Dichte wählt jede Person selbst, nur im Browser gespeichert. Offen: Testliste im Issue.
-- **Eigene Bausteine der Oberfläche ablösen (25.12.2026, #866, Status: In Arbeit):** Knöpfe, Dialoge, Suche mit `Ctrl+K`,
+  damit «Suche und Filter zurücksetzen» erscheint.
+- **`@eduksx/ui` 0.17.0 (26.12.2026, #919, #922, Status: 🟢 Erledigt):** Modul-Icon in der gewählten Fassung, Gerätevorschau für Developer
+  auf dev, test und lokal, Ansicht ohne «Mobil».
+- **`@eduksx/ui` 0.16.0 und Fenster «Erscheinungsbild» (25.12.2026, #915, Status: 🟢 Erledigt):** Stil (Klassisch, Campus, Bühne), Theme und
+  Dichte wählt jede Person selbst, nur im Browser gespeichert.
+- **Eigene Bausteine der Oberfläche ablösen (25.12.2026, #866, Status: 🟢 Erledigt):** Knöpfe, Dialoge, Suche mit `Ctrl+K`,
   Mindestmasse, Hinweise, Labels und Karten (#881), Formularfelder, Tooltip und Seite `/sitemap` (#903) sind umgestellt, die
   unbenutzten Kopien unter `components/ui/` entfernt (Im Test). Die Kopfzeile mit Handy-Menü (#904) und die Tabellen
   «Benutzer» und «Organisationen» (#905) kommen aus `@eduksx/ui` 0.16.0 (Im Test), ebenso die Tabellen Vorschläge,
   Quellenprüfung, Servicekonten, Zugriffe und Listen sowie Export-Menü und Ansichtswahl (Im Test). Die Tabellen Begriffe,
   Startseite und Import-Vorschau folgen mit 0.17.0 (26.12.2026, Im Test). Die letzten unbenutzten Kopien und
-  drei Radix-Pakete sind entfernt. Offen: Testliste im Issue.
-- **Paket lokal in Docker testen (23.12.2026, #864, Status: Im Test):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
-  «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft; offen: Testliste im Issue.
+  drei Radix-Pakete sind entfernt.
+- **Paket lokal in Docker testen (23.12.2026, #864, Status: 🟢 Erledigt):** `docker-lokal.bat` bzw. `docker/lokal.sh`, Container
+  «eduksx-glossary», Ablauf in `DEPLOY.md` Abschnitt 1. Unter Linux und Windows mit echtem Build geprüft.
 - **Einheitlicher Einstieg für lokales Docker (26.12.2026, #920, Status: 🟢 Erledigt):** `docker/lokal.sh --nur-bauen`, letzte Zeile mit
   Adresse und Commit, Abschnitt `[lokal]` in `.github/blueprint.toml`. Pilot für alle Module (GitHub-Blueprint #246). Der
   Wächter des Blueprints rollt `main` und Pull Requests mit dem Label `dev-pc` darüber lokal aus.
@@ -70,7 +73,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Auf test braucht der Weg «neues Konto» den Mailversand. An VK4 e bis h angepasst (#858, EduKSX-Architektur #407). Offen: Ausweg ohne zweite Person (Auflage 207).
     - Core 0.12.0-beta.12 (Plan Abschnitt 13): Im Test. Sitzungen enden nach dem Zurückspielen einer Sicherung; Voraussetzung für die
       Dienste mit Token von Ident (#188). Die empfohlene Migration des Core (Index im Protokoll der Servicekonten) kommt mit #852.
-    - Core 0.13.0-beta.1 (#891, #895, Plan Abschnitt 13): Im Test, für 0.25.0. Vor der fertigen 0.25.0 die fertige Core 0.13.0 übernehmen;
+    - Core 0.13.0 (#891, #895, Plan Abschnitt 13): 🟢 Erledigt, für 0.25.0;
       darauf bauen #892 bis #894 auf (`triage`). 0.25.0-beta.1 (25.12.2026) enthält noch Core 0.12.0.
     - Vorgemerkte Konten mit eingeschränkter Bearbeitung löscht die Frist nicht mehr (#860): Im Test.
       Regel entschieden am 24.12.2026 (EduKSX-Architektur #417, DB-Standard B13 EB6); der Rest steht in #872 (`triage`), nach Entscheid vom 24.12.2026 ganz in 0.25.0: Offen.
@@ -170,7 +173,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **Prüfung der öffentlichen API (17.12.2026, #684, Status: Im Test):** Bericht im Issue, Abweichungen als #701 bis
   #704 (`triage`). Spectral und oasdiff laufen in `ci.yml`.
 
-- **Blueprint 0.17.0 übernommen (28.12.2026, Status: Im Test):** Update 0.16.0 → 0.17.0 mit PR #947. Von Hand eingearbeitet, weil
+- **Blueprint 0.17.0 übernommen (28.12.2026, Status: 🟢 Erledigt):** Update 0.16.0 → 0.17.0 mit PR #947. Von Hand eingearbeitet, weil
   projekteigen: `docs/GITHUB-ABLAUF.md` (Meilensteine je Modul, Composer-Baustein, lokales Docker) und `pages.yml` (Erzeugen und
   Veröffentlichen als zwei Jobs). Nach dem Merge prüfen: Lauf «pages» grün.
 - **Blueprint 0.13.0 übernommen (17.12.2026, Status: Erledigt):** Update 0.11.1 → 0.13.0 mit PR #689, davor

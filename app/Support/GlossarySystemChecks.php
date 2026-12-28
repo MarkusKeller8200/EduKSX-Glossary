@@ -94,7 +94,7 @@ final class GlossarySystemChecks
         $contact = filter_var(config('eduksx.account_management.contact'), FILTER_VALIDATE_EMAIL) !== false;
         $checks[] = $contact
             ? SystemCheck::ok('Dienste', 'Zweiten Faktor zurücksetzen', 'Funktionsadresse gesetzt')
-            : SystemCheck::warning('Dienste', 'Zweiten Faktor zurücksetzen', 'EDUKSX_ACCOUNT_CONTACT fehlt: Unter «Benutzer» lässt sich kein zweiter Faktor zurücksetzen, nur auf dem Server.');
+            : SystemCheck::warning('Dienste', 'Zweiten Faktor zurücksetzen', 'EDUKSX_ACCOUNT_CONTACT fehlt: Unter «Benutzer» lässt sich kein zweiter Faktor zurücksetzen, nur auf dem Server. Überfällige Überprüfungen einer eingeschränkten Bearbeitung meldet niemand.');
 
         // Testkonten der Anleitung (#671): nur auf test, nie auf dem Master (prod)
         $token = (string) config('glossary.doku_login_token');

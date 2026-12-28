@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccessDenied;
+use App\Access\Audit;
 use App\Access\Schema2\Manifest;
 use App\Access\Service\ServiceAccountManager;
 use App\Enums\MemberRole;
@@ -80,6 +81,16 @@ class OrganizationTest extends TestCase
             ->where('mitglieder', fn ($rows): bool => collect($rows)->firstWhere('email', 'lehrer@schule.ch')['zweiter_faktor_loeschbar'] === true
                 && collect($rows)->firstWhere('email', 'zweite@schule.ch')['zweiter_faktor_loeschbar'] === false
                 && collect($rows)->firstWhere('email', 'mod@schule.ch')['zweiter_faktor_loeschbar'] === false));
+
+        // nach «Passwort vergessen» 7 Tage lang nur über die Administration (Auflage 283)
+        $eben = $this->member($organization, 'eben@schule.ch', true);
+        foreach ([[$eben, 6], [$mitglied, 8]] as [$konto, $tage]) {
+            $this->travel(-$tage)->days();
+            Audit::log($konto, $konto, 'account.password_reset');
+            $this->travelBack();
+        }
+        $this->post("/organisation/mitglieder/{$memberId($eben)}/zwei-faktor")->assertSessionHasErrors();
+        $this->assertTrue($eben->refresh()->hasTwoFactor());
 
         $this->post("/organisation/mitglieder/{$memberId($mitglied)}/zwei-faktor")->assertRedirect()->assertSessionHas('status');
         $this->assertFalse($mitglied->refresh()->hasTwoFactor());

@@ -196,6 +196,17 @@ final class UserAccounts implements ManagedAccounts
             && DB::table($table)->where('subject', (string) $user->id)->where(fn ($q) => $q->where('updated_at', '>', $since)->orWhere('valid_until', '>', $since))->exists());
     }
 
+    /**
+     * Ab wann die Person ihren zweiten Faktor selbst über den Link per E-Mail entfernen darf; null = jetzt (Auflage 281). Nach «Passwort
+     * vergessen» 7 Tage warten: Sonst genügte allein der Zugriff auf das Postfach.
+     */
+    public static function selfResetFrom(User $user): ?Carbon
+    {
+        $from = self::lastEvent((string) $user->id, ['account.password_reset'])?->addDays(self::RECENT_DAYS);
+
+        return $from?->isFuture() === true ? $from : null;
+    }
+
     /** @param  list<string>  $actions */
     private static function lastEvent(string $accountId, array $actions): ?Carbon
     {

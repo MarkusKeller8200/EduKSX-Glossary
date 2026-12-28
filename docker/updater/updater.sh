@@ -68,8 +68,8 @@ ausfuehren() {
     neu="$REGISTRY:$ziel"
     stand laeuft "Image $neu wird geladen" "$alt" "$neu"
     if ! GLOSSARY_IMAGE="$neu" docker compose pull --quiet app; then
-        stand bereit "Image $neu nicht ladbar" "$alt" "$neu"
         protokoll fehler "$alt" "$neu" "$start" "Image nicht ladbar" "$wer"
+        stand bereit "Image $neu nicht ladbar" "$alt" "$neu"
         return
     fi
     seit="$(date +%s)"
@@ -78,8 +78,8 @@ ausfuehren() {
     docker compose up -d --no-deps app worker scheduler
     if gesund; then
         docker image prune -f > /dev/null 2>&1 || true
-        stand bereit "Aktualisiert auf $neu" "$alt" "$neu"
         protokoll fertig "$alt" "$neu" "$start" "ok" "$wer"
+        stand bereit "Aktualisiert auf $neu" "$alt" "$neu"
         return
     fi
     # Rücksprung: vorheriges Image und die Sicherung, die das Startskript unmittelbar vor den Migrationen angelegt hat
@@ -97,11 +97,11 @@ ausfuehren() {
     image_setzen "$alt"
     docker compose up -d --no-deps app worker scheduler
     if gesund; then
-        stand bereit "Zurück auf $alt (Update auf $neu fehlgeschlagen)" "$alt" "$neu"
         protokoll zurueck "$alt" "$neu" "$start" "Prüfung fehlgeschlagen, vorheriger Stand wiederhergestellt" "$wer"
+        stand bereit "Zurück auf $alt (Update auf $neu fehlgeschlagen)" "$alt" "$neu"
     else
-        stand fehler "Auch der vorherige Stand startet nicht – bitte von Hand prüfen" "$alt" "$neu"
         protokoll fehler "$alt" "$neu" "$start" "Rücksprung fehlgeschlagen" "$wer"
+        stand fehler "Auch der vorherige Stand startet nicht – bitte von Hand prüfen" "$alt" "$neu"
     fi
 }
 

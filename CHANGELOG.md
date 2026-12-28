@@ -29,7 +29,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   ein Mitglied, nie sich selbst. Die Person erhält eine E-Mail. Für ein Servicekonto lässt sich eine neue verantwortliche Person vorschlagen;
   sie nimmt innert 14 Tagen selbst an, danach sind alle bisherigen Token widerrufen. Nur wer das Servicekonto übernehmen darf, erhält
   eine E-Mail; ob es zu einer Adresse ein Konto gibt, zeigt das Glossary nicht. Servicekonten einer Organisation bleiben bei
-  deren Organisations-Admins.
+  deren Organisations-Admins; sie gelten auch neben EduKSX-Ident nicht mehr fälschlich als Person ohne Zugang.
 - **Personen in Protokollen nur mit eigenem Recht (#766):** Empfänger im Mail-Protokoll und die Person bei Updates und Änderungen
   der Einstellungen zeigt die Administration nur noch mit dem Recht «Personen in Protokollen der Administration sehen», sonst
   steht «ausgeblendet». Developer sehen sie wie bisher. Im Rollenmodell aus EduKSX-Core braucht es dafür die neue Rolle
@@ -79,6 +79,13 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Geändert
 
+- **Zweiter Faktor nach «Passwort vergessen» (#944):** Wer das Passwort über den Link per E-Mail geändert hat, kann den zweiten Faktor erst
+  7 Tage später selbst entfernen; auch Organisations-Admins setzen ihn in dieser Zeit nicht zurück. Sonst genügte allein der Zugriff auf
+  das Postfach. Früher hilft die Administration.
+- **Überfällige Überprüfung per E-Mail (#944):** Ist die Überprüfung einer eingeschränkten Bearbeitung seit 30 Tagen überfällig, erhält die
+  Funktionsadresse (`EDUKSX_ACCOUNT_CONTACT`) eine E-Mail, nur mit Geschäftsnummer und Datum.
+- **Protokoll der Updates ohne E-Mail-Adresse (#944):** Es speichert nur noch die Konto-ID und behält Einträge ein Jahr. Adressen aus
+  früheren Versionen entfernt der tägliche Lauf.
 - **Zweiten Faktor zurücksetzen löst die Verknüpfung mit EduKSX-Ident (#828):** Beides geschieht in einem Schritt oder gar nicht. Wer
   zurücksetzt, bestätigt mit dem eigenen Code und gibt die neue Verknüpfung nicht selbst frei. Die Person erhält eine E-Mail. Der
   Serverbefehl `glossary:admin --reset-2fa` verlangt bei verknüpften Konten `--durch` (ein aktives Konto mit dem Recht «Benutzer und Rollen
@@ -90,7 +97,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Protokoll; die Aktion selbst schon.
 - **Seite bei Wartung (#908):** Ist das Glossary in Wartung, erscheint dieselbe Seite «Im Moment nicht erreichbar» wie beim
   Proxy, mit hellem und dunklem Aussehen und kurzem englischem Text. Sie lädt jede Minute von selbst neu.
-- **EduKSX-Core 0.13.0-beta.1 (#891):** Gilt das Konto bei EduKSX-Ident hier nicht, bietet die Anmeldeseite «Mit einem anderen Konto anmelden»
+- **EduKSX-Core 0.13.0 (#891):** Gilt das Konto bei EduKSX-Ident hier nicht, bietet die Anmeldeseite «Mit einem anderen Konto anmelden»
   an. Die Benutzerverwaltung vergibt die Moderation neu selbst unter «Rechte», ohne zweite Person; der Plattformbetrieb erhält eine
   Mail und sichtet. Sie sieht zudem, ob sie über den Code einer Person entscheiden darf. Wer einen Abgleich mit EduKSX-Ident bestätigt
   hat, entscheidet und gibt auch nach dem Zurückspielen einer Sicherung nicht selbst frei. Schalter in der Umgebung verstehen `off` und `no` als aus.
@@ -123,6 +130,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Behoben
 
+- **Sicherheitsupdate `nesbot/carbon` 3.17.0:** Schliesst zwei am 26.12.2026 gemeldete Lücken der Bibliothek.
 - **Theme auch im hellen Modus (#940):** Knöpfe, Auswahl und Hinweise erscheinen neu auch im hellen Modus in der Farbe des
   gewählten Themes. Bisher blieben sie dort orange.
 - **Labels mit Erklärung auf gleicher Höhe (#866):** Ein Label, das beim Antippen eine Erklärung zeigt, sass beim Begriff etwa

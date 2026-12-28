@@ -20,7 +20,9 @@ verknüpfen Sie beim ersten Mal Ihr bestehendes Konto mit E-Mail und Passwort. P
 ![Anmelden](bilder/anmelden.png)
 
 **Zweiter Faktor:** Für Moderation, Verwaltung und Organisations-Admins ist ein zweiter Faktor Pflicht, sonst freiwillig.
-Sie richten ihn unter «Mein Konto» mit einer Authenticator-App ein. Haben Sie das Gerät verloren, setzen Sie den zweiten
-Faktor über einen Link per E-Mail zurück. Hat die Verwaltung ihn zurückgesetzt, erhalten Sie einen Link, der 60 Minuten gilt:
-Dort richten Sie den neuen ein, mit Ihrem Passwort oder mit dem Code, den Sie persönlich erhalten haben. Erst danach
-können Sie sich wieder anmelden.
+Sie richten ihn unter «Mein Konto» mit einer Authenticator-App ein. Haben Sie das Gerät verloren? Dann setzen Sie den
+zweiten Faktor über einen Link per E-Mail zurück. Haben Sie eben erst «Passwort vergessen» benutzt, geht das zum Schutz Ihres
+Kontos erst nach 7 Tagen. Brauchen Sie den Zugang früher, hilft die Administration.
+
+Hat die Verwaltung den zweiten Faktor zurückgesetzt, erhalten Sie einen Link. Er gilt 60 Minuten. Dort richten Sie den neuen
+ein, mit Ihrem Passwort oder mit dem Code, den Sie persönlich erhalten haben. Erst danach können Sie sich wieder anmelden.

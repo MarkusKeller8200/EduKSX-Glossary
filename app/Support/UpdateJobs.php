@@ -5,7 +5,9 @@ namespace App\Support;
 use App\Access\Audit;
 use App\Models\User;
 use EduKSX\Core\System\UpdateCheck;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Aufträge an den Update-Dienst (#177, #178, DEC-027 U3/U4/U9): Die App schreibt nur einen Auftrag nach
@@ -19,6 +21,9 @@ final class UpdateJobs
 
     /** Der Dienst gilt als aktiv, wenn er sich in dieser Zeit gemeldet hat (Sekunden). */
     private const HEARTBEAT = 300;
+
+    /** So lange bleibt ein Eintrag im Protokoll, wie das Sicherheitsprotokoll (Auflage 249). */
+    public const RETENTION_YEARS = 1;
 
     public static function dir(): string
     {
@@ -86,6 +91,71 @@ final class UpdateJobs
         return ($entry['angefordert_von'] ?? null) === self::AUTOMATIC ? $entry : ['angefordert_von' => null] + $entry;
     }
 
+    /**
+     * Eintrag mit dem Namen der Person statt ihrer Konto-ID (Auflage 249), nur für Personen mit dem Recht darauf.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array<string, mixed>
+     */
+    public static function withPerson(array $entry): array
+    {
+        $by = $entry['angefordert_von'] ?? null;
+        if ($by === self::AUTOMATIC) {
+            return $entry;
+        }
+        $user = is_string($by) && Str::isUuid($by) ? User::query()->find($by) : null;
+
+        return ['angefordert_von' => $user !== null ? $user->email : 'nicht mehr bekannt'] + $entry;
+    }
+
+    /**
+     * Einträge nach der Frist entfernen und E-Mail-Adressen aus früheren Versionen sowie IDs gelöschter Konten streichen (Auflage 249). Während eines Auftrags schreibt
+     * der Update-Dienst selbst; dann folgt der nächste Lauf.
+     *
+     * @return int Zahl der entfernten Einträge
+     */
+    public static function prune(bool $dry = false): int
+    {
+        $path = self::dir().'/protokoll.jsonl';
+        if (! is_file($path) || (self::serviceActive() && (self::pending() !== null || (self::state()['status'] ?? null) === 'laeuft'))) {
+            return 0;
+        }
+        $before = (string) file_get_contents($path);
+        $kept = '';
+        $removed = 0;
+        foreach (array_filter(explode("\n", $before)) as $line) {
+            $entry = json_decode($line, true);
+            $end = is_array($entry) ? strtotime((string) ($entry['ende'] ?? '')) : false;
+            if (! is_array($entry) || $end === false || $end < now()->subYears(self::RETENTION_YEARS)->getTimestamp()) {
+                $removed++;
+
+                continue;
+            }
+            $by = $entry['angefordert_von'] ?? null;
+            if ($by !== self::AUTOMATIC && ! (is_string($by) && Str::isUuid($by) && User::query()->whereKey($by)->exists())) {
+                $entry['angefordert_von'] = null;
+            }
+            $kept .= json_encode($entry, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
+        }
+        if ($dry || $kept === $before) {
+            return $removed;
+        }
+        $tmp = $path.'.tmp';
+        if (file_put_contents($tmp, $kept) !== strlen($kept)) {
+            throw new RuntimeException('Protokoll der Updates nicht beschreibbar.');
+        }
+        chmod($tmp, 0644);
+        clearstatcache(true, $path);
+        if (filesize($path) !== strlen($before)) {   // inzwischen kam ein Eintrag dazu
+            unlink($tmp);
+
+            return 0;
+        }
+        rename($tmp, $path);
+
+        return $removed;
+    }
+
     /** Auftrag ablegen; $actor null = automatisch nach Richtlinie. */
     public static function request(?User $actor, string $target, string $reason): void
     {
@@ -103,7 +173,7 @@ final class UpdateJobs
             'ziel' => $target,
             'von' => (string) config('glossary.version'),
             'anlass' => $reason,
-            'angefordert_von' => $actor !== null ? $actor->email : self::AUTOMATIC,
+            'angefordert_von' => $actor !== null ? (string) $actor->id : self::AUTOMATIC,
             'am' => now()->toIso8601String(),
         ];
         $tmp = self::dir().'/auftrag.json.tmp';

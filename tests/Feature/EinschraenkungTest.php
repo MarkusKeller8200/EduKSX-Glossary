@@ -6,6 +6,7 @@ use App\Access\AccountManager;
 use App\Access\ProcessingRestriction;
 use App\Mail\InactivityNotice;
 use App\Mail\RestrictionEnded;
+use App\Mail\RestrictionReviewOverdue;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\CoreBackup;
@@ -149,10 +150,22 @@ class EinschraenkungTest extends TestCase
         $this->artisan(self::COMMAND, $review)->assertSuccessful();
         $this->assertSame(0, ProcessingRestriction::reviewsDue()->count());
 
+        // überfällig: einmal an die Funktionsadresse, nur mit Geschäftsnummer und Datum (Auflage 262)
+        config(['eduksx.account_management.contact' => null]);
+        $due = now()->addDays(20)->format('d.m.Y');
+        Mail::assertNotQueued(RestrictionReviewOverdue::class);
         $this->travel(51)->days();
         $this->daily();
+        Mail::assertNotQueued(RestrictionReviewOverdue::class);
+        config(['eduksx.account_management.contact' => 'konten@eduksx.example']);   // fehlte bisher: der nächste Lauf holt es nach
+        $this->daily();
+        $this->daily();
+        Mail::assertQueued(RestrictionReviewOverdue::class, 1);
+        Mail::assertQueued(RestrictionReviewOverdue::class, fn (RestrictionReviewOverdue $m): bool => $m->hasTo('konten@eduksx.example') && str_contains($m->render(), 'DS-2026-001')
+            && str_contains($m->render(), $due) && ! str_contains($m->render(), $lea->id) && ! str_contains($m->render(), 'lea@') && ! str_contains($m->render(), e($lea->name)));
         $this->assertSame(2, $events('account.processing_review_due'));
         $this->assertSame(1, $events('account.processing_review_overdue'));
+        $this->assertSame(1, $events('account.processing_review_reported'));
         $review['--bis'] = now()->addDays(90)->toDateString();
         $this->artisan(self::COMMAND, $review)->assertFailed();
         $this->artisan(self::COMMAND, $review + ['--bestaetigt' => $admin->email])->assertFailed();

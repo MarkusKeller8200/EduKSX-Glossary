@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\AccountManager;
 use App\Access\Audit;
+use App\Access\UserAccounts;
 use App\Glossary\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Mail\TwoFactorRemoved;
@@ -14,6 +15,7 @@ use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\PseudonymousKey;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -32,6 +34,7 @@ use Throwable;
  *
  * Nur für Konten ohne erhöhte Rechte (Entscheid 15.11.2026): wer den zweiten Faktor für Moderation, Administration oder
  * als Organisations-Admin braucht, lässt ihn über die Administration bzw. den Organisations-Admin zurücksetzen.
+ * Nach «Passwort vergessen» gilt der Link erst 7 Tage später ({@see UserAccounts::selfResetFrom()}, Entscheid 28.12.2026).
  */
 class TwoFactorResetController extends Controller
 {
@@ -56,6 +59,12 @@ class TwoFactorResetController extends Controller
             Audit::log($user, $user, 'mfa.reset_requested', ['reason' => 'erhöhte Rechte'], 'denied');
 
             throw ValidationException::withMessages(['code' => 'Für dieses Konto setzt die Administration den zweiten Faktor zurück (erhöhte Rechte).']);
+        }
+        $from = UserAccounts::selfResetFrom($user);
+        if ($from !== null) {
+            Audit::log($user, $user, 'mfa.reset_requested', ['reason' => 'Passwort eben zurückgesetzt'], 'denied');
+
+            throw ValidationException::withMessages(['code' => self::waitText($from)]);
         }
         if (! MailConnections::configured()) {
             throw ValidationException::withMessages(['code' => 'Der Mailversand ist nicht eingerichtet – bitte an die Administration wenden.']);
@@ -87,6 +96,11 @@ class TwoFactorResetController extends Controller
             return redirect('/anmelden')->with('status', 'Der Link ist abgelaufen oder wurde schon verwendet.');
         }
 
+        $from = UserAccounts::selfResetFrom($user);
+        if ($from !== null) {
+            return redirect('/anmelden')->with('status', self::waitText($from));
+        }
+
         return Inertia::render('auth/two-factor-reset', ['aktion' => $request->fullUrl()]);
     }
 
@@ -94,6 +108,12 @@ class TwoFactorResetController extends Controller
     {
         if (! $this->valid($user, $hash)) {
             return redirect('/anmelden')->with('status', 'Der Link ist abgelaufen oder wurde schon verwendet.');
+        }
+        $from = UserAccounts::selfResetFrom($user);
+        if ($from !== null) {
+            Audit::log($user, $user, 'mfa.reset', ['durch' => 'Link per Mail', 'reason' => 'Passwort eben zurückgesetzt'], 'denied');
+
+            return redirect('/anmelden')->with('status', self::waitText($from));
         }
         $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         $key = '2fa-reset-pw|'.PseudonymousKey::of('glossary-2fa-reset', $user->id.'|'.$request->ip());
@@ -127,6 +147,12 @@ class TwoFactorResetController extends Controller
     {
         return $user->maySignIn() && $user->hasTwoFactor() && ! $user->countsAsPrivileged() && ! $user->isEmergency()
             && hash_equals(self::fingerprint($user), $hash);
+    }
+
+    private static function waitText(Carbon $from): string
+    {
+        return 'Ihr Passwort wurde vor Kurzem über «Passwort vergessen» geändert. Zum Schutz Ihres Kontos können Sie den zweiten Faktor erst ab dem '
+            .$from->setTimezone('Europe/Zurich')->format('d.m.Y, H:i').' Uhr selbst zurücksetzen. Brauchen Sie den Zugang früher, hilft die Administration.';
     }
 
     private static function fingerprint(User $user): string

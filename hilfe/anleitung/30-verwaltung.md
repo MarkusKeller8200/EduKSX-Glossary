@@ -16,7 +16,7 @@ Für die Verwaltung (zweiter Faktor Pflicht):
 - **Organisationen:** ansehen (die Organisationen verwalten sich selbst).
 - **Servicekonten:** Zugänge mit Token für Programme, mit genau festgelegten Rechten. Jeder Zugriff auf Begriffe
   einer Organisation oder auf Vorschläge steht dort einzeln, ebenso die Zugriffe von Diensten mit EduKSX-Ident.
-- **Einstellungen:** Links, Löschfristen, Abgleich mit dem öffentlichen Glossary und mehr.
+- **Einstellungen:** Links, Ankündigung oben auf jeder Seite, Löschfristen, Abgleich mit dem öffentlichen Glossary und mehr.
 - **System:** E-Mail-Versand, Sicherung und Wiederherstellung, Updates, Abgleich zwischen Umgebungen.
 - **Statistik:** Abrufe je Kanal pro Tag, ohne Cookies und ohne IP-Adressen.
 
