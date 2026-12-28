@@ -656,7 +656,7 @@ final class OrganizationService
             }
             if (UserAccounts::selfResetFrom($target) !== null) {
                 // sonst genügte nach «Passwort vergessen» der Zugriff auf das Postfach und eine Anfrage beim Organisations-Admin (Auflage 283)
-                throw new AccessDenied('Das Passwort dieses Kontos wurde vor weniger als 7 Tagen über «Passwort vergessen» geändert. So lange setzt nur die Administration den zweiten Faktor zurück.');
+                throw new AccessDenied('Den zweiten Faktor dieses Kontos setzt zurzeit nur die Administration zurück.');
             }
             if (! $target->hasTwoFactor()) {
                 throw new AccessDenied('Für dieses Konto ist kein zweiter Faktor eingerichtet.');
