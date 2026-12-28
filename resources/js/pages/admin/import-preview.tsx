@@ -804,6 +804,8 @@ export default function ImportPreview({
                         exportable={false}
                         caption="Vorschau des Imports"
                         rows={zeilen}
+                        filtered={nurUeberschrieben}
+                        onResetFilters={() => setNurUeberschrieben(false)}
                         columns={columns}
                         // Handy: Änderungen über die ganze Breite der Karte statt neben ihrer Beschriftung
                         renderCard={(p) => (

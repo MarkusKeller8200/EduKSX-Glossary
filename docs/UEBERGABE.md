@@ -30,6 +30,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
   hat ein passendes Symbol. Offen: Testliste im Issue; Meldung «Export bereit» beim PDF-Dialog (EduKSX-UI #429, `triage`).
 - **Theme auch im hellen Modus (27.12.2026, #940, Status: Im Test):** Die Grundwerte in `app.css` stehen in `:where(:root)`, damit das
   gewählte Theme vorgeht (#941). Auf dev in allen drei Stilen geprüft. Offen: Testliste im Issue.
+- **`@eduksx/ui` 0.18.0 (28.12.2026, #942, Status: Im Test):** Neuer Stil Clay, eigene Modul-Icons für Bühne und Clay, Campus 3D wird zu
+  Campus 2D. Das Startskript in `app.blade.php` ist nachgeführt; Benutzer, Begriffe und Import-Vorschau melden ihre Filter der Tabelle,
+  damit «Suche und Filter zurücksetzen» erscheint. Offen: Testliste im Issue.
 - **`@eduksx/ui` 0.17.0 (26.12.2026, #919, #922, Status: Im Test):** Modul-Icon in der gewählten Fassung, Gerätevorschau für Developer
   auf dev, test und lokal, Ansicht ohne «Mobil». Offen: Testlisten in den Issues.
 - **`@eduksx/ui` 0.16.0 und Fenster «Erscheinungsbild» (25.12.2026, #915, Status: Im Test):** Stil (Klassisch, Campus, Bühne), Theme und

@@ -56,13 +56,15 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Gerätevorschau (#922):** Developer sehen auf dev, test und lokal neben «EduKSX-Glossary» einen Umschalter für Desktop, Handy und
   Tablet. Er zeigt die aktuelle Seite in Gerätegrösse, hoch oder quer. Die Ansicht «Mobil» entfällt dafür bei allen; wer sie
   gewählt hatte, sieht «Darstellungsoptimiert».
-- **Modul-Icon in der gewählten Fassung (#919):** Das Icon oben links folgt der Wahl Klar, Campus 2D oder Campus 3D im Fenster
-  «Erscheinungsbild». Grundlage ist `@eduksx/ui` 0.17.0.
+- **Modul-Icon in der gewählten Fassung (#919, #942):** Das Icon oben links folgt der Wahl im Fenster «Erscheinungsbild»: Wie Stil,
+  Klar, Campus 2D, Bühne oder Clay. Die Stile Bühne und Clay haben eigene Symbole. Grundlage ist `@eduksx/ui` 0.18.0.
+- **Leere Tabellen (#942):** Findet ein Filter bei Benutzern, Begriffen oder in der Import-Vorschau nichts, setzt ein Knopf Suche und
+  Filter zurück.
 - **Tabellen Begriffe, Startseite und Import-Vorschau aus `@eduksx/ui` (#866):** Bei den Begriffen lassen sich Spalten ein- und
   ausblenden, Gruppen zuklappen und Begriffe auch in Balken und Kacheln auswählen. Auf dem Handy erscheinen Karten statt einer breiten Tabelle,
   auch beim Prüfen eines Imports; dort gibt es neu eine Suche und Filter. Gemerkte Spaltenbreiten dieser drei Tabellen sind einmalig neu zu wählen.
-- **Erscheinungsbild wählen (#915):** Das neue Symbol mit der Palette in der Kopfzeile und im Menü auf dem Handy öffnet ein Fenster
-  für Stil (Klassisch, Campus, Bühne), Farbe, Informationsdichte, Animationen und Transparenz; auch die Suche findet es.
+- **Erscheinungsbild wählen (#915, #942):** Das neue Symbol mit der Palette in der Kopfzeile und im Menü auf dem Handy öffnet ein Fenster
+  für Stil (Klassisch, Campus, Bühne, Clay), Farbe, Informationsdichte, Animationen und Transparenz; auch die Suche findet es.
   Vorgabe bleibt Klassisch. Die Wahl gilt nur im eigenen Browser.
 - **Lokal in Docker ist eine eigene Umgebung (#884):** `docker-lokal.bat` und `docker/lokal.sh` starten mit `APP_ENV=local`.
   An dev, test und prod ändert sich nichts.

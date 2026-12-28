@@ -362,6 +362,18 @@ export default function Terms({
                         onSelectedChange={(ids) => setAuswahl(new Set(ids))}
                         caption="Begriffe"
                         rows={liste}
+                        filtered={
+                            q !== '' ||
+                            kategorien.length > 0 ||
+                            herkunft.length > 0 ||
+                            nurKi
+                        }
+                        onResetFilters={() => {
+                            setSuche('');
+                            setKategorien([]);
+                            setHerkunft([]);
+                            setNurKi(false);
+                        }}
                         sort={
                             ansicht.sort
                                 ? [

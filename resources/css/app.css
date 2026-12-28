@@ -6,7 +6,7 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
-/* Tokens aus @eduksx/ui (0.17.0): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
+/* Tokens aus @eduksx/ui (0.18.0): Kontrastmodus data-kontrast (DS19), Dichte, Themes. Die Grundwerte unten bleiben
    hier (ContrastTest liest sie) und müssen mit EduKSX-UI tokens.json übereinstimmen. */
 @import '@eduksx/ui/tokens.css';
 /* Farbnamen und Textrollen (typo-*) für die Bausteine aus dem Paket (#866). Eigene Werte weiter unten gehen vor. */
