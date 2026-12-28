@@ -6,22 +6,22 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
-- **Fertige 0.24.0 (25.12.2026, Status: 🟢 Erledigt):** Auf Entscheid veröffentlicht, mit EduKSX-Core 0.12.0. prod übernimmt sie im Wartungsfenster vom
-  27.12.2026, 03:05; danach dort nachsehen (Offen). EduKSX-Ident bleibt auf prod aus, bis #822 erledigt ist. Fehlende Belege sammelt #882 (`triage`, 0.25.0).
-  Wo unten zu einem Issue aus 0.24.0 noch «Im Test» steht, gilt dieser Stand.
-- **Weiter mit 0.25.0 (28.12.2026, Status: In Arbeit):** Auf Entscheid sind alle Issues im Test abgehakt und geschlossen, die Punkte dazu unten sind
-  erledigt. Die fertige EduKSX-Core 0.13.0 ist übernommen (Plan Etappe 2, Abschnitt 13). Offen:
-    - Beta und fertige 0.25.0 brauchen eine eigene Freigabe, ebenso das Ausrollen auf prod.
-    - Auf test in EduKSX-Ident das neue Manifest genehmigen (Rollen `log_reader`, `developer`, `user_manager` mit neuen Rechten).
-    - Vor EduKSX-Ident auf prod: #822 und EduKSX-Architektur #449 (Auflage 232).
+- **Fertige 0.25.0 (28.12.2026, Status: 🟢 Erledigt):** Auf Entscheid ohne zweite Beta veröffentlicht, mit EduKSX-Core 0.13.0 und `@eduksx/ui` 0.18.0. Offen:
+    - test holt das Release von selbst. Danach dort nachsehen und in EduKSX-Ident das neue Manifest genehmigen (Rollen `log_reader`, `developer`,
+      `user_manager` mit neuen Rechten).
+    - **prod läuft noch auf 0.23.0:** 0.24.0 kam nie an, weil prod den Digest pinnt und der Workflow `modul-digest` in MarKusSX-Operation seit dem
+      25.12.2026 fehlschlägt. Der Wechsel auf 0.25.0 braucht dort einen Pull Request, eine eigene Freigabe und die Hinweise beider Versionen im CHANGELOG
+      (mehrere Migrationen).
+    - EduKSX-Ident bleibt auf prod aus, bis #822 und EduKSX-Architektur #449 (Auflage 232) erledigt sind. Fehlende Belege sammelt #882 (0.26.0).
+    - Entscheid offen: Meldung überfälliger Überprüfungen an `konten@eduksx.ch` (262), Wartezeit auch für Organisations-Admins (283); beides ist gebaut.
 - **Nach 0.26.0 verschoben (28.12.2026, Status: Offen):** #688 (gemeinsames Image), #772 und #853 (Entscheid), #819 (EduKSX-Ident), #822, #882 (Belege auf
-  test), #893 (Notfallkonten: Rolle mit #202, Adressen und Personen, Auflage 269), #946 und #950 (EduKSX-Core), dazu die Dependabot-Pull-Requests #887
+  test), #893 (Notfallkonten: Rolle mit #202, Adressen und Personen, Auflage 269), #946 und #950 (EduKSX-Core), dazu die Dependabot-Pull-Requests #952
   (`php artisan glossary:ki-anleitung` nötig, Hauptversion von `socialiteproviders/microsoft`) und #949 (Hauptversion von `mermaid`). #770 und #923 sind
   doppelt zu #630 und geschlossen.
-- **Offene Auflagen vor prod (28.12.2026, #944, #821, Status: Im Test):** 148, 249, 262, 281 sowie neu 283 bis 286 umgesetzt, Datenschutzprüfung P50. Entscheid
+- **Offene Auflagen vor prod (28.12.2026, #944, #821, Status: 🟢 Erledigt):** 148, 249, 262, 281 sowie neu 283 bis 286 umgesetzt, Datenschutzprüfung P50. Entscheid
   28.12.2026: nach «Passwort vergessen» 7 Tage warten (281). Offen: 282 (Zustellung auf test belegen, #882) und 269 (#893).
-- **Hilfe und Neuigkeiten in Einfacher Sprache (28.12.2026, #767, Status: Im Test):** Kapitel nachgeführt, `hilfe/neuigkeiten/0.24.0.md` nachgetragen und
-  `0.25.0.md` angelegt. Kommen vor der fertigen 0.25.0 Neuerungen dazu, diese Datei ergänzen.
+- **Hilfe und Neuigkeiten in Einfacher Sprache (28.12.2026, #767, Status: 🟢 Erledigt):** Kapitel nachgeführt, `hilfe/neuigkeiten/0.24.0.md` nachgetragen und
+  `0.25.0.md` angelegt.
 - **Benutzerverwaltung nach den Regeln des Core (26.12.2026, #894, Status: 🟢 Erledigt):** Entscheid: eigene Oberfläche, Regeln vom Core. Sperren mit Grund,
   Zurücksetzen über Link und bei erhöhten Rechten zu zweit (`App\Access\UserAccounts`, KONZEPT-BENUTZER 5.3). Funktionsadresse ist
   `konten@eduksx.ch` (`EDUKSX_ACCOUNT_CONTACT`), aktiv auf dev; test und prod folgen mit 0.25.0 (MarKusSX-Operation #382, Offen). Auf test das neue Manifest in EduKSX-Ident genehmigen. Zwei Migrationen. Datenschutzprüfung P49, Auflagen 270 bis 282; die offenen stehen oben.
