@@ -167,6 +167,9 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **Prüfung der öffentlichen API (17.12.2026, #684, Status: Im Test):** Bericht im Issue, Abweichungen als #701 bis
   #704 (`triage`). Spectral und oasdiff laufen in `ci.yml`.
 
+- **Blueprint 0.17.0 übernommen (28.12.2026, Status: Im Test):** Update 0.16.0 → 0.17.0 mit PR #947. Von Hand eingearbeitet, weil
+  projekteigen: `docs/GITHUB-ABLAUF.md` (Meilensteine je Modul, Composer-Baustein, lokales Docker) und `pages.yml` (Erzeugen und
+  Veröffentlichen als zwei Jobs). Nach dem Merge prüfen: Lauf «pages» grün.
 - **Blueprint 0.13.0 übernommen (17.12.2026, Status: Erledigt):** Update 0.11.1 → 0.13.0 mit PR #689, davor
   Sicherheitsupdates Guzzle 8.8.1 und Symfony 8.2.2 (PR #690, `composer audit` war rot). Konformität 40 bestanden,
   0 nicht bestanden; neue Seite https://markuskeller8200.github.io/EduKSX-Glossary/einstellungen.html. Ablauf neu:
