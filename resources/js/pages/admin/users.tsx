@@ -96,6 +96,8 @@ export default function Users({
                 <DataTable<Konto>
                     caption="Benutzer"
                     rows={liste}
+                    filtered={filter !== 'aktive'}
+                    onResetFilters={() => setFilter('aktive')}
                     groupKeys={['org']}
                     groupsCollapsed
                     resizable
