@@ -23,6 +23,7 @@ use App\Search\SearchMisses;
 use App\Statistics\Usage;
 use App\Support\CoreBackup;
 use App\Support\Settings;
+use App\Support\UpdateJobs;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\MailLog;
 use Illuminate\Console\Command;
@@ -40,6 +41,7 @@ use Throwable;
  *   Ohne Mailversand kein Hinweis und darum auch keine Löschung.
  * - Konten aus EduKSX-Ident ({@see RestingAccounts}): 30 Tage nach dem Ende bei der Schule löschen; ohne Anmeldung nach 12 Monaten.
  * - Audit-Protokoll: Einträge älter als die Aufbewahrungsfrist (vorläufig 5 Jahre) löschen.
+ * - Protokoll der Updates: 1 Jahr ({@see UpdateJobs::prune()}).
  * - Vorschläge (#113): 24 Monate nach Abschluss ohne Personenbezug («Community»).
  * - Zwischenspeicher: abgelaufene Einträge, z. B. pseudonyme Zähler der Drosselung (#763).
  * - Beitrittsanfragen an eine Organisation: nach 14 Tagen verfallen.
@@ -122,6 +124,14 @@ class ApplyRetention extends Command
         // Protokoll der Servicekonten: gleiche Frist (#733, Datenschutzprüfung; DATENSCHUTZ-VERZEICHNIS)
         $serviceQuery = DB::table('service_account_audit')->where('created_at', '<', now()->subYears($auditYears));
         $audit += $dry ? $serviceQuery->count() : $serviceQuery->delete();
+
+        // Protokoll der Updates (Auflage 249): gleiche Frist; ein Fehler an der Datei hält die übrigen Löschungen nicht auf
+        try {
+            $audit += UpdateJobs::prune($dry);
+        } catch (Throwable $e) {
+            report($e);
+            $this->warn('Protokoll der Updates nicht bereinigt.');
+        }
 
         // 4. Vorschläge (#113, DEC-024): 24 Monate nach Abschluss ohne Personenbezug
         $proposals = $dry

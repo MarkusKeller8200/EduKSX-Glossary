@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Access\Sso\RestingAccounts;
 use App\Mail\RestrictionEnded;
+use App\Mail\RestrictionReviewOverdue;
 use App\Mail\SecurityNotice;
 use App\Models\User;
 use App\Support\Settings;
@@ -249,16 +250,40 @@ final class ProcessingRestriction
         $users = self::reviewsDue()->get();
         foreach ($dry ? [] : $users as $user) {
             $details = ['geschaeft' => $user->restriction_case_ref, 'ueberpruefung' => $user->restriction_review_on?->toDateString()];
-            foreach (['account.processing_review_due' => 0, 'account.processing_review_overdue' => self::OVERDUE_DAYS] as $action => $days) {
+            $once = function (string $action, int $days, ?Closure $before = null) use ($user, $details): void {
                 $from = $user->restriction_review_on?->addDays($days);
                 if ($from?->isPast() === true && DB::table('security_events')->where('action', $action)->where('target_id', (string) $user->id)
-                    ->where('occurred_at', '>=', CarbonImmutable::parse($from)->utc()->toDateTimeString())->doesntExist()) {
+                    ->where('occurred_at', '>=', CarbonImmutable::parse($from)->utc()->toDateTimeString())->doesntExist() && ($before === null || $before() === true)) {
                     Audit::log(null, $user, $action, $details);
                 }
-            }
+            };
+            $once('account.processing_review_due', 0);
+            $once('account.processing_review_overdue', self::OVERDUE_DAYS);
+            // erst nach dem Einreihen der Mail festgehalten: Ohne Adresse oder Versand versucht es der nächste Lauf erneut
+            $once('account.processing_review_reported', self::OVERDUE_DAYS, fn (): bool => self::reportOverdue($user));
         }
 
         return $users->count();
+    }
+
+    /**
+     * Überfällige Überprüfung an die Funktionsadresse melden (EB6 d, Auflage 262): nur Geschäftsnummer und Datum, kein Name, kein Konto.
+     */
+    private static function reportOverdue(User $user): bool
+    {
+        $to = config('eduksx.account_management.contact');
+        if (! is_string($to) || filter_var($to, FILTER_VALIDATE_EMAIL) === false || ! MailConnections::configured()) {
+            return false;
+        }
+        try {
+            Mail::to($to)->send(new RestrictionReviewOverdue((string) $user->restriction_case_ref, (string) $user->restriction_review_on?->format('d.m.Y')));
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

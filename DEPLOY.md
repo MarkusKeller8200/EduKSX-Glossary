@@ -190,7 +190,8 @@ Versuche (3 Versuche, Abstand 1 bzw. 5 Minuten). Fehlgeschlagene Aufträge zeigt
 Status: **Offen**. Unter «Benutzer» geht das erst, wenn beides steht:
 
 1. `EDUKSX_ACCOUNT_CONTACT` mit einer Funktionsadresse des Betriebs setzen (nie eine persönliche) und den Container neu starten. Die Adresse
-   erhält zu jedem Zurücksetzen eine E-Mail mit Vorgangsnummer, ohne Namen und Konto. «System» zeigt eine Warnung, solange sie fehlt.
+   erhält zu jedem Zurücksetzen eine E-Mail mit Vorgangsnummer, ohne Namen und Konto, dazu eine, wenn die Überprüfung einer eingeschränkten
+   Bearbeitung seit 30 Tagen überfällig ist. «System» zeigt eine Warnung, solange sie fehlt.
 2. Der Mailversand muss gehen: Die Person erhält ihren Link per E-Mail.
 
 Konten mit erhöhten Rechten und Konten, die mit EduKSX-Ident verknüpft sind oder waren, brauchen zwei Personen der Verwaltung, die beide mehr Rechte
@@ -200,6 +201,11 @@ eine solche Person oder der Mailversand, bleibt der Serverbefehl `php artisan gl
 
 Der Link steht im Pfad `/konto/zweiter-faktor/…`. Apache im Container schreibt ihn nicht ins Zugriffsprotokoll. Ein vorgelagerter Proxy
 (z. B. Caddy) mit eigenem Zugriffsprotokoll muss diesen Pfad ebenfalls kürzen oder auslassen; er gilt 60 Minuten und nur mit Passwort oder Code.
+Caddy auf test und prod schreibt keine Zugriffsprotokolle (Stand 28.12.2026).
+
+Hat eine Person ihr Passwort über «Passwort vergessen» geändert, entfernen sie selbst und ihre Organisations-Admins den zweiten Faktor erst nach
+7 Tagen. Früher geht es über die Administration, nach überprüfter Identität.
+
 Mit Rollen aus EduKSX-Ident dort zuerst das neue Manifest genehmigen (Rolle `user_manager` mit drei neuen Rechten).
 Vor einem Rückweg auf eine Version vor 0.25.0: Wartende Personen könnten sich danach mit dem Passwort allein anmelden und den Faktor neu einrichten; vorher
 «Zurücksetzen» abschliessen lassen oder die Konten sperren.

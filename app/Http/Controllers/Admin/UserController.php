@@ -130,6 +130,7 @@ class UserController extends Controller
         'account.processing_review_confirmed' => 'Verlängerung der Einschränkung bestätigt',
         'account.processing_review_due' => 'Überprüfung der Einschränkung fällig',
         'account.processing_review_overdue' => 'Überprüfung der Einschränkung überfällig',
+        'account.processing_review_reported' => 'Überfällige Überprüfung an die Funktionsadresse gemeldet',
         'account.data_exported' => 'Daten herausgegeben',
         'rights.refused' => 'Grundrecht abgeschaltet, abgewiesen',
         'rights.limit_exceeded' => 'Tagesgrenze überschritten',

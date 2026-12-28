@@ -654,6 +654,10 @@ final class OrganizationService
                 // Dabei endet auch die Verknüpfung (VK14); das kann nur die Administration (P47 Auflage 247)
                 throw new AccessDenied('Den zweiten Faktor dieses Kontos setzt die Administration zurück.');
             }
+            if (UserAccounts::selfResetFrom($target) !== null) {
+                // sonst genügte nach «Passwort vergessen» der Zugriff auf das Postfach und eine Anfrage beim Organisations-Admin (Auflage 283)
+                throw new AccessDenied('Den zweiten Faktor dieses Kontos setzt zurzeit nur die Administration zurück.');
+            }
             if (! $target->hasTwoFactor()) {
                 throw new AccessDenied('Für dieses Konto ist kein zweiter Faktor eingerichtet.');
             }

@@ -68,8 +68,8 @@ Werte ändern: `[datenschutz]` in `.github/blueprint.toml`.
   das seit mindestens 7 Tagen besteht, und ihre Rolle nicht eben von der ersten erhalten. Wer
   zurückgesetzt hat, sendet 24 Stunden keinen Passwort-Link. Eine Funktionsadresse (`EDUKSX_ACCOUNT_CONTACT`) erhält zur Kontrolle jede
   Rücksetzung ohne Namen und Konto. Die Auskunft enthält die Vorgänge ohne Prüfwerte und ohne andere Personen. **Grenzen:** Organisations-Admins
-  setzen bei einfachen Mitgliedern und die Person selbst über den Link per E-Mail weiterhin nach den bisherigen Regeln zurück. **OFFEN:** Bei einfachen
-  Konten genügt damit der Zugriff auf das Postfach (Passwort vergessen, dann Link für den zweiten Faktor, Auflage 281). Eine zweite Person
+  setzen bei einfachen Mitgliedern und die Person selbst über den Link per E-Mail weiterhin nach den bisherigen Regeln zurück, nach
+  «Passwort vergessen» aber erst nach 7 Tagen (Auflage 281, Entscheid 28.12.2026; für Organisations-Admins Auflage 283): Sonst genügte allein der Zugriff auf das Postfach. Früher hilft die Administration. Eine zweite Person
   mit Rechten aus EduKSX-Ident gilt als vorhanden, wenn ihr Konto benutzbar ist; ihre Rechte prüft das Glossary erst, wenn sie bestätigt.
 - **Eigene Rollen und Rechte (#892, Status: Im Test):** «Mein Konto» zeigt der Person ihre eigenen Rollen, deren Herkunft und Ablauf. Es entstehen keine neuen
   Daten. Eine Kontaktstelle für Fragen dazu fehlt noch: Das Glossary führt keine Funktionsadresse der vergebenden Stelle (RU6).

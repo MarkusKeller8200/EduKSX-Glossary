@@ -28,6 +28,7 @@ use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Service\ServiceAccountResponsibleLost;
+use EduKSX\Core\Service\ServiceResponsibles;
 use EduKSX\Core\Testing\FakeIdent;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\DB;
@@ -577,6 +578,30 @@ final class IdentRollenTest extends TestCase
         event(new ServiceAccountResponsibleLost('00000000-0000-4000-8000-0000000000aa', null, false, '2027-01-10T00:00:00Z'));
         Mail::assertQueued(ServiceResponsibleLostNotice::class, fn (ServiceResponsibleLostNotice $m): bool => str_contains($m->render(), '10.01.2027'));
         $this->assertTrue(config('eduksx.service_accounts.check_responsible'));
+    }
+
+    /** #821, Auflage 148: Organisations-Admins allein aus der Mitgliedschaft haben Zugang, solange ihre Aufgabe wirkt. */
+    public function test_organisations_admin_aus_der_mitgliedschaft_gilt_nicht_als_ohne_zugang(): void
+    {
+        $user = $this->person();
+        $this->assertSame(ServiceResponsibles::LOST, ServiceResponsibles::standing($user->id, null));
+        $organization = $this->organization($user);
+        $member = $organization->members()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame(ServiceResponsibles::PRESENT, ServiceResponsibles::standing($user->id, $organization->id));
+        $this->assertSame(ServiceResponsibles::PRESENT, ServiceResponsibles::standing($user->id, null));
+        $this->assertSame(ServiceResponsibles::LOST, ServiceResponsibles::standing($user->id, (string) Str::uuid()));   // andere Organisation
+
+        foreach ([['admin_dormant_at' => now()], ['role' => 'member'], ['status' => 'blocked']] as $change) {
+            $member->forceFill(['admin_dormant_at' => null, 'role' => OrganizationMember::ADMIN, 'status' => 'active', ...$change])->save();
+            $this->assertSame(ServiceResponsibles::LOST, ServiceResponsibles::standing($user->id, $organization->id));
+        }
+        $member->forceFill(['status' => 'active'])->save();
+        $organization->forceFill(['locked_at' => now()])->save();
+        $this->assertSame(ServiceResponsibles::LOST, ServiceResponsibles::standing($user->id, $organization->id));
+        $organization->forceFill(['locked_at' => null])->save();
+        $this->assertSame(ServiceResponsibles::PRESENT, ServiceResponsibles::standing($user->id, $organization->id));
+        $user->forceFill(['status' => 'blocked'])->save();
+        $this->assertSame(ServiceResponsibles::LOCKED, ServiceResponsibles::standing($user->id, $organization->id));
     }
 
     /** MX6: Eine ruhende Aufgabe als Organisations-Admin endet nach 12 Monaten, die Mitgliedschaft bleibt. */

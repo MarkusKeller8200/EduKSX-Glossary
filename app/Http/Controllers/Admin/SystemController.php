@@ -58,8 +58,8 @@ class SystemController extends Controller
             'update' => UpdateJobs::status() + [
                 'dienst' => UpdateJobs::serviceActive(),
                 'stand' => UpdateJobs::state(),
-                'auftrag' => $persons || $pending === null ? $pending : UpdateJobs::withoutPerson($pending),
-                'protokoll' => $persons ? UpdateJobs::history(10) : array_map(UpdateJobs::withoutPerson(...), UpdateJobs::history(10)),
+                'auftrag' => $pending === null ? null : ($persons ? UpdateJobs::withPerson($pending) : UpdateJobs::withoutPerson($pending)),
+                'protokoll' => array_map($persons ? UpdateJobs::withPerson(...) : UpdateJobs::withoutPerson(...), UpdateJobs::history(10)),
                 'schluessel' => (string) config('glossary.update_key') !== '',
             ],
             // Vollständiger Dump (#268)

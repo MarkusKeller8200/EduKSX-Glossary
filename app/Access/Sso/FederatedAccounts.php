@@ -30,6 +30,7 @@ use EduKSX\Core\Federation\OffersAccount;
 use EduKSX\Core\Federation\RedirectsLinks;
 use EduKSX\Core\Federation\RestsAccounts;
 use EduKSX\Core\Federation\RetiresAccounts;
+use EduKSX\Core\Service\ReportsModuleAccess;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,7 +45,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Bestehende Konten verknüpft nur die Person selbst. Ein neues Konto entsteht nur mit Rollen aus Ident und nur mit einer
  * Rolle an einer Schule, die das Glossary führt ({@see NewAccount}).
  */
-final class FederatedAccounts implements AccountResolver, EmergencyAccounts, ManagesIdentityLinks, OffersAccount, RedirectsLinks, RestsAccounts, RetiresAccounts
+final class FederatedAccounts implements AccountResolver, EmergencyAccounts, ManagesIdentityLinks, OffersAccount, RedirectsLinks, ReportsModuleAccess, RestsAccounts, RetiresAccounts
 {
     /** Nachricht für das Lösen in {@see self::noticeOnUnlink()} */
     private static ?string $unlinkNotice = null;
@@ -469,6 +470,17 @@ final class FederatedAccounts implements AccountResolver, EmergencyAccounts, Man
     public function removeEmergencyAccount(Authenticatable $account): void
     {
         EmergencyUsers::remove(self::user($account));
+    }
+
+    /**
+     * Organisations-Admins allein aus der Mitgliedschaft haben Zugang, auch ohne Zuweisung im Core (#821, Auflage 148). Ruhende und
+     * gesperrte Aufgaben und von der Plattform gesperrte Organisationen zählen nicht.
+     */
+    public function hasModuleAccess(Authenticatable $account, ?string $organizationId): bool
+    {
+        return OrganizationMember::query()->effectiveAdmins()->where('user_id', self::user($account)->id)
+            ->whereHas('organization', fn ($q) => $q->whereNull('locked_at'))
+            ->when($organizationId !== null, fn ($q) => $q->where('organization_id', $organizationId))->exists();
     }
 
     private static function user(Authenticatable $account): User

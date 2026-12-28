@@ -78,6 +78,8 @@ class UpdatesTest extends TestCase
         $this->post('/admin/system/update', ['ziel' => '0.9.2'])->assertSessionHasNoErrors();
 
         $this->assertSame('0.9.2', UpdateJobs::pending()['ziel'] ?? null);
+        $this->assertStringNotContainsString('dev@example.org', (string) file_get_contents(UpdateJobs::dir().'/auftrag.json'));   // nur die Konto-ID (Auflage 249)
+        $this->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('update.auftrag.angefordert_von', 'dev@example.org'));
         $requested = $this->securityEvents('system.update.requested');
         $this->assertCount(1, $requested);
         $this->assertSame('ok', $requested[0]->result);
@@ -136,5 +138,32 @@ class UpdatesTest extends TestCase
         $this->assertSame(['angefordert_von' => null, 'ziel' => '1.2.3'], UpdateJobs::withoutPerson(['ziel' => '1.2.3', 'angefordert_von' => 'lea@schule.example']));
         $this->assertSame(['angefordert_von' => null, 'ziel' => '1.2.3'], UpdateJobs::withoutPerson(['ziel' => '1.2.3']));
         $this->assertSame('automatisch', UpdateJobs::withoutPerson(['angefordert_von' => 'automatisch'])['angefordert_von']);
+    }
+
+    /** Auflage 249: Konto-ID statt E-Mail-Adresse, nach einem Jahr weg; Adressen aus früheren Versionen verschwinden sofort */
+    public function test_protokoll_der_updates_mit_frist_und_ohne_adresse(): void
+    {
+        $dev = $this->userWithRoles([Role::DEVELOPER], 'dev@example.org');
+        $path = UpdateJobs::dir().'/protokoll.jsonl';
+        $line = fn (string $by, int $days): string => json_encode(['ergebnis' => 'fertig', 'von' => 'ghcr.io/x:1', 'nach' => 'ghcr.io/x:2', 'start' => '', 'ende' => now()->subDays($days)->utc()->format('Y-m-d\TH:i:s\Z'), 'meldung' => 'ok', 'angefordert_von' => $by], JSON_UNESCAPED_SLASHES)."\n";
+        File::ensureDirectoryExists(UpdateJobs::dir());
+        file_put_contents($path, $before = $line('alt@example.org', 400).$line('lea@example.org', 300).$line((string) $dev->id, 200).$line('automatisch', 100));
+
+        $this->actingAs($dev)->get('/admin/system')->assertInertia(fn (Assert $p) => $p->where('update.protokoll', fn ($rows): bool => collect($rows)->pluck('angefordert_von')->all()
+            === ['automatisch', 'dev@example.org', 'nicht mehr bekannt', 'nicht mehr bekannt']));
+        $this->artisan('glossary:loeschfristen', ['--trocken' => true])->assertSuccessful();
+        $this->assertSame($before, file_get_contents($path));
+        file_put_contents(UpdateJobs::dir().'/stand.json', json_encode(['gemeldet' => now()->toIso8601String(), 'status' => 'laeuft']));
+        $this->assertSame(0, UpdateJobs::prune());   // der Update-Dienst schreibt gerade
+        $this->assertSame($before, file_get_contents($path));
+
+        file_put_contents(UpdateJobs::dir().'/stand.json', json_encode(['gemeldet' => now()->subDay()->toIso8601String(), 'status' => 'laeuft']));
+        $this->artisan('glossary:loeschfristen')->assertSuccessful();
+        $this->assertSame(['automatisch', (string) $dev->id, null], array_column(UpdateJobs::history(), 'angefordert_von'));
+        $this->assertStringNotContainsString('@', (string) file_get_contents($path));
+        $this->assertSame(0, UpdateJobs::prune());
+        $dev->delete();
+        UpdateJobs::prune();
+        $this->assertStringNotContainsString((string) $dev->id, (string) file_get_contents($path));
     }
 }

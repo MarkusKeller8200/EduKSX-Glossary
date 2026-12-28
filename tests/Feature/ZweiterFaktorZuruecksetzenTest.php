@@ -6,6 +6,7 @@ use App\Mail\TwoFactorRemoved;
 use App\Mail\TwoFactorResetLink;
 use App\Models\Role;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -72,5 +73,39 @@ final class ZweiterFaktorZuruecksetzenTest extends TestCase
         $this->bisZumCode('mod@schule.example');
         $this->post('/anmelden/code/zuruecksetzen')->assertSessionHasErrors('code');
         Mail::assertNothingSent();
+    }
+
+    /** Auflage 281: Nach «Passwort vergessen» 7 Tage warten, sonst genügte der Zugriff auf das Postfach. */
+    public function test_nach_passwort_vergessen_erst_nach_sieben_tagen(): void
+    {
+        $this->mailOn();
+        $user = $this->userWithRoles([Role::USER], 'lea@schule.example');
+        $this->bisZumCode('lea@schule.example');
+        $this->post('/anmelden/code/zuruecksetzen')->assertSessionHas('status');
+        $url = '';
+        Mail::assertSent(TwoFactorResetLink::class, function (TwoFactorResetLink $m) use (&$url): bool {
+            $url = (string) parse_url($m->url, PHP_URL_PATH).'?'.parse_url($m->url, PHP_URL_QUERY);
+
+            return true;
+        });
+
+        $this->post('/passwort-zuruecksetzen', ['token' => Password::createToken($user), 'email' => 'lea@schule.example', 'password' => 'noch-ein-langes-Test-Passwort-2', 'password_confirmation' => 'noch-ein-langes-Test-Passwort-2'])->assertSessionHasNoErrors();
+        $this->post('/anmelden', ['email' => 'lea@schule.example', 'password' => 'noch-ein-langes-Test-Passwort-2'])->assertRedirect('/anmelden/code');
+        $from = now()->addDays(7)->setTimezone('Europe/Zurich')->format('d.m.Y');
+        $this->post('/anmelden/code/zuruecksetzen')->assertSessionHasErrors('code');
+        $this->assertStringContainsString($from, (string) session('errors')->first('code'));
+        Mail::assertSentCount(1);
+        // auch ein schon verschickter Link wirkt nicht
+        $this->get($url)->assertRedirect('/anmelden');
+        $this->post($url, ['email' => 'lea@schule.example', 'password' => 'ein-langes-Test-Passwort-1'])->assertRedirect('/anmelden');
+        $this->assertStringContainsString($from, (string) session('status'));
+        $this->assertTrue($user->refresh()->hasTwoFactor());
+        $this->assertDatabaseHas('security_events', ['action' => 'mfa.reset_requested', 'target_id' => $user->id, 'result' => 'denied']);
+
+        $this->travel(7)->days();
+        $this->travel(1)->minutes();
+        $this->post('/anmelden', ['email' => 'lea@schule.example', 'password' => 'noch-ein-langes-Test-Passwort-2'])->assertRedirect('/anmelden/code');
+        $this->post('/anmelden/code/zuruecksetzen')->assertSessionHasNoErrors();
+        Mail::assertSentCount(2);
     }
 }
