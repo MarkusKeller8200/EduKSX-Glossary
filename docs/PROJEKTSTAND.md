@@ -1,10 +1,10 @@
 # EduKSX-Glossary – Projektstand
 
-> Stand 2026-12-28: 0.25.0 ist bis auf die Freigabe umgesetzt, auf eduksx/core ^0.13.0 und `@eduksx/ui` ^0.18.0. Was auf andere wartet, steht in 0.26.0.
+> Stand 2026-12-28: 0.25.0 veröffentlicht, auf eduksx/core ^0.13.0 und `@eduksx/ui` ^0.18.0. test übernimmt sie von selbst, prod läuft noch auf 0.23.0 (docs/UEBERGABE.md). Was auf andere wartet, steht in 0.26.0.
 >
 > Stand 2026-12-26: Punkte des Meilensteins 0.25.0 umgesetzt, soweit sie nicht auf andere warten (im Test, docs/UEBERGABE.md «Punkte aus 0.25.0»), zuletzt die Benutzerverwaltung nach den Regeln des Core (#894).
 >
-> Stand 2026-12-25: 0.24.0 veröffentlicht; prod wechselt im Wartungsfenster vom 27.12.2026 von 0.23.0 darauf. Auf eduksx/core ^0.13.0-beta.1 (0.25.0; in 0.24.0 noch 0.12.0) und `@eduksx/ui`
+> Stand 2026-12-25: 0.24.0 veröffentlicht; auf prod nie angekommen (Digest). Auf eduksx/core ^0.13.0-beta.1 (0.25.0; in 0.24.0 noch 0.12.0) und `@eduksx/ui`
 > ^0.18.0. Rollenmodell aus Core und Rollen aus Ident sind ab Werk aus und auf test eingeschaltet. In Arbeit:
 > #836, #188 und #852 (Pull Requests offen). Die eigenen Bausteine der Oberfläche löst #866 ab.
 >

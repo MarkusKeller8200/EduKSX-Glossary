@@ -6,6 +6,8 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+## [0.25.0] – 2026-12-28
+
 ### Neu
 
 - **Glossary mit UI 0.17.0 (#938):** Aktive Filter einzeln entfernen, leere Suchen zurücksetzen und die Einteilung im A–Z-Index per Tastatur bedienen. Die Administration zeigt Kennzahlen und verwendet das gemeinsame Exportmenü.
