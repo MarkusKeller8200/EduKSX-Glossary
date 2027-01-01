@@ -6,6 +6,10 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Sicherheit:** PHP-Pakete mit gemeldeten Lücken aktualisiert.
+
 ## [0.25.0] – 2026-12-28
 
 ### Neu
