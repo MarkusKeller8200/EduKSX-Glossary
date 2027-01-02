@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { Alert } from '@eduksx/ui';
 import { Button } from '@/components/ui/button';
 import { useScrollFocus } from '@/hooks/use-scroll-focus';
+import { safeHtml } from '@/lib/safe-html';
 
 /** Datenschutzerklärung (#42); mit «kenntnisnahme» nach dem Login bei neuer Version. */
 export default function Privacy({
@@ -48,7 +49,7 @@ export default function Privacy({
                 ref={text}
                 className="markdown"
                 // eigener Inhalt aus docs/DATENSCHUTZ-ENTWURF.md, serverseitig ohne HTML-Eingaben gerendert
-                dangerouslySetInnerHTML={{ __html: html }}
+                dangerouslySetInnerHTML={{ __html: safeHtml(html) }}
             />
             {kenntnisnahme ? (
                 <form onSubmit={submit} className="mt-8">

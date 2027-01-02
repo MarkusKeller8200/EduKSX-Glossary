@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useScrollFocus } from '@/hooks/use-scroll-focus';
+import { safeHtml } from '@/lib/safe-html';
 
 /** Mit KI recherchieren (#481): Anleitung, Prompt zum Kopieren und Vorlage. */
 export default function KiAnleitung({
@@ -49,7 +50,7 @@ export default function KiAnleitung({
                 ref={anleitung}
                 className="markdown"
                 // eigener Inhalt aus docs/KI-ANLEITUNG.md, serverseitig ohne HTML-Eingaben gerendert
-                dangerouslySetInnerHTML={{ __html: html }}
+                dangerouslySetInnerHTML={{ __html: safeHtml(html) }}
             />
         </>
     );

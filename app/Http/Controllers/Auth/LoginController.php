@@ -60,17 +60,18 @@ class LoginController extends Controller
         ]);
 
         $email = Str::lower((string) $credentials['email']);
-        // Drosselung aus eduksx/core (#699): 5 Fehlversuche je Konto und Adresse, 20 je Adresse, je 60 Sekunden
+        // Drosselung aus eduksx/core (#699): 5 Fehlversuche je Konto und Adresse, 20 je Adresse, je 60 Sekunden; nach 10 in 15 Minuten ist
+        // die Anmeldung mit Passwort für dieses Konto 15 Minuten gesperrt (Core #385), bei unbekannten Adressen ebenso
         $blocked = LoginThrottle::blockedFor($email, $request->ip());
         if ($blocked > 0) {
             throw ValidationException::withMessages([
-                'email' => 'Zu viele Versuche. Bitte in '.$blocked.' Sekunden nochmals.',
+                'email' => 'Zu viele Versuche. Bitte in '.($blocked > 90 ? (int) ceil($blocked / 60).' Minuten' : $blocked.' Sekunden').' nochmals.',
             ]);
         }
 
         $user = User::query()->where('email', $email)->first();
         if ($user === null || ! Hash::check((string) $credentials['password'], $user->password)) {
-            LoginThrottle::hit($email, $request->ip());
+            LoginThrottle::hit($email, $request->ip(), $user === null ? null : (string) $user->id);
             event(new Failed('web', $user, ['email' => $email]));   // Metriken (#192); ohne Passwort
 
             throw ValidationException::withMessages(['email' => 'E-Mail oder Passwort stimmt nicht.']);

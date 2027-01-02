@@ -45,6 +45,7 @@ im Manifest wird daraus `step_up`. Kategorie nach E34.
 | 17  | `logs.read_persons`                  | Personen in Protokollen der Administration sehen | `logs.read_persons`                                                     | read           | system       | ja        | technical  | Im Test |
 
 Recht 15 gilt nicht mit Recht 16 oder 17 allein. Recht 17 (#766) hat die eigene Modulrolle `log_reader`, im Manifest wie Recht 16 `privileged`.
+Seit #961 enthält sie dazu `mail_recipients.read` aus dem Core (Status: Im Test).
 
 Recht 16 (#884) heisst wie in EduKSX-Architektur KONZEPT-ROLLEN §4. Im Rollenmodell des Core hat es seit #901 die eigene
 Modulrolle `developer` («Entwicklung»), ohne Betriebsrolle (entschieden am 25.12.2026, Status: Im Test). Die Rolle enthält nur

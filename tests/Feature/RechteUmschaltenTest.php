@@ -114,10 +114,10 @@ class RechteUmschaltenTest extends TestCase
         }
 
         // Auflage 15: Probe und Lauf nennen nur Anzahlen, keine Konten; Einträge mit System als Akteur
-        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG, '--probe' => true]));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG, '--kuerzel' => 'mk1', '--probe' => true]));
         $probe = Artisan::output();
         $this->assertSame(0, DB::table('access_role_proposals')->count());
-        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG, '--kuerzel' => 'mk1']));
         $run = Artisan::output();
         foreach ([$probe, $run] as $output) {
             $this->assertStringNotContainsString((string) $admin->id, $output);
@@ -218,7 +218,7 @@ class RechteUmschaltenTest extends TestCase
     /** #766: Personen in Protokollen nur mit eigener Rolle, auch für den Plattformbetrieb */
     public function test_personen_in_protokollen_nur_mit_eigener_rolle(): void
     {
-        $this->assertSame(['logs.read_persons'], Manifest::ROLES['log_reader']);
+        $this->assertSame(['logs.read_persons', 'mail_recipients.read'], Manifest::ROLES['log_reader']);
         DB::table('mail_log')->insert(['created_at' => now(), 'kind' => 'TestMail', 'recipient' => 'l***@schule.example', 'status' => 'sent', 'mailer' => 'smtp']);
         $person = $this->userWithRoles([Role::DEVELOPER, Role::USER], 'betrieb@plattform.example');
         $this->einschalten();
@@ -227,7 +227,7 @@ class RechteUmschaltenTest extends TestCase
         Settings::set($person, ['organizations.refound_days' => 30]);
         $this->frischBestaetigt();
 
-        $page = $this->get('/admin/system')->assertOk()->assertInertia(fn (Assert $p) => $p->where('mails.versendet.0.art', 'Testmail')->where('mails.versendet.0.an', null));
+        $page = $this->get('/admin/system')->assertOk()->assertInertia(fn (Assert $p) => $p->where('mails.versendet.0.art', 'Testmail')->missing('mails.versendet.0.an'));
         $this->assertStringNotContainsString('l***@schule.example', (string) $page->getContent());
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (Assert $p) => $p->where('protokoll.0.von', null));
 
@@ -311,7 +311,7 @@ class RechteUmschaltenTest extends TestCase
         $betrieb2 = $this->userWithRoles([Role::USER], 'betrieb2@plattform.example');
         PlatformAssignments::installOperator((string) $betrieb1->id, self::AUFTRAG);
         PlatformAssignments::installOperator((string) $betrieb2->id, self::AUFTRAG);
-        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG, '--kuerzel' => 'mk1']));
 
         // Plattform: Vorschlag bestätigen (Antrag mit Ende, Auflage 14), zweite Person des Betriebs bestätigt (E41)
         $until = CarbonImmutable::now('UTC')->addMonths(6);
@@ -448,7 +448,7 @@ class RechteUmschaltenTest extends TestCase
         $betrieb2 = $this->userWithRoles([Role::USER], 'betrieb2@plattform.example');
         PlatformAssignments::installOperator((string) $betrieb1->id, self::AUFTRAG);
         PlatformAssignments::installOperator((string) $betrieb2->id, self::AUFTRAG);
-        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG, '--kuerzel' => 'mk1']));
         // nur die Vorschläge des Admins bestätigen; die Moderation bleibt ohne Zuweisung (wie ein Entzug in Core)
         $until = CarbonImmutable::now('UTC')->addMonths(6);
         foreach (DB::table('access_role_proposals')->whereNull('organization_id')->where('state', 'open')->where('subject', (string) $admin->id)->pluck('id') as $id) {
@@ -553,7 +553,7 @@ class RechteUmschaltenTest extends TestCase
         $this->einschalten();
         $this->assertTrue(config('eduksx.access_state.enabled'));
         $this->assertTrue(config('eduksx.access_state.local'));
-        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG]));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => self::AUFTRAG, '--kuerzel' => 'mk1']));
         CarbonImmutable::setTestNow(CarbonImmutable::now()->addDays(RoleProposals::validDays() + 1));
         try {
             $this->assertSame(0, Artisan::call('eduksx:zuweisungen-pruefen'));

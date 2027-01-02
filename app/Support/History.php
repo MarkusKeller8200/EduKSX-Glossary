@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserAudit;
 use Carbon\CarbonImmutable;
+use EduKSX\Core\Security\AuditPurpose;
 use EduKSX\Core\Security\SecurityLogReader;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -186,7 +187,7 @@ final class History
         $organizations = DB::table('security_events')->whereNotNull('organization_id')
             ->where('target_type', 'account')->whereIn('target_id', [$id, ...$subjects])->distinct()->limit(self::LIMIT)->pluck('organization_id');
         foreach ($organizations as $organization) {
-            $sets[] = SecurityLogReader::subject((string) $organization, $id, $subjects)['entries'];
+            $sets[] = SecurityLogReader::subject((string) $organization, self::purpose(), $id, $subjects)['entries'];
         }
         $out = [];
         foreach (array_slice(array_merge(...$sets), 0, self::LIMIT * 2) as $e) {
@@ -202,6 +203,12 @@ final class History
         }
 
         return $out;
+    }
+
+    /** Zweck der Abfrage (Core #436): Auskunft an die Person; der Verlauf auf der Seite hat keine Geschäftsnummer, darum eine feste. */
+    private static function purpose(): AuditPurpose
+    {
+        return new AuditPurpose(AuditPurpose::SUBJECT_ACCESS, 'VERLAUF-417');
     }
 
     private static function actor(?string $label, ?string $type): string

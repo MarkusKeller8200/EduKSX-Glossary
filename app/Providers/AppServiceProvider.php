@@ -13,10 +13,10 @@ use App\Access\Sso\IdentOrganizations;
 use App\Access\UserAccounts;
 use App\Auth\SparseSessionHandler;
 use App\Data\DataClasses;
+use App\Data\Disclosure;
 use App\Database\PostgresSchema;
 use App\Glossary\Journal;
 use App\Glossary\PublicCache;
-use App\Http\Middleware\ContentSecurityPolicy;
 use App\Models\ServiceAccountToken;
 use App\Models\User;
 use App\Organizations\OrganizationService;
@@ -31,6 +31,7 @@ use EduKSX\Core\Accounts\AccountRights;
 use EduKSX\Core\Accounts\ManagedAccounts;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
+use EduKSX\Core\Mail\MailLog;
 use EduKSX\Core\Platform\Metrics;
 use EduKSX\Core\Security\PseudonymousKey;
 use EduKSX\Core\Service\IdentServiceTokens;
@@ -39,7 +40,6 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Events\ConnectionEstablished;
-use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +93,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Datenklassen und Änderungsverlauf aus eduksx/core (#696): Liste des Glossary anmelden, Akteur wie im Journal
         DataClasses::register();
+        Disclosure::register();   // «Meine Daten» über die Auskunft des Core (#961)
         ServiceAccountManager::register();
         // Dienste mit Token von Ident (#188): nur für zugeordnete, nicht gesperrte Organisationen
         IdentServiceTokens::organizationsUsing(fn (string $id): bool => IdentOrganizations::served($id) !== null);
@@ -118,17 +119,14 @@ class AppServiceProvider extends ServiceProvider
         // Organisation melden (RO14 SG6): 5 je Stunde und Konto, eigener Zähler
         RateLimiter::for('organization-report', fn (Request $request) => Limit::perHour(5)->by('org-report:'.($request->user()?->getAuthIdentifier() ?? PseudonymousKey::of('glossary-org-report', (string) $request->ip()))));
         // Eigene Zähler (#761): Drosselungen ohne Namen und ohne Präfix teilen sich in Laravel einen Zähler je Adresse
-        // bzw. Konto. So brauchten 24 CSP-Berichte das Limit der Anmeldung auf. Alle übrigen `throttle:n,m` tragen
+        // bzw. Konto. So brauchten 24 Berichte des Browsers das Limit der Anmeldung auf. Alle übrigen `throttle:n,m` tragen
         // darum ein Präfix (Routenname), geprüft in DrosselungTest. IP-Adresse nur pseudonym im Cache (Core #309, PseudonymousThrottle).
         $ip = fn (Request $request, string $zweck): string => 'ip:'.PseudonymousKey::of($zweck, (string) $request->ip());
         RateLimiter::for('anmeldung', fn (Request $request) => Limit::perMinute(10)->by($ip($request, 'glossary-anmeldung')));
         RateLimiter::for('anmeldung-code', fn (Request $request) => Limit::perMinute(10)->by($ip($request, 'glossary-anmeldung-code')));
-        RateLimiter::for('csp-bericht', fn (Request $request) => Limit::perMinute(30)->by($ip($request, 'glossary-csp-bericht')));
 
-        // CSP (#397): erst nach den Kopfzeilen von eduksx/core erzwingen bzw. die interne Kopfzeile entfernen
         // Leichte Stufe der Plattformrollen (Core E88, RO13 FP6): Vergabe dem Plattformbetrieb melden
         Event::listen(PlatformRoleGranted::class, [PlatformGrantNotice::class, 'handle']);
-        Event::listen(RequestHandled::class, fn (RequestHandled $e) => ContentSecurityPolicy::finalize($e->response));
 
         // Rechte aus Rollen (#36, DEC-017): je Recht ein Gate; Prüfung immer serverseitig. Privilegierte Rechte nur
         // mit bestätigtem zweitem Faktor und aktivem Konto (#37, KONZEPT-BENUTZER 5.3); Grundrechte ohne (#110)
@@ -147,6 +145,10 @@ class AppServiceProvider extends ServiceProvider
         // Benutzerverwaltung des Core (#894): Ohne sein Rollenmodell hängen seine drei Rechte an «Benutzer und Rollen verwalten»
         foreach (CoreAccess::active() ? [] : AccountRights::MANAGEMENT as $right) {
             Gate::define($right, fn (User $user): bool => Gate::forUser($user)->allows('manage-users'));
+        }
+        // Empfänger im Mail-Protokoll des Core (#390) sieht ohne Rollenmodell, wer Personen in Protokollen sieht
+        if (! CoreAccess::active()) {
+            Gate::define(MailLog::RECIPIENTS, fn (User $user): bool => Gate::forUser($user)->allows(Permission::LOG_PERSONS));
         }
         // Zugang zur Administration: irgendein Recht ausser den Grundrechten und dem Entwicklermodus (Einrichtung des zweiten Faktors
         // ist dort möglich; die einzelnen Aktionen verlangen ihn)

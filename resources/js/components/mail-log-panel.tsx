@@ -16,7 +16,8 @@ export type MailUebersicht = {
         id: number;
         am: string;
         art: string;
-        an: string;
+        /** maskiert; fehlt ohne das Recht `mail_recipients.read` */
+        an?: string;
         ergebnis: 'sent' | 'failed';
         weg: string;
         fehler: string | null;

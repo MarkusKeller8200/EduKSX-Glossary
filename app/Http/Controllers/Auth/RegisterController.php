@@ -113,7 +113,7 @@ class RegisterController extends Controller
         try {
             Mail::to($user->email)->send(new ConfirmRegistration($url));
         } catch (Throwable $e) {
-            Log::warning('Bestätigungsmail fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('Bestätigungsmail fehlgeschlagen', ['exception' => $e]);
         }
     }
 }

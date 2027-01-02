@@ -50,7 +50,7 @@ class PasswordResetController extends Controller
             try {
                 Password::sendResetLink(['email' => $email]);
             } catch (Throwable $e) {
-                Log::warning('Mail «Passwort zurücksetzen» fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+                Log::warning('Mail «Passwort zurücksetzen» fehlgeschlagen', ['exception' => $e]);
             }
         }
 

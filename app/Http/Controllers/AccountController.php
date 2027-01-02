@@ -15,7 +15,7 @@ use App\Access\Sso\IdentLogin;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\IdentSessions;
 use App\Access\Sso\MicrosoftLogin;
-use App\Data\PersonalData;
+use App\Data\Disclosure;
 use App\Enums\InstitutionKind;
 use App\Glossary\TwoFactor;
 use App\Mail\SecurityNotice;
@@ -198,25 +198,10 @@ class AccountController extends Controller
             : 'Sie erhalten keine News. Ändern jederzeit unter «Mein Konto».');
     }
 
-    /** «Meine Daten» (#312, DB-Standard B8): alle Daten des eigenen Kontos; Aufruf im Sicherheitsprotokoll. */
+    /** «Meine Daten» (#312, #961, DB-Standard B8): alle Daten des eigenen Kontos; den Aufruf schreibt der Core ins Sicherheitsprotokoll. */
     public function data(Request $request): JsonResponse
     {
-        $user = $this->currentUser($request);
-        Audit::log($user, $user, 'account.data_exported');
-
-        return self::download($user);
-    }
-
-    /** Antwort zum Herunterladen: alle Daten eines Kontos als JSON (#312, DB-Standard B8). */
-    public static function download(User $user): JsonResponse
-    {
-        $data = app(PersonalData::class)->export($user);
-        $name = 'glossary-meine-daten-'.now()->format('Y-m-d').'.json';
-
-        return response()->json($data, 200, [
-            'Content-Disposition' => 'attachment; filename="'.$name.'"',
-            'Cache-Control' => 'private, no-store',
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return Disclosure::download($this->currentUser($request));
     }
 
     public function update(Request $request): RedirectResponse

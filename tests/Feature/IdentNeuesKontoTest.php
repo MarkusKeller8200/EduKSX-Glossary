@@ -67,7 +67,7 @@ final class IdentNeuesKontoTest extends TestCase
         $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('eduksx.federation.account'));
         $this->assertSame('openid offline_access', $this->ident->authorizations[0]['scope']);
         $page = $this->get(route('eduksx.federation.account'))->assertOk()->assertSee('Noch ist kein Konto angelegt')->assertSee('Vorname, Nachname, E-Mail-Adresse')->assertDontSee('Mia');
-        $this->assertStringContainsString("form-action 'self' https://login.microsoftonline.com ".FakeIdent::ISSUER, (string) $page->headers->get('Content-Security-Policy-Report-Only'));
+        $this->assertStringContainsString("form-action 'self' ".FakeIdent::ISSUER.' https://login.microsoftonline.com', (string) $page->headers->get('Content-Security-Policy-Report-Only'));
         $this->get(route('ident.abort'))->assertOk()->assertSee(FakeIdent::ISSUER.'/oidc/v1/end_session');   // auch bei Ident
         $this->get(route('eduksx.federation.account'))->assertRedirect('/anmelden');
         $this->assertCount(1, $this->ident->authorizations);
@@ -135,8 +135,7 @@ final class IdentNeuesKontoTest extends TestCase
     {
         $this->ident->extraClaims = self::PROFILE;
         $this->platformRoles('moderator');
-        $second = $this->viaIdent('/anmelden/extern/ident');
-        $this->get($this->ident->authorize((string) $second->headers->get('Location')))->assertRedirect(route('eduksx.federation.link'));
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('eduksx.federation.link'));
         $this->assertSame(0, User::query()->count());
     }
 

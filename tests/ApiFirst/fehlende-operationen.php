@@ -10,7 +10,6 @@
 return [
     'search-miss' => 'ausnahme',   // Technik (Messung)
     'candidates.store' => 'operation',
-    'csp.report' => 'ausnahme',   // Technik (Browser-Bericht)
     'privacy.store' => 'operation',
     'term.feedback' => 'operation',
     'text-check.store' => 'operation',

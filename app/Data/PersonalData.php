@@ -26,7 +26,7 @@ final class PersonalData
     public const OTHER = 'andere Person';
 
     /** Spaltennamen, die auf ein Konto verweisen. */
-    private const REFERENCE = '/^(user_id|actor_id|author_id|target_user_id|responsible_user_id|responsible_proposed_id)$|_by_id$/';
+    private const REFERENCE = '/^(user_id|actor_id|author_id|target_user_id|responsible_user_id|responsible_proposed_id|deputy_user_id)$|_by_id$/';
 
     /**
      * Tabellen mit eigener Auswahl: Im Sicherheitsprotokoll des Core steht das Ziel als Art und ID (`target_type`,
@@ -197,6 +197,9 @@ final class PersonalData
         $values = (array) $row;
         if ($table === 'service_accounts' && ($values['responsible_proposed_id'] ?? null) !== $user->id) {
             unset($values['responsible_proposed_id'], $values['responsible_proposed_at'], $values['updated_at']);
+        }
+        if ($table === 'service_accounts') {   // Sperre der anderen verantwortlichen Person (Core #560)
+            unset($values['responsible_locked_since'], $values['responsible_lock_ended_at'], $values['rests_since'], $values['responsible_proposed_as_deputy']);
         }
         if ($table === 'service_account_audit') {
             if ($values['action'] === 'service.responsible_proposed') {

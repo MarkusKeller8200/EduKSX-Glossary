@@ -19,6 +19,7 @@ use Closure;
 use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\FactorReset;
+use EduKSX\Core\Accounts\RequestCheck;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Events\IdentReconciliation;
 use EduKSX\Core\Federation\Federation;
@@ -73,12 +74,12 @@ final class AccountManager
         $target->refresh();
     }
 
-    /** Entsperren unter «Benutzer» nach den Regeln des Core (#894). */
-    public function unlock(Request $request, User $target): void
+    /** Entsperren unter «Benutzer» nach den Regeln des Core (#894); `$check` sagt bei einem geschützten Konto, wie die Anfrage geprüft wurde (ZF11). */
+    public function unlock(Request $request, User $target, ?RequestCheck $check = null): void
     {
         $actor = self::actor($request);
         $this->authorize($actor, $target, 'account.unblocked', fn () => $this->assertUnblockable($actor, $target), log: false);
-        app(AccountManagement::class)->unlock($request, (string) $target->id);
+        app(AccountManagement::class)->unlock($request, (string) $target->id, $check);
         $target->refresh();
     }
 
@@ -184,14 +185,15 @@ final class AccountManager
     /**
      * Zweiten Faktor zurücksetzen (Handy verloren) nach den Regeln des Core (#894, KONZEPT-ANMELDUNG ZF1 bis ZF7, PP6): Die Person richtet den
      * neuen über einen Link per Mail ein, mit ihrem Passwort oder einem Code, den ihr die Verwaltung persönlich gibt. Bis dahin öffnet das Passwort
-     * allein nichts ({@see mustUseLink()}). Bei erhöhten Rechten bestätigt zuerst eine zweite Person.
+     * allein nichts ({@see mustUseLink()}). Bei erhöhten Rechten bestätigt zuerst eine zweite Person; sie erhält dann immer den Code. `$check` sagt
+     * dort, wie die Anfrage geprüft wurde (ZF11).
      *
      * Eine Verknüpfung mit EduKSX-Ident endet im selben Schritt (VK14, #828): Alles gilt oder nichts, und wer zurücksetzt, gibt die neue
      * Verknüpfung nicht selbst frei.
      *
      * @return array{status: 'pending'|'issued', code: string|null} der Code erscheint nur hier
      */
-    public function resetFactor(Request $request, User $target, bool $withCode): array
+    public function resetFactor(Request $request, User $target, bool $withCode, ?RequestCheck $check = null): array
     {
         $actor = self::actor($request);
         $this->authorize($actor, $target, 'mfa.reset', function () use ($actor, $target): void {
@@ -201,15 +203,15 @@ final class AccountManager
             self::assertMail();
         }, log: false);
 
-        return self::unlinking($target, fn (): array => app(AccountManagement::class)->resetFactor($request, (string) $target->id, $withCode));
+        return self::unlinking($target, fn (): array => app(AccountManagement::class)->resetFactor($request, (string) $target->id, $withCode, $check));
     }
 
     /**
-     * Als zweite Person bestätigen; den Code erhält sie, wenn sie es so wählt.
+     * Als zweite Person bestätigen. Den Code erhält immer sie und gibt ihn der betroffenen Person persönlich (ZF10).
      *
-     * @return array{code: string|null}
+     * @return array{code: string}
      */
-    public function confirmReset(Request $request, User $target, string $reset, bool $withCode): array
+    public function confirmReset(Request $request, User $target, string $reset): array
     {
         $actor = self::actor($request);
         $this->authorize($actor, $target, 'mfa.reset', function () use ($actor, $target, $reset): void {
@@ -220,7 +222,7 @@ final class AccountManager
             }
         }, log: false);
 
-        return self::unlinking($target, fn (): array => app(AccountManagement::class)->confirmReset($request, $reset, $withCode));
+        return self::unlinking($target, fn (): array => app(AccountManagement::class)->confirmReset($request, $reset));
     }
 
     /** Ohne Mail käme der Link nie an, und das Konto bliebe zu. */
@@ -298,7 +300,7 @@ final class AccountManager
         SecurityNotice::sendTo($by, SecurityNotice::ACTED_ON_SERVER);
     }
 
-    /** Wartende Vorgänge des Core gelten nach dem Serverbefehl nicht mehr. Wer zurückgesetzt hat, bleibt vermerkt (ZF6: 24 Stunden kein Passwort-Link). */
+    /** Wartende Vorgänge des Core gelten nach dem Serverbefehl nicht mehr. Wer zurückgesetzt hat, bleibt vermerkt (ZF6, ZF10: so lange kein Passwort-Link). */
     private static function closeResets(User $target): void
     {
         $resets = FactorReset::query()->where('account_id', (string) $target->id);
@@ -362,6 +364,15 @@ final class AccountManager
     }
 
     /**
+     * Wie die Anfrage geprüft wurde, steht bei einem geschützten Konto im Protokoll, bevor der Passwort-Link hinausgeht (ZF11). Die Adresse eines
+     * Kontos ändert nur die Person selbst.
+     */
+    public function requestChecked(Request $request, User $target, ?RequestCheck $check): void
+    {
+        app(AccountManagement::class)->requestChecked($request, (string) $target->id, $check);
+    }
+
+    /**
      * Link zum Zurücksetzen des Passworts senden (#147): durch die Verwaltung, ohne das Passwort zu sehen. Gleicher
      * Link wie «Passwort vergessen» (60 Minuten gültig); auch für Konten ohne eigenes Passwort (Microsoft).
      */
@@ -379,7 +390,7 @@ final class AccountManager
             }
             // Wer eben den zweiten Faktor zurückgesetzt hat, hätte sonst beide Faktoren in der Hand (ZF6)
             if ($actor !== null && ! AccountManagement::mayChangeCredentials($actor, (string) $target->id)) {
-                throw new AccessDenied('Sie haben den zweiten Faktor dieses Kontos in den letzten 24 Stunden zurückgesetzt. Den Passwort-Link sendet eine andere Person, oder die Person wählt selbst «Passwort vergessen».');
+                throw new AccessDenied('Sie haben beim Zurücksetzen des zweiten Faktors dieses Kontos eben mitgewirkt (24 Stunden, bei geschützten Konten 7 Tage). Den Passwort-Link sendet eine andere Person, oder die Person wählt selbst «Passwort vergessen».');
             }
         });
         Password::sendResetLink(['email' => $target->email]);

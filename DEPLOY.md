@@ -210,19 +210,41 @@ Mit Rollen aus EduKSX-Ident dort zuerst das neue Manifest genehmigen (Rolle `use
 Vor einem Rückweg auf eine Version vor 0.25.0: Wartende Personen könnten sich danach mit dem Passwort allein anmelden und den Faktor neu einrichten; vorher
 «Zurücksetzen» abschliessen lassen oder die Konten sperren.
 
+**Bekannte Einschränkung (EduKSX-Core #702, Status: Offen):** Konten mit erhöhten Rechten und Konten mit EduKSX-Ident setzt die Seite «Benutzer» zurzeit
+nicht zurück, auch nicht zu zweit. Bis der Core das behebt, geht es nur mit `glossary:admin <adresse> --reset-2fa`. Der Befehl prüft die zweite Person nicht selbst. Darum nur zu zweit: Eine Person
+prüft die Identität auf einem bekannten Weg, eine andere führt den Befehl aus; Geschäftsnummer und Prüfweg kommen ins Geschäft des Auftrags. Mit eingeschaltetem Rollenmodell lassen
+sich Konten mit einer Plattformrolle, auch der Moderation, auf der Seite zudem weder sperren noch entsperren; auf dem Server geht es mit `eduksx:konto-sperre`.
+
+### Umstieg auf EduKSX-Core 0.21.0 (#961)
+
+Status: **Offen**, je Umgebung einmal. Schritte 1 bis 3 vor dem Ausrollen.
+
+| Nr. | Schritt                                                                                                                                                 | Wer              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | `EDUKSX_COMMAND_CONTACT` mit einer Funktionsadresse setzen, sonst gilt `EDUKSX_ACCOUNT_CONTACT`                                                         | Betrieb          |
+| 2   | Ist das Ruheregister eingerichtet: `EDUKSX_REST_REGISTER_BACKUP_DAYS` setzen                                                                            | Betrieb          |
+| 3   | Nur dev (`APP_ENV=staging`): `EDUKSX_MAIL_REDIRECT_TO` setzen. Ohne diese Adresse verschickt dev keine Mails mehr an echte Adressen                     | Betrieb          |
+| 4   | Skripte und Notizen anpassen: Heikle Befehle verlangen `--auftrag` und `--kuerzel` (2 bis 8 Zeichen), viele dazu eine zweite Person mit `--bestaetigen` | Betrieb          |
+| 5   | `EDUKSX_SIGN_IN_SUPPORT` setzen, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist: eine Stelle, nie eine Person                                    | Betrieb          |
+| 6   | Ausrollen; zehn Migrationen laufen beim Start, nichts wird entfernt                                                                                     | Betrieb          |
+| 7   | In EduKSX-Ident das neue Manifest genehmigen: Die Rolle `log_reader` hat neu auch das Recht `mail_recipients.read`                                      | Verwaltung Ident |
+| 8   | Seite «System» prüfen. Zeigt die Konsole des Browsers auf test keine Verstösse, `EDUKSX_CONTENT_POLICY=enforce`, danach `EDUKSX_TRUSTED_TYPES=enforce`  | Betrieb          |
+
+`EDUKSX_ALERTS` bleibt aus. Das Kürzel ist eine Angabe, kein Beweis: Der Betrieb gleicht die Einträge mit dem Anmeldeprotokoll des Servers ab.
+
 ### Notfallkonten (#893)
 
 Status: **Offen**. Zwei Konten ohne Person für den Ausfall von EduKSX-Ident. Bis zum Umschalten des Anmeldemodus (#202) können sie sich
 nur anmelden; Rechte haben sie noch keine, die Verwaltung läuft im Ausfall über die Befehle auf dem Server.
 
-| Nr. | Schritt                                                                                                                                               | Wer                      |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| 1   | Je Umgebung zwei Funktionsadressen und zwei verantwortliche Personen festlegen, nie persönliche Adressen                                              | Projektverantwortliche:r |
-| 2   | `EDUKSX_EMERGENCY_CONTACTS=adresse1,adresse2` setzen, Container neu starten. Der Mailversand muss gehen                                               | Betrieb                  |
-| 3   | Auf dem Server im Container: `php artisan eduksx:notfallkonto anlegen 1 --auftrag=<nummer>`, dasselbe für `2`. Die Zugangsdaten erscheinen nur einmal | Betrieb                  |
-| 4   | Passwort und Schlüssel der App getrennt und versiegelt hinterlegen, Konsole leeren                                                                    | Verantwortliche Personen |
-| 5   | Prüfen: `php artisan eduksx:notfallkonto status`; beide «bereit». Der Hinweis, dass das Glossary das Umschalten noch nicht zulässt, ist richtig       | Betrieb                  |
-| 6   | Nach jeder Anmeldung oder jedem Öffnen eines Umschlags: `zuruecksetzen <nummer> --auftrag=<nummer>` und neu versiegeln                                | Betrieb                  |
+| Nr. | Schritt                                                                                                                                                                                                                                                          | Wer                      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1   | Je Umgebung zwei Funktionsadressen und zwei verantwortliche Personen festlegen, nie persönliche Adressen                                                                                                                                                         | Projektverantwortliche:r |
+| 2   | `EDUKSX_EMERGENCY_CONTACTS=adresse1,adresse2` setzen, Container neu starten. Der Mailversand muss gehen                                                                                                                                                          | Betrieb                  |
+| 3   | Auf dem Server im Container: `php artisan eduksx:notfallkonto anlegen 1 --auftrag=<nummer> --kuerzel=<kürzel>`, dann gibt eine zweite Person denselben Befehl mit ihrem Kürzel und `--bestaetigen` ein. Dasselbe für `2`. Die Zugangsdaten erscheinen nur einmal | Betrieb                  |
+| 4   | Passwort und Schlüssel der App getrennt und versiegelt hinterlegen, Konsole leeren                                                                                                                                                                               | Verantwortliche Personen |
+| 5   | Prüfen: `php artisan eduksx:notfallkonto status`; beide «bereit». Der Hinweis, dass das Glossary das Umschalten noch nicht zulässt, ist richtig                                                                                                                  | Betrieb                  |
+| 6   | Nach jeder Anmeldung oder jedem Öffnen eines Umschlags: `zuruecksetzen <nummer> --auftrag=<nummer> --kuerzel=<kürzel>`, zu zweit wie bei 3, und neu versiegeln                                                                                                   | Betrieb                  |
 
 Jede Anmeldung, jeder falsche Code und jede Änderung gehen an beide Adressen und stehen im Sicherheitsprotokoll. Nach dem Zurückspielen
 einer Sicherung ist ein seither gesperrtes oder zurückgesetztes Notfallkonto gesperrt; mit `zuruecksetzen` neue Zugangsdaten ausstellen.
@@ -256,7 +278,8 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
    Treffern zuerst klären, sonst bricht die Migration ab und der Container startet nicht. Zum Klären das neue
    Image holen und nur den Dienst `worker` einmal starten, er migriert nicht:
    `docker compose run --rm --no-deps worker php artisan eduksx:verknuepfungen-pruefen` (auf test und prod mit `sudo` und `-f`
-   wie oben). Nach Rücksprache mit der Person die falsche mit `--loesen=<ID> --bestaetigt` lösen.
+   wie oben). Nach Rücksprache mit der Person die falsche mit `--loesen=<ID> --bestaetigt --auftrag=<Nummer> --kuerzel=<Kürzel>` lösen; eine zweite
+   Person wiederholt den Befehl mit ihrem Kürzel und `--bestaetigen`.
 2. Ausrollen; die Migrationen laufen beim Start.
 3. Alle Sitzungen beenden (Schritte 3 bis 5 oben, Grund «Umstieg Core 0.11.0»).
 
@@ -274,11 +297,13 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
 4. Mit `APP_ENV=production` zusätzlich, sonst wirken lokale Rollen neben Ident nicht:
     - Ruheregister: Schlüssel mit `php artisan eduksx:ruheregister --schluessel` erzeugen, getrennt vom Schlüssel des
       Löschregisters aufbewahren und als `EDUKSX_REST_REGISTER_KEY` setzen; Volume `eduksx-ruheregister` und
-      `EDUKSX_REST_REGISTER_PATH` wie in `docker/compose.yaml`. Nach dem Neustart einmal als `www-data`
+      `EDUKSX_REST_REGISTER_PATH` wie in `docker/compose.yaml`. `EDUKSX_REST_REGISTER_BACKUP_DAYS` auf das Alter der ältesten Sicherung setzen, die
+      sich noch zurückspielen lässt (alle Orte). Nach dem Neustart einmal als `www-data`
       `php artisan eduksx:ruheregister --einrichten`. Das Volume getrennt sichern, nie zusammen mit der Datenbank zurückspielen.
     - Abgleich mit Ident: `EDUKSX_IDENT_RECONCILIATION=true`. In Ident für das Glossary die Abfrage je Konto (ohne Schule)
       erlauben und dem Dienst-Token den Scope `ident:accounts.status` geben; sonst nennt die Systemseite den Grund. Hält die
-      Notbremse, entscheidet der Betrieb mit `php artisan eduksx:bestandsabgleich --status` und den dort genannten Befehlen. Nennt die Systemseite nach dem Zurückspielen
+      Notbremse, entscheidet der Betrieb mit `php artisan eduksx:bestandsabgleich --status` und den dort genannten Befehlen, zu zweit mit
+      `--auftrag`, `--kuerzel` und `--bestaetigen`. Nennt die Systemseite nach dem Zurückspielen
       einer Sicherung das letzte Konto der Verwaltung als zurückgehalten, zuerst eine zweite Person berechtigen: Bis dahin
       bleibt die Anmeldung über Ident für alle gesperrt.
     - `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true`.
@@ -293,8 +318,8 @@ nötig, wenn die Anmeldung mit EduKSX-Ident eingeschaltet ist:
    nochmals alle Sitzungen beenden. Ruhende Rollen bleiben ruhend. Auch die Löschfrist ruhender Konten steht still, bis der
    Schalter wieder ein ist; soll er aus bleiben, löscht die Verwaltung sie von Hand. Schlüssel und Ablage des Ruheregisters
    behalten und `EDUKSX_IDENT_RECONCILIATION` ebenfalls auf `false` setzen. Vermerke des Abgleichs sperren weiter. Der Befehl
-   `php artisan eduksx:bestandsabgleich --vermerke-aufheben --person=<ID der ausführenden Person> --grund=<Text>` hebt **alle**
-   auf: vorher die betroffenen Konten prüfen und jene sperren oder löschen, die es in Ident nicht mehr gibt.
+   `php artisan eduksx:bestandsabgleich --vermerke-aufheben --person=<ID der ersten Person> --person=<ID der zweiten Person> --grund=<Text>
+   --auftrag=<Nummer> --kuerzel=<Kürzel>` hebt **alle** auf, sobald die zweite Person ihn mit ihrem Kürzel und `--bestaetigen` wiederholt: vorher die betroffenen Konten prüfen und jene sperren oder löschen, die es in Ident nicht mehr gibt.
 
 Liefen Daten über einen fremden Dienst, zusätzlich ersetzen (Schritt 6):
 

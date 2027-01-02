@@ -7,6 +7,10 @@ use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
 
+// Ausnahmen nennen im Text oft Personendaten, z. B. die Empfängeradresse einer gescheiterten Mail. Das Format von eduksx/core lässt den Text weg
+// und maskiert den Rest (#961). Nur auf dem eigenen Rechner (`APP_ENV=local`) bleibt es beim Text, ausser mit LOG_FORMAT=json
+$masked = env('LOG_FORMAT') === 'json' || env('APP_ENV', 'production') !== 'local' ? [UseEduksxFormat::class] : [];
+
 return [
 
     /*
@@ -64,6 +68,7 @@ return [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => $masked,
             'replace_placeholders' => true,
         ],
 
@@ -71,6 +76,7 @@ return [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => $masked,
             'max_files' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
         ],
@@ -79,6 +85,7 @@ return [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => $masked,
             'max_files' => 3,
             'replace_placeholders' => true,
         ],
@@ -89,12 +96,14 @@ return [
             'username' => env('LOG_SLACK_USERNAME', env('APP_NAME', 'Laravel')),
             'emoji' => env('LOG_SLACK_EMOJI', ':boom:'),
             'level' => env('LOG_LEVEL', 'critical'),
+            'tap' => $masked,
             'replace_placeholders' => true,
         ],
 
         'papertrail' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => $masked,
             'handler' => env('LOG_PAPERTRAIL_HANDLER', SyslogUdpHandler::class),
             'handler_with' => [
                 'host' => env('PAPERTRAIL_URL'),
@@ -113,15 +122,16 @@ return [
             ],
             // LOG_FORMAT=json (Vorgabe im Image, #192): Format von eduksx/core (KONZEPT-PROTOKOLLIERUNG §6, §7) – eine
             // Zeile JSON mit Zeit (UTC), request_id, trace_id, Modul und Version; Personendaten maskiert; befristetes
-            // Debug je Organisation (eduksx:debug). Ohne LOG_FORMAT=json Text wie bisher (Entwicklung).
+            // Debug je Organisation (eduksx:debug). Ohne LOG_FORMAT=json Text nur lokal.
             'formatter' => env('LOG_FORMAT') === 'json' ? null : env('LOG_STDERR_FORMATTER'),
-            'tap' => env('LOG_FORMAT') === 'json' ? [UseEduksxFormat::class] : [],
+            'tap' => $masked,
             'processors' => [PsrLogMessageProcessor::class, ModuleProcessor::class],
         ],
 
         'syslog' => [
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => $masked,
             'facility' => env('LOG_SYSLOG_FACILITY', LOG_USER),
             'replace_placeholders' => true,
         ],
@@ -129,6 +139,7 @@ return [
         'errorlog' => [
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
+            'tap' => $masked,
             'replace_placeholders' => true,
         ],
 

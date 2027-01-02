@@ -16,6 +16,7 @@ use App\Mail\AccessSwitchNotice;
 use App\Models\User;
 use App\Organizations\OrganizationService;
 use Carbon\CarbonImmutable;
+use Closure;
 use DateTimeInterface;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAudit;
@@ -25,6 +26,7 @@ use EduKSX\Core\Access\AccessSession;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\ClaimEntry;
+use EduKSX\Core\Access\CommandProof;
 use EduKSX\Core\Access\LocalClaim;
 use EduKSX\Core\Access\PlatformAssignments;
 use EduKSX\Core\Access\PlatformClaim;
@@ -34,6 +36,7 @@ use EduKSX\Core\Access\RoleProposals;
 use EduKSX\Core\Access\RoleTakeoverSource;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Http\Middleware\EnsureRecentTwoFactor;
+use EduKSX\Core\Mail\MailLog;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -154,6 +157,18 @@ final class CoreAccess
     }
 
     /**
+     * Empfänger im Mail-Protokoll (Core #390): Der Core fragt sein Gate bei jedem Aufruf der Systemseite. Wer das Recht nicht hat, erhält die
+     * Antwort ohne Eintrag, sonst stünde jedes Mal eine Abweisung im Protokoll (P47 Auflage 251). Freigeben kann nur das Gate des Core.
+     */
+    private static function quietRecipients(): void
+    {
+        $decide = Gate::abilities()[MailLog::RECIPIENTS] ?? null;
+        if ($decide instanceof Closure) {
+            Gate::define(MailLog::RECIPIENTS, fn (mixed $user): bool => AccessGates::shows(MailLog::RECIPIENTS) && $decide($user) === true);
+        }
+    }
+
+    /**
      * Gates, Protokoll, Kontext der Seiten «Rechte» und Quelle der Übernahme anmelden (im `boot()`). Danach vermerkt
      * das Glossary den Stand des Schalters ({@see self::remember()}).
      */
@@ -164,6 +179,7 @@ final class CoreAccess
             // jede Entscheidung über ein Recht der Plattform steht im Sicherheitsprotokoll (R43); ohne Protokoll verweigert der Core
             AccessAudit::toSecurityLog();
             AccessGates::register(fn (mixed $user): ?RoleClaim => self::claimOf($user), fn (mixed $user): ?PlatformClaim => self::platformClaimOf($user));
+            self::quietRecipients();
             AccessAdmin::using(function (Request $request): ?array {
                 $user = $request->user();
                 if (! $user instanceof User || ! $user->isActive()) {
@@ -592,9 +608,10 @@ final class CoreAccess
      */
     public static function forgetAccount(string $accountId): void
     {
-        // Auflage 81: auch Notfallzugriffe und Anträge auf das Protokoll der Plattform
+        // Auflage 81: auch Notfallzugriffe und Anträge auf das Protokoll, dazu Vermerke und offene Befehle zu diesem Konto (#961)
         foreach (['access_assignments' => 'subject', PlatformAssignments::TABLE => 'subject', RoleProposals::TABLE => 'subject',
-            'access_emergency_grants' => 'subject', 'access_platform_audit_requests' => 'account'] as $table => $column) {
+            'access_emergency_grants' => 'subject', 'access_platform_audit_requests' => 'account', 'access_closed_audit_requests' => 'account',
+            'access_platform_cutover_marks' => 'account_id', CommandProof::TABLE => 'account'] as $table => $column) {
             if (Schema::hasTable($table)) {
                 DB::table($table)->where($column, $accountId)->delete();
             }

@@ -151,6 +151,9 @@ final class ServiceAccountManager
             'legacy_scopes' => self::LEGACY_SCOPES,
             'stored_aliases' => self::STORED_ALIASES,
             'models' => ['account' => ServiceAccount::class, 'token' => ServiceAccountToken::class, 'audit' => ServiceAccountAudit::class],
+            // Eigene Einträge im Protokoll der Servicekonten: 12 Monate, gelöscht vom täglichen Lauf des Core (#961); so auch jede Aktion ohne Angabe
+            'audit_months' => array_fill_keys(['sync.dump', 'sync.items', 'sync.upload', 'mcp.propose_term', 'mcp.propose_term_change', 'mcp.get_proposal_status', 'mcp.list_candidates',
+                'mcp.get_draft', 'mcp.get_term_for_organization'], 12),
         ];
     }
 

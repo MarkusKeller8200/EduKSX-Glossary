@@ -171,7 +171,7 @@ class RestoreDump extends Command
             }
             $this->callSilently('cache:clear');
         } catch (Throwable $e) {
-            Log::error('glossary.restore.failed', ['file' => basename($file), 'exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::error('glossary.restore.failed', ['file' => basename($file), 'exception' => $e]);
             $this->error('Wiederherstellung abgebrochen, Daten unverändert: '.$e->getMessage());
 
             return self::FAILURE;

@@ -67,7 +67,7 @@ class SsoController extends Controller
         try {
             $claims = $this->microsoft->claims();
         } catch (Throwable $e) {
-            Log::notice('Anmeldung mit Microsoft abgewiesen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::notice('Anmeldung mit Microsoft abgewiesen', ['exception' => $e]);
 
             return redirect($linking ? '/konto' : '/anmelden')
                 ->withErrors([$linking ? 'identitaet' : 'email' => 'Die Anmeldung mit Microsoft hat nicht geklappt. Bitte nochmals versuchen.']);

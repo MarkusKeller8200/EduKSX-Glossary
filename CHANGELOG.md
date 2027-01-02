@@ -6,9 +6,20 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Umstieg auf EduKSX-Core 0.21.0 (#961):** «Meine Daten» enthält neu alle Angaben zum Konto, auch Anmeldedienste, Passkeys und die Einträge im
+  Sicherheitsprotokoll. Nach 10 falschen Passwörtern in 15 Minuten ist die Anmeldung mit Passwort für dieses Konto 15 Minuten gesperrt. Bei besonders
+  geschützten Konten fragt die Seite «Benutzer» vor dem Entsperren, dem Passwort-Link und dem Zurücksetzen, wie die Anfrage geprüft wurde; den
+  persönlichen Code erhält die zweite Person. Maskierte Empfänger im Mail-Protokoll haben ein eigenes Recht. Die Regeln des Browsers gegen fremde Skripte
+  kommen aus dem Core (`EDUKSX_CONTENT_POLICY`, `EDUKSX_TRUSTED_TYPES`) und lassen sich erzwingen; eigene Meldungen an den Server entfallen. Heikle Befehle auf dem
+  Server verlangen ein Kürzel und oft eine zweite Person. **Zehn Migrationen.** Vor dem Ausrollen: `DEPLOY.md` «Umstieg auf EduKSX-Core 0.21.0».
+
 ### Behoben
 
 - **Sicherheit:** PHP-Pakete mit gemeldeten Lücken aktualisiert.
+- **Fehlerprotokoll (#961):** Scheitert eine Mail, steht der Text des Fehlers nicht mehr im Protokoll, denn er kann eine E-Mail-Adresse enthalten. Ausser auf dem
+  eigenen Rechner schreiben alle Protokollkanäle im maskierten Format.
 
 ## [0.25.0] – 2026-12-28
 

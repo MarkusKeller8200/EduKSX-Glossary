@@ -383,8 +383,8 @@ final class IdentAnmeldungTest extends TestCase
         $user = $this->person();
         $this->linkIdent($user);
 
-        $tables = $this->actingAs($user)->get('/konto/meine-daten')->assertOk()->json('tables');
-        $this->assertSame('fake-sub-0001', $tables['identity_links']['rows'][0]['subject']);
+        $sections = collect($this->actingAs($user)->get('/konto/meine-daten')->assertOk()->json('sections'))->keyBy('key');
+        $this->assertSame('fake-sub-0001', $sections['identities']['rows'][0]['subject'] ?? null);
 
         $user->delete();
         $this->assertDatabaseEmpty(Federation::TABLE);

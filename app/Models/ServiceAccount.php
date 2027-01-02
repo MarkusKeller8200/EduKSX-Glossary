@@ -39,7 +39,7 @@ class ServiceAccount extends CoreServiceAccount
      */
     protected function fireModelEvent($event, $halt = true): mixed
     {
-        if ($event === 'updated' && array_diff(array_keys($this->getChanges()), ['responsible_proposed_id', 'responsible_proposed_at', 'updated_at']) === []) {
+        if ($event === 'updated' && array_diff(array_keys($this->getChanges()), ['responsible_proposed_id', 'responsible_proposed_at', 'responsible_proposed_as_deputy', 'updated_at']) === []) {
             return true;
         }
 

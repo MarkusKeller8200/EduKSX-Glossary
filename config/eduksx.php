@@ -126,6 +126,8 @@ return [
         // `profile` oder `email` in den Scopes unten. Zweck je Feld in docs/DATENSCHUTZ.md (Auflage 134)
         // ohne Rollen aus Ident nur Anmelden und Verknüpfen bestehender Konten (OA5, Core #487); so auch in Ident einzutragen
         'login_only' => $ident && ! $identRoles,
+        // wer bei Problemen mit der Anmeldung hilft: Stelle oder Funktion, nie eine Person (#961); steht auf den Seiten der Anmeldung
+        'support' => env('EDUKSX_SIGN_IN_SUPPORT'),
         'emergency_contacts' => env('EDUKSX_EMERGENCY_CONTACTS'),   // zwei Funktionsadressen für Meldungen zu den Notfallkonten (#893)
         'profile_claims' => $identRoles ? ['given_name', 'family_name', 'email'] : [],
         // vor dem Verknüpfen die bestätigte E-Mail-Adresse des Ident-Kontos zeigen (#808, VK13), nie ins Konto übernommen
@@ -194,6 +196,7 @@ return [
     */
     'rate_limit' => [
         'api' => (int) env('EDUKSX_RATE_LIMIT_API', 120),
+        'functions' => [],
     ],
 
     /*
@@ -209,6 +212,7 @@ return [
         'end_actions' => [],
         'max_days' => 365,
         'denied_window_minutes' => 60,
+        'allowed_window_minutes' => 60,
     ],
 
     /*
@@ -259,7 +263,8 @@ return [
         'targets' => [
             // Rollenmodell aus Core (#682, Auflage 71): Zuweisungen, Plattformrollen und Vorschläge eines Kontos
             'account' => ['access_assignments.subject', 'access_platform_assignments.subject', 'access_role_proposals.subject',
-                'access_emergency_grants.subject', 'access_platform_audit_requests.account'],
+                'access_emergency_grants.subject', 'access_platform_audit_requests.account', 'access_closed_audit_requests.account',
+                'access_platform_cutover_marks.account_id', 'command_requests.account'],
         ],
     ],
 
@@ -272,7 +277,8 @@ return [
     | EDUKSX_UPDATE_CHECK=true; die Einstellung «Auf neue Versionen prüfen» kann ihn zusätzlich ausschalten.
     */
     'system' => [
-        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'database', 'storage', 'mail', 'queue', 'health', 'backup', 'erasure', 'platform_audit', 'emergency_accounts'],   // Bestandsabgleich mit Ident: GlossarySystemChecks
+        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'database', 'storage', 'mail', 'queue', 'health', 'backup', 'erasure', 'rest_register', 'platform_audit', 'emergency_accounts',
+            'service_accounts', 'commands', 'modules', 'browser_permissions', 'content_policy', 'trash', 'alerts', 'outbox'],   // Bestandsabgleich mit Ident: GlossarySystemChecks
         'environment' => [
             ['GLOSSARY_HOST', 'Anwendung', false, 'Adresse der Instanz (APP_URL wird daraus gebildet)'],
             ['GLOSSARY_IMAGE', 'Anwendung', false, 'Image und Version des Containers'],
@@ -282,6 +288,11 @@ return [
             ['GLOSSARY_DEV_BACKUPS', 'Betrieb', false, 'Sicherung (Restore) in der Administration – nur auf dev'],
             ['GLOSSARY_DUMP_PASSWORD', 'Betrieb', true, 'Passwort für glossary:dump ohne Eingabe'],
             ['GLOSSARY_DUMP_REQUIRE_PASSWORD', 'Betrieb', false, 'Dumps nur mit Passwort (sperrt die Einstellung)'],
+            ['EDUKSX_COMMAND_CONTACT', 'Betrieb', false, 'Funktionsadresse für heikle Befehle auf dem Server'],
+            ['EDUKSX_CONTENT_POLICY', 'Betrieb', false, 'Content-Security-Policy: report oder enforce'],
+            ['EDUKSX_TRUSTED_TYPES', 'Betrieb', false, 'Trusted Types: report oder enforce'],
+            ['EDUKSX_MAIL_REDIRECT_TO', 'Betrieb', false, 'Ausserhalb des Betriebs: Adresse, die alle Mails erhält'],
+            ['EDUKSX_MAIL_ALLOWED_DOMAINS', 'Betrieb', false, 'Ausserhalb des Betriebs: Domänen, die Mails direkt erhalten'],
             ['GLOSSARY_METRICS_TOKEN', 'Betrieb', true, 'Token für /metrics (sperrt die Einstellung)'],
             ['GLOSSARY_SOURCE_URL', 'Betrieb', false, 'Quellcode-Link (sperrt die Einstellung)'],
             ['GLOSSARY_UPDATE_KEY', 'Betrieb', true, 'Schlüssel des Update-Dienstes'],
@@ -304,6 +315,8 @@ return [
             ['EDUKSX_IDENT_SERVICE_TOKENS', 'Anmeldung', false, 'Dienste mit Token von Ident lesen die Darstellung ihrer Organisation'],
             ['EDUKSX_IDENT_SERVICE_AUDIENCE', 'Anmeldung', false, 'Zielgruppe der API des Glossary bei Ident'],
             ['EDUKSX_REST_REGISTER_KEY', 'Anmeldung', true, 'Schlüssel des Ruheregisters'],
+            ['EDUKSX_REST_REGISTER_BACKUP_DAYS', 'Anmeldung', false, 'So viele Tage reichen die Sicherungen zurück (Ruheregister)'],
+            ['EDUKSX_SIGN_IN_SUPPORT', 'Anmeldung', false, 'Stelle, die bei Problemen mit der Anmeldung hilft'],
             ['EDUKSX_REST_REGISTER_PATH', 'Anmeldung', false, 'Ablage des Ruheregisters auf einem eigenen Volume'],
             ['EDUKSX_IDENT_ERPROBUNG', 'Anmeldung', false, 'Nur test: zweiten Faktor und Refresh-Token von Ident erproben'],
             ['MICROSOFT_CLIENT_ID', 'Anmeldung', false, 'Anmeldung mit Microsoft'],
@@ -320,6 +333,28 @@ return [
         // Turnstile (Registrierung) ergänzt Core nur, wenn eingeschaltet (SpamGuard::frameSources, #739)
         'frame_src' => ["'self'"],
         'hsts' => 'max-age=31536000; includeSubDomains',
+        'no_store_when_authenticated' => true,
+        'microphone_paths' => [],
+        'geolocation_paths' => [],
+        'embeddable_paths' => [],
+        // Inhaltsregeln (#397, #961): report = nur in der Konsole des Browsers melden, enforce = blockieren, off.
+        // Der frühere Schalter GLOSSARY_CSP_ENFORCE=true erzwingt weiter, solange EDUKSX_CONTENT_POLICY leer ist
+        'content_policy' => env('EDUKSX_CONTENT_POLICY') ?: ((filter_var(env('GLOSSARY_CSP_ENFORCE', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true) ? 'enforce' : 'report'),
+        'script_policy' => env('EDUKSX_SCRIPT_POLICY'),
+        'script_src' => [],
+        'style_src' => [],
+        'style_attributes' => true,     // React setzt Stile als Attribut (style="…"); Skripte laufen damit nicht
+        'img_src' => [],
+        'font_src' => [],
+        'connect_src' => [],
+        'media_src' => [],
+        'worker_src' => [],
+        'manifest_src' => [],
+        'form_action' => ['https://login.microsoftonline.com'],     // Anmeldung mit Microsoft (Socialite); EduKSX-Ident kommt von selbst dazu
+        // Trusted Types (#512, #761): «glossary-sw» für den Service Worker, «dompurify» für lib/safe-html.ts und Mermaid (darum doppelt erlaubt),
+        // «default» nur für Titel und Ladebalken von Inertia (lib/trusted-types.ts)
+        'trusted_types' => env('EDUKSX_TRUSTED_TYPES') ?: 'report',
+        'trusted_type_policies' => ['glossary-sw', 'dompurify', 'default', "'allow-duplicates'"],
     ],
 
     /*
@@ -351,10 +386,12 @@ return [
         'routes' => true,
         'path' => 'admin/system/mail-verbindungen',
         'middleware' => ['web', 'auth', 'can:administration.access', RequireTwoFactor::class, 'can:system'],
+        'middleware_write' => null,             // wie middleware
         // Core 0.8 (#646): Standard-Verbindung gilt erst nach erfolgreicher Testmail; SMTP nur zu öffentlichen Adressen
         'default_requires_test' => true,
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
         'smtp_private_hosts' => filter_var(env('EDUKSX_MAIL_SMTP_PRIVATE_HOSTS', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
+        'smtp_names_only' => filter_var(env('EDUKSX_MAIL_SMTP_NAMES_ONLY', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'smtp_ports' => [25, 465, 587, 2525],
         'endpoints' => [
             'microsoft_login' => 'https://login.microsoftonline.com',
