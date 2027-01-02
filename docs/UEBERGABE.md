@@ -6,7 +6,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
-- **Externer Sicherheitstest (02.01.2027, #965, Status: Im Test):** `docs/SECURITY-REVIEW.md` nennt den Entscheid vom 01.01.2027 und den
+- **Externer Sicherheitstest (02.01.2027, #965, Status: 🟢 Erledigt):** `docs/SECURITY-REVIEW.md` nennt den Entscheid vom 01.01.2027 und den
   Prüfauftrag. Der Test selbst ist offen und läuft über EduKSX-Architektur #285 (Offerten, Anbieter, Termin).
 - **Fertige 0.25.0 (28.12.2026, Status: 🟢 Erledigt):** Auf Entscheid ohne zweite Beta veröffentlicht, mit EduKSX-Core 0.13.0 und `@eduksx/ui` 0.18.0. Offen:
     - test läuft seit dem 28.12.2026 auf 0.25.0. Dort in EduKSX-Ident das neue Manifest genehmigen (Rollen `log_reader`, `developer`,
