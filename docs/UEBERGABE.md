@@ -10,7 +10,8 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
     - EduKSX-Core #702: Die Seite «Benutzer» setzt Konten mit erhöhten Rechten oder EduKSX-Ident nicht zurück, auch nicht zu zweit. Vier Tests in
       `BenutzerverwaltungCoreTest` und `IdentVerknuepfungTest` schlagen deshalb fehl. Bis zur neuen Version des Core gilt der Serverbefehl.
     - Mit eingeschaltetem Rollenmodell zählt jede Plattformrolle als höchster Rang, auch die Moderation: sperren, entsperren und zurücksetzen nur auf dem Server.
-    - Nicht übernommen: Zustand des Löschregisters (Core #653), lokale Halte der Anmeldung (Core #645) und Meldungen zu auffälligen Zugriffen (`EDUKSX_ALERTS`).
+    - Nicht übernommen: Zustand des Löschregisters (Core #653), lokale Halte der Anmeldung (Core #645) und Meldungen zu auffälligen Zugriffen (`EDUKSX_ALERTS`). Übrige Bausteine: #977 (`triage`).
+    - Datenschutzprüfung P52, Auflagen 293 bis 299; offen 293, 296 und 297.
     - Abmelden und Zurück-Taste: eigenes Issue #973.
 - **Externer Sicherheitstest (02.01.2027, #965, Status: 🟢 Erledigt):** `docs/SECURITY-REVIEW.md` nennt den Entscheid vom 01.01.2027 und den
   Prüfauftrag. Der Test selbst ist offen und läuft über EduKSX-Architektur #285 (Offerten, Anbieter, Termin).

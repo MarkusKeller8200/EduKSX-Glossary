@@ -101,7 +101,7 @@ final class MeineDatenTest extends TestCase
         $this->assertDatabaseHas('security_events', ['action' => 'personal_data.disclosed', 'actor_id' => $lea->id, 'target_id' => $lea->id, 'result' => 'ok']);
     }
 
-    /** Altes Protokoll: Werte nur, wenn das Ziel das eigene Konto ist, nicht bei einem gelöschten (Auflage 292). */
+    /** Altes Protokoll: Werte nur, wenn das Ziel das eigene Konto ist, nicht bei einem gelöschten (Auflage 298). */
     public function test_altes_protokoll_ohne_werte_geloeschter_konten(): void
     {
         [$lea] = $this->daten();
