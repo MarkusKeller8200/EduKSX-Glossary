@@ -1,9 +1,9 @@
 # Sicherheitsnachweis EduKSX-Glossary
 
-Stand 02.12.2026 · Teil von #351 (Sicherheitsnachweis vor 1.0) · Pentest-Matrix aus dem Security-Review vom
+Stand 02.01.2027 · Teil von #351 (Sicherheitsnachweis vor 1.0) · Pentest-Matrix aus dem Security-Review vom
 15.11.2026, Abschnitt 5 (#450).
 
-Der Nachweis besteht aus vier Teilen:
+Der Nachweis besteht aus diesen Teilen:
 
 | Teil                                                    | Wo                                                     | Issue |
 | ------------------------------------------------------- | ------------------------------------------------------ | ----- |
@@ -12,9 +12,17 @@ Der Nachweis besteht aus vier Teilen:
 | Automatischer Scan (DAST) mit OWASP ZAP gegen test      | Workflow `zap`, `.zap/regeln.tsv`                      | #532  |
 | Pentest selbst durchführen                              | [PENTEST-SELBST.md](PENTEST-SELBST.md), Ergebnis unten | #533  |
 | Bedrohungsmodell je Funktion                            | [BEDROHUNGSMODELL.md](BEDROHUNGSMODELL.md)             | #351  |
+| Externer Sicherheitstest (Status: Offen)                | Absatz unten, Prüfauftrag im Architektur-Repository    | #965  |
 
-Ein externer Pentest durch eine Firma ist nicht vorgesehen. Den manuellen Teil führt der Projektverantwortliche mit
-kostenlosen Werkzeugen selbst durch (Entscheid im Chat 01.12.2026).
+**Externer Sicherheitstest (Entscheid 01.01.2027, EduKSX-Architektur #285, Status: Offen):** Das Glossary wird im externen
+Test der Plattform als kleiner Zusatz mitgetestet: öffentliche Seiten, Administration, Importe und Einbindung. Umfang und
+Bedingungen stehen im [Prüfauftrag](https://github.com/MarkusKeller8200/EduKSX-Architektur/blob/main/docs/PRUEFAUFTRAG-SICHERHEITSTEST.md).
+Damit gilt der [API-Standard](https://github.com/MarkusKeller8200/EduKSX-Architektur/blob/main/docs/KONZEPT-API-GUIDELINE.md) C10
+Nr. 3 auch hier ohne Ausnahme. Anbieter und Termin sind offen. Befunde werden im Glossary sofort behoben und nachgetestet, weil
+es schon öffentlich läuft.
+
+Der Entscheid ersetzt jenen vom 01.12.2026, der keinen externen Test vorsah. Der Selbsttest bleibt: Den manuellen Teil
+führt der Projektverantwortliche weiterhin mit kostenlosen Werkzeugen selbst durch (#533).
 
 ## 1. Pentest-Matrix PT-01 bis PT-14
 
