@@ -99,6 +99,7 @@ class PasswordResetController extends Controller
             IdentLogin::forget($request);
             Auth::guard('web')->logout();
             Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
+            Inertia::clearHistory();   // erst nach dem Ungültigmachen: «Zurück» zeigt keine Angaben zum Konto mehr (#973)
             $status = 'Passwort gesetzt, alle Sitzungen im Glossary sind beendet. Sie können sich jetzt anmelden. Bei Ihrem Anmeldedienst sind Sie vielleicht noch angemeldet: Melden Sie sich an einem gemeinsam genutzten Gerät auch dort ab.';
         }
 

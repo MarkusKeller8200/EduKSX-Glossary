@@ -52,6 +52,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | History
+    |--------------------------------------------------------------------------
+    |
+    | Verlauf des Browsers für alle Seiten verschlüsselt (#973): Endet die Sitzung, verwirft der Browser den Schlüssel
+    | (Inertia::clearHistory(), resources/js/lib/verlauf.ts), «Zurück» zeigt dann keine Angaben zum Konto mehr. Braucht
+    | https oder localhost; über http an einer anderen Adresse gehen Seitenwechsel nicht.
+    |
+    */
+
+    'history' => [
+
+        'encrypt' => true,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Testing
     |--------------------------------------------------------------------------
     |

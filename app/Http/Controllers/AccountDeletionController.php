@@ -72,6 +72,7 @@ class AccountDeletionController extends Controller
             Auth::guard('web')->logout();
             Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
         }
+        Inertia::clearHistory();   // auch ohne Anmeldung, die Seite davor nennt die E-Mail-Adresse; erst nach dem Ungültigmachen (#973)
 
         return redirect('/')->with('status', 'Konto gelöscht.');
     }
