@@ -36,6 +36,8 @@ class LoginController extends Controller
 
     public function create(Request $request): Response
     {
+        Inertia::clearHistory();   // auch wenn der Core die Sitzung beendet hat: abgelaufen oder Ident-Konto gewechselt (#973)
+
         return Inertia::render('auth/login', [
             'registrierung' => Registration::open(),
             // «Passwort vergessen» braucht nur den Mailversand, nicht die offene Registrierung (#402)
@@ -124,6 +126,7 @@ class LoginController extends Controller
         }
         Auth::guard('web')->logout();
         Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
+        Inertia::clearHistory();   // erst nach dem Ungültigmachen: «Zurück» zeigt keine Angaben zum Konto mehr (#973)
 
         return redirect('/');
     }

@@ -514,7 +514,7 @@ final class IdentRollenTest extends TestCase
 
         $organization->forceFill(['platform_id' => null])->save();
         $this->freshRequest();
-        $this->get('/')->assertRedirect('/anmelden');   // nicht mehr zugeordnet: Die Sitzung endet (OA5)
+        $this->get('/')->assertRedirect('/anmelden')->assertSessionHas('inertia.clear_history', true);   // nicht mehr zugeordnet: Die Sitzung endet (OA5)
         $this->assertGuest();
     }
 

@@ -47,12 +47,32 @@ final class KontoLoeschenOhnePasswortTest extends TestCase
         $this->get($this->pfad($url))->assertOk();                                 // Seite, noch nicht gelöscht
         $this->assertNotNull(User::query()->find($user->id));
 
-        $this->post($this->pfad($url))->assertRedirect('/');
+        $this->post($this->pfad($url))->assertRedirect('/')->assertSessionHas('inertia.clear_history', true);
         $this->assertNull(User::query()->find($user->id));
         $this->assertGuest();
 
         // ein zweites Mal: nichts mehr zu löschen
         $this->get($this->pfad($url))->assertNotFound();
+    }
+
+    /** Die Seite vor dem Löschen nennt die E-Mail-Adresse: Auch ohne Anmeldung zeigt «Zurück» sie danach nicht mehr (#973). */
+    public function test_link_ohne_anmeldung_verwirft_den_verlauf(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.from.address' => 'noreply@eduksx.ch']);
+        Mail::fake();
+        $this->actingAs($user = $this->ssoKonto())->post('/konto/loeschen', ['password' => 'LÖSCHEN']);
+        $url = '';
+        Mail::assertSent(ConfirmAccountDeletion::class, function (ConfirmAccountDeletion $m) use (&$url): bool {
+            $url = $m->url;
+
+            return true;
+        });
+        $this->post('/abmelden');
+        $this->get('/')->assertSessionMissing('inertia.clear_history');
+        $this->assertGuest();
+
+        $this->post($this->pfad($url))->assertRedirect('/')->assertSessionHas('inertia.clear_history', true);
+        $this->assertNull(User::query()->find($user->id));
     }
 
     public function test_ohne_mailversand_kein_loeschen(): void

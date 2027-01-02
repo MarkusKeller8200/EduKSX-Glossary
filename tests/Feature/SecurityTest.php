@@ -51,7 +51,7 @@ class SecurityTest extends TestCase
 
         app(AccountManager::class)->block($admin, $moderator);
 
-        $this->actingAs($moderator->refresh())->get('/admin/begriffe')->assertRedirect('/anmelden');
+        $this->actingAs($moderator->refresh())->get('/admin/begriffe')->assertRedirect('/anmelden')->assertSessionHas('inertia.clear_history', true);
         $this->assertGuest();
         $this->post('/anmelden', ['email' => 'mod@example.org', 'password' => 'ein-langes-Test-Passwort-1'])
             ->assertSessionHasErrors('email');

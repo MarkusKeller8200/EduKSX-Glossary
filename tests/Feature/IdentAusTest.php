@@ -33,7 +33,7 @@ final class IdentAusTest extends TestCase
         $this->get('/konto')->assertInertia(fn (Assert $p) => $p->where('ident.verknuepfungen.0.aktuell', false));
 
         $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => 'falsch'])->assertSessionHasErrors('ident');
-        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => 'ein-langes-Test-Passwort-1'])->assertRedirect('/anmelden')->assertSessionHas('status');
+        $this->delete("/konto/anmeldedienste/ident/{$id}", ['password' => 'ein-langes-Test-Passwort-1'])->assertRedirect('/anmelden')->assertSessionHas('status')->assertSessionHas('inertia.clear_history', true);
 
         $this->assertGuest();
         $this->assertDatabaseEmpty(Federation::TABLE);

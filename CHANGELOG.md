@@ -9,6 +9,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Behoben
 
 - **Sicherheit:** PHP-Pakete mit gemeldeten Lücken aktualisiert.
+- **Nach dem Abmelden nichts mehr vom Konto zu sehen (#973):** Die Zurück-Taste zeigte nach dem Abmelden wieder «Mein Konto» mit der
+  E-Mail-Adresse. Jetzt erscheint die Anmeldeseite. Ist die Sitzung abgelaufen oder in einem anderen Tab beendet, gilt das, sobald der Tab
+  wieder eine Seite lädt. Die Anwendung braucht neu https oder `localhost`.
 
 ## [0.25.0] – 2026-12-28
 

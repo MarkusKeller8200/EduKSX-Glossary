@@ -351,6 +351,7 @@ class AccountController extends Controller
         IdentLogin::forget($request);
         Auth::guard('web')->logout();
         Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
+        Inertia::clearHistory();   // erst nach dem Ungültigmachen: «Zurück» zeigt keine Angaben zum Konto mehr (#973)
 
         return redirect('/')->with('status', 'Konto gelöscht.');
     }

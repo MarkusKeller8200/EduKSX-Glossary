@@ -499,6 +499,7 @@ final class IdentLogin
             $request->session()->put(FederatedSessions::SESSION, $request->session()->pull(self::SESSION_OPEN));
         }
         $response = app(FederationController::class)->logout($request);
+        Inertia::clearHistory();   // wirkt mit der nächsten Seite des Glossary nach dem Rückweg (#973)
 
         if ($request->header('X-Inertia') === null) {
             return $response;

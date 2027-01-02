@@ -28,6 +28,8 @@ export type SharedData = {
     name: string;
     auth: {
         user: AuthUser | null;
+        /** zufällige Kennung der Sitzung, für `lib/verlauf.ts` (#973) */
+        sitzung: string | null;
         /** Rechte des Kontos (#36); nur für die Anzeige */
         can: Record<string, true>;
         /** Bezeichnung der höchsten Rolle, «Gast» ohne Anmeldung */

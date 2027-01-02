@@ -6,6 +6,7 @@ import { installationVorbereiten } from '@/lib/install';
 import { serviceWorkerUrl } from '@/lib/sw-url';
 import { cspNonce, trustedTypesVorbereiten } from '@/lib/trusted-types';
 import { navigationZaehlen } from '@/lib/navigation';
+import { verlaufUeberwachen, verlaufVorbereiten } from '@/lib/verlauf';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Glossary';
 
@@ -13,6 +14,9 @@ const pages = import.meta.glob('./pages/**/*.tsx');
 
 // Trusted Types und Nonce für Titel und Ladebalken von Inertia (#761), vor dem Start der App
 trustedTypesVorbereiten();
+// Nach dem Ende der Sitzung nichts aus dem Verlauf wiederherstellen (#973), ebenfalls vor dem Start
+verlaufVorbereiten();
+verlaufUeberwachen();
 
 void createInertiaApp({
     resolve: async (name: string) => {

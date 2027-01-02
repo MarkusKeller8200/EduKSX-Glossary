@@ -14,6 +14,7 @@ use App\Support\Manual;
 use App\Support\Palette;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -38,6 +39,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user?->only(['id', 'name', 'email']),
+                // zufällige Kennung der Sitzung: Ändert sie sich, verwirft der Browser seinen Verlauf (#973, resources/js/lib/verlauf.ts)
+                'sitzung' => $user !== null ? self::sessionMark($request, $user) : null,
                 // Rechte für die Anzeige (Knöpfe, Navigation); geprüft wird immer serverseitig (#36)
                 'can' => $user !== null ? array_fill_keys($user->permissions(), true) : (object) [],
                 // Bezeichnung der höchsten Rolle für die Kopfzeile, mit dem Rollenmodell des Core die wirksame (#838)
@@ -75,5 +78,13 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn () => $request->session()->get('status'),
             ],
         ];
+    }
+
+    /** Je Sitzung und Konto verschieden, ohne Bezug zur Person oder zur Kennung des Cookies. */
+    private static function sessionMark(Request $request, User $user): string
+    {
+        $secret = (string) $request->session()->remember('verlauf_kennung', fn (): string => Str::random(32));
+
+        return substr(hash_hmac('sha256', (string) $user->id, $secret), 0, 32);
     }
 }

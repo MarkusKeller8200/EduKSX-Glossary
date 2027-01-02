@@ -48,13 +48,14 @@ PostgreSQL). `PentestMatrixTest` = `tests/Feature/Pentest/PentestMatrixTest.php`
 
 ## 2. Befunde
 
-| Nr.  | Schwere | Befund                                                                                                                                                                     | Stand         |
-| ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| B-01 | niedrig | Angemeldete Seiten senden `Cache-Control: no-cache, private` statt `no-store` (ASVS 8.2.1). Kein gemeinsamer Cache betroffen, aber der Browser darf sie zwischenspeichern. | behoben, #537 |
-| B-02 | niedrig | Kein Abhängigkeiten- und Secret-Scan in der CI (`composer audit`, `npm audit`, Gitleaks). Dependabot ist aktiv.                                                            | behoben, #538 |
-| B-03 | Hinweis | Die CSP läuft noch im Report-Only-Modus (`GLOSSARY_CSP_ENFORCE`).                                                                                                          | bekannt, #397 |
-| B-04 | niedrig | Statische Dateien (`/build/assets`) ohne `Strict-Transport-Security` und `Permissions-Policy`; die HTML-Seiten haben beide (erster ZAP-Scan).                              | behoben, #542 |
-| B-05 | mittel  | `POST /csp-bericht` antwortet auf test mit 500, wenn ein Browser einen echten Bericht schickt; lokal 204 (erster ZAP-Scan). CSP-Verstösse gehen verloren.                  | behoben, #541 |
+| Nr.  | Schwere | Befund                                                                                                                                                                     | Stand                                            |
+| ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| B-01 | niedrig | Angemeldete Seiten senden `Cache-Control: no-cache, private` statt `no-store` (ASVS 8.2.1). Kein gemeinsamer Cache betroffen, aber der Browser darf sie zwischenspeichern. | behoben, #537                                    |
+| B-02 | niedrig | Kein Abhängigkeiten- und Secret-Scan in der CI (`composer audit`, `npm audit`, Gitleaks). Dependabot ist aktiv.                                                            | behoben, #538                                    |
+| B-03 | Hinweis | Die CSP läuft noch im Report-Only-Modus (`GLOSSARY_CSP_ENFORCE`).                                                                                                          | bekannt, #397                                    |
+| B-04 | niedrig | Statische Dateien (`/build/assets`) ohne `Strict-Transport-Security` und `Permissions-Policy`; die HTML-Seiten haben beide (erster ZAP-Scan).                              | behoben, #542                                    |
+| B-05 | mittel  | `POST /csp-bericht` antwortet auf test mit 500, wenn ein Browser einen echten Bericht schickt; lokal 204 (erster ZAP-Scan). CSP-Verstösse gehen verloren.                  | behoben, #541                                    |
+| B-06 | niedrig | Nach dem Abmelden zeigt «Zurück» angemeldete Seiten aus dem Verlauf von Inertia, auch `/konto` mit der E-Mail-Adresse; `no-store` wirkt dort nicht.                        | behoben, #973; offene Tabs ohne neue Seite: #974 |
 
 Bei der automatisierten Prüfung fanden sich keine Lücken in den Punkten PT-01 bis PT-14.
 

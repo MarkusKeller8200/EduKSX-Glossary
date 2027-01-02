@@ -12,6 +12,7 @@ use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Federation\Federation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -39,6 +40,7 @@ final class ResolveIdentRoles
             IdentLogin::forget($request);
             Auth::logout();
             Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
+            Inertia::clearHistory();   // erst nach dem Ungültigmachen: «Zurück» zeigt keine Angaben zum Konto mehr (#973)
 
             return redirect('/anmelden', $status)->withErrors(['email' => IdentOrganizations::refused()]);
         }

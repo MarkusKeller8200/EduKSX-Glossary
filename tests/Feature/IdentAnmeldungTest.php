@@ -80,7 +80,7 @@ final class IdentAnmeldungTest extends TestCase
         $this->assertSame(today()->toDateString(), $user->fresh()?->last_login_on?->toDateString());
         $this->assertCount(1, $this->securityEvents('login.succeeded'));
 
-        $this->post('/abmelden')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session');
+        $this->post('/abmelden')->assertRedirectContains(FakeIdent::ISSUER.'/oidc/v1/end_session')->assertSessionHas('inertia.clear_history', true);
         $this->assertGuest();
         $this->assertCount(1, $this->securityEvents('logout.succeeded'));
     }

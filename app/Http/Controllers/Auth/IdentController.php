@@ -171,6 +171,7 @@ class IdentController extends Controller
         IdentLogin::forget($request);
         Auth::guard('web')->logout();
         Federation::invalidate($request->session());   // samt neuem Token; behält den Vermerk zu einer offenen Sitzung bei Ident (#895)
+        Inertia::clearHistory();   // erst nach dem Ungültigmachen: «Zurück» zeigt keine Angaben zum Konto mehr (#973)
 
         return redirect('/anmelden')->with('status', 'Verknüpfung mit '.IdentLogin::LABEL.' gelöst. Bitte neu anmelden.');
     }

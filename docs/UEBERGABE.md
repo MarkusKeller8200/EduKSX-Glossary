@@ -6,6 +6,10 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **«Zurück» nach dem Abmelden (02.01.2027, #973, Status: Im Test):** `history.encrypt` ist eingeschaltet; jede Stelle, die eine Sitzung beendet,
+  ruft danach `Inertia::clearHistory()` auf. Sitzungen, die der Core beendet, führen zur Anmeldeseite, die das immer tut. Endet eine
+  Sitzung in einem anderen Tab, erkennt es `resources/js/lib/verlauf.ts` mit der nächsten Seite. Neue Stellen mit `Federation::invalidate()`
+  gleich behandeln, `clearHistory()` erst danach. Datenschutzprüfung P51, Auflagen 287 bis 292. Offen: Tabs ohne neue Seite (289, #974, `triage`).
 - **Externer Sicherheitstest (02.01.2027, #965, Status: 🟢 Erledigt):** `docs/SECURITY-REVIEW.md` nennt den Entscheid vom 01.01.2027 und den
   Prüfauftrag. Der Test selbst ist offen und läuft über EduKSX-Architektur #285 (Offerten, Anbieter, Termin).
 - **Fertige 0.25.0 (28.12.2026, Status: 🟢 Erledigt):** Auf Entscheid ohne zweite Beta veröffentlicht, mit EduKSX-Core 0.13.0 und `@eduksx/ui` 0.18.0. Offen:

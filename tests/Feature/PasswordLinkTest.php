@@ -65,7 +65,7 @@ class PasswordLinkTest extends TestCase
         $this->get("/passwort-zuruecksetzen/{$token}?email=C@example.org")->assertOk()->assertSessionMissing('url.intended');
         config(['glossary.privacy_version' => '']);
         $new = ['password' => 'neues-langes-Passwort-3', 'password_confirmation' => 'neues-langes-Passwort-3'];
-        $this->post('/passwort-zuruecksetzen', ['token' => $token, 'email' => 'c@example.org'] + $new)->assertRedirect('/anmelden');
+        $this->post('/passwort-zuruecksetzen', ['token' => $token, 'email' => 'c@example.org'] + $new)->assertRedirect('/anmelden')->assertSessionHas('inertia.clear_history', true);
         $this->assertGuest();   // auch die eigene Sitzung endet
         $this->assertTrue($user->fresh()?->has_password);
         $this->get('/anmelden')->assertOk();
