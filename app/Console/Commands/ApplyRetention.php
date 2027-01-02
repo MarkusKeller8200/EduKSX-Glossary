@@ -121,9 +121,7 @@ class ApplyRetention extends Command
         // Änderungsprotokoll (#286): gleiche Frist wie das Audit-Protokoll
         $changesQuery = DB::table('data_changes')->where('occurred_at', '<', now()->subYears($auditYears));
         $audit += $dry ? $changesQuery->count() : $changesQuery->delete();
-        // Protokoll der Servicekonten: gleiche Frist (#733, Datenschutzprüfung; DATENSCHUTZ-VERZEICHNIS)
-        $serviceQuery = DB::table('service_account_audit')->where('created_at', '<', now()->subYears($auditYears));
-        $audit += $dry ? $serviceQuery->count() : $serviceQuery->delete();
+        // Das Protokoll der Servicekonten löscht der Core täglich mit eigenen Fristen und achtet auf einen Halt (Core #301)
 
         // Protokoll der Updates (Auflage 249): gleiche Frist; ein Fehler an der Datei hält die übrigen Löschungen nicht auf
         try {
@@ -212,7 +210,7 @@ class ApplyRetention extends Command
             Mail::to($user->email)->send(new InactivityNotice(date('d.m.Y', (int) strtotime($deleteOn)), $months));
             $user->forceFill(['inactivity_notice_sent_at' => now()])->save();
         } catch (Throwable $e) {
-            Log::warning('Hinweis vor Löschung fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('Hinweis vor Löschung fehlgeschlagen', ['exception' => $e]);
         }
     }
 

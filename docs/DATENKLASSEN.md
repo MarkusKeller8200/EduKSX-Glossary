@@ -66,6 +66,8 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `ident_organization_id` | intern |
 | `started_at` | intern |
 | `ended_at` | intern |
+| `returned_at` | intern |
+| `reconciled_at` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
 
@@ -249,6 +251,30 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `account` | personenbezogen |
 | `case_number` | intern |
 | `requested_by` | personenbezogen |
+| `created_at` | intern |
+| `expires_at` | intern |
+
+## `access_closed_audit_requests`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `kind` | intern |
+| `account` | personenbezogen |
+| `case_number` | intern |
+| `requested_by` | personenbezogen |
+| `created_at` | intern |
+| `expires_at` | intern |
+
+## `access_platform_cutover_marks`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `kind` | intern |
+| `account_id` | personenbezogen |
+| `mode` | intern |
 | `created_at` | intern |
 | `expires_at` | intern |
 
@@ -558,11 +584,23 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `service_account_id` | intern |
 | `token_id` | intern |
 | `actor_id` | intern |
+| `organization_id` | intern |
 | `actor_label` | personenbezogen |
 | `action` | intern |
 | `details` | intern |
 | `result` | intern |
 | `created_at` | intern |
+
+## `service_account_audit_holds`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `organization_id` | intern |
+| `security_hold_id` | intern |
+| `service_account_audit_id` | intern |
+| `created_at` | intern |
+| `updated_at` | intern |
 
 ## `service_account_tokens`
 
@@ -593,6 +631,11 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `responsible_lost_at` | intern |
 | `responsible_proposed_id` | intern |
 | `responsible_proposed_at` | intern |
+| `responsible_proposed_as_deputy` | intern |
+| `responsible_locked_since` | intern |
+| `responsible_lock_ended_at` | intern |
+| `rests_since` | intern |
+| `deputy_user_id` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
 
@@ -676,6 +719,32 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `clear_erasable` | intern |
 | `created_at` | intern |
 | `updated_at` | intern |
+
+## `security_closed_organizations`
+
+| Spalte | Klasse |
+| --- | --- |
+| `organization_id` | intern |
+| `instruction` | intern |
+| `case_ref` | intern |
+| `instructed_at` | intern |
+| `closed_at` | intern |
+| `settled_at` | intern |
+
+## `command_requests`
+
+| Spalte | Klasse |
+| --- | --- |
+| `id` | intern |
+| `command` | intern |
+| `step` | intern |
+| `organization_id` | intern |
+| `account` | personenbezogen |
+| `reference` | intern |
+| `requested_by` | personenbezogen |
+| `request_key` | personenbezogen |
+| `created_at` | intern |
+| `expires_at` | intern |
 
 ## `security_hold_requests`
 
@@ -1015,6 +1084,9 @@ und intern, sonst nur «changed». Abbilder (Revisionen) enthalten nur Felder de
 | `unknown` | intern |
 | `new_unknown` | intern |
 | `new_removed` | intern |
+| `only_unknown` | intern |
+| `declined` | intern |
+| `declined_unknown` | intern |
 | `suspended` | intern |
 | `released` | intern |
 | `executed` | intern |

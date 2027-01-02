@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\CoreBackup;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Accounts\AccountManagementMail;
+use EduKSX\Core\Accounts\AccountRank;
 use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Auth\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -54,7 +55,7 @@ final class BenutzerverwaltungCoreTest extends TestCase
     /** Link aus der letzten Mail an die Person, als Pfad. */
     private function link(string $email = 'lea@schule.example'): string
     {
-        $mail = Mail::queued(AccountManagementMail::class, fn (AccountManagementMail $m): bool => $m->hasTo($email))->last();
+        $mail = Mail::queued(AccountManagementMail::class, fn (AccountManagementMail $m): bool => $m->hasTo($email) && str_contains($m->render(), '/konto/zweiter-faktor/'))->last();
         $this->assertInstanceOf(AccountManagementMail::class, $mail);
         $this->assertSame(1, preg_match('#/konto/zweiter-faktor/[A-Za-z0-9]{64}#', $mail->render(), $m), 'Link fehlt in der Mail');
 
@@ -176,7 +177,15 @@ final class BenutzerverwaltungCoreTest extends TestCase
         $this->actingAs($this->admin());
         $user = $this->member('mod@schule.example', Role::MODERATOR);
         $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.zweite_person', true));
-        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        // ohne eine weitere Person der Benutzerverwaltung geht es nur auf dem Server (ZF10)
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code(), 'pruefweg' => 'in_person'])->assertSessionHasErrors('konto');
+        $second = $this->userWithRoles([Role::ADMIN], 'admin2@example.org');
+        // ohne Angabe, wie die Anfrage geprüft wurde, geht es nicht weiter (ZF11)
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasErrors('pruefweg');
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['pruefweg' => 'mail'])->assertSessionHasErrors('pruefweg');
+        $this->assertSame(0, FactorReset::query()->count());
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['pruefweg' => 'in_person'])->assertSessionHasNoErrors()->assertSessionMissing('factor_reset.code');
+        $this->assertSame('in_person', $this->securityEvents('accounts.factor_reset_requested')[0]->details['check'] ?? null);
         $this->assertTrue($user->refresh()->hasTwoFactor());
         $reset = FactorReset::query()->sole();
         $path = "/admin/benutzer/{$user->id}/zwei-faktor/{$reset->id}";
@@ -189,7 +198,7 @@ final class BenutzerverwaltungCoreTest extends TestCase
         $this->post("/admin/benutzer/{$other->id}/zwei-faktor/{$reset->id}/bestaetigen")->assertNotFound();
 
         $this->flushSession();
-        $this->actingAs($second = $this->userWithRoles([Role::ADMIN], 'admin2@example.org'));
+        $this->actingAs($second);
         $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.antrag.eigener', false));
         $this->post("{$path}/bestaetigen")->assertSessionHasErrors('code');
         // ein eben angelegtes Konto zählt nicht als zweite Person, auch keines mit eben von der ersten erhaltener Rolle
@@ -199,8 +208,44 @@ final class BenutzerverwaltungCoreTest extends TestCase
         $this->post("{$path}/bestaetigen")->assertSessionHasErrors('konto');
         DB::table('security_events')->where('action', 'role.assigned')->update(['occurred_at' => now()->subDays(8)]);
         $this->post("{$path}/bestaetigen")->assertSessionHasNoErrors();
+        // den Code erhält immer die zweite Person, nur auf dieser einen Seite (ZF10)
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.code', fn ($c): bool => is_string($c) && $c !== ''));
+        $this->get("/admin/benutzer/{$user->id}")->assertInertia(fn (Assert $p) => $p->where('sicherheit.code', null));
         $this->assertFalse($user->refresh()->hasTwoFactor());
         $this->assertTrue(AccountManager::mustUseLink($user));
+    }
+
+    /** Die Benutzerverwaltung selbst lässt sich sperren, ihr zweiter Faktor aber nur auf dem Server zurücksetzen (ZF10, Rang 3). */
+    public function test_zweiter_faktor_der_verwaltung_nur_auf_dem_server(): void
+    {
+        $this->actingAs($this->admin());
+        $this->userWithRoles([Role::ADMIN], 'admin2@example.org');
+        $user = $this->member('admin3@example.org', Role::ADMIN);
+        $this->assertSame(AccountRank::MANAGEMENT, UserAccounts::rank($user));
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code(), 'pruefweg' => 'in_person'])->assertSessionHasErrors('konto');
+        $this->assertTrue($user->refresh()->hasTwoFactor());
+        $this->assertCount(1, $this->securityEvents('accounts.refused'));
+        $this->post("/admin/benutzer/{$user->id}/sperren", ['grund' => 'left'])->assertSessionHasNoErrors();
+        $this->assertFalse($user->refresh()->maySignIn());
+    }
+
+    /** Entsperren und Passwort-Link verlangen bei einem geschützten Konto die Angabe, wie die Anfrage geprüft wurde (ZF11). */
+    public function test_entsperren_und_passwort_link_mit_pruefweg(): void
+    {
+        $this->actingAs($this->admin());
+        $user = $this->member('mod@schule.example', Role::MODERATOR);
+        $this->post("/admin/benutzer/{$user->id}/sperren", ['grund' => 'left', 'code' => $this->code()])->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$user->id}/entsperren")->assertSessionHasErrors('pruefweg');
+        $this->assertFalse($user->refresh()->maySignIn());
+        $this->post("/admin/benutzer/{$user->id}/entsperren", ['pruefweg' => 'call_back'])->assertSessionHasNoErrors();
+        $this->assertTrue($user->refresh()->maySignIn());
+        $this->assertSame('call_back', $this->securityEvents('accounts.unlocked')[0]->details['check'] ?? null);
+
+        $this->post("/admin/benutzer/{$user->id}/passwort-link")->assertSessionHasErrors('pruefweg');
+        $this->assertCount(0, $this->securityEvents('password.reset_sent'));
+        $this->post("/admin/benutzer/{$user->id}/passwort-link", ['pruefweg' => 'in_person'])->assertSessionHasNoErrors();
+        $this->assertSame('in_person', $this->securityEvents('accounts.request_checked')[0]->details['check'] ?? null);
+        $this->assertCount(1, $this->securityEvents('password.reset_sent'));
     }
 
     /** Rechte kurz wegnehmen umgeht die zweite Person nicht: weder beim Konto noch bei seiner Rolle. */
@@ -217,6 +262,9 @@ final class BenutzerverwaltungCoreTest extends TestCase
         $this->assertFalse(UserAccounts::isPrivileged($user));
         Audit::log($admin, $user, 'role.revoked', ['role' => Role::MODERATOR]);
         $this->assertTrue(UserAccounts::isPrivileged($user));
+        $this->assertSame(AccountRank::PROTECTED, UserAccounts::rank($user));
+        Audit::log($admin, $user, 'role.revoked', ['role' => Role::ADMIN]);   // zählt noch 7 Tage wie die Verwaltung
+        $this->assertSame(AccountRank::MANAGEMENT, UserAccounts::rank($user));
     }
 
     /** Ein vor dem Zurücksetzen verlangter Adresswechsel gilt danach nicht mehr. */
@@ -241,8 +289,9 @@ final class BenutzerverwaltungCoreTest extends TestCase
     public function test_antrag_ablehnen(): void
     {
         $this->actingAs($this->admin());
+        $this->userWithRoles([Role::ADMIN], 'admin2@example.org');
         $user = $this->member('mod@schule.example', Role::MODERATOR);
-        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()]);
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code(), 'pruefweg' => 'call_back']);
         $this->post("/admin/benutzer/{$user->id}/zwei-faktor/".FactorReset::query()->value('id').'/ablehnen')->assertSessionHasNoErrors();
         $this->assertSame('rejected', FactorReset::query()->value('status'));
         $this->assertTrue($user->refresh()->hasTwoFactor());

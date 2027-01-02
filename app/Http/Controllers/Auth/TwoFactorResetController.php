@@ -82,7 +82,7 @@ class TwoFactorResetController extends Controller
         try {
             Mail::to($user->email)->send(new TwoFactorResetLink($url, self::MINUTES));
         } catch (Throwable $e) {
-            Log::warning('Mail «Zweiten Faktor zurücksetzen» fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('Mail «Zweiten Faktor zurücksetzen» fehlgeschlagen', ['exception' => $e]);
         }
         Audit::log($user, $user, 'mfa.reset_requested');
 

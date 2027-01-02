@@ -104,9 +104,6 @@ return [
     // Sicherungen auf dev mit Wiederherstellung in der Administration (#355) – nur auf dev einschalten
     'dev_backups' => filter_var(env('GLOSSARY_DEV_BACKUPS', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
-    // Content Security Policy (#397): zuerst nur melden (Report-Only), mit true zusätzlich erzwingen
-    'csp_enforce' => filter_var(env('GLOSSARY_CSP_ENFORCE', false), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
-
     // Statistik ohne Cookies (#495): Tageszähler; false schaltet das Zählen ab
     'usage_enabled' => filter_var(env('GLOSSARY_STATISTIK', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 

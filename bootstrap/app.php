@@ -3,7 +3,6 @@
 use App\Access\CoreAccess;
 use App\Http\Middleware\ApiLocale;
 use App\Http\Middleware\AuthenticateServiceToken;
-use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EmergencyAccountReadOnly;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -44,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Der Container ist nur über Traefik erreichbar (kein veröffentlichter Port).
         $middleware->trustProxies(at: '*');
 
-        // Schutz-Kopfzeilen und X-Request-Id für alle Antworten kommen aus eduksx/core (#334)
+        // Schutz-Kopfzeilen, Inhaltsregeln (CSP, Trusted Types) und X-Request-Id für alle Antworten kommen aus eduksx/core (#334, #961)
 
         // Frühere Adresse weiterleiten (#304), vor allem anderen
         $middleware->prepend(RedirectFormerHost::class);
@@ -54,8 +53,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(NoIndexUnlessPublic::class);
 
         $middleware->web(append: [
-            // vollständige CSP mit Nonce, zuerst Report-Only (#397)
-            ContentSecurityPolicy::class,
             // Sitzungsdauer aus eduksx/core (#699, KONZEPT-ANMELDUNG AN5): 30 Min. Leerlauf in der Administration,
             // 8 Std. sonst, absolut 12 Std.
             SessionTimeout::class,

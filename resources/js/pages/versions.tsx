@@ -5,6 +5,7 @@ import {
     versionLabel,
     versionLabelLong,
 } from '@/components/version-label';
+import { safeHtml } from '@/lib/safe-html';
 import type { Release } from '@/types';
 
 /**
@@ -86,7 +87,9 @@ export default function Versions({
                                 <div
                                     className="markdown mt-1"
                                     dangerouslySetInnerHTML={{
-                                        __html: neuigkeiten[release.version],
+                                        __html: safeHtml(
+                                            neuigkeiten[release.version],
+                                        ),
                                     }}
                                 />
                             </section>

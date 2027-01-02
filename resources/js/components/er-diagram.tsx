@@ -16,6 +16,8 @@ import {
     useState,
 } from 'react';
 import { Button } from '@/components/ui/button';
+import { safeSvg } from '@/lib/safe-html';
+import { mitGereinigtemHtml, stileMitNonce } from '@/lib/trusted-types';
 import type { SharedData } from '@/types';
 
 type Ansicht = { scale: number; x: number; y: number };
@@ -138,9 +140,12 @@ export default function ErDiagram({ code }: { code: string }) {
                     theme: dunkel ? 'dark' : 'neutral',
                     er: { useMaxWidth: false },
                 });
-                const { svg } = await mermaid.render('datenmodell-er', code);
+                const { svg } = await mitGereinigtemHtml(
+                    (html) => String(safeSvg(html)),
+                    () => mermaid.render('datenmodell-er', code),
+                );
                 if (aktiv && box.current) {
-                    box.current.innerHTML = svg;
+                    box.current.innerHTML = safeSvg(stileMitNonce(svg));
                     const el = box.current.querySelector('svg');
                     if (el) {
                         const vb = el.viewBox.baseVal;

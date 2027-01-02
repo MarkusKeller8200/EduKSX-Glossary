@@ -42,7 +42,7 @@ final class IdentKontoZeigenTest extends TestCase
 
         $response = $this->get(route('ident.link-check'))->assertOk()->assertSee(self::ADDRESS)->assertHeader('Cache-Control', 'no-store, private');
         // die Formulare leiten zu Ident weiter; Browser prüfen auch dieses Ziel
-        $this->assertStringContainsString("form-action 'self' https://login.microsoftonline.com ".FakeIdent::ISSUER, (string) $response->headers->get('Content-Security-Policy-Report-Only'));
+        $this->assertStringContainsString("form-action 'self' ".FakeIdent::ISSUER.' https://login.microsoftonline.com', (string) $response->headers->get('Content-Security-Policy-Report-Only'));
         $this->assertStringNotContainsString(self::ADDRESS, (string) json_encode(session()->all()));   // nur verschlüsselt
 
         $location = (string) $this->post(route('ident.link-check.confirm'))->headers->get('Location');
@@ -149,5 +149,16 @@ final class IdentKontoZeigenTest extends TestCase
         $first = $this->viaIdent('/anmelden/extern/ident');
         $this->backFromIdent((string) $first->headers->get('Location'))->assertRedirect(route('eduksx.federation.link'));
         $this->get(route('eduksx.federation.link'))->assertOk()->assertSee(self::ADDRESS);
+    }
+
+    /** Nennt Ident keine bestätigte Adresse, fragt das Glossary nur einmal nach (Core #426). */
+    public function test_anmeldeseite_ohne_bestaetigte_adresse_fragt_nur_einmal(): void
+    {
+        $this->show();
+        $this->person(self::ADDRESS);
+        $this->ident->extraClaims = ['email' => self::ADDRESS, 'email_verified' => false];
+        $first = $this->viaIdent('/anmelden/extern/ident');
+        $this->backFromIdent((string) $first->headers->get('Location'))->assertRedirect(route('eduksx.federation.link'));
+        $this->get(route('eduksx.federation.link'))->assertOk()->assertDontSee(self::ADDRESS);
     }
 }

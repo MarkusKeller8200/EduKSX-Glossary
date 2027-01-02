@@ -1,5 +1,7 @@
 # EduKSX-Glossary – Projektstand
 
+> Stand 2027-01-02: Umstieg auf eduksx/core 0.21.0 in Arbeit (#961), wartet auf EduKSX-Core #702.
+>
 > Stand 2026-12-28: 0.25.0 veröffentlicht, auf eduksx/core ^0.13.0 und `@eduksx/ui` ^0.18.0. dev, test und prod laufen darauf (docs/UEBERGABE.md). Was auf andere wartet, steht in 0.26.0.
 >
 > Stand 2026-12-26: Punkte des Meilensteins 0.25.0 umgesetzt, soweit sie nicht auf andere warten (im Test, docs/UEBERGABE.md «Punkte aus 0.25.0»), zuletzt die Benutzerverwaltung nach den Regeln des Core (#894).

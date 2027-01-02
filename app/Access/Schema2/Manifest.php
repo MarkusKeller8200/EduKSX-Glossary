@@ -7,6 +7,7 @@ use App\Access\Permission;
 use App\Support\DeveloperMode;
 use EduKSX\Core\Access\RoleCatalog;
 use EduKSX\Core\Accounts\AccountRights;
+use EduKSX\Core\Mail\MailLog;
 use EduKSX\Core\Service\IdentServiceTokens;
 
 /**
@@ -92,7 +93,7 @@ final class Manifest
         'operator' => [self::OPERATOR_ABILITY],
         // Entwicklermodus (#901): nur dieses eine Recht, kein Zugang zu Daten; nicht die bisherige Rolle {@see self::OPERATOR_ROLE}
         'developer' => [self::DEVELOP_ABILITY],
-        'log_reader' => [Permission::LOG_PERSONS],   // #766: allein ohne Wirkung, ergänzt die Betriebsrolle
+        'log_reader' => [Permission::LOG_PERSONS, MailLog::RECIPIENTS],   // #766: allein ohne Wirkung, ergänzt die Betriebsrolle
     ];
 
     /**
@@ -177,6 +178,7 @@ final class Manifest
                 self::OPERATOR_ABILITY => self::platform('Plattformbetrieb: Einstellungen, System und Sicherheit', 'technical', 'admin'),
                 self::DEVELOP_ABILITY => self::platform('Entwicklermodus (nur dev und test)', 'technical', 'read'),
                 Permission::LOG_PERSONS => self::platform('Personen in Protokollen der Administration sehen', 'technical', 'read'),
+                MailLog::RECIPIENTS => self::platform('Empfänger im Mail-Protokoll sehen (maskiert)', 'technical', 'read'),
                 self::ORGANIZATION_ABILITY => self::organization('Organisation verwalten (Mitglieder, Darstellung)', 'access'),
                 'org_service_accounts.manage' => self::organization('Servicekonten der Organisation verwalten', 'technical'),
                 ...(IdentServiceTokens::enabled() ? [self::SERVICE_READ_ABILITY => self::serviceRead()] : []),

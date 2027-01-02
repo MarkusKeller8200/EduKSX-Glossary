@@ -2,7 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Access\Schema2\Manifest;
+use EduKSX\Core\Logging\UseEduksxFormat;
 use EduKSX\Core\Testing\AssertsConformance;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Tests\TestCase;
 
 /** Konformitätstest der Plattform aus eduksx/core (DB-Standard E5, API-Standard D8, #334). */
@@ -42,6 +47,40 @@ final class ConformanceTest extends TestCase
         config(['logging.channels.stderr' => $channels['stderr']]);
 
         $this->assertLoggingMasksPersonalData('stderr');
+    }
+
+    /** Ausser auf dem eigenen Rechner gilt das maskierte Format in jedem Kanal (#961): Der Text einer Ausnahme kann eine Adresse enthalten. */
+    public function test_ausnahmen_in_jedem_protokollkanal_ohne_text(): void
+    {
+        $file = storage_path('logs/maskierung-'.getmypid().'.log');
+        try {
+            foreach (array_diff(array_keys(config('logging.channels')), ['stack', 'null', 'emergency']) as $channel) {
+                $this->assertSame([UseEduksxFormat::class], config("logging.channels.{$channel}.tap"), $channel);
+            }
+            config(['logging.channels.single.path' => $file]);
+            Log::channel('single')->warning('Mail fehlgeschlagen', ['exception' => new RuntimeException('550 <lea.muster@schule.example> unbekannt')]);
+            $line = (string) file_get_contents($file);
+        } finally {
+            File::delete($file);
+        }
+        $this->assertStringContainsString('RuntimeException', $line);
+        $this->assertStringNotContainsString('lea.muster', $line);
+    }
+
+    /** «Meine Daten» (#961): Jede Tabelle mit Personenbezug hat einen Abschnitt oder einen Grund, jede Spalte eine Angabe. */
+    public function test_auskunft_vollstaendig(): void
+    {
+        $this->assertPersonalDataComplete();
+    }
+
+    public function test_berechtigungsmanifest(): void
+    {
+        $this->assertAccessManifestConforms(Manifest::definition());
+    }
+
+    public function test_servicekonten(): void
+    {
+        $this->assertServiceAccountsConform();
     }
 
     /** Steckbrief und /health nach spec/v1 (#189). */

@@ -135,7 +135,7 @@ final class NotfallkontenTest extends TestCase
     {
         [$user] = $this->emergency();
         $backup = CarbonImmutable::now()->subSecond();
-        $this->artisan('eduksx:notfallkonto', ['aktion' => 'sperren', 'nummer' => 1, '--auftrag' => 'DS-2026-002'])->assertSuccessful();
+        $this->artisan('eduksx:notfallkonto', ['aktion' => 'sperren', 'nummer' => 1, '--auftrag' => 'DS-2026-002', '--kuerzel' => 'mk1'])->assertSuccessful();
         $this->assertTrue($user->fresh()->isBlocked());
         [$again, $new] = $this->emergency();
         $this->assertSame($user->id, $again->id);
@@ -145,7 +145,7 @@ final class NotfallkontenTest extends TestCase
         CoreBackup::reapplyAccountState($backup);   // die Sicherung brachte die alten Zugangsdaten zurück
         $this->assertTrue($user->fresh()->isBlocked());
 
-        $this->artisan('eduksx:notfallkonto', ['aktion' => 'entfernen', 'nummer' => 1, '--auftrag' => 'DS-2026-003', '--no-interaction' => true])->assertSuccessful();
+        $this->artisan('eduksx:notfallkonto', ['aktion' => 'entfernen', 'nummer' => 1, '--auftrag' => 'DS-2026-003', '--kuerzel' => 'mk1', '--no-interaction' => true])->assertSuccessful();
         $this->assertNull($user->fresh());
     }
 }

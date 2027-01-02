@@ -14,7 +14,10 @@ use App\Models\User;
 use App\Models\UserAudit;
 use App\Organizations\OrganizationService;
 use App\Proposals\ProposalService;
+use EduKSX\Core\Disclosure\PersonalData as CorePersonalData;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -62,44 +65,66 @@ final class MeineDatenTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
         $export = $response->json();
-        $this->assertSame(PersonalData::FORMAT, $export['format']);
+        $this->assertSame(CorePersonalData::FORMAT, $export['format']);
+        $sections = collect($export['sections'])->keyBy('key');
 
         // je Tabelle mit Personenbezug: alle Zeilen von Lea
-        $covered = 0;
-        foreach (PersonalData::references() as $table => $columns) {
-            $count = DB::table($table)->where(function ($q) use ($columns, $lea): void {
-                foreach ($columns as $column) {
+        foreach (['user_roles' => 'account_roles', 'user_identities' => 'sign_in_services', 'organization_members' => 'memberships', 'proposals' => 'proposals', 'proposal_events' => 'proposal_steps',
+            'term_user_overrides' => 'own_display', 'term_revisions' => 'term_changes', 'term_publication_events' => 'term_publications', 'import_batches' => 'imports', 'user_audit' => 'account_log'] as $table => $key) {
+            $count = DB::table($table)->where(function ($q) use ($table, $lea): void {
+                foreach (PersonalData::references()[$table] as $column) {
                     $q->orWhere($column, $lea->id);
                 }
             })->count();
-            $this->assertSame($count, count($export['tables'][$table]['rows'] ?? []), $table);
-            $covered += $count > 0 ? 1 : 0;
+            $this->assertGreaterThan(0, $count, $table);
+            $this->assertCount($count, $sections[$key]['rows'], $table);
         }
-        $this->assertGreaterThanOrEqual(10, $covered, 'Daten in vielen Tabellen');
-        $this->assertSame('lea@schule.example', $export['tables']['users']['rows'][0]['email']);
-        $this->assertSame('neu@schule.example', $export['tables']['organization_invitations']['rows'][0]['email'] ?? null);
+        $this->assertSame('lea@schule.example', $sections['accounts']['rows'][0]['email']);
+        $this->assertSame('Konto', $sections['accounts']['label']);
+        $this->assertArrayNotHasKey('password', $sections['accounts']['rows'][0]);
+        $this->assertContains('Intranet', array_column($sections['service_accounts']['rows'], 'name'));
+        $this->assertSame([], $sections['invitations']['rows']);
+        $this->assertCount(1, $sections['invitations_sent']['rows']);
 
-        // nichts von Remo und keine Geheimnisse
+        // nichts von anderen Personen und keine Geheimnisse
         $json = json_encode($export, JSON_UNESCAPED_UNICODE);
-        foreach ([$remo->id, 'remo@schule.example', 'sub-remo', 'Leitung (Remo)', 'Grund Remo'] as $other) {
+        foreach ([$remo->id, 'remo@schule.example', 'sub-remo', 'Leitung (Remo)', 'Grund Remo', 'neu@schule.example'] as $other) {
             $this->assertStringNotContainsString($other, (string) $json);
         }
-        $this->assertArrayNotHasKey('password', $export['tables']['users']['rows'][0]);
-        $this->assertArrayNotHasKey('token_hash', $export['tables']['service_account_tokens']['rows'][0] ?? []);
-        $this->assertStringContainsString(PersonalData::OTHER, (string) $json);
+        $this->assertStringContainsString(CorePersonalData::OTHER, (string) $json);
 
-        // Sicherheitsprotokoll: beide Einträge (als Akteurin und als Ziel), die andere Person ersetzt, ohne Pseudonym
-        $security = array_values(array_filter($export['tables']['security_events']['rows'] ?? [], fn (array $r): bool => $r['action'] === 'account.blocked'));
-        $this->assertCount(2, $security);
-        $this->assertSame([PersonalData::OTHER, $lea->id], [$security[0]['target_id'], $security[0]['actor_id']]);
-        $this->assertSame([$lea->id, PersonalData::OTHER], [$security[1]['target_id'], $security[1]['actor_id']]);
-        $this->assertNull($security[0]['target_ref']);
-        $this->assertNull($security[1]['actor_ref']);
-        $this->assertArrayNotHasKey('target_salt', $security[0]);
-        $this->assertArrayNotHasKey('actor_salt', $security[0]);
+        // Sicherheitsprotokoll: beide Einträge (als Akteurin und als Ziel), ohne die andere Person zu nennen
+        $security = array_values(array_filter($sections['security_events']['rows'], fn (array $r): bool => $r['action'] === 'account.blocked'));
+        $this->assertEqualsCanonicalizing(['actor', 'target'], array_column($security, 'role'));
 
         // Aufruf im Sicherheitsprotokoll
-        $this->assertDatabaseHas('security_events', ['action' => 'account.data_exported', 'actor_id' => $lea->id, 'target_id' => $lea->id, 'result' => 'ok']);
+        $this->assertDatabaseHas('security_events', ['action' => 'personal_data.disclosed', 'actor_id' => $lea->id, 'target_id' => $lea->id, 'result' => 'ok']);
+    }
+
+    /** Altes Protokoll: Werte nur, wenn das Ziel das eigene Konto ist, nicht bei einem gelöschten (Auflage 298). */
+    public function test_altes_protokoll_ohne_werte_geloeschter_konten(): void
+    {
+        [$lea] = $this->daten();
+        foreach ([null, $lea->id] as $target) {
+            DB::table('user_audit')->insert(['event_id' => (string) Str::uuid7(), 'actor_id' => $lea->id, 'target_user_id' => $target, 'action' => 'account.updated',
+                'new_values' => json_encode(['funktion' => $target === null ? 'Wert Fremd' : 'Wert Eigen']), 'result' => 'ok', 'created_at' => now()]);
+        }
+        $json = (string) $this->actingAs($lea)->get('/konto/meine-daten')->assertOk()->getContent();
+        $this->assertStringContainsString('Wert Eigen', $json);
+        $this->assertStringNotContainsString('Wert Fremd', $json);
+    }
+
+    /** Wer eine Einladung erhielt, findet sie mit der eigenen Adresse, ohne die einladende Person. */
+    public function test_eigene_einladung_und_passkeys_in_der_auskunft(): void
+    {
+        [$lea] = $this->daten();
+        $neu = $this->userWithRoles([Role::USER], 'neu@schule.example');
+        $sections = collect($this->actingAs($neu)->get('/konto/meine-daten')->assertOk()->json('sections'))->keyBy('key');
+        $this->assertSame('neu@schule.example', $sections['invitations']['rows'][0]['email']);
+        $this->assertSame(CorePersonalData::OTHER, $sections['invitations']['rows'][0]['invited_by_id']);
+        $this->assertStringNotContainsString($lea->id, (string) json_encode($sections));
+        // Passkeys gibt es im Glossary noch nicht (#772); mit ihrer Tabelle kommt der Abschnitt des Core von selbst dazu
+        $this->assertSame(Schema::hasTable('auth_passkeys'), $sections->has('passkeys'));
     }
 
     public function test_verwaltung_exportiert_fuer_eine_anfrage_per_brief(): void

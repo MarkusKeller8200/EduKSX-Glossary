@@ -2,6 +2,7 @@ import { Search } from '@eduksx/ui/lucide';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { useScrollFocus } from '@/hooks/use-scroll-focus';
+import { safeHtml } from '@/lib/safe-html';
 
 export type Kapitel = {
     id: string;
@@ -117,7 +118,7 @@ export default function ManualPanel({ anleitung }: { anleitung: Anleitung }) {
                     </h2>
                     <article
                         className="markdown anleitung mt-3"
-                        dangerouslySetInnerHTML={{ __html: k.html }}
+                        dangerouslySetInnerHTML={{ __html: safeHtml(k.html) }}
                     />
                 </section>
             ))}

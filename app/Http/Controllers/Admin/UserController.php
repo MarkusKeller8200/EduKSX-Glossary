@@ -14,8 +14,8 @@ use App\Access\Sso\IdentOrganizations;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
 use App\Access\UserAccounts;
+use App\Data\PersonalData;
 use App\Enums\InstitutionKind;
-use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Controller;
 use App\Models\OrganizationMember;
 use App\Models\Role;
@@ -26,6 +26,7 @@ use App\Support\History;
 use EduKSX\Core\Access\LinkManagement;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\FactorReset;
+use EduKSX\Core\Accounts\RequestCheck;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Federation\FederationFailed;
 use Illuminate\Http\JsonResponse;
@@ -65,6 +66,11 @@ class UserController extends Controller
         'account.ident_adopted' => 'Konto aus EduKSX-Ident als eigenes übernommen',
         'accounts.locked' => 'Konto gesperrt',
         'accounts.unlocked' => 'Konto entsperrt',
+        'accounts.refused' => 'Schritt für dieses Konto abgewiesen',
+        'accounts.check_missing' => 'Ohne Angabe zum Prüfen der Anfrage abgewiesen',
+        'accounts.request_checked' => 'Anfrage zum Konto geprüft',
+        'accounts.lock_limited' => 'Zu viele Sperren oder Entsperrungen, abgewiesen',
+        'accounts.notice_failed' => 'Mail zur Sperre nicht zugestellt',
         'accounts.factor_reset_requested' => 'Zurücksetzen des zweiten Faktors beantragt',
         'accounts.factor_reset' => 'Zweiter Faktor zurückgesetzt',
         'accounts.factor_reset_rejected' => 'Zurücksetzen des zweiten Faktors abgelehnt oder zurückgezogen',
@@ -132,6 +138,7 @@ class UserController extends Controller
         'account.processing_review_overdue' => 'Überprüfung der Einschränkung überfällig',
         'account.processing_review_reported' => 'Überfällige Überprüfung an die Funktionsadresse gemeldet',
         'account.data_exported' => 'Daten herausgegeben',
+        'personal_data.disclosed' => 'Eigene Daten heruntergeladen',
         'rights.refused' => 'Grundrecht abgeschaltet, abgewiesen',
         'rights.limit_exceeded' => 'Tagesgrenze überschritten',
         'organization.admin_granted' => 'Organisations-Admin vergeben',
@@ -238,7 +245,10 @@ class UserController extends Controller
         abort_if($user->isEmergency(), 403, 'Ein Notfallkonto gehört zu keiner Person.');
         Audit::log($this->currentUser($request), $user, 'account.data_exported');
 
-        return AccountController::download($user);
+        return response()->json(app(PersonalData::class)->export($user), 200, [
+            'Content-Disposition' => 'attachment; filename="glossary-meine-daten-'.now()->format('Y-m-d').'.json"',
+            'Cache-Control' => 'private, no-store',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     public function show(Request $request, User $user): Response|RedirectResponse
@@ -378,18 +388,32 @@ class UserController extends Controller
 
     public function unblock(Request $request, User $user): SymfonyResponse
     {
+        $check = self::requestCheck($request);
         if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user, reuse: true)) !== null) {
             return $confirm;
         }
         $stays = $user->blocked_at !== null && AccountManager::blockedByIdent($user);
 
-        return $this->account(fn () => $this->accounts->unlock($request, $user), $stays
+        return $this->account(fn () => $this->accounts->unlock($request, $user, $check), $stays
             ? 'Sperre der Verwaltung aufgehoben. Die Sperre aus EduKSX-Ident bleibt.' : 'Konto entsperrt.');
     }
 
-    public function sendPasswordReset(Request $request, User $user): RedirectResponse
+    /** Bei einem geschützten Konto steht zuerst fest, wie die Anfrage geprüft wurde (KONZEPT-ANMELDUNG ZF11). */
+    public function sendPasswordReset(Request $request, User $user): SymfonyResponse
     {
-        return $this->account(fn () => $this->accounts->sendPasswordReset($this->currentUser($request), $user), 'Link zum Zurücksetzen des Passworts gesendet (60 Minuten gültig).');
+        $actor = $this->currentUser($request);
+        $check = self::requestCheck($request);
+        $protected = AccountManager::mayManage($actor, $user) && UserAccounts::isPrivileged($user);
+        if ($protected && ($confirm = $this->confirmManager($request, $actor, $user, reuse: true)) !== null) {
+            return $confirm;
+        }
+
+        return $this->account(function () use ($request, $actor, $user, $check, $protected): void {
+            if ($protected) {
+                $this->accounts->requestChecked($request, $user, $check);
+            }
+            $this->accounts->sendPasswordReset($actor, $user);
+        }, 'Link zum Zurücksetzen des Passworts gesendet (60 Minuten gültig).');
     }
 
     /**
@@ -399,11 +423,12 @@ class UserController extends Controller
     public function resetTwoFactor(Request $request, User $user): SymfonyResponse
     {
         $data = $request->validate(['mit_code' => ['nullable', 'boolean']]);
+        $check = self::requestCheck($request);
         if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user, reuse: ! AccountManager::hasIdentLink($user))) !== null) {
             return $confirm;
         }
-        $response = $this->account(function () use ($request, $user, $data, &$result): void {
-            $result = $this->accounts->resetFactor($request, $user, (bool) ($data['mit_code'] ?? false));
+        $response = $this->account(function () use ($request, $user, $data, $check, &$result): void {
+            $result = $this->accounts->resetFactor($request, $user, (bool) ($data['mit_code'] ?? false), $check);
         }, '');
         /** @var array{status: 'pending'|'issued', code: string|null} $result */
         $this->flashCode($request, $user, $result);
@@ -416,7 +441,6 @@ class UserController extends Controller
     /** Antrag als zweite Person bestätigen, ablehnen oder als erste zurückziehen (#894, PP6). */
     public function decideReset(Request $request, User $user, string $reset, string $aktion): SymfonyResponse
     {
-        $data = $request->validate(['mit_code' => ['nullable', 'boolean']]);
         abort_unless(FactorReset::query()->whereKey($reset)->where('account_id', (string) $user->id)->exists(), 404);
         if (($confirm = $this->confirmManager($request, $this->currentUser($request), $user, reuse: $aktion === 'ablehnen' || ! AccountManager::hasIdentLink($user))) !== null) {
             return $confirm;
@@ -424,13 +448,21 @@ class UserController extends Controller
         if ($aktion === 'ablehnen') {
             return $this->account(fn () => app(AccountManagement::class)->rejectReset($request, $reset), 'Antrag erledigt. Der zweite Faktor bleibt, wie er ist.');
         }
-        $response = $this->account(function () use ($request, $user, $reset, $data, &$result): void {
-            $result = $this->accounts->confirmReset($request, $user, $reset, (bool) ($data['mit_code'] ?? false));
+        $response = $this->account(function () use ($request, $user, $reset, &$result): void {
+            $result = $this->accounts->confirmReset($request, $user, $reset);
         }, '');
-        /** @var array{code: string|null} $result */
+        /** @var array{code: string} $result */
         $this->flashCode($request, $user, $result);
 
-        return $response->with('status', self::resetDone($result['code'] !== null));
+        return $response->with('status', self::resetDone(true));
+    }
+
+    /** Wie die Anfrage geprüft wurde; feste Liste des Core, kein Freitext. */
+    private static function requestCheck(Request $request): ?RequestCheck
+    {
+        $data = $request->validate(['pruefweg' => ['nullable', 'string', Rule::enum(RequestCheck::class)]]);
+
+        return RequestCheck::tryFrom((string) ($data['pruefweg'] ?? ''));
     }
 
     private static function resetDone(bool $code): string
@@ -508,6 +540,7 @@ class UserController extends Controller
 
         return [
             'gruende' => AccountManagement::LOCK_REASONS,
+            'pruefwege' => array_map(fn (RequestCheck $c): array => ['wert' => $c->value, 'text' => $c->label()], RequestCheck::cases()),
             'bestaetigt' => StepUp::isFresh($request),
             'bei_ident' => IdentRoles::session(),
             // Zurücksetzen löst eine Verknüpfung mit EduKSX-Ident (#828)
@@ -579,7 +612,7 @@ class UserController extends Controller
             throw ValidationException::withMessages(['konto' => $e->getMessage()]);
         } catch (ValidationException $e) {
             // Abweisung des Core (#894): Seine Meldungen zum Konto stehen auf der Seite unter «konto»
-            throw ValidationException::withMessages(['konto' => collect($e->errors())->flatten()->first()]);
+            throw ValidationException::withMessages([isset($e->errors()['check']) ? 'pruefweg' : 'konto' => collect($e->errors())->flatten()->first()]);
         }
 
         return back()->with('status', $message);

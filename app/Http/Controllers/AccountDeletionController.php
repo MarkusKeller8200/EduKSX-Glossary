@@ -38,7 +38,7 @@ class AccountDeletionController extends Controller
         try {
             Mail::to($user->email)->send(new ConfirmAccountDeletion($url, self::MINUTES));
         } catch (Throwable $e) {
-            Log::warning('Mail «Konto löschen» fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('Mail «Konto löschen» fehlgeschlagen', ['exception' => $e]);
         }
     }
 

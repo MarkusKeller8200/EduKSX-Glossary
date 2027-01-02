@@ -6,6 +6,13 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 
 ## Zuerst klären
 
+- **Umstieg auf EduKSX-Core 0.21.0 (02.01.2027, #961, Status: In Arbeit):** Schritte vor dem Ausrollen in `DEPLOY.md` «Umstieg auf EduKSX-Core 0.21.0». Offen:
+    - EduKSX-Core #702: Die Seite «Benutzer» setzt Konten mit erhöhten Rechten oder EduKSX-Ident nicht zurück, auch nicht zu zweit. Vier Tests in
+      `BenutzerverwaltungCoreTest` und `IdentVerknuepfungTest` schlagen deshalb fehl. Bis zur neuen Version des Core gilt der Serverbefehl.
+    - Mit eingeschaltetem Rollenmodell zählt jede Plattformrolle als höchster Rang, auch die Moderation: sperren, entsperren und zurücksetzen nur auf dem Server.
+    - Nicht übernommen: Zustand des Löschregisters (Core #653), lokale Halte der Anmeldung (Core #645) und Meldungen zu auffälligen Zugriffen (`EDUKSX_ALERTS`). Übrige Bausteine: #977 (`triage`).
+    - Datenschutzprüfung P52, Auflagen 293 bis 299; offen 293, 296 und 297.
+    - Abmelden und Zurück-Taste: eigenes Issue #973.
 - **Externer Sicherheitstest (02.01.2027, #965, Status: 🟢 Erledigt):** `docs/SECURITY-REVIEW.md` nennt den Entscheid vom 01.01.2027 und den
   Prüfauftrag. Der Test selbst ist offen und läuft über EduKSX-Architektur #285 (Offerten, Anbieter, Termin).
 - **Fertige 0.25.0 (28.12.2026, Status: 🟢 Erledigt):** Auf Entscheid ohne zweite Beta veröffentlicht, mit EduKSX-Core 0.13.0 und `@eduksx/ui` 0.18.0. Offen:
@@ -128,7 +135,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
       Auflagen 115 bis 118.
 
 - **#761 Anmeldung gedrosselt (20.12.2026, Status: Im Test):** PR 762 gemergt. Jede Drosselung hat einen eigenen
-  Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, `csp-bericht`, übrige mit Präfix; `DrosselungTest` prüft
+  Zähler (benannte Limiter `anmeldung`, `anmeldung-code`, übrige mit Präfix; `DrosselungTest` prüft
   alle eigenen Routen). Trusted-Types-Regel `default` nur für Titel und Ladebalken von Inertia, Nonce an Inertia.
   Offen: Testliste #761 auf dev/test; #763 (Im Test, Auflage 86: übrige Zähler mit pseudonymer IP, dabei Hinweis an
   Core zur Zugriffsverwaltung ohne Präfix).
@@ -258,8 +265,7 @@ einem Chat oder Thread alles erledigt ist – danach wird er geschlossen.
 - **#480 Melden:** Kontextmenü in der Erweiterung, «Erklärung falsch?» in der Erklärbox, `data-report` in der
   Einbindung, `<glossary-search report>`; `/erweiterung/ich`, `/erweiterung/kandidaten`; Tabelle `term_candidates`;
   Administration › Kandidaten; Einstellungen «Melden» (Killswitch, Sperrliste, Webseiten).
-- **#397 CSP:** Report-Only mit Nonce und Trusted Types, Berichte an `/csp-bericht`; `GLOSSARY_CSP_ENFORCE=true`
-  erzwingt. Erste Messung lokal: Inline-`<style>` aus Bibliotheken und `innerHTML` (Trusted Types) melden Verstösse.
+- **#397 CSP:** seit #961 aus dem Core (`EDUKSX_CONTENT_POLICY`, `EDUKSX_TRUSTED_TYPES`), vorher eigene Berichte an `/csp-bericht`. Erste Messung lokal: Inline-`<style>` aus Bibliotheken und `innerHTML` (Trusted Types) melden Verstösse.
 - Einbindung und Web-Komponenten 1.1.0.
 - **#261 MCP-Server Phase 1** (nach der Beta, #490): `laravel/mcp` 1.2.1, `/mcp` (Streamable HTTP, ohne Anmeldung,
   60/min je IP), Werkzeuge `glossary_search_terms`, `glossary_get_term`, `glossary_resolve_abbreviation`,

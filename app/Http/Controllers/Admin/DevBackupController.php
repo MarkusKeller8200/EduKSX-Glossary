@@ -76,7 +76,7 @@ class DevBackupController extends Controller
             $result = DumpRestore::runKeepingAccounts($dump, DB::connection());
             Artisan::call('cache:clear');
         } catch (Throwable $e) {
-            Log::warning('glossary.restore.failed', ['file' => $name, 'exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('glossary.restore.failed', ['file' => $name, 'exception' => $e]);
             Audit::log($user, null, 'system.restore', ['datei' => $name, 'reason' => 'restore_failed'], 'failed');   // fester Grund (#733)
 
             throw ValidationException::withMessages([$field => 'Wiederherstellung abgebrochen, Daten unverändert: '.$e->getMessage()]);

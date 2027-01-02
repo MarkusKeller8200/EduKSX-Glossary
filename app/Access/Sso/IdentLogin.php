@@ -43,6 +43,9 @@ final class IdentLogin
     /** Wie lange nach der Bestätigung in «Mein Konto» eine Verknüpfung abgeschlossen werden darf. */
     private const LINK_MINUTES = 10;
 
+    /** Adresse des Ident-Kontos für die Seite vor dem Verknüpfen schon angefragt; gilt bis zu diesem Zeitpunkt, falls die Person bei Ident abbricht */
+    private const SESSION_LABEL = 'ident_label_asked';
+
     /** Bestätigte Verknüpfung aus «Mein Konto»: Konto-ID und Ablauf */
     private const SESSION_LINK = 'ident.link';
 
@@ -324,8 +327,13 @@ final class IdentLogin
             $request->attributes->set(FederatedLogin::NO_ACCOUNT, true);   // auf der Hinweisseite gewählt: bestehendes Konto verknüpfen
         }
         $response = FederatedLogin::complete($request, $identity, Federation::accounts() ?? throw FederationFailed::because('not_configured'), $profile, $assignment);
-        if ($linked === null && ! $identity->freshFactor && FederatedLogin::pending($request) !== null) {
+        // Mit «Konto vor dem Verknüpfen zeigen» (#808) fragt das Glossary die Adresse in einer eigenen Anfrage an, auch wenn die Anmeldung bei Ident
+        // eben erst war (Core #426); höchstens einmal, falls Ident keine bestätigte Adresse nennt
+        $asked = (int) $request->session()->pull(self::SESSION_LABEL, 0) >= now()->getTimestamp();
+        $unnamed = ! $asked && config('eduksx.federation.link_label') !== null && ! is_string($request->attributes->get(Federation::LINK_LABEL));
+        if ($linked === null && (! $identity->freshFactor || $unnamed) && FederatedLogin::pending($request) !== null) {
             self::dropLink($request);
+            $request->session()->put(self::SESSION_LABEL, now()->addMinutes(self::LINK_MINUTES)->getTimestamp());
 
             return Federation::start($request, self::PROVIDER, freshLogin: true, linkLabel: true);
         }
@@ -461,7 +469,7 @@ final class IdentLogin
         IdentClaims::forget($request);
         LinkCheck::forget($request);
         IdentOrganizations::forgetForLink($request);
-        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LINK, self::SESSION_OPEN, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
+        $request->session()->forget([Federation::SESSION_PROVIDER, Federation::SESSION_FACTOR, FederatedSessions::SESSION, FederatedLogin::SESSION, self::SESSION_LABEL, self::SESSION_LINK, self::SESSION_OPEN, self::SESSION_PENDING, self::SESSION_CONFIRMED, self::SESSION_CONFIRMING]);
     }
 
     /**

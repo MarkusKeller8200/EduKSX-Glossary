@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -19,12 +18,12 @@ use Tests\TestCase;
  */
 final class DrosselungTest extends TestCase
 {
-    public function test_csp_berichte_verbrauchen_das_limit_der_anmeldung_nicht(): void
+    public function test_eine_andere_drosselung_verbraucht_das_limit_der_anmeldung_nicht(): void
     {
-        for ($i = 0; $i < 30; $i++) {
-            $this->postCspBericht()->assertNoContent();
+        for ($i = 0; $i < 20; $i++) {
+            $this->get('/entwickler/datenmodell.sql')->assertOk();
         }
-        $this->postCspBericht()->assertStatus(429);
+        $this->get('/entwickler/datenmodell.sql')->assertStatus(429);
 
         // Anmeldung geht weiter (falsches Passwort: Rückleitung mit Fehler statt 429)
         $this->post('/anmelden', ['email' => 'niemand@schule.example', 'password' => 'falsch-falsch-falsch'])
@@ -146,12 +145,5 @@ final class DrosselungTest extends TestCase
         $this->artisan('glossary:loeschfristen')->assertSuccessful();
         $this->assertFalse(DB::table('cache')->where('key', 'alt')->exists());
         $this->assertTrue(DB::table('cache')->where('key', 'neu')->exists());
-    }
-
-    private function postCspBericht(): TestResponse
-    {
-        return $this->call('POST', '/csp-bericht', [], [], [], ['CONTENT_TYPE' => 'application/csp-report'], (string) json_encode(['csp-report' => [
-            'violated-directive' => 'require-trusted-types-for', 'blocked-uri' => 'trusted-types-sink', 'document-uri' => 'https://glossary.example/',
-        ]]));
     }
 }

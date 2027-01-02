@@ -367,6 +367,24 @@
             }
         },
         {
+            "id": "npm:dompurify",
+            "group": "laufzeit",
+            "name": "dompurify",
+            "use": "HTML vor der Anzeige reinigen (Trusted Types)",
+            "license": "(MPL-2.0 OR Apache-2.0)",
+            "vermarkten": "frei",
+            "url": "https://github.com/cure53/DOMPurify",
+            "check": {
+                "type": "npm",
+                "package": "dompurify"
+            },
+            "checked": {
+                "version": "3.5.1",
+                "license": "(MPL-2.0 OR Apache-2.0)",
+                "date": "2027-01-02"
+            }
+        },
+        {
             "id": "npm:mermaid",
             "group": "laufzeit",
             "name": "mermaid",

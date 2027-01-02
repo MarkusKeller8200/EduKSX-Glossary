@@ -71,10 +71,10 @@ final class IdentVerknuepfungTest extends TestCase
     /** Antrag der angemeldeten Person, Bestätigung durch eine zweite; danach ist die zweite angemeldet (#894, PP6). */
     private function zuZweitZuruecksetzen(User $user, string $second): void
     {
-        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code()])->assertSessionHasNoErrors();
+        $person = $this->userWithRoles([Role::DEVELOPER], $second, true);   // der Antrag braucht schon eine mögliche zweite Person (ZF10)
+        $this->post("/admin/benutzer/{$user->id}/zwei-faktor", ['code' => $this->code(), 'pruefweg' => 'in_person'])->assertSessionHasNoErrors();
         $this->assertTrue($user->fresh()?->hasTwoFactor());
         $reset = FactorReset::query()->where('status', 'pending')->sole();
-        $person = $this->userWithRoles([Role::DEVELOPER], $second, true);
         $person->forceFill(['created_at' => now()->subDays(8)])->save();
         $this->flushSession();
         $this->actingAs($person);

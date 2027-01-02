@@ -198,4 +198,24 @@ class AuthTest extends TestCase
             ->assertSessionHasErrors('email');
         $this->assertStringStartsWith('Zu viele Versuche.', (string) session('errors')->first('email'));
     }
+
+    /** Nach 10 falschen Passwörtern in 15 Minuten ist das Konto für das Passwort 15 Minuten gesperrt, egal von welcher Adresse (#961). */
+    public function test_sperre_nach_zehn_falschen_passwoertern(): void
+    {
+        $user = $this->userWithRoles([Role::USER], 'sperre@schule.example', twoFactor: false);
+        foreach ([$user->email, 'unbekannt@schule.example'] as $i => $email) {
+            for ($n = 0; $n < 10; $n++) {
+                $this->withServerVariables(['REMOTE_ADDR' => "192.0.2.{$i}{$n}"])->post('/anmelden', ['email' => $email, 'password' => 'falsch'])
+                    ->assertSessionHasErrors(['email' => 'E-Mail oder Passwort stimmt nicht.']);
+            }
+            // auch das richtige Passwort von einer neuen Adresse; eine unbekannte Adresse verrät sich nicht
+            $this->withServerVariables(['REMOTE_ADDR' => "198.51.100.{$i}"])->post('/anmelden', ['email' => $email, 'password' => 'ein-langes-Test-Passwort-1'])
+                ->assertSessionHasErrors(['email' => 'Zu viele Versuche. Bitte in 15 Minuten nochmals.']);
+            $this->assertGuest();
+        }
+
+        $this->travel(16)->minutes();
+        $this->post('/anmelden', ['email' => $user->email, 'password' => 'ein-langes-Test-Passwort-1'])->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+    }
 }

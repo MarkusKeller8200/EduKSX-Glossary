@@ -31,7 +31,7 @@ final class DevSync
 {
     /** Tabellen, die beim Holen zusätzlich zu den Konten unverändert bleiben (A13) */
     public const KEEP = [
-        'settings', 'service_accounts', 'service_account_tokens', 'service_account_audit', 'sync_peers', 'mail_log',
+        'settings', 'service_accounts', 'service_account_tokens', 'service_account_audit', 'service_account_audit_holds', 'sync_peers', 'mail_log',
         'received_events', 'api_idempotency_keys',
     ];
 

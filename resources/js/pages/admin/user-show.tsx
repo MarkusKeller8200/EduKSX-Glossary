@@ -109,13 +109,15 @@ type Sicherheit = {
     /** Zurückgesetzt, die Person hat den neuen Faktor noch nicht eingerichtet */
     wartet_auf_person: boolean;
     zweite_person: boolean;
+    /** Wie die Anfrage geprüft wurde; Pflicht bei Konten, die eine zweite Person brauchen (#961) */
+    pruefwege: { wert: string; text: string }[];
     antrag: {
         id: string;
         am: string | null;
         bis: string;
         eigener: boolean;
     } | null;
-    /** Nur in der Antwort nach dem Zurücksetzen */
+    /** Nur in der Antwort nach dem Zurücksetzen, bei der Person, die es ausgelöst bzw. bestätigt hat */
     code: string | null;
 };
 
@@ -279,7 +281,9 @@ export default function UserShow({
                     </div>
                 ) : (
                     <div className="flex flex-wrap gap-2">
-                        {b.status !== 'blocked' ? (
+                        {/* braucht das Konto eine zweite Person, steht der Link unter «Sperren und zweiter Faktor» */}
+                        {b.status !== 'blocked' &&
+                        !sicherheit?.zweite_person ? (
                             <Button
                                 variant="outline"
                                 disabled={sending}
@@ -384,7 +388,12 @@ export default function UserShow({
 
 /** Sperren, Entsperren und Zurücksetzen des zweiten Faktors (#894), bestätigt mit dem eigenen zweiten Faktor. */
 function KontoSicherheit({ b, s }: { b: Benutzer; s: Sicherheit }) {
-    const form = useForm({ grund: '', mit_code: false, code: '' });
+    const form = useForm({
+        grund: '',
+        mit_code: false,
+        code: '',
+        pruefweg: '',
+    });
     const fehler = form.errors as Record<string, string | undefined>;
     const entsperrbar =
         b.status === 'blocked' && (b.gesperrt_am !== null || !b.ident_sperrt);
@@ -473,6 +482,48 @@ function KontoSicherheit({ b, s }: { b: Benutzer; s: Sicherheit }) {
                 </div>
             ) : null}
 
+            {s.zweite_person ? (
+                <div className="mt-3 grid max-w-md gap-2">
+                    <Label htmlFor="pruefweg">
+                        Wie haben Sie die Anfrage der Person geprüft?
+                    </Label>
+                    <select
+                        id="pruefweg"
+                        className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                        value={form.data.pruefweg}
+                        onChange={(e) =>
+                            form.setData('pruefweg', e.target.value)
+                        }
+                        aria-invalid={fehler.pruefweg ? true : undefined}
+                        aria-describedby={
+                            fehler.pruefweg
+                                ? 'pruefweg_fehler'
+                                : 'pruefweg_hinweis'
+                        }
+                    >
+                        <option value="">Bitte wählen</option>
+                        {s.pruefwege.map((p) => (
+                            <option key={p.wert} value={p.wert}>
+                                {p.text}
+                            </option>
+                        ))}
+                    </select>
+                    <p
+                        id="pruefweg_hinweis"
+                        className="text-sm text-muted-foreground"
+                    >
+                        Das Konto ist besonders geschützt. Nötig zum Entsperren,
+                        für den Passwort-Link und für das Zurücksetzen des
+                        zweiten Faktors; die Angabe steht im
+                        Sicherheitsprotokoll.
+                    </p>
+                    <InputError
+                        id="pruefweg_fehler"
+                        message={fehler.pruefweg}
+                    />
+                </div>
+            ) : null}
+
             <h3 className="mt-5 font-medium">Zugang</h3>
             {entsperrbar ? (
                 <Button
@@ -523,6 +574,25 @@ function KontoSicherheit({ b, s }: { b: Benutzer; s: Sicherheit }) {
                 </div>
             )}
 
+            {s.zweite_person && b.status !== 'blocked' ? (
+                <>
+                    <h3 className="mt-5 font-medium">Passwort</h3>
+                    <Button
+                        className="mt-2"
+                        variant="outline"
+                        disabled={form.processing}
+                        onClick={() =>
+                            senden(
+                                'passwort-link',
+                                'Link zum Zurücksetzen des Passworts an die E-Mail-Adresse des Kontos senden? Das bisherige Passwort bleibt gültig, bis ein neues gesetzt ist.',
+                            )
+                        }
+                    >
+                        Passwort-Link senden
+                    </Button>
+                </>
+            ) : null}
+
             {b.zweiter_faktor || s.wartet_auf_person || antrag ? (
                 <>
                     <h3 className="mt-5 font-medium">
@@ -539,7 +609,7 @@ function KontoSicherheit({ b, s }: { b: Benutzer; s: Sicherheit }) {
                               } Eine neue Verknüpfung gibt eine andere Person der Benutzerverwaltung frei als jene, die das Zurücksetzen bestätigt.`
                             : null}
                         {s.zweite_person && !antrag
-                            ? ' Bei erhöhten Rechten (auch bis 7 Tage nach deren Ende) und bei Konten mit EduKSX-Ident muss eine zweite Person der Benutzerverwaltung bestätigen.'
+                            ? ' Bei erhöhten Rechten (auch bis 7 Tage nach deren Ende) und bei Konten mit EduKSX-Ident muss eine zweite Person der Benutzerverwaltung bestätigen. Sie erhält danach einen Code, den sie der Person persönlich gibt.'
                             : null}
                     </p>
                     {antrag ? (
@@ -551,10 +621,10 @@ function KontoSicherheit({ b, s }: { b: Benutzer; s: Sicherheit }) {
                             {datum(antrag.bis)}.
                             {antrag.eigener
                                 ? ' Bestätigen muss ihn eine zweite Person.'
-                                : ' Bestätigen Sie nur, wenn Sie die Identität selbst überprüft haben.'}
+                                : ' Bestätigen Sie nur, wenn Sie die Identität selbst überprüft haben. Danach erscheint ein Code, den Sie der Person persönlich geben.'}
                         </p>
                     ) : null}
-                    {antrag?.eigener ? null : (
+                    {antrag || s.zweite_person ? null : (
                         <Checkbox
                             className="mt-3"
                             label="Die Person kennt ihr Passwort nicht oder hat es eben zurückgesetzt: Code anzeigen, den ich ihr persönlich gebe"

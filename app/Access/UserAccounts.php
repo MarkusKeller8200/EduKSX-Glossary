@@ -5,8 +5,10 @@ namespace App\Access;
 use App\Access\Sso\IdentRoles;
 use App\Access\Sso\RestingAccounts;
 use App\Glossary\TwoFactor;
+use App\Models\Role;
 use App\Models\User;
 use DateTimeInterface;
+use EduKSX\Core\Accounts\AccountRank;
 use EduKSX\Core\Accounts\ManagedAccount;
 use EduKSX\Core\Accounts\ManagedAccounts;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -76,9 +78,25 @@ final class UserAccounts implements ManagedAccounts
         if (! $actor instanceof User || $user === null || ! AccountManager::mayManage($actor, $user)) {
             return -1;
         }
-        $relevant = array_values(array_diff($actor->permissions(), Permission::BASIC, Permission::SUPPLEMENTARY));
 
-        return array_diff($relevant, $user->permissions()) !== [] ? 1 : 0;
+        // Wer alle Konten der Plattform verwaltet, steht für den Core auf ihrem Rang; was das Konto darf, hat mayManage() verglichen
+        return AccountRank::PLATFORM <=> self::rank($user);
+    }
+
+    /**
+     * Rang des Kontos nach dem Massstab des Core (KONZEPT-ANMELDUNG ZF8): wie geschützt es ist, nicht wie viele Rechte es hat. Es zählt der
+     * höchste der letzten 7 Tage. Die Rechte des bisherigen Rollenmodells kennt der Core nicht und stuft sie hier das Glossary ein.
+     */
+    public static function rank(User $user): int
+    {
+        $rights = [...$user->permissions(), ...self::lostPermissions($user)];
+
+        return max(AccountRank::of((string) $user->id), match (true) {
+            $user->isEmergency() || array_intersect($rights, ['settings', 'system']) !== [] => AccountRank::PLATFORM,
+            array_intersect($rights, ['manage-users', 'service-tokens']) !== [] => AccountRank::MANAGEMENT,
+            self::isPrivileged($user) => AccountRank::PROTECTED,
+            default => AccountRank::NORMAL,
+        });
     }
 
     public function isLastAdministrator(string $accountId, ?string $organizationId): bool
@@ -159,7 +177,7 @@ final class UserAccounts implements ManagedAccounts
      */
     public static function isPrivileged(User $user): bool
     {
-        return $user->countsAsPrivileged() || AccountManager::hasIdentLink($user) || self::wasPrivileged($user);
+        return $user->countsAsPrivileged() || AccountManager::hasIdentLink($user) || self::wasPrivileged($user) || AccountRank::of((string) $user->id) > AccountRank::NORMAL;
     }
 
     /**
@@ -183,17 +201,32 @@ final class UserAccounts implements ManagedAccounts
             return true;
         }
 
-        // seine Rolle hat Rechte verloren
-        $roles = DB::table('user_roles')->where('user_id', $user->id)->pluck('role_id')->map(strval(...))->all();
-        foreach (DB::table('security_events')->where('target_type', 'role')->whereIn('target_id', $roles)->where('action', 'role.permissions')->where('result', 'ok')
-            ->where('occurred_at', '>', $since->utc()->toDateTimeString())->pluck('details') as $details) {
-            if (array_intersect((array) (json_decode((string) $details, true)['permissions_old'] ?? []), Permission::privilegedArea()) !== []) {
-                return true;
-            }
+        if (array_intersect(self::lostPermissions($user), Permission::privilegedArea()) !== []) {
+            return true;
         }
 
         return array_any(['access_platform_assignments', 'access_assignments'], fn (string $table): bool => Schema::hasTable($table)
             && DB::table($table)->where('subject', (string) $user->id)->where(fn ($q) => $q->where('updated_at', '>', $since)->orWhere('valid_until', '>', $since))->exists());
+    }
+
+    /**
+     * Rechte, die das Konto in den letzten 7 Tagen hatte, aus dem Sicherheitsprotokoll: entzogene Rollen und Rechte, die seine Rolle verloren hat.
+     *
+     * @return list<string>
+     */
+    private static function lostPermissions(User $user): array
+    {
+        $since = now()->subDays(self::RECENT_DAYS)->utc()->toDateTimeString();
+        $details = fn (string $type, array $ids, string $action): array => DB::table('security_events')->where('target_type', $type)->whereIn('target_id', $ids)->where('action', $action)
+            ->where('result', 'ok')->where('occurred_at', '>', $since)->pluck('details')->map(fn (mixed $json): array => (array) json_decode((string) $json, true))->all();
+        $keys = array_column($details('account', [(string) $user->id], 'role.revoked'), 'role');
+        $roles = Role::query()->whereIn('key', $keys)->orWhereIn('id', DB::table('user_roles')->where('user_id', $user->id)->select('role_id'))->get();
+        $lost = $roles->whereIn('key', $keys)->flatMap(fn (Role $role): array => $role->key === Role::DEVELOPER ? Permission::keys() : $role->permissionKeys())->all();
+        foreach ($details('role', $roles->map(fn (Role $role): string => (string) $role->id)->all(), 'role.permissions') as $change) {
+            array_push($lost, ...array_filter((array) ($change['permissions_old'] ?? []), is_string(...)));
+        }
+
+        return array_values(array_unique($lost));
     }
 
     /**

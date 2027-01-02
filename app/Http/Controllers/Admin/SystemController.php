@@ -36,17 +36,13 @@ class SystemController extends Controller
     {
         // Felder mit Personendaten nur mit eigenem Recht (#766); ohne das Recht gehen sie nicht an den Browser
         $persons = Permission::seesLogPersons();
-        $mails = MailLog::overview();
-        if (! $persons) {
-            $mails['versendet'] = array_map(fn (array $m): array => ['an' => null] + $m, $mails['versendet']);
-        }
         $pending = UpdateJobs::pending();
 
         return Inertia::render('admin/system', [
             // Versand über den Core-Baustein (#657); Verbindungen lädt die Seite über dessen Endpunkte
             'mail' => self::mailInfo(),
-            // Mail-Protokoll (#463): ohne Inhalt, Adressen maskiert
-            'mails' => $mails,
+            // Mail-Protokoll (#463): ohne Inhalt, Empfänger maskiert und nur mit dem Recht `mail_recipients.read` (Core #390)
+            'mails' => MailLog::overview(),
             'warteschlange' => [
                 'offen' => DB::table('jobs')->count(),
                 'fehlgeschlagen' => DB::table('failed_jobs')->count(),
@@ -192,7 +188,7 @@ class SystemController extends Controller
             Mail::to((string) $data['an'])->send(new TestMail(MailConnections::labelForMailer((string) config('mail.default'))));
         } catch (Throwable $e) {
             // sicheres Fehlerverhalten: keine Zugangsdaten oder Stacktraces anzeigen
-            Log::warning('Testmail fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('Testmail fehlgeschlagen', ['exception' => $e]);
             Audit::log($user, $user, 'system.testmail', ['mailer' => config('mail.default')], 'failed');
 
             throw ValidationException::withMessages(['an' => 'Versand fehlgeschlagen ('.class_basename($e).'). Details im Server-Log.']);

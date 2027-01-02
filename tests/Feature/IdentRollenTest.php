@@ -327,7 +327,7 @@ final class IdentRollenTest extends TestCase
     {
         $user = $this->person();
         $this->platformRoles('moderator');
-        $this->get($this->ident->authorize((string) $this->viaIdent('/anmelden/extern/ident')->headers->get('Location')))->assertRedirect(route('eduksx.federation.link'));
+        $this->viaIdent('/anmelden/extern/ident')->assertRedirect(route('eduksx.federation.link'));
         $this->get(route('eduksx.federation.link'))->assertSee('ruhen');
         $this->post(route('eduksx.federation.link.confirm'), ['login' => $user->email, 'password' => self::PASSWORD])->assertRedirect('/anmelden/extern/ident');
         $this->viaIdent('/anmelden/extern/ident')->assertRedirect('/');

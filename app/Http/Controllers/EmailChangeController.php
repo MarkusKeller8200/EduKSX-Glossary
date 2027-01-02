@@ -61,7 +61,7 @@ class EmailChangeController extends Controller
             Mail::to($new)->send(new ConfirmEmailChange($url));
             Mail::to($user->email)->send(new EmailChangeNotice(self::mask($new)));
         } catch (Throwable $e) {
-            Log::warning('Mail «E-Mail ändern» fehlgeschlagen', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('Mail «E-Mail ändern» fehlgeschlagen', ['exception' => $e]);
         }
 
         return back()->with('status', self::SENT);

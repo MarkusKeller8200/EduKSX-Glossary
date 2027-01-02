@@ -31,7 +31,7 @@ final class RolesBack
 {
     /** Daten des Rollenmodells, die beim Rückweg entfallen (Auflage 80). */
     private const CORE_TABLES = ['access_role_proposals', 'access_platform_assignments', 'access_assignments',
-        'access_emergency_grants', 'access_platform_audit_requests', 'access_state_entries'];
+        'access_emergency_grants', 'access_platform_audit_requests', 'access_closed_audit_requests', 'access_platform_cutover_marks', 'access_state_entries'];
 
     /**
      * Neue Rollen je Konto und Unterschiede zur Tabelle `user_roles`.

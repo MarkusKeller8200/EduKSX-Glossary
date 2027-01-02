@@ -37,7 +37,6 @@ use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\TwoFactorResetController;
 use App\Http\Controllers\CandidateController;
-use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\EmailChangeController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\OrganizationController;
@@ -81,8 +80,6 @@ Route::prefix('erweiterung')->middleware([AllowCandidateOrigins::class, 'throttl
     Route::match(['POST', 'OPTIONS'], 'kandidaten', [CandidateController::class, 'store'])
         ->withoutMiddleware(PreventRequestForgery::class)->name('candidates.store');
 });
-// Verstösse gegen die Content Security Policy (#397), ohne CSRF-Token (der Browser schickt sie selbst)
-Route::post('csp-bericht', CspReportController::class)->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:csp-bericht')->name('csp.report');
 // Mit KI recherchieren (#481): Anleitung, Markdown und leere Vorlage
 Route::get('mit-ki-recherchieren', [PageController::class, 'aiGuide'])->name('ai-guide');
 Route::get('mit-ki-recherchieren.md', [PageController::class, 'aiGuideMarkdown'])->name('ai-guide.markdown');
@@ -166,9 +163,10 @@ Route::middleware(['auth', 'throttle:30,1,term.organization'])->group(function (
 });
 
 // Interaktive Doku der öffentlichen API (OpenAPI 3.1, #26)
-Route::view('api/docs', 'api-docs')->name('api.docs');
+// Beide Seiten mit den Kopfzeilen des Core für API-Darstellungen: Sie setzen eigene Inline-Stile, Skripte laufen nur mit Einmalwert (#961)
+Route::view('api/docs', 'api-docs')->middleware('eduksx.api-console')->name('api.docs');
 // Swagger-Seite mit «Try it out» (#157)
-Route::view('api/swagger', 'api-swagger')->name('api.swagger');
+Route::view('api/swagger', 'api-swagger')->middleware('eduksx.api-console')->name('api.swagger');
 
 // Anmeldung lokaler Konten (DEC-014); keine Registrierung
 Route::middleware('guest')->group(function () {
